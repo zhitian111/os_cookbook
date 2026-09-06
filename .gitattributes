@@ -1,0 +1,12 @@
+# 生成的离线索引和预编译输入仍随源码包下载。
+reference/*-kernel/docs/** linguist-generated=true
+labs/**/artifacts/** linguist-generated=true
+docs/guide/images/** binary
+*.pdf binary
+*.docx binary
+*.o binary
+*.elf binary
+*.bin binary
+*.img binary
+*.gba binary
+*.xz binary

@@ -1,0 +1,16 @@
+# 本地构建、运行记录与编辑器缓存
+build/
+target/
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.vscode/
+.DS_Store
+/reference/.kernel-docs-*/
+
+# 个人环境与本地密钥
+.env
+.env.*
+*.pem
+*.key
