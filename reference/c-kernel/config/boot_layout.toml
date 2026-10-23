@@ -1,0 +1,15 @@
+# 固定课程物理布局，随工程提供；值与 kernel.ld 和平台声明一致。
+# 地址单位为字节，所有 start/end 范围均为左闭右开；页表生成器只映射必要范围。
+# 高位虚拟地址 = 物理地址 + direct_offset；这是地址换算参数，不表示映射全部 RAM。
+direct_offset = 0xffffffbf80000000
+# 256 MiB RAM 总包络；固件、保护页、固定保留区不会自动成为可分配/可访问页。
+ram_start = 0x80000000
+ram_end = 0x90000000
+# UART/RTC 的 MMIO 范围；生成器向 4 KiB 页边界取整，保持设备所需读写权限。
+uart_start = 0x10000000
+uart_end = 0x10000100
+rtc_start = 0x101000
+rtc_end = 0x102000
+# 64 KiB 启动页表固定物理范围，必须与链接脚本导出的页表保留区一致。
+table_start = 0x83013000
+table_end = 0x83023000
