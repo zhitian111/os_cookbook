@@ -1,0 +1,20 @@
+--- lab1/src/main.rs
++++ lab2/src/main.rs
+@@ -1,5 +1,5 @@
+ #![no_std]
+-//! 实验1：串口收发
++//! 实验二：接口、SBI、内核堆与平台
+ //! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
+ // 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
+ extern crate alloc;
+@@ -43,8 +43,8 @@
+ /// 启动汇编完成交接后在 S 态执行；返回类型 `!` 使启动栈没有普通调用者可返回。
+ #[unsafe(no_mangle)]
+ pub extern "C" fn oslab_main() -> ! {
+-    unsafe { lab_api::oslab_judge_lab_1_testcase() };
+-    uart_write("[阶段参考] 实验一：本章测试已返回。\n");
++    unsafe { lab_api::oslab_judge_lab_2_testcase() };
++    uart_write("[阶段参考] 实验二：本章测试已返回。\n");
+     shutdown()
+ }
+ 

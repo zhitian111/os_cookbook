@@ -1,0 +1,15 @@
+--- lab1/src/main.c
++++ lab2/src/main.c
+@@ -47,9 +47,9 @@
+     oslab_printf("[C阶段参考] 内核错误：%s\n", message);
+     kernel_shutdown();
+ }
+-/* 接手启动框架，运行实验1的公开用例，再执行本阶段的收尾流程。 */
++/* 接手启动框架，运行实验2的公开用例，再执行本阶段的收尾流程。 */
+ _Noreturn void oslab_main(void) {
+-    oslab_judge_lab_1_testcase();
+-    oslab_printf("[C阶段参考] 实验一：本章测试已返回。\n");
++    oslab_judge_lab_2_testcase();
++    oslab_printf("[C阶段参考] 实验二：本章测试已返回。\n");
+     kernel_shutdown();
+ }

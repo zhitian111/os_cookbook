@@ -1,0 +1,221 @@
+--- /dev/null
++++ lab1/src/diagnostic.rs
+@@ -0,0 +1,32 @@
++//! 正常main之后的诊断复用已提供、无堆分配的console格式化。
++//! 保留原始CSR和固定16位十六进制表示；输出键、顺序与策略值不改写。
++/// 按十进制输出一个机器字，用于位置、错误码和退出值。
++///
++/// # 参数
++///
++/// - `value`：要按十进制形式输出或编码的整数。
++pub fn decimal(value: usize) {
++    // 格式化输出只服务诊断；即使输出失败也不改变原有终止处理。
++    let _ = crate::console::oslab_print!("{}", value);
++}
++/// 诊断只记录真实原因；终止、UART排空和复位仍由正常调用者负责。
++/// 输出异常原因、出错 PC、附加值、原特权态和调用者选择的处理动作。
++///
++/// # 参数
++///
++/// - `cause`：异常发生时读出的 scause，保留最高中断位。
++/// - `sepc`：陷阱现场保存的指令虚拟地址。
++/// - `stval`：硬件随陷阱提供的附加信息，例如出错的虚拟地址。
++/// - `sstatus`：陷阱现场保存的 S 态状态寄存器，含来源特权级位 SPP。
++/// - `policy`：要输出到故障诊断中的后续处理动作名称。
++pub fn unsupported_trap(cause: usize, sepc: usize, stval: usize, sstatus: usize, policy: &str) {
++    // SPP 位记录异常前处于 S 或 U 态；这里打印故障现场时不改写相关 CSR。
++    let _ = crate::console::oslab_println!(
++        "OSLAB_UNSUPPORTED_TRAP scause=0x{:016x} sepc=0x{:016x} stval=0x{:016x} origin_privilege={} policy={}",
++        cause,
++        sepc,
++        stval,
++        if sstatus & 0x100 == 0 { "U" } else { "S" },
++        policy
++    );
++}
+--- lab0/src/main.rs
++++ lab1/src/main.rs
+@@ -1,23 +1,87 @@
+ #![no_std]
+-//! 实验零只观察框架启动、进入主函数与通过SBI结束。
+-//! 串口驱动从实验一开始实现，这里不预先给出它的代码。
++//! 实验1：串口收发
++//! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
++// 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
++extern crate alloc;
++use core::panic::PanicInfo;
++pub use oslab_abi as abi;
++pub use oslab_console as console;
+ pub use oslab_kernel_heap as heap;
+ pub use oslab_runtime as runtime;
++pub use oslab_sbi as sbi;
++mod diagnostic;
++#[path = "../../../lib/lab_api.rs"]
++pub mod lab_api;
++#[path = "../../../config/platform.rs"]
++pub mod platform;
++mod uart;
++/// 把 UTF-8 文本按原始字节顺序交给轮询发送器。
++///
++/// # 参数
++///
++/// - `text`：需以 UTF-8 字节原样发送的文本。
++fn uart_write(text: &str) {
++    uart::write(text.as_bytes());
++}
++/// 等待串口把最后一个字节移出，调用者随后可以关机。
++fn uart_flush() {
++    uart::flush();
++}
++/// 请求 SBI 关机。若固件意外返回，打印错误再进入框架终止路径。
++fn shutdown() -> ! {
++    uart_flush();
++    // reset_type 与 reason 都取 0，分别表示关机与正常原因；只有调用返回时才读取 SBI 错误码。
++    let result = sbi::oslab_sbi_system_reset(0, 0);
++    uart_write("OSLAB_SHUTDOWN_RETURNED error=");
++    diagnostic::decimal(result.error.unsigned_abs());
++    uart_write("\n");
++    uart_flush();
++    runtime::oslab_kernel_panic()
++}
++/// 汇编已完成分页、正式栈、BSS 和固定堆初始化；这里组织真正的内核运行。
++/// 本阶段只调用当前章节入口；源码随章节逐步扩展。
+ /// 启动汇编完成交接后在 S 态执行；返回类型 `!` 使启动栈没有普通调用者可返回。
+ #[unsafe(no_mangle)]
+ pub extern "C" fn oslab_main() -> ! {
+-    // 框架最后一条启动日志说明马上调用这里；在此设置断点也能观察到入口。
+-    // SBI在S态已经可用；本章不需要建立用户空间或任务。
+-    // SBI 的两个 0 指定正常关机；若固件返回，入口继续执行终止路径。
+-    let _ = oslab_sbi::oslab_sbi_system_reset(0, 0);
+-    runtime::oslab_kernel_panic()
++    unsafe { lab_api::oslab_judge_lab_1_testcase() };
++    uart_write("[阶段参考] 实验一：本章测试已返回。\n");
++    shutdown()
++}
++
++/// 供 C ABI 调用者写一个字节。NUL 和换行都按实值发出。
++///
++/// # 参数
++///
++/// - `byte`：本次提交给发送器的一个原始字节。
++#[unsafe(no_mangle)]
++extern "C" fn oslab_uart_put(byte: u8) {
++    uart::put(byte);
++}
++/// 尝试读取一个字节。成功范围为 0 到 255，空输入立即返回 -1。
++#[unsafe(no_mangle)]
++extern "C" fn oslab_uart_try_get() -> i32 {
++    uart::try_get().map(i32::from).unwrap_or(-1)
++}
++/// 供文本库等待整个发送器排空。
++#[unsafe(no_mangle)]
++extern "C" fn oslab_uart_flush() {
++    uart::flush();
+ }
+ /// 处理不可恢复的 panic；回调只能终止本次内核运行。
+ ///
+ /// # 参数
+ ///
+-/// - `_`：C 回调表预留的上下文指针；本内核的 DMA 回调使用静态表，不读取它。
++/// - `info`：Rust 运行时提供的 panic 信息，可能包含文件与行号。
+ #[panic_handler]
+-fn panic(_: &core::panic::PanicInfo) -> ! {
+-    runtime::oslab_kernel_panic()
++fn panic(info: &PanicInfo) -> ! {
++    uart_write("OSLAB_REFERENCE_KERNEL_PANIC");
++    // 只有 panic 携带源码位置时才打印文件名和行号。
++    if let Some(location) = info.location() {
++        uart_write(" at=");
++        uart_write(location.file());
++        uart_write(":");
++        diagnostic::decimal(location.line() as usize);
++    }
++    uart_write("\n");
++    shutdown()
+ }
+--- /dev/null
++++ lab1/src/uart.rs
+@@ -0,0 +1,83 @@
++//! 固定UART的轮询字节接口；格式化、行输入和启动日志由已提供框架分别处理。
++
++use core::arch::asm;
++
++/// 发送保持寄存器在偏移 0；对它写一个字节即提交发送。
++const UART_THR: usize = 0;
++/// 接收缓冲寄存器同在偏移 0；读取会消费一个接收字节。
++const UART_RBR: usize = 0;
++/// 16550 的行状态寄存器位于相对 UART 基址的第 5 个字节。
++const UART_LSR: usize = 5;
++/// LSR 第 0 位为数据就绪。掩码置这一位以检查是否可读。
++const UART_LSR_DR: u8 = 1 << 0;
++/// LSR 第 5 位为发送保持寄存器空，表示可提交下一个字节。
++const UART_LSR_THRE: u8 = 1 << 5;
++/// LSR 第 6 位表示发送保持部分与移位寄存器都空，可安全结束输出。
++const UART_LSR_TEMT: u8 = 1 << 6;
++
++/// 以字节偏移定位内核映射中的 UART 寄存器，访问者须使用 volatile 读写。
++///
++/// # 参数
++///
++/// - `offset`：从对应区域首地址起算的字节偏移。
++fn register(offset: usize) -> *mut u8 {
++    // 固定平台的寄存器宽度与步长都是一字节，必须保留实际MMIO访问。
++    (super::platform::UART0_BASE as usize + offset) as *mut u8
++}
++
++/// THRE只说明可再写一个字节；等待后恰好写一次，不改动NUL或换行。
++/// 等待发送器有容量后原样发送 byte。
++///
++/// # 参数
++///
++/// - `byte`：本次提交给发送器的一个原始字节。
++pub(super) fn put(byte: u8) {
++    unsafe {
++        // THRE 未置位时继续读取真实设备状态，避免覆盖尚待发送的字节。
++        while core::ptr::read_volatile(register(UART_LSR)) & UART_LSR_THRE == 0 {
++            asm!("nop", options(nomem, nostack, preserves_flags));
++        }
++        core::ptr::write_volatile(register(UART_THR), byte);
++    }
++}
++
++/// 保持原始字节顺序；每字节不必等待整个发送器排空。
++/// 保持输入切片的次序，将其逐字节交给发送器。
++///
++/// # 参数
++///
++/// - `bytes`：按切片次序发送的原始字节，包含可能出现的零值。
++pub(super) fn write(bytes: &[u8]) {
++    // byte 是本轮要送入 THR 的原始字节，不做换行转换。
++    for &byte in bytes {
++        put(byte);
++    }
++}
++
++/// TEMT同时覆盖发送保持寄存器/FIFO与移位寄存器，保证flush后的真实排空。
++/// 等待线路上最后一个字节实际发完并完成 I/O 排序。
++pub(super) fn flush() {
++    unsafe {
++        // 直到 TEMT 置位才结束；仅 THRE 置位时移位寄存器可能仍在发送。
++        while core::ptr::read_volatile(register(UART_LSR)) & UART_LSR_TEMT == 0 {
++            asm!("nop", options(nomem, nostack, preserves_flags));
++        }
++        asm!("fence iorw, iorw", options(nostack, preserves_flags));
++    }
++}
++
++/// DR为零时立即返回，不读RBR；否则恰消费一个字节。
++/// `Some(0)`表示收到NUL，与无输入不同；公开UART和正常stdin共用这条路径。
++/// 非阻塞读取一个字节，空输入返回 None，NUL 字节返回 Some(0)。
++pub(super) fn try_get() -> Option<u8> {
++    unsafe {
++        // status 是本次 LSR 的一次 volatile 快照。
++        let status = core::ptr::read_volatile(register(UART_LSR));
++        // DR 为零时保留接收缓冲；置位时读取 RBR 恰好一次。
++        if status & UART_LSR_DR == 0 {
++            None
++        } else {
++            Some(core::ptr::read_volatile(register(UART_RBR)))
++        }
++    }
++}
