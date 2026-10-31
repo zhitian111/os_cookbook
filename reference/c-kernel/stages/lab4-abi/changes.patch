@@ -1,0 +1,17 @@
+--- lab7/src/main.c
++++ lab4-abi/src/main.c
+@@ -47,11 +47,11 @@
+     oslab_printf("[C阶段参考] 内核错误：%s\n", message);
+     kernel_shutdown();
+ }
+-/* 接手启动框架，运行实验7的公开用例，再执行本阶段的收尾流程。 */
++/* 接手启动框架，运行实验4的公开用例，再执行本阶段的收尾流程。 */
+ _Noreturn void oslab_main(void) {
+     trap_install();
+     timer_start();
+-    oslab_judge_lab_7_testcase();
+-    oslab_printf("[C阶段参考] 实验七：本章测试已返回。\n");
++    oslab_judge_lab_4_testcase();
++    oslab_printf("[C阶段参考] 实验四补验：本章测试已返回。\n");
+     kernel_shutdown();
+ }

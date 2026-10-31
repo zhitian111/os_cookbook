@@ -1,0 +1,20 @@
+--- lab7/src/main.rs
++++ lab4-abi/src/main.rs
+@@ -1,5 +1,5 @@
+ #![no_std]
+-//! 实验七：调度、睡眠与输入等待
++//! 实验四补验：用户指针ABI
+ //! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
+ // 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
+ extern crate alloc;
+@@ -61,8 +61,8 @@
+ pub extern "C" fn oslab_main() -> ! {
+     trap::install();
+     sleep::start_production_preemption();
+-    unsafe { lab_api::oslab_judge_lab_7_testcase() };
+-    uart_write("[阶段参考] 实验七：本章测试已返回。\n");
++    unsafe { lab_api::oslab_judge_lab_4_testcase() };
++    uart_write("[阶段参考] 实验四补验：本章测试已返回。\n");
+     shutdown()
+ }
+ 
