@@ -1,0 +1,561 @@
+--- /dev/null
++++ lab5/src/elf.c
+@@ -0,0 +1,188 @@
++/** @file
++ * @brief 验证 ELF64 程序头与段布局，将用户程序装入私有地址空间。
++ */
++/* 本阶段装载无参数程序。先校验 ELF 再申请私有页，失败时回收尚未发布的地址空间。 */
++#include "task.h"
++/** @brief 一个可装载段通过边界和权限检查后的内核描述符。 */
++struct segment {
++    uint64_t offset, /**< 段载荷在 ELF 文件中的起始字节偏移。 */
++        va, /**< 段首个用户虚拟地址。 */
++        filesz, /**< 需要从文件复制的字节数；内存余部以零填充。 */
++        end; /**< 按页向上对齐后不包含在段映射内的末地址。 */
++    uint32_t flags; /**< ELF 程序头中的 PF_R/PF_W/PF_X 原始权限。 */
++};
++/**
++ * @brief 从两个连续字节按小端顺序拼出无符号数，允许输入地址未对齐。
++ * @param p 指向待解码或编码的原始字节。
++ * @return 解码后的 16 位值。
++ */
++static uint16_t u16(const uint8_t *p) {
++    return p[0] | (uint16_t)p[1] << 8;
++}
++/**
++ * @brief 按小端顺序读出四字节字段，避免直接解引用未对齐指针。
++ * @param p 指向待解码或编码的原始字节。
++ * @return 解码后的 32 位值。
++ */
++static uint32_t u32(const uint8_t *p) {
++    return u16(p) | (uint32_t)u16(p + 2) << 16;
++}
++/**
++ * @brief 组合低、高两个小端双字得到文件格式中的 64 位字段。
++ * @param p 指向待解码或编码的原始字节。
++ * @return 解码后的 64 位值。
++ */
++static uint64_t u64(const uint8_t *p) {
++    return u32(p) | (uint64_t)u32(p + 4) << 32;
++}
++/**
++ * @brief 计算无符号和，并用结果是否小于原加数判断回绕。
++ * @param a 无符号加数。
++ * @param b 第二个无符号加数。
++ * @param out 输出无符号和，溢出时包含模 2^64 的结果。
++ * @return true 表示加法没有溢出。
++ */
++static bool add_ok(uint64_t a, uint64_t b, uint64_t *out) {
++    *out = a + b;
++    return *out >= a;
++}
++/* 此阶段的启动栈不接收调用者提供的参数字符串。 */
++/* 先检查 ELF64 头和各装载段，再构造私有地址空间、映射段数据和用户栈；失败释放未发布的空间。 */
++int elf_load(const uint8_t *file, size_t size, uint32_t user, struct loaded_program *out) {
++    /* magic：ELF 魔数加类别、数据编码、版本（2=ELF64，1=小端，1=当前版本）。 */
++    /* 标识区前四字节为 0x7f 和 ASCII ELF，后三字节分别选择 ELF64、小端与版本 1。 */
++    static const uint8_t magic[] = {0x7f, 'E', 'L', 'F', 2, 1, 1};
++    /* loads：最多暂存 16 个程序头中可装载的段。 */
++    struct segment loads[16];
++    /* count：暂存表里实际装载段数。 */
++    size_t count = 0;
++    /* 至少要有一个完整的 64 字节 ELF64 文件头才能解码字段。 */
++    if (!file || size < 64)
++        return -OSLAB_ENOEXEC;
++    /* 按 ELF 标识长度核对格式签名。 */
++    /* i：当前扫描的字段、程序头、段或参数序号，由循环上界限定。 */
++    for (size_t i = 0; i < sizeof magic; i++)
++        /* 逐字节检查 ELF 标识、64 位类别、小端和版本。 */
++        if (file[i] != magic[i])
++            return -OSLAB_ENOEXEC;
++    /* 文件须为 ET_EXEC=2、EM_RISCV=243、版本 1，ELF64 头和程序头长度分别为 64 与 56。 */
++    if (u16(file + 16) != 2 || u16(file + 18) != 243 || u32(file + 20) != 1 ||
++        u16(file + 52) != 64 || u16(file + 54) != 56)
++        return -OSLAB_ENOEXEC;
++    /* entry：来自 e_entry 的用户执行入口。 */
++    /* phoff：程序头表在文件中的字节起点。 */
++    /* phnum：e_phnum 给出的程序头数量。 */
++    /* phend：整张程序头表不包含在内的末端偏移。 */
++    /* ELF64 文件头从偏移 24、32、56 分别取入口、程序头表位置和表项数。 */
++    uint64_t entry = u64(file + 24), phoff = u64(file + 32), phnum = u16(file + 56), phend;
++    /* phnum 受本实现 16 项暂存表限制；程序头表要完整落在文件内，检查加法回绕。 */
++    if (!phnum || phnum > 16 || phoff < 64 || !add_ok(phoff, phnum * 56, &phend) || phend > size)
++        return -OSLAB_ENOEXEC;
++    /* 依次读程序头，只有 PT_LOAD 需要映射。 */
++    /* i：当前扫描的字段、程序头、段或参数序号，由循环上界限定。 */
++    for (size_t i = 0; i < phnum; i++) {
++        /* p：指向当前 56 字节 ELF64 程序头。 */
++        const uint8_t *p = file + phoff + i * 56;
++        /* type：p_type 原始编码，值 1 才是 PT_LOAD。 */
++        uint32_t type = u32(p);
++        /* 仅接受 NULL、LOAD、PHDR、GNU_STACK 这几种程序头；其他类型缺少相应装载语义。 */
++        if (type != 0 && type != 1 && type != 6 && type != 0x6474e551)
++            return -OSLAB_ENOEXEC;
++        /* 只有 PT_LOAD（1）描述待映射的文件内容，其余允许的头跳过。 */
++        if (type != 1)
++            continue;
++        /* s：当前候选装载段及其几何、权限。 */
++        struct segment s = {
++            .offset = u64(p + 8), .va = u64(p + 16), .filesz = u64(p + 32), .flags = u32(p + 4)};
++        /* memsz：p_memsz 指定的段内存总字节数，包括零填充区域。 */
++        /* align：p_align 指定的地址对齐约束。 */
++        /* file_end：文件载荷结束后的第一个字节偏移。 */
++        /* end：尚未按页取整的段内存末地址。 */
++        /* ELF64 程序头的偏移 40 和 48 保存内存大小与对齐，均为八字节小端字段。 */
++        uint64_t memsz = u64(p + 40), align = u64(p + 48), file_end, end;
++        /* 文件载荷不能超过内存跨度，两个区间的末地址都须可表示，且文件载荷实际存在。 */
++        if (s.filesz > memsz || !memsz || !add_ok(s.offset, s.filesz, &file_end) ||
++            file_end > size || !add_ok(s.va, memsz, &end))
++            return -OSLAB_ENOEXEC;
++        /* 段不得侵入保护页；要求页对齐，额外的 p_align 应是二的幂且文件偏移与 VA 同余。 */
++        if (s.va < USER_LOW || end > USER_GUARD || (s.va & 4095) ||
++            (align > 1 && ((align & (align - 1)) || s.va % align != s.offset % align)))
++            return -OSLAB_ENOEXEC;
++        /* ELF PF_R=4、PF_X=1、PF_W=2，只装载 R、RX、RW 三种组合。 */
++        if (s.flags != 4 && s.flags != 5 && s.flags != 6)
++            return -OSLAB_ENOEXEC;
++        s.end = (end + 4095) & ~UINT64_C(4095);
++        /* 装载段必须有序且页范围互不重叠，避免后段覆盖前段的权限。 */
++        if (count && (loads[count - 1].va >= s.va || loads[count - 1].end > s.va))
++            return -OSLAB_ENOEXEC;
++        loads[count++] = s;
++    }
++    /* executable：入口落在具有文件字节的 RX 段中的匹配次数。 */
++    unsigned executable = 0;
++    /* 遍历已通过校验的装载段。 */
++    /* i：当前扫描的字段、程序头、段或参数序号，由循环上界限定。 */
++    for (size_t i = 0; i < count; i++)
++        executable +=
++            loads[i].flags == 5 && entry >= loads[i].va && entry - loads[i].va < loads[i].filesz;
++    /* 至少一个段，入口半字对齐且唯一落在可执行段的文件载荷内。 */
++    if (!count || (entry & 1) || executable != 1)
++        return -OSLAB_ENOEXEC;
++    /* 无参数启动只需要argc=0及两个NULL终止字；按16字节对齐。 */
++    /* sp：初始用户栈顶，向低地址对齐至 16 字节。 */
++    /* argc、argv 末尾的空指针以及空 envp 共占三个额外的八字节槽；清低四位保证 16 字节对齐。 */
++    uint64_t sp = USER_STACK_TOP - 32;
++    /* frame：暂存待复制到用户栈的启动参数布局；按八字节存入 RV64 指针和计数。 */
++    const uint64_t frame[4] = {0};
++    /* space：装载器暂持的地址空间，成功后交给任务。 */
++    Space *space;
++    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
++    int rc = space_new(user, true, &space);
++    /* 失败码由当前步骤产生，保留给调用者；若已有私有空间须先执行回收。 */
++    if (rc)
++        return rc;
++    /* 遍历已通过校验的装载段。 */
++    /* i：当前扫描的字段、程序头、段或参数序号，由循环上界限定。 */
++    for (size_t i = 0; i < count && !rc; i++) {
++        /* s：当前候选装载段及其几何、权限。 */
++        struct segment *s = &loads[i];
++        /* flags：新建页的课程语义权限。 */
++        uint64_t flags = OSLAB_MEM_USER | OSLAB_MEM_READ;
++        /* 段权限 5 为读加执行，转成课程公开执行权限。 */
++        if (s->flags == 5)
++            flags |= OSLAB_MEM_EXEC;
++        /* 段权限 6 为读加写，转成课程公开写权限。 */
++        if (s->flags == 6)
++            flags |= OSLAB_MEM_WRITE;
++        /* va 每次前进 4096 字节，按页建立权限一致的叶子。 */
++        /* va：当前段中要安装的用户页虚拟地址。 */
++        for (uint64_t va = s->va; va < s->end && !rc; va += 4096) {
++            /* within：页首到该段起点的字节距离。 */
++            /* n：本页实际需要从文件复制的字节数，其余保持清零。 */
++            /* 文件数据结束后剩余部分来自清零页，形成 BSS。 */
++            size_t within = va - s->va, n = within < s->filesz ? s->filesz - within : 0;
++            /* 一次只初始化本页能容纳的至多 4096 字节。 */
++            if (n > 4096)
++                n = 4096;
++            /* 有文件数据时传入对应文件位置，否则只建零页。 */
++            rc = space_new_page(space, va, flags, n ? file + s->offset + within : NULL, n);
++        }
++    }
++    /* 只有上一步成功才继续装配私有空间，首次错误留给统一回滚。 */
++    if (!rc)
++        /* 用户栈跨 16 个 4 KiB 页，也就是从 STACK_LOW 到 STACK_TOP 的 64 KiB。 */
++        rc = oslab_space_map_zeroed_range(space, USER_STACK_LOW, 16,
++                                          OSLAB_MEM_USER | OSLAB_MEM_READ | OSLAB_MEM_WRITE);
++    /* 只有上一步成功才继续装配私有空间，首次错误留给统一回滚。 */
++    if (!rc)
++        rc = user_copy_out(space, sp, frame, USER_STACK_TOP - sp);
++    /* 失败码由当前步骤产生，保留给调用者；若已有私有空间须先执行回收。 */
++    if (rc) {
++        space->task_owned = false;
++        /* 整个空间尚未发布，应能完全收回；失败表示内核账目异常。 */
++        if (space_destroy(space))
++            kernel_fail("ELF装载回滚失败");
++        return rc;
++    }
++    *out = (struct loaded_program){space, entry, sp};
++    return 0;
++}
+--- lab4/src/kernel.h
++++ lab5/src/kernel.h
+@@ -6,6 +6,7 @@
+ #define REFERENCE_KERNEL_H
+ #include <oslab/framework.h>
+ #include <oslab/memory.h>
++#include <oslab/core-services.h>
+ #include <oslab/judge.h>
+ #include <stddef.h>
+ #include <stdint.h>
+--- lab4/src/main.c
++++ lab5/src/main.c
+@@ -47,11 +47,10 @@
+     oslab_printf("[C阶段参考] 内核错误：%s\n", message);
+     kernel_shutdown();
+ }
+-/* 接手框架准备好的栈、地址映射和固定堆，从此处开始本内核的工作。 */
++/* 接手启动框架，运行实验5的公开用例，再执行本阶段的收尾流程。 */
+ _Noreturn void oslab_main(void) {
+     trap_install();
+-    oslab_judge_lab_4_group_physical_pages_testcase();
+-    oslab_judge_lab_4_group_sv39_testcase();
+-    oslab_printf("[C阶段参考] 实验四：本章测试已返回。\n");
++    oslab_judge_lab_5_testcase();
++    oslab_printf("[C阶段参考] 实验五：本章测试已返回。\n");
+     kernel_shutdown();
+ }
+--- lab4/src/memory.c
++++ lab5/src/memory.c
+@@ -708,7 +708,7 @@
+     return rc;
+ }
+ /* 创建私有根页表并接入内核共享映射，全部建立成功后才交付空间对象。 */
+-int space_new(uint32_t user, Space **out) {
++int space_new(uint32_t user, bool task_owned, Space **out) {
+     /* user + 3 必须留在可表示的用户所有者范围，并保留 UINT32_MAX 的特殊用途。 */
+     if (out == NULL || user >= UINT32_MAX - 3)
+         return -22;
+@@ -719,6 +719,7 @@
+         return -12;
+     memset(space, 0, sizeof(*space));
+     space->user = user;
++    space->task_owned = task_owned;
+     /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
+     /* 页表使用所有者 2，根表占一张按 4096 对齐的页。 */
+     int rc = physical_alloc(2, 1, 4096, &space->root);
+@@ -913,18 +914,19 @@
+     /* space：内核地址空间描述符。 */
+     Space *space;
+     /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
+-    int rc = space_new(next_user++, &space);
++    int rc = space_new(next_user++, false, &space);
+     /* 上一步已经成功，才可继续提交下一个操作或发布结果。 */
+     if (rc == 0)
+         *out = space;
+     return rc;
+ }
+-/* 销毁由调用者持有的非活动地址空间，本阶段由空间接口负责归还页。 */
++/* 销毁由调用者持有的地址空间，任务所拥有的空间由任务回收路径释放。 */
+ int32_t oslab_space_destroy(void *handle) {
+     /* space：内核地址空间描述符。 */
+     Space *space = handle;
+-    /* 空句柄返回 EINVAL；有效句柄交给空间回收路径。 */
+-    return space == NULL ? -22 : space_destroy(space);
++    /* 空句柄不能销毁；有效句柄继续检查其所有权。 */
++    /* 归任务所有的空间须通过任务回收路径释放。 */
++    return space == NULL ? -22 : space->task_owned ? -1 : space_destroy(space);
+ }
+ /* 将调用者的一张物理页转交给地址空间并建立用户映射，失败恢复原所有者。 */
+ int32_t oslab_space_map(void *handle, uint64_t va, uint64_t pa, uint64_t flags) {
+--- lab4/src/memory.h
++++ lab5/src/memory.h
+@@ -9,14 +9,16 @@
+ typedef struct space {
+     uint64_t root; /**< Sv39 根页表的物理字节地址，写 satp 时换算为 PPN。 */
+     uint32_t user; /**< 本空间的用户标识，数据页以 user + 3 标记归属。 */
++    bool task_owned; /**< 为真时回收责任属于任务，公开销毁接口须拒绝独立销毁。 */
+ } Space;
+ /**
+  * @brief 创建私有根页表并接入内核共享映射，全部建立成功后才交付空间对象。
+  * @param user 地址空间的数据页所有者编号。
++ * @param task_owned 为真时由任务承担空间的销毁责任。
+  * @param out 完整创建成功后写入新空间的句柄。
+  * @return 成功返回 0；失败返回负错误码。
+  */
+-int space_new(uint32_t user, Space **out);
++int space_new(uint32_t user, bool task_owned, Space **out);
+ /**
+  * @brief 释放非活动空间的私有用户页及页表，释放前先断开共享高位根项。
+  * @param space 操作所属的内核地址空间描述符。
+--- lab4/src/raw_user.S
++++ lab5/src/raw_user.S
+@@ -44,6 +44,10 @@
+  li t0,0x20
+  csrs sstatus,t0
+  mv sp,a2
++ /* 根、入口与栈入参已使用完；首次无参U入口接收argc=0、argv=NULL。 */
++ li a0,0
++    /* 这个阶段尚未交付 argv，参数寄存器初始化为零。 */
++ li a1,0
+  sret
+ .globl oslab_raw_user_resume
+ oslab_raw_user_resume:
+--- /dev/null
++++ lab5/src/task.c
+@@ -0,0 +1,127 @@
++/** @file
++ * @brief 组织任务的创建、运行和退出，管理每个任务的用户地址空间。
++ */
++/* 实验五：创建只装载，run才进入U；join在切回S根后回收。 */
++#include "task.h"
++/** @brief 记录本阶段唯一用户任务的生命周期及其私有执行现场。 */
++static struct {
++    bool present, /**< 单任务槽是否已被成功创建的任务占用。 */
++        running, /**< 单任务阶段当前是否正处于该任务的执行路径。 */
++        exited; /**< 标明该任务已经终止，可通过 join 取得结果。 */
++    uint64_t id; /**< 已发布任务的可见 ID。 */
++    struct loaded_program program; /**< 已装载程序及其私有空间与 U 初始现场。 */
++    struct oslab_user_result result; /**< 用户执行器交回的退出状态和原因。 */
++} task;
++/** @brief 将分配的下一个任务 ID，0 预留给内核。 */
++static uint64_t next_id = 1;
++/* 单任务阶段只在用户任务实际运行期间暴露其空间。 */
++/* 取得当前用户任务的地址空间。 */
++Space *task_current_space(void) { return task.running ? task.program.space : NULL; }
++/* 根据给定 ELF 创建无参数任务。建立成功后由 run 入口启动。 */
++int32_t oslab_task_create(const uint8_t *elf, uint64_t bytes, uint64_t *out) {
++    /* 创建或查询必须有输出位置，避免分配了任务却无法交付 ID 或句柄。 */
++    if (!out) return -OSLAB_EINVAL;
++    *out = 0;
++    /* 无 ELF 数据或长度超过可表示的接口上限时拒绝创建。 */
++    if (!elf || bytes > INT64_MAX) return -OSLAB_EINVAL;
++    /* 单任务槽已有任务时不能覆盖，调用者应先运行并回收。 */
++    if (task.present) return -OSLAB_EAGAIN;
++    /* 用户空间的所有者 ID 最多使用 32 位，不能截断。 */
++    if (next_id > UINT32_MAX) return -OSLAB_EOVERFLOW;
++    /* program：私有空间及启动现场，全部装载完成才交给任务。 */
++    struct loaded_program program;
++    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
++    int rc = elf_load(elf, bytes, (uint32_t)next_id, &program);
++    /* 当前准备步骤失败时，保留真实错误并停止推进后续状态。 */
++    if (rc) return rc;
++    task.present = true;
++    task.running = task.exited = false;
++    task.id = next_id++;
++    task.program = program;
++    *out = task.id;
++    return 0;
++}
++/* 查找指定任务的空间并返回借用句柄，回收仍由任务管理。 */
++int32_t oslab_task_address_space(uint64_t id, void **out) {
++    /* 创建或查询必须有输出位置，避免分配了任务却无法交付 ID 或句柄。 */
++    if (!out) return -OSLAB_EINVAL;
++    /* 单槽须处于已占用状态且 ID 一致才能查询或回收。 */
++    if (!task.present || task.id != id) return -OSLAB_ENOENT;
++    *out = task.program.space;
++    return 0;
++}
++/* 启动当前阶段的任务执行循环，直到可运行工作结束或返回错误。 */
++int32_t oslab_task_run(void) {
++    /* 只可启动已创建、尚未运行且尚未退出的任务。 */
++    if (!task.present || task.running || task.exited) return -OSLAB_EBUSY;
++    task.running = true;
++    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
++    int rc = user_execute_task_root(task.program.space->root, task.program.entry, task.program.sp, &task.result);
++    task.running = false;
++    /* 执行器正常返回后才登记终态，故障原因另存于结果结构。 */
++    if (!rc) task.exited = true;
++    return rc;
++}
++/* 等待指定任务终结并回收其资源，将状态及退出原因写回。 */
++int32_t oslab_task_join(uint64_t id, int32_t *status, uint32_t *reason) {
++    /* 必须能同时写回退出状态与原因。 */
++    if (!status || !reason) return -OSLAB_EINVAL;
++    /* 单槽须处于已占用状态且 ID 一致才能查询或回收。 */
++    if (!task.present || task.id != id) return -OSLAB_ENOENT;
++    /* 若任务尚未退出，join 需要先驱动其运行至终态。 */
++    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
++    /* 当前准备步骤失败时，保留真实错误并停止推进后续状态。 */
++    if (!task.exited) { int rc = oslab_task_run(); if (rc) return rc; }
++    task.program.space->task_owned = false;
++    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
++    int rc = space_destroy(task.program.space);
++    /* 当前准备步骤失败时，保留真实错误并停止推进后续状态。 */
++    if (rc) return rc;
++    *status = (int32_t)task.result.status;
++    *reason = (uint32_t)task.result.reason;
++    memset(&task, 0, sizeof task);
++    return 0;
++}
++/**
++ * @brief 先验证完整用户源区间，再按内核暂存区容量分块输出，避免无效尾页造成部分输出。
++ * @param fd 用户文件描述符，按读写方向检查是否为标准流。
++ * @param address 用户缓冲区的首字节虚拟地址。
++ * @param count 用户缓冲区请求的字节数。
++ * @return 成功时返回写出的字节数，否则为负错误码。
++ */
++static int64_t write_output(uint64_t fd, uint64_t address, size_t count) {
++    /* 标准输出和标准错误的 fd 分别为 1、2，都发往 UART。 */
++    if (fd != 1 && fd != 2)
++        return -OSLAB_EBADF;
++    /* space：当前任务所属的用户地址空间。 */
++    Space *space = task_current_space();
++    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
++    int rc = user_validate(space, address, count, false);
++    /* 当前准备步骤失败时，保留真实错误并停止推进后续状态。 */
++    if (rc)
++        return rc;
++    /* bytes：内核栈上逐块转发输出使用的暂存区。 */
++    uint8_t bytes[128];
++    /* done 记录已完整输出的字节数。 */
++    /* done：已经送到 UART 的用户字节数。 */
++    for (size_t done = 0; done < count;) {
++        /* n：即将暂存并发送的字节数。 */
++        size_t n = count - done;
++        /* 一次只复制栈缓冲区能够容纳的字节。 */
++        if (n > sizeof(bytes))
++            n = sizeof(bytes);
++        /* 预检后用户映射本应稳定，复制失败不能继续串口输出。 */
++        if (user_copy_in(space, bytes, address + done, n))
++            kernel_fail("已验证的输出映射变化");
++        uart_write(bytes, n);
++        done += n;
++    }
++    return (int64_t)count;
++}
++/* 为本阶段用户程序解释 a7 指定的系统调用。 */
++int64_t user_syscall(struct trap_frame *frame) {
++    /* 本阶段只实现 write，其他调用应返回 ENOSYS。 */
++    if (frame->x[17] == OSLAB_SYS_WRITE)
++        return write_output(frame->x[10], frame->x[11], frame->x[12]);
++    return -OSLAB_ENOSYS;
++}
+--- /dev/null
++++ lab5/src/task.h
+@@ -0,0 +1,43 @@
++/** @file
++ * @brief 任务与 ELF 装载器共用的状态、接口和所有权约定。
++ */
++/* 实验五只有一个无参数ELF任务，运行期间不切换到其他任务。 */
++#ifndef REFERENCE_TASK_H
++#define REFERENCE_TASK_H
++#include "memory.h"
++/** @brief 完成装载但尚未进入 U 态的程序映像及其初始寄存器。 */
++struct loaded_program {
++    Space *space; /**< 装载器创建的私有空间；任务发布后持有该空间，发布前放弃创建时由创建路径清理。 */
++    uint64_t entry, /**< ELF 指定的第一条用户指令虚拟地址。 */
++    sp; /**< 按 RV64 ABI 对齐的初始用户栈指针。 */
++};
++/**
++ * @brief 先检查 ELF64 头和各装载段，再构造私有地址空间、映射段数据和用户栈；失败释放未发布的空间。
++ * @param elf 在装载期间可读的完整 ELF 字节视图。
++ * @param bytes ELF 输入文件的字节数。
++ * @param owner 为新地址空间选择的用户所有者编号。
++ * @param out 输出新地址空间、入口和初始用户栈等装载结果。
++ * @return 成功为 0，格式、参数、内存或映射错误返回负错误码。
++ */
++int elf_load(const uint8_t *elf, size_t bytes, uint32_t owner, struct loaded_program *out);
++/**
++ * @brief 取得当前用户任务的地址空间。
++ * @return 没有当前用户任务时返回 NULL。
++ */
++Space *task_current_space(void);
++/**
++ * @brief 为本阶段用户程序解释 a7 指定的系统调用。
++ * @param frame 由汇编保存的陷阱现场，a0～a5 提供参数，a7 为调用号。
++ * @return 服务结果，未实现的调用返回 -ENOSYS。
++ */
++int64_t user_syscall(struct trap_frame *frame);
++/**
++ * @brief 用任务模式执行已经装载的用户空间，使系统调用走本阶段的任务服务路径。
++ * @param root 物理页对齐的 Sv39 根表起址。
++ * @param entry 第一条用户指令的虚拟地址。
++ * @param sp 进入 U 态后使用的用户虚拟栈顶，满足 16 字节对齐。
++ * @param out 输出用户退出状态和终止原因。
++ * @return 成功返回 0；失败返回负错误码。
++ */
++int user_execute_task_root(uint64_t root, uint64_t entry, uint64_t sp, struct oslab_user_result *out);
++#endif
+--- lab4/src/user_entry.c
++++ lab5/src/user_entry.c
+@@ -2,7 +2,7 @@
+  * @brief 维护同步 U 执行的静态映射、陷阱栈和 S 态续点。
+  */
+ /* 页池和ELF之前也能借用静态代码页完成一次真正的U执行。 */
+-#include "memory.h"
++#include "task.h"
+ /** @brief 一张对齐的 Sv39 表，一页可存 512 个 PTE。 */
+ struct table {
+     _Alignas(4096) uint64_t pte[512]; /**< 八字节表项；索引由该层九位虚拟页号给出。 */
+@@ -18,8 +18,10 @@
+     struct table root, /**< 静态执行空间的独立根页表。 */
+         pool[16]; /**< 为新建或克隆下级表预留的 16 页静态表池。 */
+     size_t used; /**< 已从静态池取用的表页数。 */
++    uint64_t terminal_cause; /**< 记录任务模式下终止的陷阱号，用于形成退出状态。 */
+     bool initialized, /**< 私有根是否已从启动根复制。 */
+-        active; /**< 同步执行事务是否正在使用唯一的 S 续点。 */
++        active, /**< 同步执行事务是否正在使用唯一的 S 续点。 */
++        task_mode; /**< 是否正在运行需要阶段任务系统调用的用户程序。 */
+     struct return_state saved; /**< 汇编保存的 S 现场，由退出陷阱恢复。 */
+     _Alignas(16) uint8_t stack[16384]; /**< 16 KiB 的专用陷阱栈，栈顶按 16 字节对齐。 */
+ } execution;
+@@ -218,6 +220,7 @@
+     if (execution.active)
+         return -OSLAB_EBUSY;
+     execution.active = true;
++    execution.terminal_cause = 0;
+     /* status：汇编续点交还的退出值或故障错误码。 */
+     int64_t status =
+         /* MODE=8 选择 Sv39，移除根表地址低 12 位后得到硬件 PPN。 */
+@@ -280,7 +283,7 @@
+     frame->kernel_sp = 0;
+     execution.active = false;
+ }
+-/* 识别当前同步 U 执行产生的陷阱，处理退出、故障或可恢复事件。 */
++/* 处理本阶段同步 U 执行的退出、系统调用与故障，并恢复合适的 S 续点。 */
+ bool user_handle_trap(struct trap_frame *frame) {
+     /* 仅接管本执行器启动且来自 U 的陷阱，SPP 为 1 表示 S 态来源。 */
+     if (!execution.active || (frame->sstatus & 0x100))
+@@ -289,11 +292,13 @@
+     if (frame->scause == 8) {
+         /* exit 回到保存的 S 续点；其他调用按本阶段已实现的能力处理。 */
+         if (frame->x[17] == OSLAB_SYS_EXIT)
+-            /* 可正常交付的退出值必须落在非负 int32 范围，否则记录 EINVAL。 */
+-            finish(frame, frame->x[10] <= INT32_MAX ? (int64_t)frame->x[10] : -OSLAB_EINVAL);
+-        /* 借用执行仅识别 exit，此处给其他服务返回 ENOSYS 并越过 ecall。 */
++            /* 在任务模式中继续使用本阶段系统调用接口，原始同步探针保留独立返回语义。 */
++            finish(frame, execution.task_mode ? (uint8_t)frame->x[10] :
++                   /* 可正常交付的退出值必须落在非负 int32 范围，否则记录 EINVAL。 */
++                   frame->x[10] <= INT32_MAX ? (int64_t)frame->x[10] : -OSLAB_EINVAL);
++        /* 非 exit 的 ecall 交给此阶段的用户服务，处理后继续下一条用户指令。 */
+         else {
+-            frame->x[10] = (uint64_t)-(int64_t)OSLAB_ENOSYS;
++            frame->x[10] = (uint64_t)user_syscall(frame);
+             frame->sepc += 4;
+         }
+     /* 位 63 加原因 5 表示 S 时钟中断，区别于 U 同步异常。 */
+@@ -302,10 +307,31 @@
+         if (oslab_sbi_time_set_timer(ticks_now() + 1000000000).error)
+             kernel_fail("同步U计时器失败");
+     /* 最高位清零表示同步异常，借用执行结束并交付错误。 */
+-    } else if (!(frame->scause >> 63))
++    } else if (!(frame->scause >> 63)) {
++        execution.terminal_cause = frame->scause;
+         finish(frame, -OSLAB_EFAULT);
++    }
+     /* 未匹配当前编码或事件类型，交回失败状态。 */
+     else
+         return false;
+     return true;
+ }
++
++/* 同一次S→U执行对不同公开接口有不同终态表示：Space返回负errno，
++ * Task以reason区分退出/异常，异常状态采用128+scause。这里作语义转换。 */
++/* 用任务模式执行已经装载的用户空间，使系统调用走本阶段的任务服务路径。 */
++int user_execute_task_root(uint64_t root, uint64_t entry, uint64_t sp,
++                           struct oslab_user_result *out) {
++    execution.task_mode = true;
++    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
++    int rc = user_execute_root(root, entry, sp, out);
++    execution.task_mode = false;
++    /* 内部执行器成功返回后才解释结果结构。 */
++    if (!rc) {
++        /* 异常原因 2 需附带终止陷阱号以生成任务公开状态。 */
++        if (out->reason == 2) out->status = (int64_t)(128 + (execution.terminal_cause & 255));
++        /* 正常任务退出只保留状态低八位，符合任务退出 ABI。 */
++        else out->status = (uint8_t)out->status;
++    }
++    return rc;
++}

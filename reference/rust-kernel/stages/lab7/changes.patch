@@ -1,0 +1,1050 @@
+--- /dev/null
++++ lab7/src/argv_stack.rs
+@@ -0,0 +1,71 @@
++//! 参数先在内核中完整校验并形成连续栈帧，再一次受检复制到私有用户栈。
++//! 这样没有字段写入一半才发现参数错误的路径，NULL、对齐和零填充只定义一次。
++use alloc::{vec, vec::Vec};
++
++/// 课程用户栈映射的最低虚拟地址，与栈顶相距 64 KiB。
++pub const STACK_LOW: usize = 0x3fff_fe0000;
++/// 课程 ABI 规定的栈顶虚拟地址，是栈映射的高端开区间边界。
++pub const STACK_TOP: usize = 0x3fff_ff0000;
++/// 课程规定 argv 最多容纳 32 个参数，计入程序名。
++const MAX_ARGC: usize = 32;
++/// 单个参数最多携带 255 个 UTF-8 字节，末尾的 NUL 另计。
++const MAX_ARG_BYTES: usize = 255;
++/// 所有参数及各自终止符的合计预算为一页，即 4096 字节。
++const MAX_STRING_BYTES: usize = 4096;
++
++/// 在 S 态构造的初始用户栈；指针字段已经按最终用户虚拟地址编码。
++pub struct Frame {
++    /// 首次进入用户态时写入 sp 的虚拟地址，遵循 RV64 调用约定的 16 字节对齐。
++    pub sp: usize,
++    /// 从 sp 起待写入用户栈的连续镜像，包含指针表、填充与字符串。
++    pub(crate) bytes: Vec<u8>,
++}
++impl Frame {
++    /// 将参数编码成 RV64 栈帧；非法字符串、参数过多或总长度超预算时返回错误。
++    ///
++    /// # 参数
++    ///
++    /// - `args`：按用户 argv 次序排列的参数字节切片，调用期间借用。
++    pub fn prepare(args: &[&[u8]]) -> Result<Self, ()> {
++        // 先限制指针项数，后续按 argc 计算所需空间才有界。
++        if args.len() > MAX_ARGC {
++            return Err(());
++        }
++        // 累计字符串实际占用的字节数，每个末尾 NUL 也占一字节。
++        let mut total = 0;
++        // 逐个校验原字符串，校验完成之前尚未填写指针表。
++        for bytes in args {
++            // 长度按字节计；内嵌零会截断 C 字符串，非法 UTF-8 也不能传入。
++            if bytes.len() > MAX_ARG_BYTES
++                || bytes.contains(&0)
++                || core::str::from_utf8(bytes).is_err()
++            {
++                return Err(());
++            }
++            total += bytes.len() + 1;
++        }
++        // 即使每个参数合法，合计超过一页仍须拒绝。
++        if total > MAX_STRING_BYTES {
++            return Err(());
++        }
++        // 字符串总量/个数已有限界，所有减法均在 64 KiB 栈内部。
++        // argc、argv[argc+1]、envp[0] 共 argc+3 个字，SP 向下对齐 16。
++        // 三个额外的字是 argc、argv 终止指针和空 envp；低四位清零得到对齐栈指针。
++        let sp = (STACK_TOP - total - (args.len() + 3) * 8) & !15;
++        // 字符串≤4096，指针/argc/NULL与对齐合计≤295，必小于8192帧上限和64KiB栈。
++        // 整帧先清零，尚未显式写入的字符串终止符和空指针因此已就位。
++        let mut bytes = vec![0; STACK_TOP - sp];
++        // RV64 栈帧的首个八字节字存 argc，最低地址在 sp。
++        bytes[..8].copy_from_slice(&(args.len() as u64).to_le_bytes());
++        // cursor 保存下一个字符串的高端边界，以用户虚拟地址计。
++        let mut cursor = STACK_TOP;
++        // 逆序向低地址放字符串，按原 index 写入 argv，以保留调用者的参数顺序。
++        for (index, arg) in args.iter().enumerate().rev() {
++            cursor -= arg.len() + 1;
++            bytes[cursor - sp..cursor - sp + arg.len()].copy_from_slice(arg);
++            // 跳过 argc 所在的第一个字，第 index+1 个字存 argv[index] 的用户地址。
++            bytes[(index + 1) * 8..(index + 2) * 8].copy_from_slice(&(cursor as u64).to_le_bytes());
++        }
++        Ok(Self { sp, bytes })
++    }
++}
+--- lab6/src/elf_loader.rs
++++ lab7/src/elf_loader.rs
+@@ -1,16 +1,18 @@
+-//! ELF装载事务：格式校验先完成，随后私有空间持有每一页。
++//! ELF装载事务：格式与参数校验先完成，随后私有空间持有每一页。
+ //! 页先通过scratch填充，最后以最终权限发布U映射；RX页从未临时成为用户可写页。
+ //! 失败沿同一Space所有权表撤映射、归还backing；发布任务之前没有外部可见半成品。
++use crate::argv_stack;
+ use crate::elf_validate::{self, Image};
+ use crate::physical_pages as pages;
+ use crate::sv39::{self, Permissions};
++use crate::user_brk::UserHeap;
+ use crate::user_copy;
+ use alloc::boxed::Box;
+ 
+ /// 用户栈的低端虚拟地址；创建栈映射从这一页开始。
+-const STACK_LOW: usize = 0x3fff_fe0000;
++const STACK_LOW: usize = argv_stack::STACK_LOW;
+ /// 栈映射的高端开区间边界，初始帧在它下方。
+-const STACK_TOP: usize = 0x3fff_ff0000;
++const STACK_TOP: usize = argv_stack::STACK_TOP;
+ /// 栈跨越的 4 KiB 页数，由两个虚拟边界之差得出。
+ const STACK_PAGES: usize = (STACK_TOP - STACK_LOW) / pages::PAGE_SIZE;
+ 
+@@ -39,6 +41,8 @@
+     pub entry: usize,
+     /// 首次进入 U 态写入 sp 的用户虚拟地址。
+     pub initial_sp: usize,
++    /// 程序名也计入参数个数，进入 U 态时传给 a0。
++    pub argc: usize,
+ }
+ 
+ impl LoadedProgram {
+@@ -113,36 +117,40 @@
+     }
+ }
+ 
+-/// 本章只装载无参程序，初始栈保留 argc/argv/envp 的空结束项。
++/// C边界负责区分无参与带参入口；同一装载事务始终支持argc=0。
+ /// 从给定 ELF 字节和用户所有者编号构建尚未运行的程序。
+ ///
+ /// # 参数
+ ///
+ /// - `file`：完整的 ELF 文件内容，字段和段数据通过受检偏移读取。
++/// - `args`：按用户 argv 次序排列的参数字节切片，调用期间借用。
+ /// - `user`：当前私有地址空间的物理数据页所有者编号。
+-pub fn load(file: &[u8], user: u32) -> Result<LoadedProgram, Error> {
++pub fn load(file: &[u8], args: &[&[u8]], user: u32) -> Result<LoadedProgram, Error> {
+     // 所有仅依赖输入的拒绝先于根页申请，OOM 回退只处理真实资源。
+     // 解析后的映像只含已验证的入口和 LOAD 描述。
+     let image = elf_validate::parse(file).map_err(Error::Elf)?;
+-    // 根据已验证的段尾确定 brk 所属的初始堆位置。
+-    let heap = crate::user_brk::UserHeap::from_image(&image).ok_or(Error::Arguments)?;
++    // 从 LOAD 末端推导用户堆的起点与边界。
++    let heap = UserHeap::from_image(&image).ok_or(Error::Arguments)?;
++    // 先在内核内存构造 argv，避免参数错误留下部分用户页。
++    let stack = argv_stack::Frame::prepare(args).map_err(|_| Error::Arguments)?;
+     // 新根尚未发布，失败时能独立摧毁其私有映射。
+     let space = crate::sv39::memory_api::Space::new(user, Some(heap)).map_err(Error::Memory)?;
+-    // 无参启动帧预留四个 RV64 字，保持 sp 的 16 字节对齐。
++    // 暂存程序的用户根和入口，全部步骤成功后才转交调度器。
+     let mut pending = LoadedProgram {
+         space,
+         entry: image.entry as usize,
+-        initial_sp: STACK_TOP - 32,
++        initial_sp: stack.sp,
++        argc: args.len(),
+     };
+     // 准备中只持有私有根。任何页表/物理页/复制错误都沿同一销毁路径回退。
+-    // 先建立整个用户栈，再以受检复制写入空参数帧。
++    // 装入段、栈并写入初始内容作为同一事务收集成功或错误。
+     let result = (|| {
+         pending.prepare_segments(file, &image)?;
+         pending
+             .space
+             .map_user_range_atomic(STACK_LOW, STACK_PAGES, Permissions::READ_WRITE)
+             .map_err(Error::Memory)?;
+-        user_copy::copy_out(&pending.space, pending.initial_sp, &[0; 32]).map_err(Error::Copy)
++        user_copy::copy_out(&pending.space, stack.sp, &stack.bytes).map_err(Error::Copy)
+     })();
+     // 中途失败必须先销毁 pending 已有的页，再返回原步骤错误。
+     if let Err(error) = result {
+--- lab6/src/kernel_api.rs
++++ lab7/src/kernel_api.rs
+@@ -18,18 +18,19 @@
+         _ => -abi::EBUSY as i32,
+     }
+ }
+-// 无参创建先完成私有装载，最后发布完整任务。
++// S态参数在本次调用内借用，先复制到私有用户栈，再发布完整任务。
+ /// 借用调用者的 ELF 并发布可 join 的任务，成功写回 ID。
+ ///
+ /// # 参数
+ ///
+ /// - `elf`：内核中供读取的 ELF 镜像起始地址。
+ /// - `bytes`：elf 指针所指镜像的可读字节总数。
++/// - `args`：按用户 argv 次序排列的参数字节切片，调用期间借用。
+ /// - `out`：成功时写入已发布任务号的可写 u64。
+ ///
+ /// # Safety
+ /// elf 必须覆盖 bytes 字节，out 必须能接收一个 u64。
+-unsafe fn create(elf: *const u8, bytes: u64, out: *mut u64) -> i32 {
++unsafe fn create(elf: *const u8, bytes: u64, args: &[&[u8]], out: *mut u64) -> i32 {
+     // 没有 ID 输出槽时还不能发布任务。
+     if out.is_null() {
+         return -abi::EINVAL as i32;
+@@ -39,14 +40,14 @@
+     if elf.is_null() || bytes > isize::MAX as u64 {
+         return -abi::EINVAL as i32;
+     }
+-    // 装载与发布须全部成功，才有可以写入输出位置的任务 ID。
++    // 准备阶段按次序取得编号、装载私有空间、发布可回收的任务。
+     let result = (|| {
+         // 候选任务 ID 同时标识其私有用户页所有者。
+         let user = task::next_id_for_preparation().map_err(task_error)?;
+         // 仅在内核调用期间借用这段 ELF 内容。
+         let file = unsafe { core::slice::from_raw_parts(elf, bytes as usize) };
+-        // 按本阶段支持的无参约定构造初始用户程序。
+-        let program = elf_loader::load(file, user).map_err(load_error)?;
++        // 完整装载后才把私有程序交给任务表。
++        let program = elf_loader::load(file, args, user).map_err(load_error)?;
+         task::create_joinable(program).map_err(task_error)
+     })();
+     // 输出和错误分开处理，失败时不写入有效 ID。
+@@ -72,7 +73,7 @@
+ /// elf 必须指向 bytes 字节的可读内核缓冲，out 必须指向可写的任务 ID 存储。
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn oslab_task_create(elf: *const u8, bytes: u64, out: *mut u64) -> i32 {
+-    unsafe { create(elf, bytes, out) }
++    unsafe { create(elf, bytes, &[], out) }
+ }
+ /// 在 S 态调用者的上下文中运行调度器，直到该轮运行条件结束。
+ #[unsafe(no_mangle)]
+@@ -119,6 +120,61 @@
+     }
+ }
+ 
++/// 直接字节参数视图；仅在创建调用期间借用，返回前已复制进真实用户栈。
++use crate::lab_api::OslabArgument as Argument;
++
++/// 按 C ABI 的字符串视图列表创建有参数的任务，成功返回 ID。
++///
++/// # 参数
++///
++/// - `elf`：内核中供读取的 ELF 镜像起始地址。
++/// - `bytes`：elf 指针所指镜像的可读字节总数。
++/// - `argc`：参数视图的个数，计入程序名。
++/// - `argv`：指向 argc 个内核参数描述符，描述符分别给出字节指针和长度。
++/// - `out`：成功时写入已发布任务号的可写 u64。
++///
++/// # Safety
++/// elf 须覆盖 bytes 字节，argv 须覆盖 argc 个对齐的参数描述符；非空参数数据须可读，out 须可写。
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn oslab_task_create_args(
++    elf: *const u8,
++    bytes: u64,
++    argc: u64,
++    argv: *const Argument,
++    out: *mut u64,
++) -> i32 {
++    // 没有可写 ID 槽时拒绝请求。
++    if out.is_null() {
++        return -abi::EINVAL as i32;
++    }
++    unsafe { out.write(0) };
++    // 有效参数数介于 1 和 32，输入 ELF 和参数描述符必须可读。
++    if elf.is_null() || bytes > isize::MAX as u64 || !(1..=32).contains(&argc) || argv.is_null() {
++        return -abi::EINVAL as i32;
++    }
++    // views 仅包含 argc 个 C 参数视图。
++    let views = unsafe { core::slice::from_raw_parts(argv, argc as usize) };
++    // 固定 32 槽与 ABI 上限一致，每项先初始化成合法空切片。
++    let mut args = [&[][..]; 32];
++    // 按原下标转换参数，保留用户声明的次序。
++    for (index, view) in views.iter().enumerate() {
++        // 单项过长或非空数据缺失地址时拒绝创建。
++        if view.length > oslab_abi::SPAWN_MAXIMUM_ARGUMENT_BYTES_EXCLUDING_NUL as u64
++            || (view.length != 0 && view.bytes.is_null())
++        {
++            return -abi::EINVAL as i32;
++        }
++        // Rust空slice仍要求非NULL，故零长度参数不解引用调用者指针。
++        // 空串可直接借用空切片；非空项才需从指针构造视图。
++        args[index] = if view.length == 0 {
++            &[]
++        } else {
++            unsafe { core::slice::from_raw_parts(view.bytes, view.length as usize) }
++        };
++    }
++    unsafe { create(elf, bytes, &args[..argc as usize], out) }
++}
++
+ /// 借出任务的空间句柄，所有权仍留在任务，调用者不能直接销毁。
+ ///
+ /// # 参数
+@@ -155,6 +211,16 @@
+     task::run_once().map_or_else(task_error, |_| 0)
+ }
+ 
++/// 改变前台输入归属，非零 ID 必须指向存活任务。
++///
++/// # 参数
++///
++/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
++#[unsafe(no_mangle)]
++pub extern "C" fn oslab_task_set_stdin_owner(id: u64) -> i32 {
++    crate::stdio::set_stdin_owner(id).map_or_else(|error| -(error as i32), |_| 0)
++}
++
+ // 格式拒绝与真实资源不足分开；不暴露装载器内部首次失败步骤。
+ /// 把 ELF 装载阶段的错误翻译成 C 接口负 errno。
+ ///
+--- lab6/src/main.rs
++++ lab7/src/main.rs
+@@ -1,5 +1,5 @@
+ #![no_std]
+-//! 实验六：用户堆
++//! 实验七：调度、睡眠与输入等待
+ //! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
+ // 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
+ extern crate alloc;
+@@ -9,11 +9,14 @@
+ pub use oslab_kernel_heap as heap;
+ pub use oslab_runtime as runtime;
+ pub use oslab_sbi as sbi;
++mod argv_stack;
+ mod diagnostic;
+ mod elf_loader;
+ mod elf_validate;
+ mod kernel_api;
+ mod physical_pages;
++mod sleep;
++mod stdio;
+ mod sv39;
+ mod syscall;
+ mod task;
+@@ -57,8 +60,9 @@
+ #[unsafe(no_mangle)]
+ pub extern "C" fn oslab_main() -> ! {
+     trap::install();
+-    unsafe { lab_api::oslab_judge_lab_6_testcase() };
+-    uart_write("[阶段参考] 实验六：本章测试已返回。\n");
++    sleep::start_production_preemption();
++    unsafe { lab_api::oslab_judge_lab_7_testcase() };
++    uart_write("[阶段参考] 实验七：本章测试已返回。\n");
+     shutdown()
+ }
+ 
+--- /dev/null
++++ lab7/src/sleep.rs
+@@ -0,0 +1,157 @@
++//! 等时间片抢占、绝对睡眠期限与UART等待共用一个SBI TIME事件。
++//! 内核操作不被计时器切走；到期抢占只在准备返回U态的安全边界发生。
++use crate::{
++    task, time,
++    trap::TrapFrame,
++    user_copy::{self, Direction},
++};
++use core::{
++    arch::asm,
++    sync::atomic::{AtomicBool, AtomicU64, Ordering},
++};
++/// 本课程时间片为一万 tick；10 MHz 平台上相当于一毫秒。
++const QUANTUM_TICKS: u64 = 10_000; // 固定10MHz时钟下1ms。
++/// 最大的 u64 绝对期限用来表示暂时没有有限的定时事件。
++const INFINITE: u64 = u64::MAX;
++/// 当前时间片的绝对到期 tick，空闲时取 INFINITE。
++static QUANTUM: AtomicU64 = AtomicU64::new(INFINITE);
++/// 时钟中断只登记到期，真正让出在返回 U 态之前处理。
++static EXPIRED: AtomicBool = AtomicBool::new(false);
++/// 输出睡眠子系统无法恢复的内部错误并终止内核。
++///
++/// # 参数
++///
++/// - `reason`：标识内部失败位置的简短诊断文字。
++fn fail(reason: &str) -> ! {
++    // 输出错误不改变内部故障已经发生的事实，后续仍执行终止路径。
++    let _ = crate::console::oslab_println!("OSLAB_SLEEP_FAIL:{}", reason);
++    crate::shutdown()
++}
++/// 比较时间片、最早睡眠期限与输入轮询，重设唯一 SBI 定时器。
++fn arm_event() {
++    // 所有候选事件共用此次硬件时间快照。
++    let now = time::now();
++    // 获取当前任务时间片的到期值；INFINITE 不参与有限事件比较。
++    let quantum = QUANTUM.load(Ordering::Relaxed);
++    // 在待处理事件中选最早的绝对 tick，确保一个定时器兼顾三种工作。
++    let next = time::next_deadline(
++        now,
++        [
++            (quantum != INFINITE).then_some(quantum),
++            task::next_sleep_deadline(now),
++            task::has_input_waiters().then(|| now.checked_add(QUANTUM_TICKS).expect("输入期限")),
++        ],
++    );
++    time::set_absolute(next).unwrap_or_else(|_| fail("SBI_TIME"));
++}
++/// 当等待输入的任务集合变化时重新计算下一个硬件事件。
++pub fn arm_input_poll() {
++    arm_event();
++}
++/// 以当前 tick 为起点开始一个完整时间片并更新硬件期限。
++pub fn arm_new_quantum() {
++    // 采用受检加法得到新截止 tick。
++    let next = time::now().checked_add(QUANTUM_TICKS).expect("时间片期限");
++    QUANTUM.store(next, Ordering::Relaxed);
++    arm_event();
++}
++/// 每次调度进入用户任务时，按 STIE 是否已开启决定是否开始时间片。
++pub fn begin_user_quantum() {
++    // 读取 sie 寄存器的使能掩码。
++    let enabled: usize;
++    unsafe { asm!("csrr {}, sie", out(reg) enabled, options(nostack)) };
++    // 32 是 supervisor timer 的 bit 5；只有已启用抢占时才重置时间片。
++    if enabled & 32 != 0 {
++        arm_new_quantum();
++    }
++}
++/// 为普通生产任务设置时间片并打开 supervisor timer 中断源。
++pub fn start_production_preemption() {
++    // 内核操作始终关闭SIE；若首个期限已过，短暂开SIE也会反复进入timer，
++    // 使尚无当前任务的启动过程无法前进。U态仍可接收STIE允许的S态中断。
++    unsafe { asm!("csrci sstatus, 2", options(nostack)) };
++    arm_new_quantum();
++    unsafe { asm!("csrs sie, {mask}", mask = in(reg) 1usize << 5, options(nostack)) };
++}
++/// 由用户 timespec 计算绝对期限并阻塞当前任务，正常醒来时剩余时间为零。
++///
++/// # 参数
++///
++/// - `frame`：sleep 的 U 态 ecall 现场，a0 是请求时长的用户指针，a1 是可选的剩余时长输出指针。
++pub(crate) fn sleep(frame: &TrapFrame) -> Result<(), i64> {
++    // a1 可以为零；非零时指定一个可写的剩余时间输出结构。
++    let remainder = frame.x[11];
++    // ABI 的 timespec 由两个小端 64 位有符号数组成，共 16 字节。
++    let mut bytes = [0; 16];
++    task::with_current_space(|space| {
++        user_copy::validate(space, frame.x[10], 16, Direction::ReadFromUser)?;
++        // 只有提供了剩余时间的用户地址，才访问其 16 字节缓冲。
++        if remainder != 0 {
++            user_copy::validate(space, remainder, 16, Direction::WriteToUser)?;
++        }
++        user_copy::copy_in(space, frame.x[10], &mut bytes)
++    })
++    .map_err(user_copy::Error::errno)?;
++    // 前八字节是带符号整秒，负时长无效。
++    let seconds = i64::from_le_bytes(bytes[..8].try_into().unwrap());
++    // 后八字节是这一秒内额外的纳秒数。
++    let nanos = i64::from_le_bytes(bytes[8..].try_into().unwrap());
++    // 拒绝负秒数或超出单秒范围的纳秒分量。
++    if seconds < 0 || !(0..1_000_000_000).contains(&nanos) {
++        return Err(22);
++    }
++    // 零时长立即成功，不需要创建定时等待。
++    if seconds == 0 && nanos == 0 {
++        return Ok(());
++    }
++    // 绝对期限以硬件 tick 计；换算溢出时上报 EOVERFLOW（75）。
++    let deadline = time::absolute_deadline(time::now(), seconds as u64, nanos as u32).ok_or(75)?;
++    // block先发布本任务期限，再统一选TIME事件；无需在另一处重复模拟阻塞队列。
++    // 无其他就绪任务时关闭时间片，仍为睡眠和输入事件保留定时器。
++    let next = if task::ready_count() == 0 {
++        INFINITE
++    } else {
++        time::now().checked_add(QUANTUM_TICKS).expect("同伴时间片")
++    };
++    QUANTUM.store(next, Ordering::Relaxed);
++    task::sleep_current(deadline);
++    // 只有提供了剩余时间的用户地址，才访问其 16 字节缓冲。
++    if remainder != 0 {
++        task::with_current_space(|space| user_copy::copy_out(space, remainder, &[0; 16]))
++            .unwrap_or_else(|_| fail("REMAINDER_COPY"));
++    }
++    Ok(())
++}
++/// trap 已确认真实 supervisor timer；这里不再重复解析来源和调用号。
++/// 处理一次真实定时中断，唤醒到期任务并登记时间片耗尽。
++pub fn timer() {
++    // 本次 tick 同时作为唤醒比较和时间片比较的基准。
++    let now = time::now();
++    // 统计本次时钟服务唤醒的睡眠者及标准输入等待者。
++    let woke = task::wake_due(now) + usize::from(crate::stdio::poll_stdin());
++    // 取得当前生效的时间片期限。
++    let quantum = QUANTUM.load(Ordering::Relaxed);
++    // 只有正在运行的任务可以耗尽时间片；同一到期只登记一次。
++    if task::current_id().is_some() && quantum != INFINITE && time::reached(now, quantum) {
++        EXPIRED.store(true, Ordering::Relaxed);
++        QUANTUM.store(INFINITE, Ordering::Relaxed);
++    }
++    // 调度器空闲且已有新就绪任务时先取消旧期限，待重新派发时再启动。
++    if task::current_id().is_none() && woke > 0 {
++        time::set_absolute(INFINITE).unwrap_or_else(|_| fail("IDLE_DISARM"));
++    } else {
++        arm_event();
++    }
++}
++/// 返回用户态前处理延期的抢占请求，S 态现场保持原执行顺序。
++///
++/// # 参数
++///
++/// - `frame`：汇编即将恢复的现场，sstatus.SPP 给出 sret 的目标特权级，sepc 是恢复执行的地址。
++pub fn before_user_return(frame: &mut TrapFrame) {
++    // SPP 第 8 位清零表示将回到 U 态；原子取走到期标志防止重复让出。
++    if frame.sstatus & 0x100 == 0 && EXPIRED.swap(false, Ordering::Relaxed) {
++        arm_new_quantum();
++        task::yield_current();
++    }
++}
+--- /dev/null
++++ lab7/src/stdio.rs
+@@ -0,0 +1,164 @@
++//! 调度阶段的输入输出：写入先验证完整区间，读不到字节时登记等待。
++//! UART轮询先保留字节再唤醒等待者；本单元尚无spawn或消息完成事件。
++use crate::{abi, task, trap::TrapFrame, user_copy};
++use core::sync::atomic::{AtomicU64, Ordering};
++/// 可从标准输入读取字节的前台任务 ID，零表示无人持有。
++static STDIN_OWNER: AtomicU64 = AtomicU64::new(0);
++// 0为空，byte+1可保存任意字节。先保留再唤醒，避免读者醒来时丢掉输入。
++/// 保留唤醒读者所需的一个字节；编码为 byte+1 后零可作空槽哨兵。
++static INPUT_BYTE: AtomicU64 = AtomicU64::new(0);
++/// 判断 ID 指定的任务是否仍处于就绪、运行或等待状态。
++///
++/// # 参数
++///
++/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
++fn live(id: u64) -> bool {
++    matches!(
++        task::state_of(id),
++        Some(task::TaskState::Runnable | task::TaskState::Running | task::TaskState::Sleeping)
++    )
++}
++/// 设置前台任务，传零解除归属，不存在或已退出的任务不能取得输入。
++///
++/// # 参数
++///
++/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
++pub fn set_stdin_owner(id: u64) -> Result<(), i64> {
++    // 保留 ID 零允许取消归属，其余 ID 须仍存活。
++    if id != 0 && !live(id) {
++        return Err(abi::ENOENT);
++    }
++    STDIN_OWNER.store(id, Ordering::Release);
++    Ok(())
++}
++/// 把用户缓冲按字节送到标准输出或标准错误，成功返回写入字节数。
++///
++/// # 参数
++///
++/// - `fd`：用户提供的文件描述符，课程以 0 作为标准输入、1 和 2 作为控制台输出。
++/// - `address`：调用任务中的用户缓冲虚拟地址，访问前根据传送方向验证权限。
++/// - `count`：用户请求的传输字节数。
++pub fn write(fd: usize, address: usize, count: usize) -> Result<usize, i64> {
++    // 仅 fd 1 和 2 接到控制台，其他描述符返回 EBADF。
++    if fd != 1 && fd != 2 {
++        return Err(abi::EBADF);
++    }
++    task::with_current_space(|space| {
++        user_copy::validate(space, address, count, user_copy::Direction::ReadFromUser)
++            .map_err(user_copy::Error::errno)?;
++        // 用 128 字节内核暂存区分块，限制一次写入的栈空间。
++        let mut bytes = [0; 128];
++        // done 记录已经完成输出的用户字节数。
++        let mut done = 0;
++        // 直到全部请求字节均送入 UART 才返回成功。
++        while done < count {
++            // 本轮长度不能超过剩余输入，也不能超过暂存数组。
++            let n = (count - done).min(bytes.len());
++            user_copy::copy_in(space, address + done, &mut bytes[..n])
++                .map_err(user_copy::Error::errno)?;
++            crate::uart::write(&bytes[..n]);
++            done += n;
++        }
++        Ok(count)
++    })
++}
++
++/// 从前台标准输入短读一个字节；无数据时阻塞且保留原调用。
++///
++/// # 参数
++///
++/// - `fd`：用户提供的文件描述符，课程以 0 作为标准输入、1 和 2 作为控制台输出。
++/// - `address`：调用任务中的用户缓冲虚拟地址，访问前根据传送方向验证权限。
++/// - `count`：用户请求的传输字节数。
++pub fn read_stdin(fd: usize, address: usize, count: usize) -> Result<usize, i64> {
++    // 读取仅允许 fd 0，其他描述符返回 EBADF。
++    if fd != 0 {
++        return Err(abi::EBADF);
++    }
++    // 内核上下文没有用户任务身份，无法提交用户读取。
++    let Some(id) = task::current_id() else {
++        return Err(abi::EPERM);
++    };
++    // 前台所有者之外的任务不能消费输入。
++    if STDIN_OWNER.load(Ordering::Acquire) != id {
++        return Err(abi::EBADF);
++    }
++    // 零字节请求无需访问缓冲也不消费队列中的字节。
++    if count == 0 {
++        return Ok(0);
++    }
++    task::with_current_space(|s| {
++        // 即使后面只短读一个字节，也先验证调用者请求的完整范围，失败不消费输入。
++        user_copy::validate(s, address, count, user_copy::Direction::WriteToUser)
++    })
++    .map_err(user_copy::Error::errno)?;
++    // 每次从阻塞返回后重新检查保留字节和当前硬件状态。
++    loop {
++        // 原子取走轮询阶段为等待者保留的编码字节。
++        let retained = INPUT_BYTE.swap(0, Ordering::AcqRel);
++        // 没有保留值才读硬件；有保留值时减一恢复包括 NUL 的原始字节。
++        let byte = if retained == 0 {
++            crate::uart::try_get()
++        } else {
++            Some((retained - 1) as u8)
++        };
++        // 得到数据后写一个字节并返回 1，否则登记输入等待。
++        if let Some(byte) = byte {
++            task::with_current_space(|s| {
++                user_copy::copy_out(s, address, &[byte]).expect("已验证的stdin目标")
++            });
++            return Ok(1);
++        }
++        task::block_input();
++    }
++}
++/// 任务退出时检查是否仍持有前台输入归属，并按该阶段的生命周期规则清理。
++///
++/// # 参数
++///
++/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
++pub fn on_task_exit(id: u64) {
++    // 只改变退出者自己还持有的前台权，避免覆盖后续设置。
++    if STDIN_OWNER.load(Ordering::Acquire) == id {
++        STDIN_OWNER.store(0, Ordering::Release);
++    }
++}
++
++/// 有等待者时尝试保留一个新字节并唤醒读者，返回是否发生唤醒。
++pub fn poll_stdin() -> bool {
++    // 无人等待读取或此前保存的字节尚未领取，都不继续读 UART。
++    if !task::has_input_waiters() || INPUT_BYTE.load(Ordering::Acquire) != 0 {
++        return false;
++    }
++    // 硬件没有数据时保留等待状态，下一次时钟事件再轮询。
++    let Some(byte) = crate::uart::try_get() else {
++        return false;
++    };
++    INPUT_BYTE.store(u64::from(byte) + 1, Ordering::Release);
++    task::wake_input()
++}
++/// 从用户异常现场打印诊断，当前任务按陷阱退出并提供完成原因。
++///
++/// # 参数
++///
++/// - `frame`：U 态同步异常的寄存器快照，scause、sepc、stval 用于记录终止原因和故障位置。
++pub fn handle_user_exception(frame: &TrapFrame) -> ! {
++    assert_eq!(frame.sstatus & 0x100, 0, "S态异常不能伪装为用户退出");
++    crate::diagnostic::unsupported_trap(
++        frame.scause,
++        frame.sepc,
++        frame.stval,
++        frame.sstatus,
++        "terminate_task",
++    );
++    // 有当前任务才可以把异常报告给其父任务或 join 方。
++    if let Some(id) = task::current_id() {
++        // 若故障来自前台孩子，输出归属即将归还的诊断信息。
++        if STDIN_OWNER.load(Ordering::Acquire) == id {
++            crate::uart_write("OSLAB_FOREGROUND_CHILD_EXCEPTION cause=2 owner_return=pending\n");
++        }
++        // 课程诊断把同步故障状态编码为 128 加原因号的低八位，另用 reason 区分普通退出。
++        task::exit_current_with_task_trap(128 + (frame.scause & 255) as i32);
++    }
++    crate::shutdown()
++}
+--- lab6/src/syscall.rs
++++ lab7/src/syscall.rs
+@@ -1,4 +1,4 @@
+-//! 堆阶段的协作式执行边界：yield回到S调用者，下一次run_once继续原U调用。
++//! 用户ecall的唯一入口。当前只支持堆、退出、yield、输入输出和sleep。
+ use crate::{abi, task, trap::TrapFrame};
+ /// 从已确认为 U ecall 的陷阱现场读取编号和参数，更新 sepc 并把返回值写入 a0。
+ ///
+@@ -12,7 +12,7 @@
+     let [a0, a1, a2]: [usize; 3] = frame.x[10..13].try_into().unwrap();
+     // ecall 固定为一条四字节指令，正常返回应继续执行它之后的指令。
+     frame.sepc += 4;
+-    // 已实现的调用沿各子系统处理，未识别编号统一返回 ENOSYS。
++    // 保存此次功能调用的 Result，在返回 U 态前统一编码。
+     let result = match number {
+         // brk 的返回值是当前实际堆顶，可用零请求查询。
+         abi::SYS_BRK => Ok(task::with_current_program(|p| p.space.brk(a0))),
+@@ -20,8 +20,12 @@
+         abi::SYS_EXIT => task::exit_current_with_status(a0 as u8 as i32),
+         // yield 返回零，实际让出在写回结果之后发生。
+         abi::SYS_YIELD => Ok(0),
++        // read 从指定描述符向用户缓冲写入数据。
++        abi::SYS_READ => crate::stdio::read_stdin(a0, a1, a2),
+         // write 从用户缓冲读取字节并经对应描述符输出。
+-        abi::SYS_WRITE => task::write(a0, a1, a2),
++        abi::SYS_WRITE => crate::stdio::write(a0, a1, a2),
++        // 按用户 timespec 安排等待，到期恢复时返回零。
++        abi::SYS_SLEEP => crate::sleep::sleep(frame).map(|_| 0),
+         // 不支持的调用号报告 ENOSYS，允许程序从 ecall 后继续。
+         _ => Err(abi::ENOSYS),
+     };
+--- lab6/src/task.rs
++++ lab7/src/task.rs
+@@ -1,5 +1,4 @@
+-//! 用户堆测试需要在yield后回到S调用者：这里只加入协作式暂停和继续。
+-//! ready保存已经创建的任务；定时抢占、睡眠和输入阻塞在下一单元加入。
++//! 单hart等时间片RR。ready只保存可运行任务，阻塞与退出均先移出ready。
+ //! 槽位持有固定内核栈；程序退出不立即释放它，必须切离该栈和SATP以后回收。
+ use crate::{elf_loader::LoadedProgram, runtime_space::RuntimeSpace};
+ use alloc::collections::VecDeque;
+@@ -58,6 +57,8 @@
+     Runnable,
+     /// 当前 hart 正在执行该任务。
+     Running,
++    /// 等待时间、输入或队列事件；唤醒前不在 ready 中。
++    Sleeping,
+     /// 已经发布终态，待切离旧根和旧栈后释放资源。
+     Exited,
+     /// 程序资源已回收，槽可复用，保存的终态仍可查询。
+@@ -75,6 +76,16 @@
+     /// 当前没有此运行入口可调度的任务。
+     NoRunnable,
+ }
++/// 阻塞原因决定应由哪种事件重新把任务送入就绪队列。
++#[derive(Clone, Copy, Eq, PartialEq)]
++enum Wait {
++    /// 当前没有等待条件。
++    None,
++    /// 等待绝对时间 tick 到期。
++    Timer(u64),
++    /// 等待前台标准输入的新字节。
++    Input,
++}
+ /// 一个用户程序的身份、私有资源和运行或终止状态。
+ struct Task {
+     /// 发布时生成的任务编号，槽复用不能让旧 ID 指向新任务。
+@@ -87,6 +98,8 @@
+     retain_until_join: bool,
+     /// 该任务暂停在 S 态时需恢复的寄存器和栈指针。
+     context: KernelContext,
++    /// 本次睡眠由何种事件唤醒。
++    wait: Wait,
+     /// 拥有用户页表及程序页面；回收时取走并释放。
+     program: Option<LoadedProgram>,
+ }
+@@ -162,7 +175,14 @@
+                 .is_none_or(|t| t.state == TaskState::Reapable)
+         })
+     }
+-
++    /// 判断是否仍有阻塞任务，决定空闲时应等待事件还是结束调度。
++    fn has_sleepers(&self) -> bool {
++        self.slots.iter().any(|s| {
++            s.task
++                .as_ref()
++                .is_some_and(|t| t.state == TaskState::Sleeping)
++        })
++    }
+     /// 恢复启动页表，使回收任务资源时不再使用其私有根。
+     fn activate_boot(&self) {
+         // 高位链接地址减去固定别名偏移，得到 satp 需要的物理根。
+@@ -237,6 +257,7 @@
+         terminal: None,
+         retain_until_join: joinable,
+         context: KernelContext::entry(task_entry, top),
++        wait: Wait::None,
+         program: Some(program),
+     });
+     state.next_id += 1;
+@@ -380,8 +401,8 @@
+     if scheduler().started {
+         return Err(Error::AlreadyRunning);
+     }
+-    // 当前阶段无可运行任务便返回，调用者可稍后再发起调度。
+-    if scheduler().ready.is_empty() {
++    // 既无就绪任务也无待唤醒者时，这一轮无法前进。
++    if scheduler().ready.is_empty() && !scheduler().has_sleepers() {
+         return Err(Error::NoRunnable);
+     }
+     scheduler().started = true;
+@@ -392,7 +413,21 @@
+         // 就绪队列为空时先恢复启动根，检查是否还需等待外部事件。
+         let Some(slot) = next else {
+             scheduler().activate_boot();
+-            break;
++            // 没有任何阻塞任务就可以返回；否则在启动栈等待时钟。
++            if !scheduler().has_sleepers() {
++                break;
++            }
++            // 所有阻塞任务都保留在各自内核栈。调度器在原S调用栈等待timer，
++            // 不再另建idle线程/上下文；中断只把到期任务重新加入ready。
++            unsafe {
++                asm!(
++                    "wfi",
++                    "csrsi sstatus, 2",
++                    "csrci sstatus, 2",
++                    options(nostack)
++                )
++            };
++            continue;
+         };
+         // 只保留两个裸现场地址跨汇编切换，Rust 借用在块末结束。
+         let (boot, next) = {
+@@ -403,6 +438,7 @@
+             state.activate(slot);
+             (&raw mut state.boot, &raw const state.task(slot).context)
+         };
++        crate::sleep::begin_user_quantum();
+         unsafe { oslab_task_switch(boot, next) };
+         reap_exited();
+         // 只要求一回合时，在任务首次切回 S 调度器后退出。
+@@ -445,6 +481,140 @@
+     state.ready.push_back(slot);
+     switch_current(false);
+ }
++/// 将当前任务的等待条件登记为 wait，并切回调度器。
++///
++/// # 参数
++///
++/// - `wait`：保存到当前任务上的等待原因与可选唤醒期限。
++fn block(wait: Wait) {
++    // 先借调度器记录阻塞状态，再离开任务的内核栈。
++    let state = scheduler();
++    // 阻塞只发生在当前已派发的任务上。
++    let slot = state.current.unwrap();
++    state.task(slot).state = TaskState::Sleeping;
++    state.task(slot).wait = wait;
++    crate::sleep::arm_input_poll();
++    switch_current(false);
++}
++/// 挂起当前任务直到指定绝对 tick 到期。
++///
++/// # 参数
++///
++/// - `deadline`：等待或比较的绝对 tick 值。
++pub fn sleep_current(deadline: u64) {
++    block(Wait::Timer(deadline));
++}
++
++/// 暂停当前任务，直到标准输入服务保留字节并唤醒它。
++pub fn block_input() {
++    block(Wait::Input);
++}
++/// 清除指定槽的等待条件，送到 ready 队尾。
++///
++/// # 参数
++///
++/// - `slot`：当前要访问的槽下标。
++fn wake_slot(slot: usize) {
++    // 使用同一个调度状态发布唤醒与入队。
++    let state = scheduler();
++    // 取得正待唤醒的任务，将其转换成可运行态。
++    let task = state.task(slot);
++    task.wait = Wait::None;
++    task.state = TaskState::Runnable;
++    state.ready.push_back(slot);
++}
++
++/// 查询有无等待标准输入的任务，供定时轮询按需工作。
++pub fn has_input_waiters() -> bool {
++    scheduler()
++        .slots
++        .iter()
++        .any(|s| s.task.as_ref().is_some_and(|t| t.wait == Wait::Input))
++}
++/// 在输入等待者中优先唤醒任务 ID 最小的一位。
++pub fn wake_input() -> bool {
++    // 槽号用于入队，任务编号用于决定多个输入等待者的先后。
++    let slot = scheduler()
++        .slots
++        .iter()
++        .enumerate()
++        .filter_map(|(s, v)| {
++            // 跳过空槽，只考虑已登记任务。
++            let task = v.task.as_ref()?;
++            (task.wait == Wait::Input).then_some((s, task.id))
++        })
++        .min_by_key(|v| v.1)
++        .map(|v| v.0);
++    // 选出候选才发布唤醒；没有等待者时返回 false。
++    if let Some(slot) = slot {
++        wake_slot(slot);
++    }
++    slot.is_some()
++}
++/// 按到期次序唤醒所有已经到期的 timer 等待者，返回数量。
++///
++/// # 参数
++///
++/// - `now`：所有候选睡眠任务共同使用的当前时间快照，以 tick 计。
++pub fn wake_due(now: u64) -> usize {
++    // 记录此次实际送回就绪队列的任务数量。
++    let mut count = 0;
++    // 重复选择一个已到期的任务，直到剩余期限都还在未来。
++    loop {
++        // 先到期者先入队，同期限按ID；比较使用环绕距离而非简单无符号排序。
++        // 按逾期时长再按 ID 挑选最先应得到服务的任务。
++        let next = scheduler()
++            .slots
++            .iter()
++            .enumerate()
++            .filter_map(|(s, v)| {
++                // 无任务的槽无法参与到期比较。
++                let task = v.task.as_ref()?;
++                // 只有 Wait::Timer 携带可与 now 比较的截止时间。
++                let Wait::Timer(deadline) = task.wait else {
++                    return None;
++                };
++                crate::time::reached(now, deadline).then_some((
++                    s,
++                    now.wrapping_sub(deadline),
++                    task.id,
++                ))
++            })
++            .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.2.cmp(&a.2)));
++        // 没有到期候选时退出循环并交回本次唤醒数。
++        let Some((slot, _, _)) = next else {
++            break;
++        };
++        wake_slot(slot);
++        count += 1;
++    }
++    count
++}
++/// 选择对当前 tick 而言最近的一个睡眠截止时间。
++///
++/// # 参数
++///
++/// - `now`：所有候选睡眠任务共同使用的当前时间快照，以 tick 计。
++pub fn next_sleep_deadline(now: u64) -> Option<u64> {
++    scheduler()
++        .slots
++        .iter()
++        .filter_map(|s| {
++            // 从每个活动槽只提取 timer 等待的期限，忽略输入与队列等待。
++            let Wait::Timer(deadline) = s.task.as_ref()?.wait else {
++                return None;
++            };
++            Some(deadline)
++        })
++        .min_by_key(|deadline| {
++            // 已经到期的距离记零；未来期限按环绕 tick 距离比较。
++            if crate::time::reached(now, *deadline) {
++                0
++            } else {
++                deadline.wrapping_sub(now)
++            }
++        })
++}
+ 
+ /// 正常结束当前用户任务并发布其退出状态。
+ ///
+@@ -469,6 +639,8 @@
+ /// - `status`：当前任务的用户退出状态或陷阱状态值。
+ /// - `reason`：对外报告的退出原因，区分普通 exit 与用户故障。
+ fn exit(status: i32, reason: u32) -> ! {
++    // 用真实退出者 ID 清除消息关系和前台输入归属。
++    let id = current_id().unwrap();
+     // 取得当前任务表，以便在其他路径可见前先登记终态。
+     let state = scheduler();
+     // 即将退出的是当前执行槽。
+@@ -478,17 +650,17 @@
+     // 公开原因值 1 为普通退出，其他终态按陷阱记录。
+     task.terminal = Some((status, if reason == 1 { 1 } else { 2 }));
+     task.state = TaskState::Exited;
+-    // 先记录终态；切离本栈和页表以后，join才允许真正回收。
++    task.wait = Wait::None;
++    // 退出者先成为终态，再释放输入归属；切离本栈后才由调度器回收。
++    crate::stdio::on_task_exit(id);
+     switch_current(true);
+     unreachable!("退出任务不能再被调度")
+ }
+ /// 新任务第一次恢复时的内核入口，设置用户寄存器并通过 sret 开始运行。
+ extern "C" fn task_entry() -> ! {
+     reap_exited();
+-    // 分别取出经过校验的 ELF 入口虚址和初始用户栈位置。
+-    let (pc, sp) = with_current_program(|p| (p.entry, p.initial_sp));
+-    // 此阶段只装载无参程序，启动时 a0 中的 argc 固定为零。
+-    let argc: usize = 0;
++    // pc 与 sp 是用户入口和栈指针，argc 是要传入用户 a0 的参数个数。
++    let (pc, sp, argc) = with_current_program(|p| (p.entry, p.initial_sp, p.argc));
+     // 把当前内核栈顶保存到 sscratch，为下次从用户态陷入保留恢复位置。
+     let kernel_sp: usize;
+     unsafe { asm!("mv {}, sp", out(reg) kernel_sp, options(nostack)) };
+@@ -501,40 +673,3 @@
+             in("a0") pc, in("a1") sp, in("a2") kernel_sp, in("a3") argc, options(noreturn));
+     }
+ }
+-
+-/// 将用户缓冲输出到 UART，成功时返回原请求的字节数。
+-///
+-/// # 参数
+-///
+-/// - `fd`：用户提供的文件描述符，课程以 0 作为标准输入、1 和 2 作为控制台输出。
+-/// - `address`：调用任务中的用户缓冲虚拟地址，访问前根据传送方向验证权限。
+-/// - `count`：用户请求的传输字节数。
+-pub fn write(fd: usize, address: usize, count: usize) -> Result<usize, i64> {
+-    // 课程输出只接收 fd 1 和 2，拒绝其他描述符。
+-    if fd != 1 && fd != 2 {
+-        return Err(crate::abi::EBADF);
+-    }
+-    with_current_space(|space| {
+-        crate::user_copy::validate(
+-            space,
+-            address,
+-            count,
+-            crate::user_copy::Direction::ReadFromUser,
+-        )
+-        .map_err(crate::user_copy::Error::errno)?;
+-        // 栈上 128 字节中转区供分块复制，内核不直接读用户指针。
+-        let mut buffer = [0u8; 128];
+-        // 累计成功发出的字节数，下一块从这个偏移开始。
+-        let mut done = 0;
+-        // 预检全范围后分块从用户映射复制并写 UART。
+-        while done < count {
+-            // 本次处理的字节数受剩余数据和中转区容量共同限制。
+-            let n = (count - done).min(buffer.len());
+-            crate::user_copy::copy_in(space, address + done, &mut buffer[..n])
+-                .map_err(crate::user_copy::Error::errno)?;
+-            crate::uart::write(&buffer[..n]);
+-            done += n;
+-        }
+-        Ok(count)
+-    })
+-}
+--- lab6/src/trap.rs
++++ lab7/src/trap.rs
+@@ -50,25 +50,16 @@
+     if crate::user_entry::handle(frame) {
+         return;
+     }
++    // 硬件已关闭 SIE；普通系统调用不在内核工作中被抢占。
++    // timer 独立分派，只有 U ecall 前进 PC；未支持中断不能冒充用户异常。
+     // 以 scause 配合 SPP 判别来源，避免把内核错误当作用户系统调用。
+     match (frame.scause, frame.sstatus & 0x100) {
++        // 最高位标记中断，原因 5 是 supervisor timer；异步中断保留原 PC。
++        (cause, _) if cause == ((1usize << 63) | 5) => crate::sleep::timer(),
+         // 8 表示 U 模式 ecall，SPP 为零与此来源一致。
+         (8, 0) => crate::syscall::dispatch(frame),
+         // 来自 U 态且中断位为零的其余异常走该阶段的用户错误处理。
+-        (cause, 0) if cause & (1usize << 63) == 0 => {
+-            crate::diagnostic::unsupported_trap(
+-                frame.scause,
+-                frame.sepc,
+-                frame.stval,
+-                frame.sstatus,
+-                "terminate_task",
+-            );
+-            crate::task::exit_current_with_task_trap(128 + (cause & 255) as i32)
+-        }
+-        // 最高位标记中断，原因 5 是 supervisor timer；异步中断保留原 PC。
+-        (cause, _) if cause == ((1usize << 63) | 5) => {
+-            crate::time::set_absolute(u64::MAX).expect("停止TIME事件");
+-        }
++        (cause, 0) if cause & (1usize << 63) == 0 => crate::stdio::handle_user_exception(frame),
+         // 未支持的中断或内核异常打印现场并执行内核故障路径。
+         _ => {
+             crate::diagnostic::unsupported_trap(
+@@ -90,6 +81,10 @@
+ /// - `frame`：汇编即将恢复的现场，sstatus.SPP 给出 sret 的目标特权级，sepc 是恢复执行的地址。
+ #[unsafe(no_mangle)]
+ extern "C" fn oslab_pre_user_return(frame: &mut TrapFrame) {
+-    // 本阶段保留共同返回调用约定，尚无调度动作需要修改现场。
+-    let _ = frame; // 当前没有抢占；保留汇编返回边界。
++    // 等Rust内核工作完成，才在返回U态的边界执行延后的抢占。
++    // 定时中断不是ecall，不修改被打断位置的sepc。
++    // 同步 U 调用保留自身续执行点，只对正常调度的用户返回推进抢占。
++    if !crate::user_entry::running() {
++        crate::sleep::before_user_return(frame);
++    }
+ }
