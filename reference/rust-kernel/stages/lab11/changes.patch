@@ -1,0 +1,22 @@
+--- lab10/src/main.rs
++++ lab11/src/main.rs
+@@ -1,5 +1,5 @@
+ #![no_std]
+-//! 实验十：参数、完成通知与程序启动
++//! 实验十一：交互shell与应用
+ //! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
+ // 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
+ extern crate alloc;
+@@ -65,10 +65,10 @@
+ pub extern "C" fn oslab_main() -> ! {
+     trap::install();
+     sleep::start_production_preemption();
+-    unsafe { lab_api::oslab_judge_lab_10_testcase() };
++    unsafe { lab_api::oslab_judge_lab_11_testcase() };
+     resources::mount_production();
+     spawn::set_stdin_owner(0).expect("初始输入归属");
+-    uart_write("[阶段参考] 实验十：本章测试已返回。接下来进入自己的shell。\n");
++    uart_write("[阶段参考] 实验十一：本章测试已返回。接下来进入自己的shell。\n");
+     uart_write("OSLAB_REFERENCE_KERNEL_READY\n");
+     spawn::run("shell")
+ }

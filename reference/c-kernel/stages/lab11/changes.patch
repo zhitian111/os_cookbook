@@ -1,0 +1,17 @@
+--- lab10/src/main.c
++++ lab11/src/main.c
+@@ -47,11 +47,11 @@
+     oslab_printf("[C阶段参考] 内核错误：%s\n", message);
+     kernel_shutdown();
+ }
+-/* 接手启动框架，运行实验10的公开用例，再执行本阶段的收尾流程。 */
++/* 接手启动框架，运行实验11的公开用例，再执行本阶段的收尾流程。 */
+ _Noreturn void oslab_main(void) {
+     trap_install();
+     timer_start();
+-    oslab_judge_lab_10_testcase();
+-    oslab_printf("[C阶段参考] 实验十：本章测试已返回。接下来进入自己的shell。\n");
++    oslab_judge_lab_11_testcase();
++    oslab_printf("[C阶段参考] 实验十一：本章测试已返回。接下来进入自己的shell。\n");
+     services_run_shell();
+ }
