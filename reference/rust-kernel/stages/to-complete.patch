@@ -1,0 +1,222 @@
+--- /dev/null
++++ complete/src/course_run.rs
+@@ -0,0 +1,36 @@
++//! 参考内核按普通程序组织启动：自身初始化 → 主动调用课程函数 → 继续真实shell。
++//! 宿主菜单只过滤评判，既不决定这些调用，也不另起boot补阶段或变体。
++/// 组织发布版的初始化、实验调用与后续交互；所有测试入口返回后仍由内核继续运行。
++pub fn run() -> ! {
++    crate::trap::install();
++    crate::devices::discover().expect("启动时缓存真实MMIO端点");
++    // 这时没有用户任务或设备DMA分配，物理页测试用例可以观察完整正常库存。
++    // SBI/固定堆由启动框架准备，trap已安装，硬件初始化按首次业务使用推进。
++    unsafe {
++        crate::lab_api::oslab_judge_lab_1_testcase();
++        crate::lab_api::oslab_judge_lab_2_testcase();
++        crate::lab_api::oslab_judge_lab_3_testcase();
++    }
++    crate::sleep::start_production_preemption();
++    unsafe {
++        crate::lab_api::oslab_judge_lab_4_testcase();
++        crate::lab_api::oslab_judge_lab_5_testcase();
++        crate::lab_api::oslab_judge_lab_6_testcase();
++        crate::lab_api::oslab_judge_lab_7_testcase();
++        crate::lab_api::oslab_judge_lab_8_testcase();
++        crate::lab_api::oslab_judge_lab_9_testcase();
++        crate::lab_api::oslab_judge_lab_10_testcase();
++        crate::lab_api::oslab_judge_lab_11_testcase();
++    }
++    crate::input::init();
++    crate::uart_write("[参考内核] 开始图形选做公开测试。\n");
++    unsafe { crate::lab_api::oslab_judge_lab_12_testcase() };
++
++    // 每组通过正常API完成join/destroy/unmount；此处不清库存或重置ID掩盖泄漏。
++    // 图形测试用例已stop显示服务；测试根已卸载，重新挂载的生产根与shell/mGBA共用。
++    crate::resources::mount_production();
++    assert_eq!(crate::spawn::set_stdin_owner(0), Ok(()));
++    crate::display_submit::init();
++    crate::uart_write("OSLAB_REFERENCE_KERNEL_READY\n");
++    crate::spawn::run("shell")
++}
+--- lab12/src/main.rs
++++ complete/src/main.rs
+@@ -1,5 +1,5 @@
+ #![no_std]
+-//! 实验十二（选做）：图形与mGBA
++//! 参考内核在已提供的 Rust 框架上实现真实内核功能。
+ //! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
+ // 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
+ extern crate alloc;
+@@ -20,13 +20,21 @@
+ mod graphics_hal;
+ // 一行接入提供的会话管理；raw/display互斥和错误返回不在内核重复实现。
+ oslab_virtio_gpu::kernel_session!(gpu_session, crate::graphics_hal::KernelHal);
++// 基础功能与选做设备使用同一固定平台，正常启动由course_run组织。
+ mod input;
+ mod kernel_api;
+ mod minifs;
+ mod minifs_user;
+ mod mq;
+ mod physical_pages;
++#[path = "../config/platform.rs"]
++pub mod platform;
++// 与学生框架使用同一份类型和符号声明，测试对象仍由完整资源清单固定链接。
++#[path = "../lib/lab_api.rs"]
++pub mod lab_api;
++// 生产程序从MiniFS读取，复用普通ELF装载和任务回收。
+ mod resources;
++use sv39 as runtime_space;
+ mod sleep;
+ mod spawn;
+ mod sv39;
+@@ -37,12 +45,9 @@
+ mod uart;
+ mod user_brk;
+ mod user_copy;
++// 正常的最小用户地址空间与进入接口，也用于尚未实现装载器时运行用户代码。
++mod course_run;
+ mod user_entry;
+-use sv39 as runtime_space;
+-#[path = "../../../lib/lab_api.rs"]
+-pub mod lab_api;
+-#[path = "../../../config/platform.rs"]
+-pub mod platform;
+ /// 把 UTF-8 文本按原始字节顺序交给轮询发送器。
+ ///
+ /// # 参数
+@@ -67,21 +72,11 @@
+     runtime::oslab_kernel_panic()
+ }
+ /// 汇编已完成分页、正式栈、BSS 和固定堆初始化；这里组织真正的内核运行。
+-/// 本阶段只调用当前章节入口；源码随章节逐步扩展。
++/// 正常前置完成后调用公开测试，返回后继续使用生产资源进入shell。
+ /// 启动汇编完成交接后在 S 态执行；返回类型 `!` 使启动栈没有普通调用者可返回。
+ #[unsafe(no_mangle)]
+ pub extern "C" fn oslab_main() -> ! {
+-    trap::install();
+-    devices::discover().expect("固定MMIO端点");
+-    sleep::start_production_preemption();
+-    input::init();
+-    unsafe { lab_api::oslab_judge_lab_12_testcase() };
+-    resources::mount_production();
+-    spawn::set_stdin_owner(0).expect("初始输入归属");
+-    display_submit::init();
+-    uart_write("[阶段参考] 图形选做测试结束，现在可从 shell 启动 mgba。\n");
+-    uart_write("OSLAB_REFERENCE_KERNEL_READY\n");
+-    spawn::run("shell")
++    course_run::run()
+ }
+ 
+ /// 供 C ABI 调用者写一个字节。NUL 和换行都按实值发出。
+--- lab12/src/minifs_user.rs
++++ complete/src/minifs_user.rs
+@@ -177,8 +177,8 @@
+     Ok((name, length))
+ }
+ 
+-/// 在当前挂载的镜像上执行四种MiniFS调用之一。
+-/// trap已经确认来源为U态；这里只处理文件语义和用户缓冲区。
++/// Dispatch one of the four MiniFS calls against the linked production image.
++/// This is called only from the U-origin syscall dispatcher after an ecall.
+ /// 分派按名创建、删除、整文件读取或覆盖四个调用。
+ ///
+ /// # 参数
+--- /dev/null
++++ complete/src/teaching.rs
+@@ -0,0 +1,3 @@
++//! 普通用户程序体验的 S 态接入点。构建器给出教学源码目录，在本模块中编译同一份任务和队列示例。
++// 课程随包提供的试跑入口，按需声明此模块。
++include!(concat!(env!("OSLAB_TEACHING_DIR"), "/kernel-rust.rs"));
+--- /dev/null
++++ complete/src/teaching_pages.rs
+@@ -0,0 +1,3 @@
++//! 页分配体验的 S 态接入点。教学函数通过调用者的管理映射访问两张仍由内核持有的页。
++// 课程随包提供的试跑入口，按需声明此模块。
++include!(concat!(env!("OSLAB_TEACHING_DIR"), "/pages-rust.rs"));
+--- lab12/src/trap.S
++++ complete/src/trap.S
+@@ -12,7 +12,7 @@
+     /* 32 个通用寄存器加五个状态字共 296 字节，向上补齐到 16 字节得到 304。 */
+     .equ FRAME_SIZE, 304
+ oslab_trap_entry:
+-    /* U态的sscratch保存内核栈顶；S态时它为零。 */
++    /* sscratch is a kernel stack pointer in U, zero while in S. */
+     csrrw sp, sscratch, sp
+     /* 交换后 sp 为零表示原本就在 S 态；非零值是 U 态陷入时预存的内核栈顶。 */
+     beqz sp, .Lsupervisor_origin
+@@ -55,10 +55,10 @@
+     mv a0, sp
+     /* a0 指向可修改的 TrapFrame，分派可写回系统调用结果及恢复用的 sepc。 */
+     call oslab_trap_dispatch
+-    /* 计时器抢占延后到准备返回U态的安全边界。 */
++    /* S timer expiration is dispatched only at a safe U return boundary. */
+     mv a0, sp
+     call oslab_pre_user_return
+-    /* 同步处理可能更新返回CSR和寄存器，从保存帧恢复最终结果。 */
++    /* Synchronous handler may update the saved return CSR/register values. */
+     ld t0, 256(sp)
+     csrw sstatus, t0
+     ld t0, 264(sp)
+--- lab12/src/trap.rs
++++ complete/src/trap.rs
+@@ -3,10 +3,13 @@
+ 
+ global_asm!(include_str!("trap.S"));
+ 
+-/// 与 `trap.S` 共用的304字节陷阱帧，按16字节对齐。
+-/// 汇编先按寄存器编号保存32个整数寄存器，再保存返回所需的CSR和内核栈顶。
+-/// x0固定为零，只保留对应位置以便编号与偏移直接对应。修改布局时，
+-/// 同时修改汇编的偏移；否则恢复后的寄存器或返回位置会发生错乱。
++/// The saved state shared with `trap.S` (`FRAME_SIZE == 304` bytes).
++///
++/// The assembly saves all integer registers in ABI register-number order,
++/// followed by `sstatus`, `sepc`, `scause`, `stval`, and the stack value to
++/// restore. `x[0]` is present as a zero slot because x0 is hardwired to zero;
++/// it is never restored. Keep this layout and its 16-byte alignment in sync
++/// with the offsets in `trap.S`.
+ /// 与 trap.S 共用的 16 字节对齐陷阱现场，汇编按固定偏移写入，Rust 通过字段解释。
+ #[repr(C, align(16))]
+ pub struct TrapFrame {
+@@ -32,8 +35,10 @@
+ /// 写入直接模式 stvec，同时把 S 态运行时的 sscratch 初始化为零。
+ pub fn install() {
+     unsafe {
+-        // stvec指向汇编入口。U态运行时sscratch保存内核栈顶，
+-        // S态运行时为零；入口据此区分来源，再构造TrapFrame调用Rust。
++        // Route supervisor traps to the assembly entry. `trap.S` uses
++        // `sscratch` to distinguish a trap from U mode (where it holds the
++        // kernel stack top) from a trap taken while already in S mode (where
++        // it is zero), then builds `TrapFrame` before calling Rust.
+         core::arch::asm!("csrw stvec, {0}", in(reg) oslab_trap_entry as *const () as usize, options(nostack));
+         core::arch::asm!("csrw sscratch, zero", options(nostack));
+     }
+@@ -81,8 +86,8 @@
+ /// - `frame`：汇编即将恢复的现场，sstatus.SPP 给出 sret 的目标特权级，sepc 是恢复执行的地址。
+ #[unsafe(no_mangle)]
+ extern "C" fn oslab_pre_user_return(frame: &mut TrapFrame) {
+-    // 等Rust内核工作完成，才在返回U态的边界执行延后的抢占。
+-    // 定时中断不是ecall，不修改被打断位置的sepc。
++    // This controlled return edge defers preemption until Rust kernel work
++    // finishes; asynchronous timer traps preserve the interrupted sepc.
+     // 同步 U 调用保留自身续执行点，只对正常调度的用户返回推进抢占。
+     if !crate::user_entry::running() {
+         crate::sleep::before_user_return(frame);
+--- lab12/src/user_brk.rs
++++ complete/src/user_brk.rs
+@@ -1,4 +1,4 @@
+-//! 每个地址空间独立记录用户堆，增长时立即分配零页；brk返回实际break地址。
++//! user_heap per-address-space eager user heap; raw syscall returns break addresses.
+ 
+ use crate::elf_validate::Image;
+ use crate::physical_pages::{self as pages, Owner};
+@@ -64,8 +64,9 @@
+         }
+     }
+ 
+-    /// 成功返回请求的break；失败保持旧break。新页先由分配器清零，
+-    /// 再发布RW/U/NX映射。多页请求中途失败时，撤销本次已经建立的前缀。
++    /// Return requested break on success, otherwise the unchanged old break.
++    /// Each newly acquired page is zeroed by physical_page before the RW/U/NX leaf is
++    /// visible. A failed multi-page request unwinds its entire new prefix.
+ 
+     /// 按字节调整堆顶，成功返回请求值，请求失败则返回旧堆顶。
+     ///

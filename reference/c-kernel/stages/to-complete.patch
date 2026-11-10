@@ -1,0 +1,58 @@
+--- lab12/src/main.c
++++ complete/src/main.c
+@@ -54,17 +54,34 @@
+     oslab_printf("[C参考内核] 内核错误：%s\n", message);
+     kernel_shutdown();
+ }
+-/* 接手启动框架，运行实验12的公开用例，再执行本阶段的收尾流程。 */
++/* 接手启动框架，依次运行公开实验用例，再进入生产 shell。 */
+ _Noreturn void oslab_main(void) {
+     trap_install();
+     /* 后续设备探测需要有效 MMIO 映射；初始化失败时停止启动。 */
+-    if (devices_init() != 0) kernel_fail("设备窗口准备失败");
++    if (devices_init() != 0)
++        kernel_fail("设备窗口准备失败");
++    /* 这里只缓存MMIO并安装静态映射，尚未占用普通物理页。 */
++    oslab_judge_lab_1_testcase();
++    oslab_judge_lab_2_testcase();
++    oslab_judge_lab_3_testcase();
+     timer_start();
++    oslab_judge_lab_4_testcase();
++    oslab_judge_lab_5_testcase();
++    oslab_judge_lab_6_testcase();
++    oslab_judge_lab_7_testcase();
++    oslab_judge_lab_8_testcase();
++    oslab_judge_lab_9_testcase();
++    oslab_judge_lab_10_testcase();
++    oslab_judge_lab_11_testcase();
+     /* 输入队列建立失败时，继续运行图形用例无法读取真实键盘事件。 */
+-    if (input_init() != 0) kernel_fail("键盘初始化失败");
++    if (input_init() != 0)
++        kernel_fail("键盘初始化失败");
++    oslab_printf("[C参考内核] 开始图形选做公开测试。\n");
+     oslab_judge_lab_12_testcase();
++    /* 用例各自归还资源；继续使用同一内核，重新挂载生产镜像进入shell。 */
+     /* 只有生产显示服务开启成功才能进入最终 shell。 */
+-    if (oslab_display_start() != 0) kernel_fail("显示服务初始化失败");
+-    oslab_printf("[C阶段参考] 实验十二：本章测试已返回。接下来进入自己的shell。\n");
++    if (oslab_display_start() != 0)
++        kernel_fail("显示服务初始化失败");
++    oslab_printf("OSLAB_REFERENCE_KERNEL_READY\n");
+     services_run_shell();
+ }
+--- /dev/null
++++ complete/src/teaching.h
+@@ -0,0 +1,5 @@
++/** @file
++ * @brief 把课程教学程序启动接口引入当前内核。
++ */
++/* 课程随包提供的试跑入口，按需包含。 */
++#include <kernel-c.h>
+--- /dev/null
++++ complete/src/teaching_pages.h
+@@ -0,0 +1,5 @@
++/** @file
++ * @brief 把实验四的物理页读回示例引入当前内核。
++ */
++/* 课程随包提供的试跑入口，按需包含。 */
++#include <pages-c.h>
