@@ -1,4 +1,4 @@
-// Directly maintained public declarations; see docs/spec.pdf.
+// 实验十二的按键事件按小端序存放。
 #![allow(dead_code)]
 pub const EXTENSION_NAMESPACE: &str = "oslab.ext.graphics";
 pub const EXTENSION_VERSION: &str = "1.0.0";
@@ -33,7 +33,7 @@ pub const EVENT_SOURCE_OFFSET: u64 = 8;
 pub const EVENT_FLAGS_OFFSET: u64 = 10;
 pub const EVENT_SEQUENCE_OFFSET: u64 = 12;
 
-/// Layout view only: wire bytes are little-endian; no syscall wrappers.
+/// 一条输入事件。字段布局由后面的编译期断言检查。
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct GraphicsEvent {

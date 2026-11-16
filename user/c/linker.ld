@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* Static RV64 ET_EXEC with page-disjoint RX, R, and RW PT_LOADs. */
+/* RV64 用户程序。可执行、只读和读写段各占不同的页，装载时才能分配不同权限。 */
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 

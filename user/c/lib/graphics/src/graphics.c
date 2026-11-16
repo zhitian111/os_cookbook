@@ -31,7 +31,7 @@ static int64_t invoke(uint64_t number, uint64_t arg0, uint64_t arg1,
 #endif
 
 static int positive_errno(int64_t result) {
-  /* graphics/base-core bounds errors to [-4095, -1]; unsigned negation avoids UB. */
+  /* 先用无符号运算取绝对值，避免最小负数溢出。只有 1 到 4095 是合法错误号。 */
   uint64_t value = UINT64_C(0) - (uint64_t)result;
   return value <= OSLAB_GRAPHICS_ERRNO_MAX ? (int)value
                                            : (int)OSLAB_GRAPHICS_ERRNO_EINVAL;

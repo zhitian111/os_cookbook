@@ -2,8 +2,8 @@
 #ifndef OSLAB_APP_H
 #define OSLAB_APP_H
 
-/* Compose the accepted C user interfaces; this component adds only the
- * application-level file/spawn calls, argv entry, and small string helpers. */
+/* 写用户程序时，可以在这里一次引入基础调用、文件、队列和命令行常用函数。 */
+#include "oslab/output.h"
 #include "oslab/syscall.h"
 #include "oslab/brk.h"
 #include "oslab/mq.h"

@@ -24,9 +24,9 @@ def build(apps: list[str], output: Path, toolchain: str, target: str) -> None:
              "-C", "relocation-model=static",
              "--remap-path-prefix", f"{ROOT}=.",
              "--remap-path-prefix", f"{sysroot}=rust-toolchain"]
-    # 应用与内联core的源码位置都交给rustc实际重映射。保留正常panic及位置
-    # 信息，但不把构建者home/toolchain绝对路径写进用户ELF及MiniFS镜像。
-    # 去掉 .L 临时链接标签，保留函数/对象符号；否则符号表会挤占 MiniFS 文件槽。
+    # panic 仍会指出源码位置。把工程目录和工具链目录换成相对路径，
+    # 避免 ELF 里带上构建者的主目录名。临时的 .L 标签会占用 MiniFS 文件槽，
+    # 因此让链接器丢弃它们，保留函数和对象的名字。
     env = dict(os.environ)
     env["CARGO_TARGET_DIR"] = str(output / "target")
     env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(flags)

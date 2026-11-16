@@ -50,7 +50,7 @@ __attribute__((noinline)) void *oslab_sbrk(int64_t increment) {
       return fail();
     requested = old_break + (uint64_t)increment;
   } else {
-    /* -(INT64_MIN) is undefined, so form the magnitude in two steps. */
+    /* 直接对 INT64_MIN 取负会溢出。先加 1 再取负，最后用无符号数补回 1。 */
     uint64_t magnitude = (uint64_t)(-(increment + 1)) + 1;
     if (old_break < magnitude)
       return fail();

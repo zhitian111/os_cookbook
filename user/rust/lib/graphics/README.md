@@ -1,10 +1,6 @@
-# 图形与输入用户包装（Rust）
+# 从 Rust 程序提交图像和读取按键
 
-本文件所在目录为 `user/rust/lib/graphics`，以下命令从该目录执行。
-
-本库已提供 RV64 用户调用包装和完整本地声明，默认关闭。仅当内核运行环境精确启用 `oslab.ext.graphics` epoch 1、revision 0、version 1.0.0 时使用；包装不实现内核功能。
-
-用户程序以本地 Cargo path 依赖本库，显式启用 `graphics-v1` feature；直接构建库的命令为：
+给本地依赖 `oslab-graphics-v1` 启用 `graphics-v1` 特性，才能使用 [display_submit 和 input_read](src/lib.rs)。单独编译这个库时，在本目录运行
 
 ```sh
 cargo +nightly-2026-09-01 build --locked --offline --release \
@@ -12,6 +8,13 @@ cargo +nightly-2026-09-01 build --locked --offline --release \
   --no-default-features --features graphics-v1
 ```
 
-需要已安装的课程 `nightly-2026-09-01` 工具链及 `riscv64imac-unknown-none-elf` target。Cargo在workspace根目录生成`target/`构建目录，也可通过`CARGO_TARGET_DIR`指定输出位置；输入只需本库本地声明与源码。失败返回 `Err(正值 errno)`，成功返回包装函数声明的 `Ok` 值。
+需要课程工具链和已安装的 RV64 目标。默认产物在 `user/rust/target/` 下，也可以用 `CARGO_TARGET_DIR` 指定目录。
 
-`display_submit` 成功值严格为零；`input_read` 返回完整事件条数，空队列返回零，返回条数不能超过请求容量或协议上限。事件布局为16字节、4字节对齐、小端；显示 BGRA8888 参数和可访问缓冲区仍由内核验证。调用者负责所传指针和缓冲区的有效性。
+| 调用 | 成功时 | 调用期间要留好什么 |
+| --- | --- | --- |
+| `display_submit` | `Ok(())`，内核已复制整帧 | 宽乘高再乘 4 字节，按 BGRA8888 排列 |
+| `input_read` | `Ok(n)`，读出 n 条完整事件 | `capacity` 条 [GraphicsEvent](src/abi.rs) 的空间，每条 16 字节，按 4 字节对齐 |
+
+这两个函数都使用裸指针。提交返回后才能改写原图。读按键时，`capacity` 用条数，范围是 1 至 16。没有事件或当前容量放不下第一组时，得到 `Ok(0)`。
+
+内核在 `a0` 中给出 `-14` 时，库返回 `Err(14)`。提交返回正数、读取条数大于请求容量或超过 16，都会得到 `Err(22)`。

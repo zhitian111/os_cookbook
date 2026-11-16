@@ -7,9 +7,10 @@ mod contract;
 
 const _: () = assert!(core::mem::size_of::<usize>() == 8);
 
-/// Per-user-image error cell. A successful call leaves the previous value intact.
+// 每份用户映像各有一份错误号。
 static ERRNO: AtomicI32 = AtomicI32::new(0);
 
+/// 读取上次 `sbrk` 失败时记下的正错误号。后来的成功调用不会清除它。
 pub fn oslab_rust_errno() -> i32 {
     ERRNO.load(Ordering::Relaxed)
 }
@@ -34,10 +35,10 @@ unsafe fn invoke_brk(requested: usize) -> usize {
 #[cfg(not(target_arch = "riscv64"))]
 compile_error!("oslab-brk requires RV64");
 
-/// Raw the brk/sbrk ABI brk. Zero queries; rejected requests return the unchanged break.
+/// 传 0 查询当前堆尾。请求未获准时，返回值仍是原来的堆尾。
 ///
 /// # Safety
-/// Changes the process heap mappings. Callers must coordinate access to those mappings.
+/// 缩堆会使部分地址失效。调整前要结束对那段内存的借用，并协调好其他使用堆的代码。
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub unsafe extern "C" fn oslab_rust_sys_brk(requested: usize) -> usize {
@@ -49,11 +50,11 @@ fn fail() -> *mut u8 {
     usize::MAX as *mut u8
 }
 
-/// User-library sbrk; it does not issue an sbrk syscall.
-/// Returns the old break, or the all-ones pointer with ENOMEM on failure.
+/// 按有符号的字节增量移动堆尾。成功返回原堆尾，失败返回全为 1 的指针并记下 `ENOMEM`。
+/// 这是用户库函数。先查一次 `brk(0)`，需要改动时再调用 `brk`。
 ///
 /// # Safety
-/// Changes the process heap mappings. Callers must coordinate access to those mappings.
+/// 调用期间应独占堆的调整权。缩堆前，不能再有指针或引用依赖即将收回的字节。
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub unsafe extern "C" fn oslab_rust_sbrk(increment: i64) -> *mut u8 {

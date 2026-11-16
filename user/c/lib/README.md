@@ -1,13 +1,20 @@
-# C 用户态库
+# 从一次 write 读到 ecall
 
-工作目录为 `user/c`。`lib` 按职责存放正式用户态包装器；库只依赖本语言本地声明和库，正常构建不需要内部检查器、mock 或示例。基础应用通过上级 `make all` 构建。
+[cat](../apps/cat/main.c) 读到多少字节，就请 [oslab_write_all](app/include/oslab/output.h) 写多少字节。它每次调用 `oslab_sys_write`，根据实际写出的长度推进指针。[syscall.c](syscall/src/syscall.c) 把描述符、地址和长度放进 `a0`、`a1`、`a2`，把调用号 64 放进 `a7`。执行 `ecall` 后，`a0` 里就是这次的结果。
 
-| 目录 | 用途与返回语义 |
+编译时加入 `user/c/include` 和各库的 `include`。应用可以引入 [oslab/app.h](app/include/oslab/app.h)，也可以只引入用到的头文件。[oslab_abi.h](../include/oslab_abi.h) 给出系统调用号、错误号和记录布局。
+
+| 从这里看 | 调用结果 |
 | --- | --- |
-| syscall | read/write/sleep/yield 返回原始有符号内核结果，失败为负 errno；exit 不返回。参数经 RV64 a0–a5 传递，a6 清零、a7 为调用号。timespec 是 16 字节、8 字节对齐的 wire 结构。 |
-| brk | brk(0) 查询，拒绝请求返回未改变的 break；sbrk 是用户库算法，成功返回旧 break，失败返回全一指针并设置 ENOMEM，成功不清除已有 errno。调用者必须协调 heap 映射与指针生命周期。 |
-| mq | 创建返回非负队列 ID，其余操作成功返回零，失败返回负 errno。record 类型及 completion 判别来自公开 wire 声明；不引入 POSIX 队列语义。 |
-| app | whole-file create/delete/write 成功返回零，read 返回长度，失败均为负 errno；spawn 返回正 task ID 或负 errno，argc 包含内核创建的 argv0，传入的描述符只含 argv1 之后的参数。完成队列必须为调用者所有且为空。另提供字节串与 argv 辅助，调用期间输入缓冲区必须有效，不隐藏分配或错误转换。 |
-| graphics | 显式启用 graphics v1 后提供 display_submit/input_read 和完整事件类型。C 失败返回 -1 并记录正 errno，Rust 返回 Result；提交只承诺返回前复制帧，展示可异步完成。input_read 返回完整记录数，越界结果转换为 EINVAL。需要内核实现显示、输入与对应 ABI。 |
+| [syscall](syscall/include/oslab/syscall.h) | `read`、`write` 返回字节数，`sleep`、`yield` 成功返回 0。错误直接返回负数。`exit` 不返回 |
+| [file](app/include/oslab/file.h) | 按名字整文件读写。读成功返回长度，其余操作成功返回 0。名字长度不包括末尾的 NUL |
+| [spawn](app/include/oslab/spawn.h) | 创建成功得到正任务号，失败得到负错误码。用调用者自己的空队列收完成通知 |
+| [mq](mq/include/oslab/mq.h) | 创建成功得到正队列号。发送、接收和删除成功都返回 0。收到一条记录后，先看 `kind` 再解读内容 |
+| [brk](brk/include/oslab/brk.h) | `oslab_sys_brk(0)` 查询堆尾。请求被拒时堆尾保持原值 |
+| [graphics](graphics/README.md) | 选做实验单独启用。函数失败返回 `-1`，另读 `oslab_graphics_errno` |
 
-C 头文件在各模块的 `include/oslab`，实现位于 `src`。编译时加入 `user/c/include` 和所用模块的 `include`。基础声明 `<oslab_abi.h>` 在语言工程的 `include`；graphics 的 wire 声明在本模块 `<oslab/graphics_abi.h>`。图形库要求 `-DOSLAB_ENABLE_GRAPHICS_V1`。C 错误单元为 `oslab_errno`、`oslab_graphics_errno`，彼此独立。
+## 两个容易数错的地方
+
+`cat notes` 一共有两个词，所以 `spawn` 的 `argc` 是 2。程序名单独传，内核会把它放进 `argv[0]`。参数数组只需一项，描述 `notes` 这 5 个字节。只有程序名时，`argc` 是 1，数组指针传 `NULL`。
+
+`oslab_sbrk(4096)` 成功时给出扩展前的堆尾，也就是新空间的起点。它在用户态调用 `brk`，没有单独的系统调用号。失败时得到 `(void *)-1`，并把 `oslab_errno` 设为 `ENOMEM`。这和图形库的错误号分开保存，两者都不会在成功后主动清零。先看返回值，再决定要不要读错误号。

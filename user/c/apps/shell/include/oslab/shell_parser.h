@@ -22,9 +22,9 @@ enum oslab_shell_result {
   OSLAB_SHELL_BAD_INPUT = -8,
 };
 
-/* The caller fills line[0..length). A single trailing LF or CRLF is allowed.
- * On success the line is split in place, and arguments excludes argv[0].
- * A failed parse clears all result metadata; the caller may reuse this object. */
+/* 调用者填好 line 的前 length 字节，可以保留末尾的 LF 或 CRLF。
+ * 成功时用 NUL 就地分词。program_name 指向第一个词，arguments 从第二个词开始。
+ * 失败时保留原行，清空上次的解析结果。 */
 struct oslab_shell_command {
   char line[OSLAB_SHELL_LINE_BYTES];
   const char *program_name;

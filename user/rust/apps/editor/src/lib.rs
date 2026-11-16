@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 #![no_std]
 
-use oslab_app::{abi, argv_bytes, file_create, file_read, file_write};
+use oslab_app::{abi, argv_bytes, file_create, file_read, file_write, valid_file_name, write_all};
 mod model;
 use model::{Action, Editor, Mode, TEXT_ROWS, WIDTH};
 
@@ -13,28 +13,9 @@ fn read_byte() -> i64 {
         _ => -2,
     }
 }
-fn emit(mut bytes: &[u8]) -> bool {
-    while !bytes.is_empty() {
-        let result = unsafe {
-            oslab_app::basic::oslab_rust_sys_write(1, bytes.as_ptr(), bytes.len() as u64)
-        };
-        if result <= 0 || result as usize > bytes.len() {
-            return false;
-        }
-        bytes = &bytes[result as usize..];
-    }
-    true
-}
-fn valid_flat_name(name: &[u8]) -> bool {
-    !name.is_empty()
-        && name.len() <= abi::MINIFS_NAME_BYTES as usize
-        && name.iter().enumerate().all(|(index, byte)| {
-            byte.is_ascii_alphanumeric() || (index > 0 && matches!(byte, b'.' | b'_' | b'-'))
-        })
-}
 
-// 一帧不含文件的控制字节：它们只在内存中保留，显示为 '?'，不作为 ANSI 执行。
-// 每行显式定位并写满30格，避免LF带来的终端换行差异。帧尾定位光标后再显示。
+// 文件里的控制字节保留在内存里，屏幕上用 ? 代替，免得被终端当成控制序列。
+// 每行先定位再写满 30 格，整帧画好以后才把光标放回编辑位置。
 struct Frame {
     bytes: [u8; 2048],
     length: usize,
@@ -144,42 +125,45 @@ fn render(editor: &mut Editor<'_>, name: &[u8]) -> bool {
         frame.position(cursor_row, cursor_column);
     }
     frame.push(b"\x1b[?25h");
-    emit(&frame.bytes[..frame.length])
+    write_all(&frame.bytes[..frame.length])
 }
 fn finish(status: i32, diagnostic: &[u8]) -> i32 {
     // 无论正常退出、输入结束还是输出错误，都尝试恢复主屏幕与可见光标。
-    let restored = emit(b"\x1b[0m\x1b[?25h\x1b[?1049l");
-    let reported = emit(diagnostic);
+    let restored = write_all(b"\x1b[0m\x1b[?25h\x1b[?1049l");
+    let reported = write_all(diagnostic);
     if restored && reported { status } else { 1 }
 }
 
-/// 单前台会话。RV64入口从BSS借用整个文件槽，不占用用户栈或堆。
+/// 打开或创建文件。文件内容放进调用者提供的缓冲区，退出时恢复原屏幕和光标。
 pub fn session(name: &[u8], buffer: &mut [u8]) -> i32 {
-    if !valid_flat_name(name) {
-        let _ = emit(b"editor: invalid name\n");
+    if !valid_file_name(name) {
+        let _ = write_all(b"editor: invalid name\n");
         return 1;
     }
     let result = file_read(name, buffer);
     let length = if result >= 0 && result as usize <= buffer.len() {
-        if !emit(b"editor: opened\n") {
+        if !write_all(b"editor: opened\n") {
             return 1;
         }
         result as usize
+    } else if result == -abi::EMSGSIZE {
+        let _ = write_all(b"editor: file too large\n");
+        return 1;
     } else if result == -abi::ENOENT {
         if file_create(name) != 0 {
-            let _ = emit(b"editor: open failed\n");
+            let _ = write_all(b"editor: open failed\n");
             return 1;
         }
-        if !emit(b"editor: created\n") {
+        if !write_all(b"editor: created\n") {
             return 1;
         }
         0
     } else {
-        let _ = emit(b"editor: open failed\n");
+        let _ = write_all(b"editor: open failed\n");
         return 1;
     };
     let mut editor = Editor::new(buffer, length);
-    if !emit(b"\x1b[?1049h\x1b[2J") {
+    if !write_all(b"\x1b[?1049h\x1b[2J") {
         return finish(1, b"editor: output failed\n");
     }
     loop {
@@ -219,15 +203,17 @@ pub fn session(name: &[u8], buffer: &mut [u8]) -> i32 {
     }
 }
 
+/// 从参数表里取文件名，把静态缓冲区交给这一次编辑会话。
+///
 /// # Safety
-/// `argv` 是内核按用户启动ABI提供的有效argc/argv参数帧。
+/// 内核准备的 `argv` 必须在调用期间有效，含 `argc` 个以 NUL 结尾的字符串指针。
 pub unsafe fn run(argc: usize, argv: *const *const u8, buffer: &mut [u8]) -> i32 {
     if argc != 2 || argv.is_null() {
-        let _ = emit(b"usage: editor NAME\n");
+        let _ = write_all(b"usage: editor NAME\n");
         return 2;
     }
     let Some(name) = (unsafe { argv_bytes(argc, argv, 1) }) else {
-        let _ = emit(b"usage: editor NAME\n");
+        let _ = write_all(b"usage: editor NAME\n");
         return 2;
     };
     session(name, buffer)

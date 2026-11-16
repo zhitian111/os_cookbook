@@ -1,4 +1,4 @@
-/* Directly maintained public declarations; see docs/spec.pdf. */
+/* 实验十二的显示和输入接口。像素按 B、G、R、A 四个字节排列。 */
 #ifndef OSLAB_GRAPHICS_ABI_H
 #define OSLAB_GRAPHICS_ABI_H
 #include <stdint.h>
@@ -36,7 +36,7 @@
 #define OSLAB_GRAPHICS_EVENT_SEQUENCE_OFFSET UINT64_C(12)
 #include <stddef.h>
 
-/* Layout view only: wire bytes are little-endian; no syscall wrappers. */
+/* 一个输入事件在内存里占 16 字节，多字节字段按小端序存放。 */
 struct oslab_graphics_event {
     uint16_t type;
     uint16_t code;

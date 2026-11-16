@@ -1,4 +1,4 @@
-// Directly maintained public declarations; see docs/spec.pdf.
+// 实验十二的显示尺寸、像素格式和事件字段。
 #![allow(dead_code)]
 pub const EXTENSION_NAMESPACE: &str = "oslab.ext.graphics";
 pub const EXTENSION_VERSION: &str = "1.0.0";

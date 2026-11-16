@@ -254,9 +254,9 @@ impl<'a> Editor<'a> {
         if skip_lf {
             return Action::None;
         }
-        // read 是阻塞的，因此 Esc 当下就切回 NORMAL 并绘制；下一字节不能决定
-        // Esc 是否生效。只有完整箭头序列才恢复按 Esc 前的模式。未知 CSI/SS3
-        // 整体吞掉，避免终端参数落入文件。无需超时或额外内核 ABI。
+        // read 会阻塞。按下 Esc 就先回普通模式，不能为了猜方向键一直等下一个字节。
+        // 收齐方向键序列后再恢复原来的模式和光标。未知的 CSI 或 SS3 序列
+        // 一起略过，免得其中的数字被误写进文件。
         match self.escape {
             Escape::Prefix(mode, cursor) if matches!(key, b'[' | b'O') => {
                 self.escape = Escape::Sequence(mode, cursor, key == b'O');

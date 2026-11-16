@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 #![no_std]
 
-//! Application-only whole-file and spawn calls plus argc/argv startup. ABI numbers and layout
-//! come from the local ABI crate; earlier syscall, brk and MQ bodies are reused.
+//! 从用户栈取出参数，操作 MiniFS，启动前台任务。
+//! 底层调用传地址和长度。上层函数用切片表达同一段内存。
 
 pub use oslab_abi as abi;
 pub use oslab_brk as brk;
@@ -31,32 +31,31 @@ unsafe fn invoke(number: usize, args: [u64; 5]) -> i64 {
 #[cfg(not(target_arch = "riscv64"))]
 compile_error!("oslab-app requires RV64");
 
-/// Create an empty whole file. Name is an exact byte span, not a C string.
-/// Returns zero or a raw negative errno.
+/// 按名字创建一个空文件。名字的长度不含末尾的 NUL。成功返回 0。
 ///
 /// # Safety
-/// `name` must be readable for `name_length` bytes during the call.
+/// 调用期间，`name` 指向的前 `name_length` 个字节须可读。
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub unsafe extern "C" fn oslab_rust_sys_file_create(name: *const u8, name_length: u64) -> i64 {
     unsafe { invoke(abi::SYS_FILE_CREATE, [name as u64, name_length, 0, 0, 0]) }
 }
 
-/// Delete a whole file. Returns zero or a raw negative errno.
+/// 删除名字对应的文件。成功返回 0，失败返回负错误码。
 ///
 /// # Safety
-/// `name` must be readable for `name_length` bytes during the call.
+/// 调用期间，`name` 指向的前 `name_length` 个字节须可读。
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub unsafe extern "C" fn oslab_rust_sys_file_delete(name: *const u8, name_length: u64) -> i64 {
     unsafe { invoke(abi::SYS_FILE_DELETE, [name as u64, name_length, 0, 0, 0]) }
 }
 
-/// Read an entire whole file. Returns its length or a raw negative errno.
+/// 一次读出整个文件。成功返回字节数，缓冲区放不下时不写入文件前缀。
 ///
 /// # Safety
-/// `name` must be readable for `name_length` bytes and `buffer` writable for
-/// the file bytes within `capacity`. The kernel validates both ranges.
+/// 调用期间，`name` 指向的前 `name_length` 个字节须可读。
+/// `buffer` 须能容纳即将读出的内容，`capacity` 是缓冲区容量。
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub unsafe extern "C" fn oslab_rust_sys_file_read(
@@ -73,11 +72,11 @@ pub unsafe extern "C" fn oslab_rust_sys_file_read(
     }
 }
 
-/// Replace an entire whole file. Returns zero or a raw negative errno.
+/// 用给定的字节覆盖已有文件。成功返回 0。
 ///
 /// # Safety
-/// `name` and `buffer` must be readable for their declared lengths during the
-/// call. A zero-length buffer may be null, as specified by the whole-file ABI.
+/// 调用期间，`name` 指向的前 `name_length` 个字节须可读。
+/// `buffer` 的前 `length` 个字节也须可读。长度为 0 可以传空指针。
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub unsafe extern "C" fn oslab_rust_sys_file_write(
@@ -94,14 +93,14 @@ pub unsafe extern "C" fn oslab_rust_sys_file_write(
     }
 }
 
-/// Start one task. `argc` includes the kernel-created `argv0`; `arguments`
-/// points to exactly `argc - 1` descriptors, or is null when `argc == 1`.
-/// The queue must be caller-owned and empty. Returns a positive task ID or a
-/// raw negative errno, with no hidden allocation or errno conversion.
+/// 从 MiniFS 启动一个前台任务。成功返回正任务号，失败返回负错误码。
+/// `argc` 包括程序名。内核把 `program_name` 写入 `argv[0]`，
+/// `arguments` 只含其余的 `argc - 1` 项。仅有程序名时，指针传空。
+/// 调用者用自己的一条空队列接收完成通知。
 ///
 /// # Safety
-/// `program_name` and `arguments` (and each descriptor's bytes) must remain
-/// readable during the call. The kernel validates all supplied ranges.
+/// 这个接口只传递地址。程序名、描述符数组和各个字符串要一直保留到返回，内容也不能变。
+/// 测试无效区间时，只传地址值，让内核检查。不要用这样的地址构造 Rust 引用。
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub unsafe extern "C" fn oslab_rust_sys_spawn(
@@ -125,16 +124,39 @@ pub unsafe extern "C" fn oslab_rust_sys_spawn(
     }
 }
 
-/// Borrowed Rust facade for a file name. No hidden validation or conversion:
-/// invalid names remain the kernel's error to report.
+/// 检查 MiniFS 的文件名。命令行程序用它给出更具体的提示。
+/// 直接调用 file_create 等函数时，参数仍由内核检查。
+pub fn valid_file_name(name: &[u8]) -> bool {
+    !name.is_empty()
+        && name.len() <= abi::MINIFS_NAME_BYTES as usize
+        && name.iter().enumerate().all(|(index, byte)| {
+            byte.is_ascii_alphanumeric() || (index > 0 && matches!(byte, b'.' | b'_' | b'-'))
+        })
+}
+
+/// 写到标准输出。短写后继续发送剩余部分。无进展或返回长度有误时返回 false。
+pub fn write_all(mut bytes: &[u8]) -> bool {
+    while !bytes.is_empty() {
+        let written = unsafe { basic::oslab_rust_sys_write(1, bytes.as_ptr(), bytes.len() as u64) };
+        if written <= 0 || written as usize > bytes.len() {
+            return false;
+        }
+        bytes = &bytes[written as usize..];
+    }
+    true
+}
+
+/// 按名字新建空文件。成功返回 0，失败返回内核给出的负错误码。
 pub fn file_create(name: &[u8]) -> i64 {
     unsafe { oslab_rust_sys_file_create(name.as_ptr(), name.len() as u64) }
 }
 
+/// 按名字删除文件。找不到文件时返回 `-2`。
 pub fn file_delete(name: &[u8]) -> i64 {
     unsafe { oslab_rust_sys_file_delete(name.as_ptr(), name.len() as u64) }
 }
 
+/// 把文件内容放进 `buffer`。成功返回读到的字节数，空文件返回 0。
 pub fn file_read(name: &[u8], buffer: &mut [u8]) -> i64 {
     unsafe {
         oslab_rust_sys_file_read(
@@ -146,6 +168,7 @@ pub fn file_read(name: &[u8], buffer: &mut [u8]) -> i64 {
     }
 }
 
+/// 覆盖已有文件。`data` 为空时把文件长度改成 0。
 pub fn file_write(name: &[u8], data: &[u8]) -> i64 {
     unsafe {
         oslab_rust_sys_file_write(
@@ -157,8 +180,9 @@ pub fn file_write(name: &[u8], data: &[u8]) -> i64 {
     }
 }
 
-/// Describe one non-NUL-terminated UTF-8 argument for `spawn`. The descriptor
-/// borrows `bytes`; the caller must keep them alive until `spawn` returns.
+/// 为一个参数填写地址、长度和保留字段。长度放不进 `u32` 时返回 `None`。
+/// 描述符只保存数值，不会延长 `bytes` 的生命周期。请保留原数组，直到 `spawn` 返回。
+/// 参数的 UTF-8 编码、NUL 和长度限制由内核检查。
 pub fn spawn_argument(bytes: &[u8]) -> Option<SpawnArg> {
     let length = u32::try_from(bytes.len()).ok()?;
     Some(SpawnArg {
@@ -168,8 +192,8 @@ pub fn spawn_argument(bytes: &[u8]) -> Option<SpawnArg> {
     })
 }
 
-/// Rust slice facade for the spawn ABI. `arguments` contains argv1 onward; the kernel
-/// copies `program_name` to argv0. Returns the raw signed kernel result.
+/// 用切片传入程序名和参数表。`arguments` 从 `argv[1]` 开始，允许没有额外参数。
+/// 请保留每个描述符指向的字节直到返回。返回值沿用系统调用的正任务号或负错误码。
 pub fn spawn(program_name: &[u8], arguments: &[SpawnArg], completion_queue_id: u64) -> i64 {
     let argument_pointer = if arguments.is_empty() {
         core::ptr::null()
@@ -187,11 +211,10 @@ pub fn spawn(program_name: &[u8], arguments: &[SpawnArg], completion_queue_id: u
     }
 }
 
-/// Length of one NUL-terminated startup argument. Only call on a valid string
-/// supplied by the user startup ABI argv frame (or another trusted allocation).
+/// 计算一个 C 字符串的字节数，不计最后的 NUL。
 ///
 /// # Safety
-/// `string` must point to accessible bytes ending in a NUL.
+/// 从 `string` 到第一个 NUL 必须位于同一段已分配且可读的内存中。
 pub unsafe fn cstr_len(string: *const u8) -> usize {
     let mut length = 0;
     while unsafe { *string.add(length) } != 0 {
@@ -200,20 +223,19 @@ pub unsafe fn cstr_len(string: *const u8) -> usize {
     length
 }
 
-/// View a the user startup ABI argv string without its trailing NUL.
+/// 借用一个以 NUL 结尾的字符串。切片不包括末尾的 NUL。
 ///
 /// # Safety
-/// `string` must satisfy `cstr_len`'s precondition for the returned lifetime.
+/// 满足 `cstr_len` 的要求。返回的切片仍在使用时，原字符串不能失效或被改写。
 pub unsafe fn cstr_bytes<'a>(string: *const u8) -> &'a [u8] {
     unsafe { core::slice::from_raw_parts(string, cstr_len(string)) }
 }
 
-/// Read one the user startup ABI argv entry; zero-based index, including argv0. The kernel
-/// provides a valid NUL-terminated pointer array of `argc` entries.
+/// 读取启动参数。序号 0 是程序名，序号不小于 `argc` 时返回 `None`。
 ///
 /// # Safety
-/// `argv` must address at least `argc` valid pointers, each to a valid C
-/// string for the returned lifetime.
+/// `argv` 要指向至少 `argc` 个有效指针。每一项指向以 NUL 结尾的字符串，
+/// 被借用的内容要在返回切片的整个生命周期内有效且保持不变。
 pub unsafe fn argv_bytes<'a>(
     argc: usize,
     argv: *const *const u8,
@@ -226,9 +248,8 @@ pub unsafe fn argv_bytes<'a>(
     Some(unsafe { cstr_bytes(pointer) })
 }
 
-/// Define the opt-in the user startup ABI entry for a `no_std`, `no_main` Rust application.
-/// The supplied function receives the original a0=argc and a1=argv, and its
-/// status is sent through the accepted exit wrapper.
+/// 为 `no_std`、`no_main` 程序定义入口 `_start`。
+/// 它把 `a0`、`a1` 中的 `argc`、`argv` 交给应用函数，再经 `exit` 送出函数的返回值。
 #[macro_export]
 macro_rules! rust_app_entry {
     ($main:path) => {

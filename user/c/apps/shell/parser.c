@@ -1,16 +1,12 @@
 /* SPDX-License-Identifier: MIT */
 #include <stdint.h>
+#include "oslab/file.h"
 #include "oslab/shell_parser.h"
 
 _Static_assert(OSLAB_SHELL_ARGUMENT_SLOTS > 0, "spawn argc must include argv0");
 
 static int space(unsigned char c) {
   return c == ' ' || c == '\t' || c == '\v' || c == '\f';
-}
-
-static int alnum(unsigned char c) {
-  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-         (c >= '0' && c <= '9');
 }
 
 static int reserved(unsigned char c) {
@@ -41,16 +37,6 @@ static int script_word(const char *p, uint64_t n) {
   return 0;
 }
 
-static int valid_name(const char *p, uint64_t n) {
-  if (!n || n > OSLAB_MINIFS_NAME_BYTES || !alnum((unsigned char)p[0]))
-    return 0;
-  for (uint64_t i = 1; i < n; ++i) {
-    unsigned char c = (unsigned char)p[i];
-    if (!alnum(c) && c != '.' && c != '_' && c != '-') return 0;
-  }
-  return 1;
-}
-
 static void clear_result(struct oslab_shell_command *command) {
   command->program_name = 0;
   command->program_name_length = 0;
@@ -74,7 +60,7 @@ enum oslab_shell_result oslab_shell_parse(struct oslab_shell_command *command,
   }
   if (length >= sizeof(command->line)) return OSLAB_SHELL_TOO_LONG;
 
-  /* Validate the entire line before replacing whitespace with NULs. */
+  /* 第一遍只做检查，出错时整行原封不动。total 包含每个词末尾的 NUL。 */
   while (cursor < length) {
     while (cursor < length && space((unsigned char)command->line[cursor])) ++cursor;
     if (cursor == length) break;
@@ -86,7 +72,7 @@ enum oslab_shell_result oslab_shell_parse(struct oslab_shell_command *command,
     }
     uint64_t size = cursor - start;
     if (count == 0) {
-      if (!valid_name(command->line + start, size)) return OSLAB_SHELL_BAD_NAME;
+      if (!oslab_valid_file_name(command->line + start, size)) return OSLAB_SHELL_BAD_NAME;
       if (script_word(command->line + start, size)) return OSLAB_SHELL_SYNTAX;
       first = start;
       first_length = size;
@@ -104,6 +90,7 @@ enum oslab_shell_result oslab_shell_parse(struct oslab_shell_command *command,
   if (equal(command->line + first, first_length, "exit") && count != 1)
     return OSLAB_SHELL_EXIT_ARGS;
 
+  /* 第二遍就地分词。描述符指向 line 内部，spawn 返回前要保留这一行。 */
   cursor = 0;
   uint64_t token = 0;
   command->line[length] = 0;

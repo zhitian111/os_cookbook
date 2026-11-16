@@ -24,18 +24,16 @@
 extern "C" {
 #endif
 
-/* The local public declarations own the native layout assertions. The gates above make
- * that layout usable as wire bytes only on supported little-endian targets. */
 
-/* Positive errno from the last failed call; success leaves it unchanged. */
+/* 上次失败时的正错误号。成功时不改这个值。 */
 extern int oslab_graphics_errno;
 
-/* Return 0 on success, -1 and set oslab_graphics_errno on failure. */
+/* 成功返回 0。此时内核已经复制整帧。失败返回 -1，错误号见 oslab_graphics_errno。 */
 int oslab_graphics_display_submit(const uint8_t *pixels, uint64_t byte_len,
                                   uint32_t width, uint32_t height,
                                   uint32_t format);
 
-/* Return a complete record count, or -1 and set oslab_graphics_errno. */
+/* 容量和返回值都按事件条数计算。空读返回 0，失败返回 -1 并记录错误号。 */
 int64_t oslab_graphics_input_read(struct oslab_graphics_event *events,
                                   uint64_t capacity, uint64_t flags);
 

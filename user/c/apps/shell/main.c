@@ -1,29 +1,13 @@
 /* SPDX-License-Identifier: MIT */
 #include "oslab/shell_parser.h"
-#include "oslab/syscall.h"
+#include "oslab/output.h"
 #include "oslab/mq.h"
 #include "oslab/spawn.h"
-#include "oslab/string.h"
 
-static int write_all(const char *bytes, uint64_t length) {
-  uint64_t offset = 0;
-  while (offset < length) {
-    int64_t written = oslab_sys_write(1, bytes + offset, length - offset);
-    if (written <= 0) return 0;
-    offset += (uint64_t)written;
-  }
-  return 1;
-}
-
-static int write_text(const char *text) {
-  return write_all(text, oslab_strlen(text));
-}
-
-/* 行编辑属于shell：内核read仍原样交付按键，editor等程序可以自行解释。
- * 每个字符立即回显，回车才提交；超长行读到行末后整行拒绝。 */
+/* 内核按原样交付按键。shell 在这里回显和编辑命令，editor 有自己的按键规则。 */
 static int read_line(char *line, uint64_t capacity, uint64_t *length) {
-  /* GNOME Terminal的Enter通常是CR，脚本也可发送LF。shell再次读入时，
-   * 跳过紧随CR的LF；不额外阻塞读取一个可能不存在的换行字节。 */
+  /* 回车常送来 CR，脚本也会送来 LF 或 CRLF。收到 CR 就提交命令。
+   * 等下次读到字符，再决定要不要略过 LF，免得单独的 CR 让 shell 一直等。 */
   static int after_cr = 0;
   uint64_t used = 0;
   int overflow = 0;
@@ -38,14 +22,14 @@ static int read_line(char *line, uint64_t capacity, uint64_t *length) {
     }
     if (byte == '\r' || byte == '\n') {
       after_cr = byte == '\r';
-      if (!write_text("\n")) return -1;
+      if (!oslab_write_text("\n")) return -1;
       break;
     }
     if (byte == '\b' || byte == '\x7f') {
-      /* 不越过提示符；溢出后没有保存完整行，继续等待回车并报错。 */
+      /* 溢出后无法还原整行。读到回车再报错。 */
       if (used != 0 && !overflow) {
         --used;
-        if (!write_text("\b \b")) return -1;
+        if (!oslab_write_text("\b \b")) return -1;
       }
       continue;
     }
@@ -54,53 +38,103 @@ static int read_line(char *line, uint64_t capacity, uint64_t *length) {
     /* 为解析器随后写入的字符串结尾预留一个字节。 */
     if (used + 1 < capacity) line[used++] = byte;
     else overflow = 1;
-    if (!write_all(&byte, 1)) return -1;
+    if (!oslab_write_all(&byte, 1)) return -1;
   }
   *length = used;
   return overflow ? 2 : 1;
 }
 
+static const char *parse_error(enum oslab_shell_result result) {
+  switch (result) {
+    case OSLAB_SHELL_BAD_NAME:
+      return "shell: invalid program name\n";
+    case OSLAB_SHELL_TOO_MANY_ARGS:
+    case OSLAB_SHELL_ARG_TOO_LONG:
+    case OSLAB_SHELL_ARG_BYTES:
+      return "shell: argument limit exceeded\n";
+    default:
+      return "shell: invalid command syntax\n";
+  }
+}
+
+static const char *spawn_error(int64_t status) {
+  switch (status) {
+    case -OSLAB_ENOENT: return "program not found";
+    case -OSLAB_ENOEXEC: return "invalid ELF";
+    case -OSLAB_ENOMEM: return "no memory or task slot";
+    case -OSLAB_EBUSY: return "queue or foreground busy";
+    case -OSLAB_EIDRM: return "completion queue removed";
+    case -OSLAB_EPERM: return "not the queue owner";
+    case -OSLAB_E2BIG: return "argument limit exceeded";
+    case -OSLAB_ENAMETOOLONG: return "name or argument too long";
+    case -OSLAB_EFAULT: return "unreadable name or argument";
+    case -OSLAB_EINVAL: return "invalid spawn argument";
+    case -OSLAB_EOVERFLOW: return "spawn overflow";
+    case -OSLAB_ENOSYS: return "spawn not implemented";
+    default: return "spawn failed";
+  }
+}
+
+/* 保留内核给的负数。即使还没实现完 spawn，也能在串口上读到实际返回值。 */
+static int report_spawn_error(int64_t status) {
+  static const char prefix[] = "shell: ";
+  char line[80];
+  const char *why = spawn_error(status);
+  uint64_t n = sizeof(prefix) - 1;
+  oslab_memcpy(line, prefix, n);
+  /* 最多还要写 19 位十进制数字，加上空格、括号、负号和换行。 */
+  uint64_t length = oslab_strlen(why);
+  if (n + length + 24 > sizeof(line)) return 0;
+  oslab_memcpy(line + n, why, length);
+  n += length;
+  line[n++] = ' ';
+  line[n++] = '(';
+  line[n++] = '-';
+  char digits[20];
+  unsigned count = 0;
+  uint64_t magnitude = 0 - (uint64_t)status;
+  do {
+    digits[count++] = (char)('0' + magnitude % 10);
+    magnitude /= 10;
+  } while (magnitude);
+  while (count) line[n++] = digits[--count];
+  line[n++] = ')';
+  line[n++] = '\n';
+  return oslab_write_all(line, n);
+}
+
 static int valid_completion(const struct oslab_mq_record *event,
-                           uint64_t child_id) {
+                            uint64_t child_id) {
   if (!oslab_mq_is_completion(event) || event->payload_length != 0 ||
-      event->source_task_id != child_id || event->reserved_zero != 0 ||
-      (event->completion_reason != OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT &&
-       event->completion_reason != OSLAB_MQ_COMPLETION_REASON_TASK_TRAP))
+      event->source_task_id != child_id || event->reserved_zero != 0)
     return 0;
   for (uint64_t i = 0; i < sizeof(event->payload); ++i)
     if (event->payload[i] != 0) return 0;
-  return 1;
+  if (event->completion_reason == OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT)
+    return event->completion_status >= 0 && event->completion_status <= 255;
+  return event->completion_reason == OSLAB_MQ_COMPLETION_REASON_TASK_TRAP &&
+         event->completion_status == OSLAB_SPAWN_TASK_TRAP_COMPLETION_STATUS;
 }
 
 int main(void) {
   static struct oslab_shell_command command;
-  static const char prompt[] = "oslab> ";
-  static const char bad_input[] = "shell: input error\n";
-  static const char long_line[] = "shell: command line too long\n";
-  static const char bad_syntax[] = "shell: invalid command syntax\n";
-  static const char bad_name[] = "shell: invalid program name\n";
-  static const char bad_args[] = "shell: argument limit exceeded\n";
-  static const char spawn_failed[] = "shell: spawn failed\n";
-  static const char queue_failed[] = "shell: completion queue unavailable\n";
-  static const char completion_failed[] = "shell: invalid completion event\n";
-
   int64_t queue_id = oslab_sys_mq_create();
-  if (queue_id < 0) {
-    (void)write_text(queue_failed);
+  if (queue_id <= 0) {
+    (void)oslab_write_text("shell: completion queue unavailable\n");
     return 1;
   }
 
   for (;;) {
-    if (!write_text(prompt)) return 1;
+    if (!oslab_write_text("oslab> ")) return 1;
     uint64_t length = 0;
     int input = read_line(command.line, sizeof(command.line), &length);
     if (input == 0) return 0;
     if (input < 0) {
-      if (!write_text(bad_input)) return 1;
+      (void)oslab_write_text("shell: input error\n");
       return 1;
     }
     if (input == 2) {
-      if (!write_text(long_line)) return 1;
+      if (!oslab_write_text("shell: command line too long\n")) return 1;
       continue;
     }
 
@@ -108,14 +142,7 @@ int main(void) {
     if (parsed == OSLAB_SHELL_EMPTY) continue;
     if (parsed == OSLAB_SHELL_EXIT) return 0;
     if (parsed != OSLAB_SHELL_SPAWN) {
-      const char *diagnostic = parsed == OSLAB_SHELL_BAD_NAME
-                                   ? bad_name
-                                   : parsed == OSLAB_SHELL_TOO_MANY_ARGS ||
-                                             parsed == OSLAB_SHELL_ARG_TOO_LONG ||
-                                             parsed == OSLAB_SHELL_ARG_BYTES
-                                         ? bad_args
-                                         : bad_syntax;
-      if (!write_text(diagnostic)) return 1;
+      if (!oslab_write_text(parse_error(parsed))) return 1;
       continue;
     }
 
@@ -124,19 +151,19 @@ int main(void) {
         command.argument_count == 0 ? 0 : command.arguments,
         command.argument_count + 1, (uint64_t)queue_id);
     if (child_id < 0) {
-      if (!write_text(spawn_failed)) return 1;
+      if (!report_spawn_error(child_id)) return 1;
       continue;
     }
 
+    /* 子任务接管了 fd 0。只有收到它的完成记录，我们才能再读键盘。 */
     struct oslab_mq_record event;
-    if (oslab_sys_mq_recv((uint64_t)queue_id, &event) != 0) {
-      /* Do not read fd 0 without a confirmed completion/owner restoration. */
-      (void)write_text(completion_failed);
+    if (child_id == 0 || oslab_sys_mq_recv((uint64_t)queue_id, &event) != 0 ||
+        !valid_completion(&event, (uint64_t)child_id)) {
+      (void)oslab_write_text("shell: invalid completion event\n");
       return 1;
     }
-    if (!valid_completion(&event, (uint64_t)child_id)) {
-      (void)write_text(completion_failed);
+    if (event.completion_reason == OSLAB_MQ_COMPLETION_REASON_TASK_TRAP &&
+        !oslab_write_text("shell: program stopped by a trap\n"))
       return 1;
-    }
   }
 }

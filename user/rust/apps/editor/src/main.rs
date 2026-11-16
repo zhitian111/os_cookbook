@@ -11,7 +11,7 @@ mod capacity {
 #[repr(transparent)]
 struct FileBuffer(UnsafeCell<[u8; capacity::FILE_CAPACITY]>);
 
-// 课程用户进程为单线程；入口只借用一次BSS文件槽，不在用户栈复制整文件。
+// SAFETY: 用户程序只有一个线程。入口只借用一次 .bss 中的文件缓冲区。
 unsafe impl Sync for FileBuffer {}
 
 #[unsafe(link_section = ".bss.oslab_editor_file")]

@@ -11,8 +11,6 @@ compile_error!("graphics v1 wire records require a little-endian target");
 
 #[cfg(feature = "graphics-v1")]
 mod wrappers {
-
-
     #[cfg(target_arch = "riscv64")]
     #[inline(always)]
     unsafe fn invoke(number: u64, args: [u64; 6]) -> i64 {
@@ -44,14 +42,11 @@ mod wrappers {
         }
     }
 
-    /// Submit a complete BGRA8888 frame through graphics display_submit.
-    ///
-    /// Success means the kernel copied the frame into private storage before
-    /// return; presentation may complete asynchronously.
+    /// 提交一帧 BGRA8888 图像。返回 `Ok(())` 时内核已复制完毕，可以复用原数组。
+    /// 设备可能稍后才显示这一帧。
     ///
     /// # Safety
-    /// `pixels` must reference `byte_len` readable bytes for the duration of the
-    /// call. Kernel-side validation remains authoritative.
+    /// 调用期间，`pixels` 指向的前 `byte_len` 个字节须可读。
     #[inline(never)]
     pub unsafe fn display_submit(
         pixels: *const u8,
@@ -75,11 +70,11 @@ mod wrappers {
         }
     }
 
-    /// Read zero or more complete graphics 16-byte event records without blocking.
+    /// 读取若干条完整事件，不等待新按键。返回条数，每条 16 字节。
+    /// 队列为空或第一组放不下时，返回 `Ok(0)`。
     ///
     /// # Safety
-    /// `events` must be writable for `capacity` records; the kernel validates
-    /// the full range before consuming queued events.
+    /// `events` 要能写入 `capacity` 条事件。内核在取走事件前检查整个输出区。
     #[inline(never)]
     pub unsafe fn input_read(
         events: *mut super::GraphicsEvent,

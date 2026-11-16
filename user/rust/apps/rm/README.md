@@ -1,7 +1,18 @@
-# Rust rm
+# rm 成功时为什么没有输出
 
-工作目录为 `user/rust/apps/rm`，执行 `make all` 生成 `build/rm.elf`。工具链、`TOOLCHAIN`、`TARGET`、`BUILD_DIR` 和静态 ELF 前置见 [Rust 工程说明](../../README.md)。这是独立 Rust `no_std` 实现，使用本地 app 库，没有 allocator 或 brk/sbrk 调用。
+试着在同一个 shell 中连续删除两次 `notes`。先用 `editor notes` 新建文件，直接输入 `:q` 并回车就会留下一个空文件。
 
-用法为 `rm NAME`，argc 必须为 2。NAME 为 1–48 字节平坦 ASCII 名称，首字节为字母或数字，之后允许字母、数字、`.`、`_`、`-`；不接受路径、选项、通配符或递归操作。
+```text
+oslab> rm notes
+oslab> rm notes
+rm: file not found
+oslab>
+```
 
-删除成功仅调用 file_delete，安静退出 0。名称非法、文件不存在或其他删除错误退出 1，并输出有界 stdout 诊断；参数数量错误输出用法并退出 2。诊断处理正数的部分写入，输出失败不改变已经选择的退出状态，不依赖 fd 2。运行依赖内核实现用户加载、argc/argv、file_delete、write 和 exit。
+第一次 `file_delete` 成功，程序以 0 退出。第二次内核返回 `-2`，程序写出提示，以 1 退出。两次 shell 都要取走完成通知，才能接着读命令。
+
+[run](src/lib.rs) 只接受一个文件名。`argv[0]` 是程序名，所以 `argc` 应为 2。参数个数不对会打印 `usage: rm NAME` 并以 2 退出。名字必须有 1 至 48 个 ASCII 字节，开头是字母或数字，其后还可用点、下划线和短横线。路径和选项都不符合这个规则。
+
+程序用 `no_std` 编写，直接借用参数栈里的名字。输出时遇到短写会继续，若输出失败，程序仍保留原来选好的退出值。
+
+在本目录执行 `make all` 生成 `build/rm.elf`。工具链和选项见 [Rust 用户程序](../../README.md)。

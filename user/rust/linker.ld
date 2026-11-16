@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* argc/argv static RV64 user image: page-disjoint RX, R, and RW PT_LOADs. */
+/* 静态 RV64 用户程序。分开安排代码、常量和可写数据，避免两种权限落在同一页。 */
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 

@@ -2,11 +2,8 @@
 #ifndef OSLAB_PUBLIC_ABI_H
 #define OSLAB_PUBLIC_ABI_H
 
-/* Public wire types and constants, used by user programs.
- * The local build supplies this include directory automatically.
- * No syscall implementation, allocator or platform driver is included here.
- * Wire pointers are uint64_t addresses, not pointers safe to dereference.
- * Validate user ranges and reserved fields before using incoming records. */
+/* 从用户程序引入系统调用号、错误号和记录布局。
+ * 例如，参数描述符中的 bytes 是 64 位用户地址。内核在复制前还要检查整段内存。 */
 #include "oslab_abi.h"
 
 #endif
