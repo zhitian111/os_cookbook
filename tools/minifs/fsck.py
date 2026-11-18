@@ -1,17 +1,17 @@
 """只读检查 MiniFS 镜像，报告损坏字段、字节偏移和稳定错误码。
 
-容量必须显式给出，不能从样本或待检查镜像猜测。"""
+用 --course 按清单检查课程镜像，或用 --image 和容量参数检查自己的镜像。"""
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-from pathlib import Path
 import struct
 import sys
 
 from tools.minifs import Capacity, MiniFSError, MiniFSImage, parse_image
 from tools.minifs import image as wire
+from tools.minifs.cli import add_image_arguments, image_input
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,15 +155,11 @@ def check_image(data: bytes, *, capacity: Capacity) -> tuple[MiniFSImage | None,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", required=True, type=Path)
-    parser.add_argument("--entry-count", required=True, type=int)
-    parser.add_argument("--slot-size", required=True, type=int)
-    parser.add_argument("--slot-sizes", help="逗号分隔的逐槽容量；混合容量镜像使用")
+    add_image_arguments(parser)
     args = parser.parse_args(argv)
     try:
-        sizes = tuple(int(value) for value in args.slot_sizes.split(",")) if args.slot_sizes else None
-        capacity = Capacity(args.entry_count, args.slot_size, sizes)
-        data = args.image.read_bytes()
+        path, capacity = image_input(args)
+        data = path.read_bytes()
         image, diagnostic = check_image(data, capacity=capacity)
     except (ValueError, OSError) as error:
         print(f"MINIFS_FSCK_ERROR input: {error}", file=sys.stderr)

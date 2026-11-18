@@ -1,28 +1,31 @@
-# MiniFS 镜像工具
+# 在 Ubuntu 里看 MiniFS
 
-MiniFS 的每个 64 字节目录项保留独立的预分配槽偏移与容量。创建普通文件时只使用与头部 `slot_size` 相同容量的空槽；删除文件时保留槽几何。镜像在挂载前完整校验，数据只在本次运行的内存中保存。格式见[文件系统规范](../../docs/spec.pdf)，生产配置见[公开镜像清单](manifests/base-production.toml)。
-
-课程包已经提供正常镜像，学生构建与运行内核直接使用预编译成品。以下是维护者修改输入或制作自定义镜像时使用的命令。
-
-## 构建正常 ramdisk
-
-从仓库根执行：
+实验九里，我们从 64 字节的文件项里读出了 `cat` 的长度和起点。想核对自己的计算，先在课程根目录打开终端。
 
 ```sh
-PYTHONPATH=. python3 -B -m tools.minifs.build_base_ramdisk --output build/base-ramdisk
+python3 -B -m tools.minifs.view --course table
 ```
 
-需要固定 RV64 GNU 工具链、Rust `nightly-2026-09-01` 与裸机 target。构建器编译 C/Rust 四个普通应用和用户态 mGBA，解压 `user/mgba/assets/pokemon-phantom.gba.xz` 到构建目录，将 ROM 与初始全 `0xff` 的 128 KiB Flash 存档写进专用槽。原始压缩包只读，构建过程不修改它。
+`--course` 会打开[构建内核时链接的镜像](../../labs/support/course-resources/artifacts/ramdisk.img)，按[课程清单](manifests/base-production.toml)逐槽检查。第 2 号槽从偏移 208896 开始，给 `cat` 留了 102400 字节。读 ELF 时只取“长度”那一列的字节数。第 4 至 7 号槽还空着，所以没有文件名，长度栏显示 `-`。
 
-生产镜像为 11 项：前四项 `shell`、`editor`、`cat`、`rm`，后四项为普通 100 KiB 空槽，接着是 1 MiB 的 `mgba`、32 MiB 的 `pokemon.gba`、128 KiB 的 `pokemon.sav`。镜像总长 35,557,376 字节。构建器直接按该清单计算槽偏移和镜像长度，`mkfs` 校验格式后原子替换输出。构建、校验不构成 QEMU 运行证据。
+还可以只看一个文件，或检查整张镜像。
 
-以上命令的输出为`build/base-ramdisk/ramdisk.img`。维护仓根的`make assets`在自己的构建目录生产同一镜像，并发布到`labs/support/teaching/artifacts/ramdisk.img`，完整课程资源由`link.json`引用该发布成品；正常内核按镜像实际长度链接。通用测试输入索引不收录这份大镜像。内核堆仍为 16 MiB，ROM 由用户态 mGBA 通过文件调用读取到用户页。
+```sh
+python3 -B -m tools.minifs.view --course stat cat
+python3 -B -m tools.minifs.fsck --course
+```
 
-## 制作和检查自定义镜像
+检查通过时会看到 `MINIFS_FSCK_OK files=7 entries=11 bytes=35557376`。内核启动后，`editor` 写的是 QEMU 内存里的副本。即使刚用它保存了 `notes`，Ubuntu 这里仍然数到 7 个文件。
 
-清单显式列出容量及输入；省略 `slot_sizes` 表示所有槽使用 `slot_size`。文件可用可选的 `slot` 选择专用槽。
+## 做一张同时有空文件和空槽的小镜像
 
-```toml
+下面的命令在课程根目录执行。先建一个临时目录，并把它的路径保存在当前终端的变量 `work` 里。`seed` 有三个字节，`empty` 是个空文件。
+
+```sh
+work=$(mktemp -d)
+printf abc > "$work/seed"
+touch "$work/empty"
+cat > "$work/inputs.toml" <<'END'
 schema_version = 1
 format = "oslab.minifs.mkfs-input.v2"
 entry_count = 3
@@ -30,23 +33,43 @@ slot_size = 4096
 slot_sizes = [4096, 8192, 4096]
 
 [[files]]
-name = "demo"
-source = "inputs/demo.elf"
-slot = 1
+name = "seed"
+source = "seed"
+slot = 0
+
+[[files]]
+name = "empty"
+source = "empty"
+slot = 2
+END
 ```
 
-`source` 相对于清单目录。保存为 `inputs.toml` 并准备输入文件后，在仓库根运行：
+`source` 相对于清单所在的目录。`slot` 指定放在哪个槽，省略时按清单里的次序从 0 编号。所有槽等大时可以省掉 `slot_sizes`，这时每个槽的容量都等于 `slot_size`。
 
 ```sh
-PYTHONPATH=. python3 -B -m tools.minifs.mkfs --manifest inputs.toml --output image.img
-PYTHONPATH=. python3 -B -m tools.minifs.fsck --image image.img --entry-count 3 --slot-size 4096 --slot-sizes 4096,8192,4096
+image="$work/image.img"
+python3 -B -m tools.minifs.mkfs --manifest "$work/inputs.toml" --output "$image"
+python3 -B -m tools.minifs.view --image "$image" \
+    --entry-count 3 --slot-size 4096 --slot-sizes 4096,8192,4096 table
 ```
 
-`view`使用同样的容量参数，提供`list`、`stat`、`extract`。例如从课程根执行：
+看看后两行。第 2 号槽有名字、长度为 0。第 1 号槽空闲，容量却是 8192。按[实验九的规则](../../docs/spec.pdf)，现在想再创建一个普通文件，应该成功吗？
+
+把上一条命令末尾的 `table` 换成 `list`，就能取得 JSON 格式的文件目录。换成 `extract seed --output "$work/copy"` 可以把 `seed` 提取到一个新文件里。若目标已存在，命令会报错并保留原文件。要检查镜像，给 `fsck` 同样的容量参数。
 
 ```sh
-PYTHONPATH=. python3 -B -m tools.minifs.view --image image.img --entry-count 3 --slot-size 4096 --slot-sizes 4096,8192,4096 list
+python3 -B -m tools.minifs.fsck --image "$image" \
+    --entry-count 3 --slot-size 4096 --slot-sizes 4096,8192,4096
 ```
 
-`stat NAME`查看一个文件，`extract NAME --output PATH`提取文件；完整参数可运行`python3 -B -m tools.minifs.view --help`查看。`mkfs` 写出前检查名称、槽位和文件大小；`fsck` 只读检查格式与容量，错误中给出字节位置。小型原创课程 ROM 的自动测试使用独立测试镜像，不占生产镜像的普通空槽。
+## 重新制作课程镜像
 
+课程包里已有成品。需要试编用户程序时，可以在课程根目录另做一份。
+
+```sh
+python3 -B -m tools.minifs.build_base_ramdisk --output build/base-ramdisk
+```
+
+这条命令使用课程的 RV64 工具链，编译 `shell`、`editor`、`cat`、`rm` 和 `mgba`。后者占独立的 1 MiB 槽，另有 32 MiB 的游戏槽和 128 KiB 的存档槽，初始存档每个字节都是 `0xff`。构建器只读压缩的游戏文件，输出 `build/base-ramdisk/ramdisk.img`。此时 `--course` 看的还是原来的镜像。
+
+维护仓库中的 `make assets` 会重新生成镜像和各实验输入，供下次构建内核时链接。自动测试用的小型课程 ROM 有单独的测试镜像。

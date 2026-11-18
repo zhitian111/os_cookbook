@@ -16,7 +16,7 @@ CPPFLAGS := -I$(HERE)/include/freestanding -I$(UPSTREAM)/include \
 	-I$(ROOT)/user/c/lib/brk/include -I$(ROOT)/user/c/include -I$(BUILD_DIR)/include -I$(BUILD_DIR)/include/oslab
 CFLAGS := $(ARCH) -std=c11 -O3 -DNDEBUG -ffreestanding -fno-builtin \
 	-fno-common -fno-pic -fno-pie -fno-stack-protector -fno-ident -g0 \
-	-ffunction-sections -fdata-sections -Wall -Wextra \
+	-ffunction-sections -fdata-sections -MMD -MP -Wall -Wextra \
 	-Wno-missing-field-initializers -Werror=implicit-function-declaration \
 	-DMINIMAL_CORE=2 -DDISABLE_THREADING -DBUILD_STATIC -DM_CORE_GBA \
 	-include time.h
@@ -93,6 +93,9 @@ $(ELF): $(APP_OBJECTS) $(MGBAS_OBJECTS) $(LIBGCC) $(HERE)/linker.ld $(HERE)/Make
 	$(CC) $(LDFLAGS) -o $@ $(APP_OBJECTS) $(MGBAS_OBJECTS) $(LIBGCC)
 	@undefined="$$($(NM) -u $@)"; if [ -n "$$undefined" ]; then \
 		echo "unresolved symbols in $@:"; echo "$$undefined"; exit 1; fi
+
+# Keep the course headers in the dependency graph for incremental builds.
+-include $(APP_OBJECTS:.o=.d) $(MGBAS_OBJECTS:.o=.d)
 
 clean:
 	rm -rf $(BUILD_DIR)

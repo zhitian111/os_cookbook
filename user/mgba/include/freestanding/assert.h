@@ -4,7 +4,7 @@
 #ifdef NDEBUG
 #define assert(expression) ((void)0)
 #else
-extern void __oslab_mgba_assert_fail(const char *, const char *, unsigned);
+_Noreturn void __oslab_mgba_assert_fail(const char *, const char *, unsigned);
 #define assert(expression) \
   ((expression) ? (void)0 : __oslab_mgba_assert_fail(#expression, __FILE__, __LINE__))
 #endif

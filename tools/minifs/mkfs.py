@@ -66,19 +66,17 @@ def _source(base: Path, value: object, label: str, slot_size: int) -> bytes:
         raise MkfsError(f"{label}: cannot read source: {error}") from error
 
 
-def load_manifest(path: str | os.PathLike[str]) -> MkfsPlan:
-    """Read all inputs before any output is written."""
+def read_layout(path: str | os.PathLike[str]) -> tuple[Capacity, list]:
+    """只读清单。检查镜像时不需要重新编译、打开清单里的源文件。"""
 
     manifest = Path(path)
     try:
         document = tomllib.loads(manifest.read_text(encoding="utf-8"))
-        base = manifest.resolve(strict=True).parent
     except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
         raise MkfsError(f"manifest: {error}") from error
-    if isinstance(document, dict):
-        sizes = document.pop("slot_sizes", None)
-    else:
-        sizes = None
+    sizes = document.pop("slot_sizes", None)
+    if sizes is not None and not isinstance(sizes, list):
+        raise MkfsError("slot_sizes: expected an array of capacities")
     root = _table(document, {"schema_version", "format", "entry_count", "slot_size", "files"}, "manifest")
     if type(root["schema_version"]) is not int or root["schema_version"] != 1:
         raise MkfsError("schema_version: expected integer 1")
@@ -93,6 +91,14 @@ def load_manifest(path: str | os.PathLike[str]) -> MkfsPlan:
         raise MkfsError("files: expected an array of tables")
     if len(entries) > capacity.entry_count:
         raise MkfsError("files: too many files for entry_count")
+    return capacity, entries
+
+
+def load_manifest(path: str | os.PathLike[str]) -> MkfsPlan:
+    """Read all inputs before any output is written."""
+
+    capacity, entries = read_layout(path)
+    base = Path(path).resolve().parent
     files: list[InputFile] = []
     seen: set[bytes] = set()
     used_slots: set[int] = set()

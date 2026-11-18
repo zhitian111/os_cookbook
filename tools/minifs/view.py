@@ -1,6 +1,6 @@
 """读取完整校验后的 MiniFS 镜像，列出文件、查看元数据或提取内容。
 
-基础、自定义和图形镜像均须显式给出各自容量。"""
+用 --course 按清单读取课程镜像，或用 --image 和容量参数读取自己的镜像。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 import sys
 
-from tools.minifs import Capacity, FileRecord, MiniFSError, parse_image
+from tools.minifs import Capacity, FileRecord, MiniFSError, MiniFSImage, parse_image
+from tools.minifs.cli import add_image_arguments, image_input
 
 
 def _record_metadata(record: FileRecord) -> dict[str, int | str]:
@@ -22,13 +23,24 @@ def _record_metadata(record: FileRecord) -> dict[str, int | str]:
     }
 
 
+def print_slots(image: MiniFSImage, capacity: Capacity) -> None:
+    """完整校验之后，按目录下标列出每个槽。空文件有名字，空槽没有。"""
+    files = {entry.index: entry for entry in image.records}
+    offset = image.header.data_offset
+    print(" 槽   起点(字节)    容量(字节)    长度(字节)  文件名")
+    for slot, size in enumerate(capacity.sizes):
+        entry = files.get(slot)
+        length = str(entry.file_length) if entry else "-"
+        name = entry.text_name if entry else "空闲"
+        print(f"{slot:3} {offset:12}  {size:12}  {length:>12}  {name}")
+        offset += size
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", required=True, type=Path)
-    parser.add_argument("--entry-count", required=True, type=int)
-    parser.add_argument("--slot-size", required=True, type=int)
-    parser.add_argument("--slot-sizes", help="逗号分隔的逐槽容量；混合容量镜像使用")
+    add_image_arguments(parser)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("table", help="查看全部槽，区分空文件和空闲槽")
     commands.add_parser("list", help="列出镜像信息及所有已用目录项")
     stat = commands.add_parser("stat", help="查看指定文件的元数据")
     stat.add_argument("name")
@@ -38,9 +50,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        sizes = tuple(int(value) for value in args.slot_sizes.split(",")) if args.slot_sizes else None
-        capacity = Capacity(args.entry_count, args.slot_size, sizes)
-        image = parse_image(args.image.read_bytes(), capacity=capacity)
+        path, capacity = image_input(args)
+        image = parse_image(path.read_bytes(), capacity=capacity)
+        if args.command == "table":
+            print_slots(image, capacity)
+            return 0
         if args.command == "list":
             result = {
                 "entry_count": image.header.entry_count,
