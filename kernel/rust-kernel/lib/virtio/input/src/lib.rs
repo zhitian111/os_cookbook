@@ -158,6 +158,9 @@ impl EventQueue {
                 .len
                 .saturating_add(self.update_len + 1)
                 .min(i32::MAX as usize) as i32;
+            // 计入丢弃总数后立即撤下旧记录。等 SYN 时也不能再被读走。
+            self.head = 0;
+            self.len = 0;
             self.update_len = 0;
             // 本条若恰好是同步标记，可立即结束丢弃，无须再等一组。
             if event_type == EV_SYN && code == SYN_REPORT {
@@ -466,6 +469,21 @@ mod tests {
     }
 
     /// 16 条记录后才到的终止符是第 17 条，应当丢弃整组并恢复。
+    #[test]
+    fn discard_previous_updates_as_soon_as_current_one_is_too_long() {
+        let mut q = EventQueue::new();
+        update(&mut q, 1);
+        for _ in 0..17 {
+            q.push_source(EV_KEY, KEY_A, 1, KEYBOARD_SOURCE);
+        }
+        let mut out = [EventRecord::default(); 16];
+        assert_eq!(q.peek(&mut out).unwrap(), 0);
+        q.push_source(EV_SYN, SYN_REPORT, 0, KEYBOARD_SOURCE);
+        assert_eq!(q.peek(&mut out).unwrap(), 1);
+        assert_eq!(out[0].value, 20);
+        assert_eq!(out[0].sequence, 20);
+    }
+
     #[test]
     fn overlong_source_update_is_discarded_until_terminator() {
         let mut q = EventQueue::new();

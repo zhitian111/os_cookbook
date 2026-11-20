@@ -20,10 +20,10 @@ oslab-runtime = { path = "lib/runtime" }
 # 安装 Rust 全局分配器与 OOM 处理入口；启动汇编会先初始化同一固定堆。
 oslab-kernel-heap = { path = "lib/heap", features = ["install-global", "install-oom-handler"] }
 oslab-console = { path = "lib/console" }
-# 驱动代码已提供，学生仍需接入自己的真实 DMA/MMIO HAL；不替代内核功能。
+# 设备映射和 DMA 回调由内核实现。lib/virtio/kernel_hal.rs 可以复用这套回调。
 oslab-virtio-gpu = { path = "lib/virtio/gpu" }
 oslab-virtio-input = { path = "lib/virtio/input" }
-# 直接依赖允许学生实现 upstream Hal；关闭默认特性，只启用 no_std 的 alloc 支持。
+# 内核可以直接使用上游的 MMIO transport 和 Hal 类型。
 virtio-drivers = { path = "lib/virtio/vendor/virtio-drivers", default-features = false, features = ["alloc"] }
 # 内核不能使用宿主 unwinding；panic=abort 的真正诊断由工程 panic handler 决定。
 [profile.release]

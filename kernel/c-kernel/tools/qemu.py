@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,7 @@ from course_paths_bootstrap import paths
 PROJECT = Path(__file__).resolve().parents[1]
 PREFIX = b"@@OSLAB-JUDGE "
 FIRMWARE = paths.opensbi_firmware
+DEFAULT_KERNEL = Path("/tmp/oslab/kernel.elf")
 
 
 def save(path, value):
@@ -190,6 +192,17 @@ class Control:
             while not self.closed.is_set():
                 try:
                     data = self.connection.recv(65536)
+                except ConnectionResetError:
+                    # 部分 QEMU 在确认 quit 并报告 host-qmp-quit 后以 RST 代替 EOF。
+                    # 两条消息缺一、最后一行被截断或普通运行时断开，仍记录错误。
+                    reply = self.responses.get("normal-cleanup", {})
+                    stopped = any(e.get("event") == "SHUTDOWN"
+                                  and e.get("data", {}).get("reason") == "host-qmp-quit"
+                                  and e.get("data", {}).get("guest") is False
+                                  for e in self.events)
+                    if "return" in reply and "error" not in reply and stopped and not buffer:
+                        break
+                    raise
                 except socket.timeout:
                     continue
                 if not data:
@@ -256,11 +269,32 @@ def terminal_input():
             termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, state)
 
 
+def elf_digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def running_kernel(kernel, build_dir):
+    """识别这次真正加载的 ELF。工程之间共用一个路径，换工程后只提醒，照常运行。"""
+    if not kernel.is_file():
+        raise ValueError(f"找不到内核文件 {kernel}。请在当前工程先执行 make build。")
+    elf = kernel.resolve(strict=True)
+    digest = elf_digest(elf)
+    if kernel == DEFAULT_KERNEL:
+        try:
+            local = elf_digest(build_dir / "kernel.elf")
+        except OSError:
+            local = None
+        if local != digest:
+            why = "共用内核与本工程上次构建的文件不同" if local else "找不到本工程上次构建的文件"
+            print(f"注意，{why}。本次仍运行共用的 {kernel}。", flush=True)
+            print("如果刚换过工程，先退出，再在当前目录执行 make build。", flush=True)
+    return elf, digest
+
+
 def launch(args, mode, *, project=PROJECT, observer_factory=None):
-    """一次实际启动。判题只订阅相同字节，不影响argv、输入、PC或清理。"""
-    elf = args.kernel.resolve(strict=True)
-    if not elf.is_file():
-        raise ValueError("KERNEL不是现有ELF：" + str(elf))
+    """运行已有内核，选择用例不改变 QEMU 参数或输入。"""
+    elf, digest = running_kernel(args.kernel, args.build_dir)
     firmware_value = args.firmware or FIRMWARE
     firmware = Path(firmware_value).resolve(strict=True)
     executable = shutil.which(args.qemu)
@@ -276,7 +310,8 @@ def launch(args, mode, *, project=PROJECT, observer_factory=None):
     # 配置中的none保留为无桌面基线，只替换显示值，RAM、设备与UART stdio保持不变。
     base_argv[base_argv.index("-display") + 1] = (
         "gtk" if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") else "none")
-    record = {"mode": mode, "kernel": str(elf), "firmware": str(firmware), "platform_argv": base_argv,
+    record = {"mode": mode, "kernel": str(elf), "kernel_sha256": digest,
+              "firmware": str(firmware), "platform_argv": base_argv,
               "raw": str(raw_path), "launcher_pid": os.getpid()}
     observer_errors = []
     with tempfile.TemporaryDirectory(prefix="oslab-qmp-") as temporary:
@@ -288,13 +323,19 @@ def launch(args, mode, *, project=PROJECT, observer_factory=None):
                 port = reserve.getsockname()[1]
             argv += ["-S", "-gdb", f"tcp:127.0.0.1:{port}"]
             script = session / "debug.gdb"
+            # 按源码行下断点可能已经越过了调整 sp 的函数序言。
+            # 只在解析入口符号时用 C 表达式，到断点后仍按源码选择 C 或 Rust。
             script.write_text("set pagination off\nset confirm off\nfile " + json.dumps(str(elf)) +
-                              f"\ntarget remote 127.0.0.1:{port}\nhbreak oslab_main\ncontinue\n")
+                              f"\ntarget remote 127.0.0.1:{port}\n"
+                              "set language c\nhbreak *oslab_main\nset language auto\ncontinue\n")
             record.update(gdb_port=port, gdb_script=str(script))
             print("GDB " + shlex.join([args.gdb, "-x", str(script)]), flush=True)
         record["argv"] = argv
         save(session / "launch.json", record)
-        print("QEMU " + shlex.join(argv), flush=True)
+        if os.environ.get("V") == "1":
+            print("QEMU " + shlex.join(argv), flush=True)
+        else:
+            print(f"QEMU 启动内核：{elf}", flush=True)
         print("原始输出：" + str(raw_path), flush=True)
         with raw_path.open("wb", buffering=0) as raw, (session / "stderr.log").open("wb", buffering=0) as err:
             process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -336,8 +377,10 @@ def launch(args, mode, *, project=PROJECT, observer_factory=None):
             def consume(data, channel):
                 if channel == "stdout":
                     raw.write(data)
-                    sys.stdout.buffer.write(data)
-                    sys.stdout.buffer.flush()
+                    # 交互式 judge 跟随记录边界显示进度。原始日志和输入处理始终使用完整字节。
+                    if not getattr(judge, "terminal", None):
+                        sys.stdout.buffer.write(data)
+                        sys.stdout.buffer.flush()
                     inputs.feed(data)
                     if judge is not None:
                         try:
@@ -412,7 +455,7 @@ def launch(args, mode, *, project=PROJECT, observer_factory=None):
 
 def main(mode, *, project=PROJECT):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--kernel", type=Path, default=Path("/tmp/oslab/kernel.elf"))
+    parser.add_argument("--kernel", type=Path, default=DEFAULT_KERNEL)
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
     parser.add_argument("--firmware", default=None)
     parser.add_argument("--qemu", default="qemu-system-riscv64")
@@ -438,7 +481,10 @@ def main(mode, *, project=PROJECT):
                 if selected is None:
                     print("已取消评判；未启动内核。", flush=True)
                     return 0
-                args.lab, args.case = list(selected.labs), list(selected.cases)
+                args.lab = list(selected.labs)
+                args.group = list(selected.groups)
+                args.case = list(selected.cases)
+                args.phase = list(selected.phases)
             # 公开判据与登记都属于testcase；没有从另一份课程树静默回退的路径。
             paths.add_test_imports(args.tests)
             from stream_judge import observer

@@ -1,13 +1,18 @@
-# Rust Virtio-Input 驱动
+# Rust 键盘驱动
 
-工作目录：`kernel/rust-kernel/lib/virtio/input`。
+在实验十二搜到 `DeviceID=18` 的窗口后，先构造 `MmioTransport`，交给 `VirtIOInput::<KernelHal, _>::new`。`KernelHal` 的接法见 [设备库说明](../README.md)。
+
+用 `InputAdapter::attach(device, KEYBOARD_SOURCE)` 识别键盘。键盘和指针设备（tablet）的编号都是 18，只有键盘支持 `KEY_A`。如果得到 `UnsupportedKeyboard`，继续查下一个窗口。实验十二只取键盘的事件。QEMU 可以给出空的同步事件能力位图，仍会送来 `SYN_REPORT`。
+
+1. 调用 `ack_interrupt` 和 `poll`。每次最多收取 32 条已到达的原始事件。
+2. 调用 `peek(&mut records[..capacity])` 查看能装下的完整更新。返回 0 就直接结束，不访问用户输出地址。
+3. 检查用户声明的整段容量可写，用 `EventRecord::encode_le` 把每条记录写成 16 个小端字节。只复制实际取得的记录，成功后才 `commit(n)`。这段时间要独占队列。
+4. 复制失败时不要调用 `commit`。下一次读取还能拿到这些按键。`read` 会在返回之前移除记录，适合确定不会失败的内核读取。
+
+运行 `make build` 会编译本库。单独验证队列逻辑可以在本目录执行
 
 ```sh
-cargo +nightly-2026-09-01 build --locked --offline --release --target riscv64imac-unknown-none-elf --target-dir "$PWD/build"
+cargo test --locked --offline --target "$(rustc -vV | sed -n 's/^host: //p')"
 ```
 
-产物为所选目录 `riscv64imac-unknown-none-elf/release/liboslab_virtio_input.rlib`。输入为本 crate、锁文件、仓库内固定 `virtio-drivers` 及其已缓存依赖。没有 verify/check 默认前置，也不下载依赖；首次准备缓存按课程环境说明执行。
-
-`InputAdapter::attach` 检查 `EV_KEY` 中的 `KEY_A`，允许 QEMU 10.2.1 的空 SYN bitmap，因为设备仍可发送 `SYN_REPORT`。驱动启用交付前提交有界事件缓冲区；`poll` 每次最多处理 32 个完成项，返回后由调用者在相关锁与共享状态借用已结束的安全边界安排后续调度。非阻塞读取保留完整同步更新，明确以 little-endian 编码 16 字节事件，溢出时先提供标记，再接收后续更新。
-
-平台提供上游 `virtio_drivers::Hal`、连续 DMA lease 与独占 MMIO 映射。所有物理页来自唯一所有权表，GPU 和 input 必须共用该真实所有权体系。组件 host 检查和 target 构建不证明 QEMU 设备功能已经通过。
+这条命令使用当前机器的目标架构。设备实际工作情况还要在 QEMU 里看。

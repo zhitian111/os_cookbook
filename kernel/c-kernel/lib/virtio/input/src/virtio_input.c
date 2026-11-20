@@ -200,6 +200,7 @@ static bool configure_queue(struct oslab_vinput *input, uint32_t index,
         !input->dma.pin(input->dma_context, lease)) {
         return false;
     }
+    input->pinned[index] = true;
     zero_bytes((volatile uint8_t *)lease->cpu, lease->bytes);
     /* base 是 CPU 视图。desc_offset 从页首开始，avail_offset 紧跟描述符表。 */
     uint8_t *base = (uint8_t *)lease->cpu;
@@ -284,23 +285,21 @@ static bool configure_queue(struct oslab_vinput *input, uint32_t index,
     return true;
 }
 
-/* 选择某事件类型，读取设备配置区的支持位图，以确认输入能力。 */
-/** @brief 按 event_type 读取设备能力位图，最多写 capacity 字节到 bitmap 并返回实际长度。
- * @param input 与该设备绑定的输入会话状态。
- * @param event_type 要查询支持能力的 evdev 类型。
- * @param bitmap 接收设备能力位图的缓冲。
- * @param capacity bitmap 可容纳的字节数。
- * @param out_size 成功时接收结果大小。
- * @return 设备报告的位图可完整装入 bitmap 且已写出长度时为真。
- */
-static bool config_query(struct oslab_vinput *input, uint8_t event_type,
+/* 查询之前先识别设备，避免把其他设备的配置区当作键盘使用。 */
+static bool input_window(volatile uint32_t *registers)
+{
+    return registers && registers[REG_MAGIC / 4u] == UINT32_C(0x74726976) &&
+           registers[REG_VERSION / 4u] == 2u && registers[REG_DEVICE_ID / 4u] == 18u;
+}
+
+static bool config_query(volatile uint32_t *registers, uint8_t event_type,
                          uint8_t *bitmap, size_t capacity, size_t *out_size)
 {
     /* config 按字节寻址。select、subselect 和 size 依次位于偏移 0、1、2。 */
-    volatile uint8_t *config = (volatile uint8_t *)input->registers + REG_CONFIG;
+    volatile uint8_t *config = (volatile uint8_t *)registers + REG_CONFIG;
     config[0] = 0x11u; /* VIRTIO_INPUT_CFG_EV_BITS */
     config[1] = event_type;
-    __asm__ volatile("fence rw, rw" ::: "memory");
+    __asm__ volatile("fence iorw, iorw" ::: "memory");
     /* size 大于调用方容量时不复制截断的位图。 */
     uint8_t size = config[2];
     if ((size_t)size > capacity) {
@@ -314,9 +313,17 @@ static bool config_query(struct oslab_vinput *input, uint8_t event_type,
     return true;
 }
 
-/* 验证 HAL 和端点后复位，协商 VERSION_1、读取能力位图并建两个队列，
- * 最后设置 DRIVER_OK 并通知事件队列。上层负责设备发现和 MMIO 映射。 */
-/* 验证输入设备端点，协商版本、探测能力并准备事件与状态队列。 */
+bool oslab_vinput_has_key(volatile uint32_t *registers, uint16_t code)
+{
+    uint8_t bitmap[128];
+    size_t size;
+    if (!input_window(registers) ||
+        !config_query(registers, EV_KEY, bitmap, sizeof bitmap, &size))
+        return false;
+    size_t byte = code / 8u;
+    return byte < size && (bitmap[byte] & (1u << (code % 8u))) != 0;
+}
+
 bool oslab_vinput_init(struct oslab_vinput *input,
                        volatile uint32_t *registers,
                        const struct oslab_vinput_dma_ops *dma,
@@ -331,6 +338,8 @@ bool oslab_vinput_init(struct oslab_vinput *input,
         return false;
     }
     zero_bytes((volatile uint8_t *)input, sizeof(*input));
+    if (!input_window(registers))
+        return false;
     input->registers = registers;
     input->dma.allocate = dma->allocate;
     input->dma.pin = dma->pin;
@@ -341,12 +350,6 @@ bool oslab_vinput_init(struct oslab_vinput *input,
     input->dma.release = dma->release;
     input->dma.yield = dma->yield;
     input->dma_context = context;
-    /* 小端魔数表示 virt，版本 2 是现代 MMIO，设备号 18 表示输入设备。 */
-    if (registers[REG_MAGIC / 4u] != UINT32_C(0x74726976) ||
-        registers[REG_VERSION / 4u] != 2u ||
-        registers[REG_DEVICE_ID / 4u] != 18u) {
-        return false;
-    }
     registers[REG_STATUS / 4u] = 0;
     /* count 统计等待轮次。提前归零可开始协商，耗尽次数则返回失败。 */
     for (size_t count = 0; count < POLL_LIMIT; ++count) {
@@ -385,8 +388,8 @@ bool oslab_vinput_init(struct oslab_vinput *input,
     size_t bitmap_size = 0;
     size_t syn_bitmap_size = 0;
     /* 键能力位图必须非空。同步位图的长度可为零。 */
-    if (!config_query(input, EV_SYN, bitmap, sizeof(bitmap), &syn_bitmap_size) ||
-        !config_query(input, EV_KEY, bitmap, sizeof(bitmap), &bitmap_size) ||
+    if (!config_query(registers, EV_SYN, bitmap, sizeof(bitmap), &syn_bitmap_size) ||
+        !config_query(registers, EV_KEY, bitmap, sizeof(bitmap), &bitmap_size) ||
         bitmap_size == 0) {
         registers[REG_STATUS / 4u] |= STATUS_FAILED;
         return false;
@@ -494,15 +497,28 @@ bool oslab_vinput_next(struct oslab_vinput *input,
     return true;
 }
 
-/* 等待 Status 和两个队列的 QueueReady 都归零，确认设备已停止 DMA
- * 后才 unpin/release；未确认复位时保留内存，不宣称关闭成功。 */
-/* 请求设备复位并观察两个队列停止，随后解除固定并释放两份队列租约。 */
+/* 只有成功 pin 的队列才需要 unpin。即使 release 要重试也只解除一次。 */
+static bool return_queue(struct oslab_vinput *input, unsigned index,
+                         struct oslab_vinput_lease *lease)
+{
+    if (!lease->cpu)
+        return true;
+    if (input->pinned[index]) {
+        input->dma.unpin(input->dma_context, lease);
+        input->pinned[index] = false;
+    }
+    if (!input->dma.release(input->dma_context, lease))
+        return false;
+    *lease = (struct oslab_vinput_lease){0};
+    return true;
+}
+
 bool oslab_vinput_shutdown(struct oslab_vinput *input)
 {
-    /* 空实例或已标记失败的实例不能走本次关闭流程。 */
-    if (input == NULL || input->registers == NULL || input->failed) {
+    if (!input || !input->registers)
         return false;
-    }
+    /* 即使收到错误的完成记录，仍可请求复位。开始关闭后禁止再次消费。 */
+    input->initialized = false;
     input->registers[REG_STATUS / 4u] = 0;
     /* reset_complete 汇总观察状态。count 限制轮询次数，queue 走过两个队列。 */
     bool reset_complete = false;
@@ -521,23 +537,9 @@ bool oslab_vinput_shutdown(struct oslab_vinput *input)
         }
         input->dma.yield(input->dma_context);
     }
-    /* 未确认复位时保留租约。有 CPU 视图的队列才解除固定并释放。 */
-    if (!reset_complete) {
+    if (!reset_complete)
         return false;
-    }
-    if (input->event_queue_lease.cpu != NULL) {
-        input->dma.unpin(input->dma_context, &input->event_queue_lease);
-        if (!input->dma.release(input->dma_context, &input->event_queue_lease)) {
-            return false;
-        }
-    }
-    /* 第二份租约独立释放，只有两者都成功才标记会话已关闭。 */
-    if (input->status_queue_lease.cpu != NULL) {
-        input->dma.unpin(input->dma_context, &input->status_queue_lease);
-        if (!input->dma.release(input->dma_context, &input->status_queue_lease)) {
-            return false;
-        }
-    }
-    input->initialized = false;
-    return true;
+    bool events = return_queue(input, QUEUE_EVENT, &input->event_queue_lease);
+    bool status = return_queue(input, QUEUE_STATUS, &input->status_queue_lease);
+    return events && status;
 }

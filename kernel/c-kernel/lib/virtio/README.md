@@ -1,7 +1,13 @@
-# C VirtIO 驱动库
+# 在 C 内核里接入图形设备
 
-`gpu/` 与 `input/` 分别持有 C VirtIO GPU 和输入设备驱动的源码、公开头文件及独立 Makefile。正常框架构建已加入两套头文件目录，学生源码可以直接包含 `oslab/virtio_gpu.h` 与 `oslab/virtio_input.h`，无需修改构建参数。
+实验十二先画一帧，再试按键。工程的 `make build` 会编译驱动，按需链接。
 
-正常构建把两个生产驱动对象放入 `liboslab_virtio.a`；链接器仅在学生代码调用时取出对应对象。公开实验十通过正常DMA HAL与GPU API借用设备，使用本库生产驱动。
+在内核里实现 [graphics.h](../../include/oslab/graphics.h) 声明的两个函数。`oslab_gpu_mmio()` 返回已映射的显卡寄存器，`oslab_dma_ops()` 提供分配、地址查询、固定、解除固定、归还和短暂停顿的回调。两台设备可以复用这一套回调。
 
-调用者提供真实设备映射、物理连续 DMA lease 和有界轮询接口。声明与对象已接入不表示学生 HAL、分配器或设备功能已经实现。各模块 README 还提供单独构建对象的方法。
+| 想试什么 | 包含哪个头文件 | 从哪里开始 |
+| --- | --- | --- |
+| 从内核显示一幅图 | `<oslab/graphics.h>` | [启动显示、提交和停止](gpu/README.md) |
+| 把页交给设备 | `<oslab/virtio_gpu.h>` | [租约及回调类型](gpu/include/oslab/virtio_gpu.h) |
+| 读出一批完整的按键 | `<oslab/input.h>` | [接入键盘](input/README.md) |
+
+若想单独操作队列，仍可使用 [virtio_input.h](input/include/oslab/virtio_input.h) 的原始事件接口。此时需要另接输入设备的回调表，管理缓存同步和每一组事件的边界。

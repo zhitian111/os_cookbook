@@ -1,6 +1,10 @@
 /** @file
- * 已提供的内核小块堆：按地址组织空闲链表，首次适配分配，相邻块合并回收。
- * 它服务于 Rust alloc 等内核对象，不代替实验中要实现的物理页分配器。 */
+ * @brief 在固定的 16 MiB 内核堆上按字节分配和回收。
+ *
+ * 可以从 oslab_heap_alloc() 里的 13 字节例子读起。再看 oslab_heap_free()
+ * 怎样找回原来的整块，最后看 insert_and_coalesce() 怎样合并空闲区。
+ * 链表的中断保护见 heap_port.h。实验四的物理页分配器另管普通页池。
+ */
 #include "heap.h"
 
 #include <stdbool.h>
@@ -10,68 +14,52 @@
 #include "heap_port.h"
 #include "layout.h"
 
-/** RV64 上一个空闲节点由 8 字节长度和 8 字节指针组成；按 16 字节切块，剩余空间才能直接存放链表节点。 */
+/* 空闲块开头要放下一个长度和一个指针。在 RV64 上共占 16 字节。 */
 #define OSLAB_HEAP_BLOCK_ALIGNMENT ((size_t)16)
-/** 分配头的识别标记。该数值从高字节到低字节拼出 ASCII 的 OSLABHEA，释放时用来识别本堆写入的头。 */
+
+/* 分配时写入块头的标记，按高字节在前的顺序拼成 OSLABHEA。 */
 #define OSLAB_HEAP_HEADER_MAGIC UINT64_C(0x4f534c4142484541)
-/** 启动映射按 4 KiB 基础页建立，取布局声明中的同一页长。 */
 #define OSLAB_HEAP_PAGE_SIZE ((uintptr_t)OSLAB_HEAP_LAYOUT_PAGE_SIZE)
-/** 初始化至少需要一页已映射空间，保留区的末尾可能还不能访问。 */
 #define OSLAB_HEAP_MINIMUM_BYTES OSLAB_HEAP_PAGE_SIZE
 
-/** 空闲块的开头存放链表节点；size 覆盖整个空闲块。 */
+/** 把节点放在空闲块的开头，size 包括这个节点占的字节。链表按地址从低到高排列。 */
 struct oslab_free_block {
-    /** 从节点起点到空闲块末尾的字节数，包含节点本身。 */
     size_t size;
-    /** 地址顺序中的下一个空闲块；空指针标志链尾。 */
     struct oslab_free_block *next;
 };
 
-/** 有效载荷之前记录原块起点及消耗跨度，回收时也归还对齐产生的空隙。 */
+/** 放在返回地址的正前方。对齐时可能跳过几个字节，
+ * 因此回收时还得知道从哪里开始、实际切走了多长一段。 */
 struct oslab_allocation_header {
-    /** 整块原来的首地址；载荷按调用者的要求对齐后，向前减一个头未必能得到它。 */
     uintptr_t block_start;
-    /** 从原块起点到分配末尾的总字节数，计入头、填充和无法再分割的短尾。 */
     size_t span;
-    /** 仅活跃分配保留识别标记；释放时先清零，再把块首改作空闲节点。 */
     uint64_t magic;
 };
 
 _Static_assert(sizeof(size_t) == 8U, "the kernel-heap ABI requires RV64 size_t");
 _Static_assert(sizeof(struct oslab_free_block) == OSLAB_HEAP_BLOCK_ALIGNMENT,
                "free-list nodes must preserve the minimum block alignment");
-
-/** 已映射堆区间的首地址，回收时用于核对分配头。 */
 static uintptr_t heap_start;
-/** 可用区间的右开端点。紧随它的保留空间不能交给调用者。 */
 static uintptr_t heap_end;
-/** 按地址递增的空闲链表首节点。首次适配从此开始查找。 */
 static struct oslab_free_block *free_list;
-/** 首个空闲节点已就绪才能分配；重复初始化会破坏活跃分配。 */
 static bool heap_initialized;
 
-/** 链接脚本定义的堆首符号；这里取符号地址。 */
+/* 链接符号的地址就是边界。不要读取这些地址上的内容来取边界值。 */
 extern unsigned char __kernel_heap_start[];
-/** 链接脚本给出的已映射末端，可以等于保留区末端。 */
 extern unsigned char __kernel_heap_usable_end[];
-/** 整段固定堆保留区的右开端点，与平台布局核对。 */
 extern unsigned char __kernel_heap_reserved_end[];
 
-/** 判断 value 是否只有一个置位；仅这种非零对齐值能使用低位掩码向上取整。 */
 static bool is_power_of_two(size_t value)
 {
-    /* 减一会把最低置位右侧的各位置一并清掉该置位；相与为零说明原数没有第二个置位。 */
     return value != 0U && (value & (value - 1U)) == 0U;
 }
 
-/* 先检查加法溢出，再按 2 的幂向上对齐；调用处已验证 alignment。 */
-/** 将 value 向上舍入到 alignment 的整数倍。调用者提供非零二次幂；溢出返回 false 并保留原输出。 */
+/** 向上取到 alignment 的整数倍。调用前已确认 alignment 是 2 的幂。 */
 static bool align_up(uintptr_t value, size_t alignment, uintptr_t *result)
 {
-    /* alignment 是二次幂，减一正好覆盖所有需要清除的地址低位。 */
     uintptr_t mask = (uintptr_t)alignment - 1U;
 
-    /* 先从最大可表示地址减去掩码，避免加法回绕到堆首之前。 */
+    /* 加法若绕回低地址，后面用块末尾作比较就会误判为放得下。 */
     if (value > UINTPTR_MAX - mask) {
         return false;
     }
@@ -79,20 +67,15 @@ static bool align_up(uintptr_t value, size_t alignment, uintptr_t *result)
     return true;
 }
 
-/* 把选定的可用区域建成一个空闲块；这里只写堆自己的元数据。 */
-/** 从半开区间建立唯一的初始空闲块，检查通过后才发布堆状态。 */
+/** 初始状态下，整个区间就是唯一的空闲块。 */
 static bool initialize_region(uintptr_t start, uintptr_t end)
 {
-    /* initial 借用区间最前面的字节作为链表节点，无需在初始化时调用分配器。 */
     struct oslab_free_block *initial;
-
-    /* 两端须能容纳对齐节点；先验证地址顺序再相减，避免无符号下溢。 */
     if ((start & (OSLAB_HEAP_BLOCK_ALIGNMENT - 1U)) != 0U ||
         (end & (OSLAB_HEAP_BLOCK_ALIGNMENT - 1U)) != 0U ||
         end <= start || end - start < sizeof(*initial)) {
         return false;
     }
-
     heap_start = start;
     heap_end = end;
     initial = (struct oslab_free_block *)start;
@@ -103,21 +86,14 @@ static bool initialize_region(uintptr_t start, uintptr_t end)
     return true;
 }
 
-/* 启动顺序已保证高位映射和 BSS 可用；必须匹配链接脚本的固定 reservation。 */
-/**
- * @brief 在高位映射生效后核对链接边界并建立初始空闲链表。
- * @return 首次建立成功为 true，重复调用或布局无效为 false。
- */
+/** 启动汇编建立高半区映射以后调用一次。拒绝重复初始化，保留活跃分配。 */
 bool oslab_heap_initialize(void)
 {
-    /* saved_sie 只保存进入临界区前的中断使能位，每条返回路径都要恢复它。 */
     uintptr_t saved_sie = oslab_heap_irq_save_disable();
-    /* initialized 记录本次调用是否成功新建堆，重复调用也返回 false。 */
     bool initialized = false;
 
-    /* 已有分配时必须保留链表和分配头。 */
+    /* 预留范围决定哪些物理页不能分给别人。真正能用到哪里，要看映射的末尾。 */
     if (!heap_initialized) {
-        /* start、usable_end 和 reserved_end 分别界定堆首、已映射末尾和物理预留对应的虚拟末尾。 */
         uintptr_t start = (uintptr_t)__kernel_heap_start;
         uintptr_t usable_end = (uintptr_t)__kernel_heap_usable_end;
         uintptr_t reserved_end = (uintptr_t)__kernel_heap_reserved_end;
@@ -129,34 +105,31 @@ bool oslab_heap_initialize(void)
             initialized = initialize_region(start, usable_end);
         }
     }
-
     oslab_heap_irq_restore(saved_sie);
     return initialized;
 }
 
-/* 遍历空闲链表寻找能容纳头部、对齐和有效载荷的第一块。
- * 分裂后缀；不足以存放链表节点的小尾巴并入分配，避免不可用碎片。 */
-/**
- * @brief 从固定堆取出一块满足对齐要求的独占区域。
- * @param size 请求的可用载荷字节数，不包含分配头和对齐填充。
- * @param alignment 请求的字节对齐；0 取默认 16，显式值须为 16～4096 的二次幂。
- * @return 大小为零、对齐无效或空间不足返回 NULL，成功返回载荷首址。
+/** @brief 从链表头开始，找到第一个能容纳块头、对齐填充和请求内容的空闲块。
+ *
+ * 例如，块起点已经按 16 字节对齐，申请 13 字节，要求 16 字节对齐。
+ * 在 RV64 上，块头占 24 字节。按下面的偏移摆放，下一块仍从 16 的倍数开始。
+ *
+ * @verbatim
+ * 0       8                       32           45   48
+ * |  pad  |        header         |  payload   |pad | next ...
+ * @endverbatim
+ *
+ * 返回的是偏移 32 的地址。释放时要从偏移 0 开始归还整整 48 字节。
  */
 void *oslab_heap_alloc(size_t size, size_t alignment)
 {
-    /* saved_sie 保护下方链表遍历以及分割操作，以免本 hart 中断重入。 */
     uintptr_t saved_sie = oslab_heap_irq_save_disable();
-    /* previous 记录前驱，block 指向当前候选；前驱为空表示正在处理表头。 */
     struct oslab_free_block *previous = NULL;
     struct oslab_free_block *block = free_list;
-    /* answer 在命中前保持空指针，所有失败路径共用同一个中断恢复出口。 */
     void *answer = NULL;
-
-    /* 对齐参数 0 是接口约定的默认值，先展开才能进行范围检查。 */
     if (alignment == 0U) {
         alignment = OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT;
     }
-    /* 空请求、尚未初始化、非二次幂或超范围对齐都不能消费空闲空间。 */
     if (!heap_initialized || size == 0U ||
         alignment < OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT ||
         alignment > OSLAB_KERNEL_HEAP_MAX_ALIGNMENT ||
@@ -164,74 +137,64 @@ void *oslab_heap_alloc(size_t size, size_t alignment)
         goto out;
     }
 
-    /* 首次适配按地址顺序遍历，找到第一个容得下头、填充与载荷的块即结束。 */
+    /* 先在局部变量里算好所有边界。放不下就试下一块，不必把改过的链表再复原。 */
     while (block != NULL) {
-        /* block_start 和 block_end 是候选空闲块的半开地址边界。 */
         uintptr_t block_start = (uintptr_t)block;
         uintptr_t block_end;
-        /* header_base 为预留分配头后的最早载荷地址，payload 是进一步对齐的结果。 */
         uintptr_t header_base;
         uintptr_t payload;
-        /* payload_end 只计用户字节；used_end 还向上对齐，确保短尾可作为空闲节点。 */
         uintptr_t payload_end;
         uintptr_t used_end;
-        /* consumed 计入隐式填充，suffix 是留给链表的尾部字节数。 */
         size_t consumed;
         size_t suffix;
-
-        /* 块末地址若无法表示，该节点不能安全参与后续减法。 */
         if (block->size > UINTPTR_MAX - block_start) {
             goto next;
         }
         block_end = block_start + block->size;
-        /* 即使块末合法，还需保证加上分配头不会绕回低地址。 */
         if (block_start > UINTPTR_MAX - sizeof(struct oslab_allocation_header)) {
             goto next;
         }
+
+        /* 先留出头部，再按调用者要求对齐返回地址。 */
         header_base = block_start + sizeof(struct oslab_allocation_header);
-        /* 载荷起点的向上舍入和载荷末端的加法都必须可表示。 */
         if (!align_up(header_base, alignment, &payload) ||
             size > UINTPTR_MAX - payload) {
             goto next;
         }
+
+        /* 下一块只需要按 16 字节对齐。 */
         payload_end = payload + size;
-        /* 校验最终占用末端；失败只换候选块，原链表保持原样。 */
         if (!align_up(payload_end, OSLAB_HEAP_BLOCK_ALIGNMENT, &used_end) ||
             used_end > block_end) {
             goto next;
         }
 
+        /* 尾巴放不下链表节点时，也记入本次分配，随整块一起归还。 */
         suffix = (size_t)(block_end - used_end);
-        /* 尾部不足一个节点时一并归入分配，以后会随 span 完整归还。 */
         if (suffix < sizeof(struct oslab_free_block)) {
             used_end = block_end;
             suffix = 0U;
         }
         consumed = (size_t)(used_end - block_start);
 
-        /* 有可用尾块时，在 used_end 原地写入替换节点，再接回原链。 */
+        /* 有剩余就把链表节点移到尾部，否则摘下整个节点。 */
         if (suffix != 0U) {
             struct oslab_free_block *replacement =
                 (struct oslab_free_block *)used_end;
             replacement->size = suffix;
             replacement->next = block->next;
-            /* 当前候选原来就是表头，替换节点成为新的首块。 */
             if (previous == NULL) {
                 free_list = replacement;
             } else {
-                /* 有前驱时只改前驱链接，首块地址保持不变。 */
                 previous->next = replacement;
             }
         } else if (previous == NULL) {
-            /* 整块被取走，原表头的后继成为新的表头。 */
             free_list = block->next;
         } else {
-            /* 中间块被整块取走，令前驱跳过该节点。 */
             previous->next = block->next;
         }
 
         {
-            /* 分配头紧贴载荷之前，使 free 可从返回指针找到完整的块界限。 */
             struct oslab_allocation_header *header =
                 (struct oslab_allocation_header *)(payload - sizeof(*header));
             header->block_start = block_start;
@@ -246,39 +209,34 @@ next:
         block = block->next;
     }
 
+/* 成功、参数错误和空间不足都从这里恢复进入函数前的中断状态。 */
 out:
     oslab_heap_irq_restore(saved_sie);
     return answer;
 }
 
-/** 按地址插回空闲链表，再分别与后继、前驱相邻块合并。 */
+/** 按地址插入空闲链表。只有前后两个邻居可能与新块相连。 */
 static void insert_and_coalesce(struct oslab_free_block *released)
 {
     struct oslab_free_block *previous = NULL;
     struct oslab_free_block *current = free_list;
-
-    /* 沿地址顺序找到 released 的前后邻居；只需检查这两个节点能否合并。 */
     while (current != NULL && (uintptr_t)current < (uintptr_t)released) {
         previous = current;
         current = current->next;
     }
-
     released->next = current;
-    /* 插入位置之前没有空闲块，released 成为表头。 */
     if (previous == NULL) {
         free_list = released;
     } else {
-        /* 一般位置通过前驱接入 released。 */
         previous->next = released;
     }
 
-    /* 右邻必须与本块字节相连；地址顺序相邻本身不足以合并。 */
+    /* 先把右邻居并到 released，再试左邻居。这样连成一片的三块也能一次合好。 */
     if (current != NULL &&
         (uintptr_t)released + released->size == (uintptr_t)current) {
         released->size += current->size;
         released->next = current->next;
     }
-    /* 再检查左邻，两侧都连续时，最终得到一块覆盖三个区间的空闲块。 */
     if (previous != NULL &&
         (uintptr_t)previous + previous->size == (uintptr_t)released) {
         previous->size += released->size;
@@ -286,36 +244,26 @@ static void insert_and_coalesce(struct oslab_free_block *released)
     }
 }
 
-/* 按分配头恢复整块跨度，清除 magic 后插回；调用者仍须保证指针有效且未重复释放。 */
-/**
- * @brief 归还一整块此前成功取得的载荷，与地址连续的空闲邻块合并。
- * @param pointer 本堆交付且仍然活跃的原始载荷指针；空指针可以直接传入。
- */
+/** 只归还分配时取得的原指针。块头检查用于发现不一致，不能用来判定任意指针是否合法。 */
 void oslab_heap_free(void *pointer)
 {
     uintptr_t saved_sie = oslab_heap_irq_save_disable();
-
-    /* 空指针允许交还；堆未建立时也没有可回收的活动对象。 */
     if (heap_initialized && pointer != NULL) {
         uintptr_t payload = (uintptr_t)pointer;
-
-        /* payload 至少要给前置头留出空间，右端点不属于堆。 */
         if (payload >= heap_start + sizeof(struct oslab_allocation_header) &&
             payload < heap_end) {
             struct oslab_allocation_header *header =
                 (struct oslab_allocation_header *)(payload - sizeof(*header));
-
-            /* 先核对标记和原始跨度，按原块回收才能归还对齐填充。 */
             if (header->magic == OSLAB_HEAP_HEADER_MAGIC &&
                 header->block_start >= heap_start &&
                 header->block_start <= heap_end &&
                 header->span >= sizeof(struct oslab_free_block) &&
                 header->span <= heap_end - header->block_start) {
-                /* 在将节点写回原地址之前保存头中的边界，避免写入覆盖仍要读取的元数据。 */
                 struct oslab_free_block *released;
                 uintptr_t block_start = header->block_start;
                 size_t span = header->span;
 
+                /* 写链表节点可能覆盖原来的块头，先把块首和跨度取出来。 */
                 header->magic = 0U;
                 released = (struct oslab_free_block *)block_start;
                 released->size = span;
@@ -323,21 +271,14 @@ void oslab_heap_free(void *pointer)
             }
         }
     }
-
     oslab_heap_irq_restore(saved_sie);
 }
 
-/* 只报告初始化区域总大小；不遍历空闲链表，也不是剩余容量。 */
-/**
- * @brief 查询已经初始化的整个堆区间容量。
- * @return 返回总字节数，尚未初始化时为零。
- */
+/** 只看初始化时的两端。分配、切块和合并都不会改变这个总数。 */
 size_t oslab_heap_usable_bytes(void)
 {
     uintptr_t saved_sie = oslab_heap_irq_save_disable();
-    /* bytes 是整个已初始化区间的容量，空闲链表的变化不会改变它。 */
     size_t bytes = heap_initialized ? (size_t)(heap_end - heap_start) : 0U;
-
     oslab_heap_irq_restore(saved_sie);
     return bytes;
 }

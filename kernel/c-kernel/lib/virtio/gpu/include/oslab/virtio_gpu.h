@@ -127,8 +127,8 @@ bool oslab_vgpu_init(struct oslab_vgpu *gpu, volatile uint32_t *registers,
  * @param gpu 设备状态和本次会话拥有的队列、租约。
  * @param bgra 调用期间可读的紧密 BGRA 像素缓冲。
  * @param byte_len 输入缓冲的总字节数。
- * @param width 输入图像的像素宽度。
- * @param height 输入图像的像素高度。
+ * @param width 原图的列数。少于 16 列时驱动在右边重复最后一列。
+ * @param height 原图的行数。少于 16 行时驱动在下方重复最后一行。
  * @return 设备确认完成本帧更新时为真。
  */
 bool oslab_vgpu_present(struct oslab_vgpu *gpu, const uint8_t *bgra,
