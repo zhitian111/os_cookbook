@@ -1,4 +1,4 @@
-"""生产普通 Sv39 课程对象及真实 C/R read/write ABI 输入。"""
+"""为 Sv39 用例编译 S 态检查程序和 C、Rust 两个用户态读写程序。"""
 from pathlib import Path
 import importlib.util
 import json
@@ -37,12 +37,13 @@ def build(out, prefix):
     embedded = out / "abi-inputs.o"
     run([prefix + 'gcc', *ARCH, '-c', embedded_source, '-o', embedded], out)
 
-    # 基础六个测试用例仍使用原 driver 与嵌入探针；不生成宿主选择矩阵或观察结构。
+    # 把六个用例、用户指令和两个读写程序链接成一个对象。
     driver = out / 'memory-driver.o'
     probe = out / 'memory-probe.o'
     combined = out / 'sv39-testcase.o'
     run([prefix + 'gcc', *ARCH, '-march=rv64imac_zicsr_zifencei', '-O2', '-ffreestanding', '-fno-builtin',
-         '-fno-stack-protector', '-Wall', '-Wextra', '-Werror', '-c', HERE / 'driver.c', '-o', driver], out)
+         '-fno-stack-protector', '-Wall', '-Wextra', '-Werror',
+         '-I' + str(ROOT / 'kernel/c-kernel/include'), '-c', HERE / 'driver.c', '-o', driver], out)
     run([prefix + 'gcc', *ARCH, '-c', HERE / 'probes.S', '-o', probe], out)
     run([prefix + 'ld', '-r', '-m', 'elf64lriscv', '--no-relax', '-o', combined,
          embedded, driver, probe], out)

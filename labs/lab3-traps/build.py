@@ -1,15 +1,6 @@
-from pathlib import Path
-import sys
-ROOT=Path(__file__).resolve().parents[2]
-GROUP=ROOT/"labs/lab3-traps"
-sys.path.insert(0,str(GROUP))
-sys.path.insert(0,str(ROOT/"labs/support/judge/host"))
-sys.path.insert(0,str(ROOT/"labs/tools"))
-sys.path.insert(0,str(ROOT))
+"""Build the six U-mode programs and two stand-alone syscall examples."""
 import json
-
 from pathlib import Path
-
 import subprocess
 
 HERE = Path(__file__).resolve().parent
@@ -18,8 +9,14 @@ ROOT = HERE.parents[1]
 
 ARCH = ["-march=rv64imac_zicsr_zifencei", "-mabi=lp64", "-mcmodel=medany", "-mno-relax"]
 
-ROLES = {"registers": "oslab_trap_registers", "continuous": "oslab_trap_continuous",
-         "timer": "oslab_trap_timer_spin"}
+ROLES = {
+    "registers": "oslab_trap_registers",
+    "next": "oslab_trap_next",
+    "fault": "oslab_trap_fault",
+    "unknown": "oslab_trap_unknown",
+    "continuous": "oslab_trap_continuous",
+    "timer": "oslab_trap_timer_spin",
+}
 
 RUST = ["rustup", "run", "nightly-2026-09-01", "rustc"]
 
@@ -77,7 +74,8 @@ def build(out, prefix):
                  "--build-id=none", "-T", HERE/"input/payload.ld",
                  "-o", elf, entry, *objects], out)
         blob = out / (name+".bin")
-        command([prefix+"objcopy", "-O", "binary", "--only-section=.payload", elf, blob], out)
+        command([prefix+"objcopy", "-O", "binary", "--only-section=.payload",
+                 "--only-section=.rodata", "--only-section=.data", elf, blob], out)
         size = blob.stat().st_size
         if not 0 < size <= 4096:
             raise ValueError(f"original controlled fragment must fit one page: {name}={size}")
@@ -95,6 +93,11 @@ def build(out, prefix):
                              "trap.continuous", "trap.s-timer"],
                 "runtime": "NOT_RUN", "native_link_rule": "course-owned C ABI controller in either language kernel",
                 "entry_symbols": ["oslab_judge_lab_3_testcase", "oslab_judge_lab_3_group_trap_testcase", "oslab_judge_lab_3_case_trap_registers_testcase", "oslab_judge_lab_3_case_trap_sepc_testcase", "oslab_judge_lab_3_case_trap_scause_testcase", "oslab_judge_lab_3_case_trap_bad_syscall_testcase", "oslab_judge_lab_3_case_trap_continuous_testcase", "oslab_judge_lab_3_case_trap_s_timer_testcase"],
-                "required_symbols": ["oslab_user_map", "oslab_user_run"]}
+                "required_symbols": [
+                    "oslab_space_create", "oslab_space_map_zeroed_range",
+                    "oslab_space_copy_out", "oslab_space_unmap", "oslab_space_map",
+                    "oslab_page_free", "oslab_space_execute", "oslab_space_copy_in",
+                    "oslab_space_destroy",
+                ]}
     save(out/"inputs.json", manifest)
     return manifest

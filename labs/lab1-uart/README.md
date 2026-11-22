@@ -1,13 +1,23 @@
-# UART字节发送与接收
+# 实验一　让串口发出一个 A
 
-本组有 6 个稳定用例，属于实验1。完整输入、操作和各测试用例的入口函数见[实验任务书](../../docs/lab-requirements.pdf)的实验1“UART字节发送与接收”用例说明；实现过程见[实验指导书](../../docs/lab-manual.pdf)。
+刚写好 `oslab_uart_put` 和 `oslab_uart_flush` 时，可以先单独试发送。在 `oslab_main` 中调用下面的函数。保留末尾的关机代码，让宿主收到完整的结果。
 
-**前置功能：** TX仅需put/flush，RX仅需try_get已初始化；不需要ELF、普通页、任务或文件系统。
+```c
+oslab_judge_lab_1_case_uart_tx_single_testcase();
+```
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_1_group_uart_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_1_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../kernel/rust-kernel/lib/lab_api.rs)。
+Rust 里的同一个调用写成
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+```rust
+unsafe { lab_api::oslab_judge_lab_1_case_uart_tx_single_testcase() };
+```
 
-## 维护
+保存后在自己的工程里执行 `make build`，再执行 `make judge`。选中 `uart.tx.single`，只看这一项。它应该收到一个字节 `0x41`。若收到两个字节，先看驱动有没有额外输出换行或调试信息。发送期间输出的每个字节都会算进去。
 
-逻辑组为 `lab1-uart/uart`，源码和成品位于 `labs/lab1-uart`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../support/course-resources/artifacts/link.json)统一装配。
+## 什么时候跑完整的六项
+
+写好 `oslab_uart_try_get` 后，把单项调用换成 `oslab_judge_lab_1_testcase()`。这里就一个组，用 `oslab_judge_lab_1_group_uart_testcase()` 也可以。
+
+前三项依次发送一个 A、一行字符、10,496 个字节。后三项检查空读、取一次和按序取多个字节。测试会自己送入字符，等待时不用敲键盘。读完一个字节后再读一次，应当得到 `-1`。两次都读到同一个字符，值得检查返回前有没有真的读过 RBR。
+
+想看终端如何显示每个字节，见[运行记录](../README.md#运行记录)。六项的输入和逐项入口见[任务书](../../docs/lab-requirements.pdf)实验一。

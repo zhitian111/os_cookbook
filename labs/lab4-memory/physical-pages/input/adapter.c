@@ -1,157 +1,176 @@
-/* 完整库存周期：返回地址是唯一评分输入，静态记录属于课程代码且在保留BSS。
- * 同时持有全部合法页后才探测耗尽；仅释放本driver真正取得的合法独占页。
- * 四项均等待真实清理和再次容量测量完成，不能提前把临时成功发布为PASS。 */
+/* 先分完再归还。第二轮还得分到同样多的页，才能知道第一轮有没有丢页。 */
 #include "adapter.h"
 #include "layout.h"
 #include "protocol.h"
 #include <stdint.h>
-static uint64_t held[OSLAB_PHYS_INVENTORY_PAGES + 1];
+
+/* 记录放在内核 BSS 中，避免测量本身占掉普通页。 */
+static uint64_t held[OSLAB_PHYS_INVENTORY_PAGES];
 static uint8_t live[OSLAB_PHYS_INVENTORY_PAGES];
+
+static int in_pool(uint64_t pa) {
+  return pa >= OSLAB_PHYS_START && pa < OSLAB_PHYS_END && !(pa & 4095);
+}
+
+static unsigned slot(uint64_t pa) {
+  return (unsigned)((pa - OSLAB_PHYS_START) / 4096);
+}
+
 static int retain(uint64_t pa) {
-  if (pa < OSLAB_PHYS_START || pa >= OSLAB_PHYS_END || (pa & 4095))
+  if (!in_pool(pa) || live[slot(pa)])
     return 0;
-  unsigned i = (unsigned)((pa - OSLAB_PHYS_START) / 4096);
-  if (live[i])
-    return 0;
-  live[i] = 1;
+  live[slot(pa)] = 1;
   return 1;
 }
-/* 课程自己保存当前调用身份；它不是宿主选择区，函数参数由下方普通入口给定。 */
+
+static void clear_live(void) {
+  for (unsigned i = 0; i < OSLAB_PHYS_INVENTORY_PAGES; ++i)
+    live[i] = 0;
+}
+
+/* C 和 Rust 各跑一遍，使用同一组判据。 */
 static unsigned case_index;
-static uint64_t operations;
 static const char *ids[] = {"phys.unique", "phys.exhaustion", "phys.reuse",
                             "phys.reservations"};
-static const char *names[] = {0, 0,
-                              0, 0};
+
 void oslab_phys_cycle_begin(unsigned index, const char *variant) {
   case_index = index;
-  operations = 0;
-  oslab_judge_case_begin(4, "physical-pages", ids[index], names[index], variant,
-                         "main");
-  oslab_judge_text("[物理页] "
-                   "前置：普通页尚未供Sv39或业务使用；课程记录位于保留BSS。开始"
-                   "真实分配完整库存。\n");
+  oslab_judge_case_begin(4, "physical-pages", ids[index], 0, variant, "main");
+  oslab_judge_text("[物理页] 逐页申请，直到没有空闲页。\n");
 }
-void oslab_phys_cycle_emit(unsigned op, int32_t status, uint64_t pa) {
-  ++operations;
-  if (status || operations % 1024 == 0) {
-    oslab_judge_text(op ? "[物理页] 归还页，实际PA="
-                        : "[物理页] 分配进度，实际PA=");
-    oslab_judge_u64(pa);
-    oslab_judge_text("，API返回=");
-    if (status < 0)
-      oslab_judge_text("-");
-    oslab_judge_u64(status < 0 ? -(int64_t)status : status);
-    oslab_judge_text("\n");
-  }
+
+static void check(const char *id, int64_t actual) {
+  oslab_judge_check_i64(id, oslab_judge_label(id), oslab_judge_expected(id),
+                        actual);
 }
-static void event(unsigned op, int32_t status, uint64_t pa) {
-  oslab_phys_cycle_emit(op, status, pa);
+
+static void count(const char *id, unsigned expected, unsigned actual) {
+  oslab_judge_check_u64(id, oslab_judge_label(id), expected, actual);
 }
+
+void oslab_phys_invalid_free(int32_t unaligned, int32_t reserved,
+                             int32_t twice) {
+  check("free.unaligned", unaligned);
+  check("free.reserved", reserved);
+  check("free.twice", twice);
+}
+
 void oslab_phys_cycle_finish(unsigned n, unsigned clean, unsigned restore,
-                             unsigned restored_free, unsigned recovered,
-                             unsigned unique, unsigned reserved,
-                             unsigned exhausted, unsigned reuse,
-                             unsigned unimplemented) {
-  if (unimplemented) {
-    oslab_judge_case_incomplete("UNIMPLEMENTED",
-                                "普通物理页分配API实际返回-38");
+                             unsigned restored_free, int32_t restored_terminal,
+                             unsigned unique, unsigned valid, int32_t last,
+                             uint64_t output, unsigned reuse) {
+  if (last == -38) {
+    oslab_judge_case_incomplete("UNIMPLEMENTED", "oslab_page_alloc 返回了 -38");
     return;
   }
-  /* 这些数值由刚完成的真实alloc/free循环取得；再次申请整个库存验证清理，
-   * 不读学生内部free_count，也不把第一次成功当成库存恢复的证明。 */
-  oslab_judge_check_u64("inventory.count", oslab_judge_label("inventory.count"), OSLAB_PHYS_INVENTORY_PAGES, n);
-  oslab_judge_check_u64("cleanup.count", oslab_judge_label("cleanup.count"), n, clean);
-  oslab_judge_check_u64("restore.count", oslab_judge_label("restore.count"), OSLAB_PHYS_INVENTORY_PAGES, restore);
-  oslab_judge_check_u64("restore.free", oslab_judge_label("restore.free"), restore, restored_free);
-  oslab_judge_check_u64("restore.complete", oslab_judge_label("restore.complete"), oslab_judge_expected("restore.complete"), recovered);
-  if (case_index == 0) {
-    oslab_judge_check_u64("allocation.unique", oslab_judge_label("allocation.unique"), oslab_judge_expected("allocation.unique"), unique);
-    oslab_judge_check_u64("allocation.aligned", oslab_judge_label("allocation.aligned"), oslab_judge_expected("allocation.aligned"), reserved);
-  } else if (case_index == 1)
-    oslab_judge_check_u64("allocation.exhausted", oslab_judge_label("allocation.exhausted"), oslab_judge_expected("allocation.exhausted"), exhausted);
-  else if (case_index == 2)
-    oslab_judge_check_u64("allocation.reused", oslab_judge_label("allocation.reused"), oslab_judge_expected("allocation.reused"), reuse);
-  else
-    oslab_judge_check_u64("allocation.reservations", oslab_judge_label("allocation.reservations"), oslab_judge_expected("allocation.reservations"), reserved);
+  if (case_index == 3 && (!n || clean != n)) {
+    oslab_judge_case_incomplete(
+        "FAIL", !n ? "没有分到可供归还的页"
+                   : "合法页归还失败，请先核对 oslab_page_free");
+    return;
+  }
+  check("inventory.count", n);
+  count("cleanup.count", n, clean);
+  check("restore.count", restore);
+  count("restore.free", restore, restored_free);
+  check("restore.complete", restore == OSLAB_PHYS_INVENTORY_PAGES &&
+                                restored_terminal == -12 &&
+                                restored_free == restore);
+  switch (case_index) {
+  case 0:
+    check("allocation.unique", unique);
+    check("allocation.aligned", valid);
+    break;
+  case 1:
+    check("allocation.exhausted", last);
+    oslab_judge_check_u64("allocation.output",
+                          oslab_judge_label("allocation.output"),
+                          oslab_judge_expected("allocation.output"), output);
+    break;
+  case 2:
+    check("allocation.reused", reuse);
+    break;
+  case 3:
+    check("allocation.reservations", valid);
+    break;
+  }
   oslab_judge_case_end();
 }
+
+/* 满池时只归还一张。下次申请没有别的选择，便于检查回收。 */
+static int reuse_one(unsigned n) {
+  unsigned middle = n / 2;
+  uint64_t chosen = held[middle], pa = 0;
+  if (oslab_page_free(chosen) != 0)
+    return 0;
+  live[slot(chosen)] = 0;
+  held[middle] = 0;
+  if (oslab_page_alloc(&pa) != 0 || !retain(pa))
+    return 0;
+  held[middle] = pa;
+  return pa == chosen && oslab_page_alloc(&pa) == -12;
+}
+
 static void run_c(unsigned index) {
   oslab_phys_cycle_begin(index, "C");
-  for (unsigned i = 0; i < OSLAB_PHYS_INVENTORY_PAGES; ++i)
-    live[i] = 0;
-  unsigned n = 0, clean = 0, restore = 0;
-  int unique = 1, reserved = 1, reuse = 0;
-  uint64_t pa = 0, chosen = 0;
-  int32_t last = -5;
-  while (n <= OSLAB_PHYS_INVENTORY_PAGES) {
+  clear_live();
+  unsigned n = 0, clean = 0, restore = 0, restored_free = 0;
+  int unique = 1, valid = 1;
+  uint64_t pa;
+  int32_t last;
+  for (;;) {
+    pa = 123;
     last = oslab_page_alloc(&pa);
-    event(0, last, last == 0 ? pa : 0);
     if (last)
       break;
-    if (pa < OSLAB_PHYS_START || pa >= OSLAB_PHYS_END || (pa & 4095))
-      reserved = 0;
-    else if (live[(pa - OSLAB_PHYS_START) / 4096])
-      unique = 0;
-    if (!retain(pa))
+    if (!retain(pa)) {
+      if (in_pool(pa))
+        unique = 0;
+      else
+        valid = 0;
       break;
+    }
     held[n++] = pa;
   }
-  int exhausted = last == -12 && n == OSLAB_PHYS_INVENTORY_PAGES;
-  if (exhausted) {
-    unsigned middle = n / 2;
-    chosen = held[middle];
-    int32_t status = oslab_page_free(chosen);
-    event(1, status, chosen);
-    if (!status) {
-      live[(chosen - OSLAB_PHYS_START) / 4096] = 0;
-      held[middle] = 0;
-      status = oslab_page_alloc(&pa);
-      event(0, status, status == 0 ? pa : 0);
-      int same = status == 0 && pa == chosen;
-      if (status == 0 && retain(pa))
-        held[middle] = pa;
-      uint64_t extra = 0;
-      status = oslab_page_alloc(&extra);
-      event(0, status, status == 0 ? extra : 0);
-      reuse = same && status == -12;
-      if (status == 0 && retain(extra))
-        held[n++] = extra;
+  uint64_t output = pa;
+  int full = last == -12 && n == OSLAB_PHYS_INVENTORY_PAGES;
+  int reuse = index == 2 && full && reuse_one(n);
+
+  /* 不让对齐错误悄悄释放第一张页。在归还之前试一次，随后仍要能正常归还。 */
+  int32_t unaligned = 0, reserved = 0;
+  if (index == 3 && n) {
+    unaligned = oslab_page_free(held[0] + 1);
+    reserved = oslab_page_free(OSLAB_PHYS_START - 4096);
+  }
+  for (unsigned i = 0; i < n; ++i) {
+    if (!held[i])
+      continue;
+    if (oslab_page_free(held[i]) == 0) {
+      ++clean;
+      if (index == 3 && i == 0)
+        oslab_phys_invalid_free(unaligned, reserved, oslab_page_free(held[i]));
+    } else {
+      oslab_judge_fact("physical.cleanup_error", held[i]);
     }
   }
-  oslab_judge_text("[物理页] 开始归还首轮实际取得的自有物理页。\n");
-  for (unsigned i = 0; i < n; ++i)
-    if (held[i]) {
-      int32_t status = oslab_page_free(held[i]);
-      if (!status)
-        ++clean;
-      else
-        oslab_judge_fact("physical.cleanup_error", held[i]);
-      held[i] = 0;
-    }
-  /* 完成后再真实申请全库存并全部归还，验证清理没有泄漏；不读取free_count。 */
-  oslab_judge_text("[物理页] 开始复测：重新申请完整库存至NO_PAGE，再全部归还。\n");
-  for (unsigned i = 0; i < OSLAB_PHYS_INVENTORY_PAGES; ++i)
-    live[i] = 0;
-  int32_t restored_terminal = -5;
-  while (restore <= OSLAB_PHYS_INVENTORY_PAGES) {
+
+  oslab_judge_text("[物理页] 再分配一轮，检查归还后还有多少页可用。\n");
+  clear_live();
+  int32_t terminal;
+  for (;;) {
     uint64_t actual = 0;
-    restored_terminal = oslab_page_alloc(&actual);
-    if (restored_terminal)
-      break;
-    if (!retain(actual))
+    terminal = oslab_page_alloc(&actual);
+    if (terminal || !retain(actual))
       break;
     held[restore++] = actual;
   }
-  unsigned restored_free = 0;
   for (unsigned i = 0; i < restore; ++i)
     if (oslab_page_free(held[i]) == 0)
       ++restored_free;
-  int recovered = restore == OSLAB_PHYS_INVENTORY_PAGES &&
-                  restored_terminal == -12 && restored_free == restore;
-  oslab_phys_cycle_finish(n, clean, restore, restored_free, recovered, unique,
-                          reserved, exhausted, reuse, last == -38);
+  oslab_phys_cycle_finish(n, clean, restore, restored_free, terminal, unique,
+                          valid, last, output, reuse);
 }
+
 void oslab_phys_course_run_c(void) {
   for (unsigned index = 0; index < 4; ++index)
     run_c(index);
@@ -164,7 +183,8 @@ void oslab_judge_lab_4_group_physical_pages_testcase(void) {
   oslab_phys_course_run_c();
   oslab_phys_course_run_rust();
 }
-/* 单个测试用例入口也自行准备完整库存与恢复，不依赖此前测试用例留下的fixture。 */
+
+/* 单独调用时也要跑完两种调用程序。 */
 #define PHYSICAL_CASE(slug, index)                                             \
   void oslab_judge_lab_4_case_##slug##_testcase(void) {                        \
     run_c(index);                                                              \

@@ -1,15 +1,13 @@
-# 平台常量与资源边界
+# 256 MiB 内存里有多少页可以分给用户
 
-本组有 3 个稳定用例，属于实验2。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验2“平台常量与资源边界”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+按每页 4096 字节算，256 MiB 一共有 65,536 页。固件、内核、文件镜像和其他保留区也在这里。对照[内核功能规范](../../../docs/spec.pdf)的布局表，扣掉它们，最后能交给实验四分配器的是 40,925 页。
 
-**前置功能：** 已给定平台常量、SBI、内核堆；在正常S入口调用，不前置用户态或文件系统。
+运行 `oslab_judge_lab_2_group_platform_testcase()`。三项检查会留下四条记录。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_2_group_platform_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_2_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+| 用例 | 看哪里 |
+| --- | --- |
+| `platform.constants` | C 的 `include/oslab/platform.h` 和 Rust 的 `config/platform.rs` 各读一遍，核对 13 个常量。 |
+| `platform.boundaries` | 对七个地址分别取所在的整页，再判断它属于保留区、普通页池，还是已经超出 RAM。 |
+| `platform.reservations` | 对照 11 段保留区的先后顺序和边界，重算普通页数。 |
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
-
-## 维护
-
-逻辑组为 `lab2-foundations/platform`，源码和成品位于 `labs/lab2-foundations/platform`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
-
-本组使用课程已给定的接口与组件，帮助我们观察链接、堆或平台边界；通过这些练习表示调用与观察结果符合预期。
+最后一个合法的 RAM 字节是 `0x8fffffff`。`0x90000000` 已经在区间外。这里读的都是声明和链接地址，还不用创建或分配页。

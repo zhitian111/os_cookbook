@@ -1,13 +1,18 @@
-# U陷阱与计时器恢复
+# 实验三　从一次中断回到原来的指令
 
-本组有 6 个稳定用例，属于实验3。完整输入、操作和各测试用例的入口函数见[实验任务书](../../docs/lab-requirements.pdf)的实验3“U陷阱与计时器恢复”用例说明；实现过程见[实验指导书](../../docs/lab-manual.pdf)。
+这一章分两次做。第一回只在 S 态试时钟。打开中断前打印 `before: ticks=0`，第三次中断后应能打印 `after: ticks=3`。用 `make run` 观察，暂时不用选择测试。
 
-**前置功能：** 借用用户映射、同步user_run、trap/syscall分派与exit；timer另需SBI TIME；不前置ELF/MiniFS/调度。
+第二回要用到[实验四](../lab4-memory/README.md)的私有页表。能把代码、用户栈和数据页放进独立的地址空间，再通过 `oslab_space_execute` 进入 U 态并返回后，就可以调用 `oslab_judge_lab_3_testcase()`。这 6 个用例和 `oslab_judge_lab_3_group_trap_testcase()` 相同，输入都是短程序，还用不到 ELF 装载器、调度器和文件系统。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_3_group_trap_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_3_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../kernel/rust-kernel/lib/lab_api.rs)。
+## 回来以后看什么
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+- 先试 `oslab_judge_lab_3_case_trap_registers_testcase()`。未知调用只改 `a0`，其余通用寄存器的值要和进入内核前一样。
+- 返回后卡住，试 `trap.sepc`。紧跟 `ecall` 的加法应该只执行一次，`t0` 从 290 变成 291。
+- `trap.scause` 让程序读地址 0。这一次要结束程序。`trap.bad-syscall` 则要求把 `-38` 带回用户态，让程序接着算出 7。
+- 单次能返回，再看连续三次调用和时钟打断长循环。时钟中断后还要回到原处，别把被打断的指令跳过去。
 
-## 维护
+[任务书](../../docs/lab-requirements.pdf)列出了每个程序写下的标记。程序异常结束和内核未能启动程序，分别看执行结果里的 `reason` 和接口本身的返回值。
 
-逻辑组为 `lab3-traps/trap`，源码和成品位于 `labs/lab3-traps`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../support/course-resources/artifacts/link.json)统一装配。
+## 同一页里的代码和字符串
+
+在 `artifacts/` 还会看到 `sdk-c.elf` 和 `sdk-rust.elf`。它们是两个另外的例子，调用用户库的 `write` 和 `exit`。本章的六个测试不要求能运行它们。等做到实验五，可以试着装入这两个文件，再用 `readelf -SW` 看哪一节放指令、哪一节放输出的字符串。内核装载时只需要程序头。

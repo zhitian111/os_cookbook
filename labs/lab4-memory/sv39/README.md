@@ -1,15 +1,21 @@
-# 地址空间、权限与用户复制
+# 同一个虚拟地址，换一张页试试
 
-本组有 6 个稳定用例，属于实验4。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验4“地址空间、权限与用户复制”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+还没写 `sret`，可以先调用 `oslab_judge_lab_4_case_vm_bad_pointer_testcase()`。用 `make judge` 展开实验四、`Sv39` 和 `SV39-06`，选 `main`，查看[跨页复制](#跨页失败前两字节写进去了吗)的结果。
 
-热撤销测试用例先检查映射中的backing拒绝外部释放（返回负错误码，不限定精确errno），再执行原有热读、撤销、解除后归还和重映射过程。
+能用私有页表执行实验三的用户程序后，把这次调用换成 `oslab_judge_lab_4_group_sv39_testcase()`。这一次检查权限、隔离、撤销、销毁、失败回滚和跨页复制。内核还不需要从串口给用户程序读字符。
 
-**前置功能：** 普通页、Space map/unmap/lookup/copy/activate与同步U execute，真实trap；bad-pointer ABI另需真实ELF、task/args/run/join及read/write/stdin。
+## 先读到 65，换页以后应当读到 66
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_4_group_sv39_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_4_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+用 `oslab_judge_lab_4_case_vm_revoke_testcase()` 单独试撤销映射。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+1. 映射还在时，直接把这张页交回分配器，应当返回 `-22`。
+2. 让用户程序先读到 65。保持同一张根表，撤销映射，查该地址应返回 `-2`。用户再读时应因异常退出。
+3. 核对撤销时拿回的物理地址，归还这张页。重新映射并写入 66，用户程序这次应当读到 66。
 
-## 维护
+若第二步仍然读到 65，先核对改的是哪张页表，再看地址翻译缓存有没有同步。
 
-逻辑组为 `lab4-memory/sv39`，源码和成品位于 `labs/lab4-memory/sv39`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+## 跨页失败，前两字节写进去了吗
+
+`vm.bad-pointer` 的 `main` 阶段把 `ABCD` 写到两页之间。第二页缺失时应返回 `-14`，第一页末尾原有的 `XY` 必须还在。读失败时，内核缓冲区的四个 `0xcc` 也要保留。
+
+[实验七](../../lab7-scheduler/README.md)做完后，调用 `oslab_judge_lab_4_group_sv39_abi_testcase()` 可以单看用户读写。测试送入 `PQ`，合法读取先取到 P。一次向只读页写入的失败读取，不能吃掉后面的 Q。若要看完整成绩，按[实验四首页](../README.md)的顺序重新运行整章。

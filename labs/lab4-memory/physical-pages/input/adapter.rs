@@ -1,153 +1,151 @@
 #![no_std]
-//! Rust原生完整库存周期。这里只持有实际返回页，绝不实现/模拟学生alloc/free。
-//! 课程C辅助只负责中文日志与公开断言，不读取学生内部状态。
+//! 从 Rust 逐页申请和归还。记录地址、查重和计数都在本侧完成。
 include!(env!("OSLAB_PHYS_INPUT_LAYOUT_RS"));
+
 unsafe extern "C" {
     fn oslab_page_alloc(pa: *mut u64) -> i32;
     fn oslab_page_free(pa: u64) -> i32;
     fn oslab_judge_text(text: *const u8);
+    fn oslab_judge_fact(field: *const u8, value: u64);
     fn oslab_phys_cycle_begin(index: u32, variant: *const u8);
-    fn oslab_phys_cycle_emit(op: u32, status: i32, pa: u64);
+    fn oslab_phys_invalid_free(unaligned: i32, reserved: i32, twice: i32);
     fn oslab_phys_cycle_finish(
         n: u32,
         clean: u32,
         restore: u32,
         restored_free: u32,
-        recovered: u32,
+        restored_terminal: i32,
         unique: u32,
-        reserved: u32,
-        exhausted: u32,
+        valid: u32,
+        last: i32,
+        output: u64,
         reuse: u32,
-        unimplemented: u32,
     );
 }
-static mut HELD: [u64; INVENTORY_PAGES + 1] = [0; INVENTORY_PAGES + 1];
-static mut LIVE: [u8; INVENTORY_PAGES] = [0; INVENTORY_PAGES];
-unsafe fn retain(pa: u64) -> bool {
-    if pa < START || pa >= END || pa & 4095 != 0 {
-        return false;
-    }
-    let cell = unsafe {
-        (&raw mut LIVE)
-            .cast::<u8>()
-            .add(((pa - START) / 4096) as usize)
-    };
-    if unsafe { cell.read() } != 0 {
-        return false;
-    }
-    unsafe { cell.write(1) };
-    true
-}
-unsafe fn clear() {
-    for i in 0..INVENTORY_PAGES {
-        unsafe { (&raw mut LIVE).cast::<u8>().add(i).write(0) }
+
+// 普通页池还没供其他人使用。单核关中断运行本组，两个数组均放在内核 BSS。
+static mut HELD: [u64; INVENTORY_PAGES] = [0; INVENTORY_PAGES];
+static mut LIVE: [bool; INVENTORY_PAGES] = [false; INVENTORY_PAGES];
+
+fn slot(pa: u64) -> Option<usize> {
+    if (START..END).contains(&pa) && pa & 4095 == 0 {
+        Some(((pa - START) / 4096) as usize)
+    } else {
+        None
     }
 }
+
+// 只留一张空闲页，分配器无论使用什么策略都该选中它。
+unsafe fn reuse_one(held: &mut [u64; INVENTORY_PAGES]) -> bool {
+    let middle = &mut held[held.len() / 2];
+    let chosen = *middle;
+    if unsafe { oslab_page_free(chosen) } != 0 {
+        return false;
+    }
+    *middle = 0;
+    let mut pa = 0;
+    if unsafe { oslab_page_alloc(&raw mut pa) } != 0 || pa != chosen {
+        return false;
+    }
+    *middle = pa;
+    unsafe { oslab_page_alloc(&raw mut pa) == -12 }
+}
+
+/// # Safety
+/// 调用期间独占两张记录表，index 取 0 到 3。
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn oslab_phys_case_run_rust(index: u32) {
-    unsafe {
-        oslab_phys_cycle_begin(index, c"Rust".as_ptr().cast());
-        clear();
-    }
-    let held = (&raw mut HELD).cast::<u64>();
-    let (mut n, mut clean, mut restore, mut restored_free) = (0usize, 0u32, 0usize, 0u32);
-    let (mut unique, mut reserved, mut reuse) = (true, true, false);
-    let mut last;
+    unsafe { oslab_phys_cycle_begin(index, c"Rust".as_ptr().cast()) };
+    let held = unsafe { &mut *(&raw mut HELD) };
+    let live = unsafe { &mut *(&raw mut LIVE) };
+    live.fill(false);
+    let (mut n, mut clean, mut restore, mut restored_free) = (0, 0, 0, 0);
+    let (mut unique, mut valid) = (true, true);
+    let (mut last, mut output);
     loop {
-        let mut pa = 0;
-        last = unsafe { oslab_page_alloc(&raw mut pa) };
-        unsafe { oslab_phys_cycle_emit(0, last, if last == 0 { pa } else { 0 }) };
+        output = 123;
+        last = unsafe { oslab_page_alloc(&raw mut output) };
         if last != 0 {
             break;
         }
-        if pa < START || pa >= END || pa & 4095 != 0 {
-            reserved = false;
-        } else if unsafe {
-            (&raw const LIVE)
-                .cast::<u8>()
-                .add(((pa - START) / 4096) as usize)
-                .read()
-        } != 0
-        {
+        let Some(i) = slot(output) else {
+            valid = false;
+            break;
+        };
+        if live[i] || n == INVENTORY_PAGES {
             unique = false;
-        }
-        if !unsafe { retain(pa) } || n > INVENTORY_PAGES {
             break;
         }
-        unsafe { held.add(n).write(pa) };
+        live[i] = true;
+        held[n] = output;
         n += 1;
     }
-    let exhausted = last == -12 && n == INVENTORY_PAGES;
-    if exhausted {
-        let middle = n / 2;
-        let chosen = unsafe { held.add(middle).read() };
-        let released = unsafe { oslab_page_free(chosen) };
-        unsafe { oslab_phys_cycle_emit(1, released, chosen) };
-        if released == 0 {
-            unsafe {
-                (&raw mut LIVE)
-                    .cast::<u8>()
-                    .add(((chosen - START) / 4096) as usize)
-                    .write(0);
-                held.add(middle).write(0)
-            };
-            let mut pa = 0;
-            let status = unsafe { oslab_page_alloc(&raw mut pa) };
-            unsafe { oslab_phys_cycle_emit(0, status, if status == 0 { pa } else { 0 }) };
-            let same = status == 0 && pa == chosen;
-            if status == 0 && unsafe { retain(pa) } {
-                unsafe { held.add(middle).write(pa) }
-            }
-            let mut extra = 0;
-            let terminal = unsafe { oslab_page_alloc(&raw mut extra) };
-            unsafe { oslab_phys_cycle_emit(0, terminal, if terminal == 0 { extra } else { 0 }) };
-            reuse = same && terminal == -12;
-            if terminal == 0 && unsafe { retain(extra) } {
-                unsafe { held.add(n).write(extra) };
-                n += 1;
-            }
-        }
-    }
-    unsafe { oslab_judge_text(c"[物理页] 开始归还首轮实际取得的自有物理页。\n".as_ptr().cast()) };
-    for i in 0..n {
-        let pa = unsafe { held.add(i).read() };
-        if pa != 0 && unsafe { oslab_page_free(pa) } == 0 {
-            clean += 1;
-        }
-    }
-    unsafe {
-        oslab_judge_text(c"[物理页] 开始复测：重新申请完整库存至NO_PAGE，再全部归还。\n".as_ptr().cast());
-        clear()
+    let full = last == -12 && n == INVENTORY_PAGES;
+    let reuse = index == 2 && full && unsafe { reuse_one(held) };
+
+    let invalid = if index == 3 && n > 0 {
+        let unaligned = unsafe { oslab_page_free(held[0] + 1) };
+        let reserved = unsafe { oslab_page_free(START - 4096) };
+        Some((unaligned, reserved))
+    } else {
+        None
     };
-    let mut restore_terminal = -5;
-    while restore <= INVENTORY_PAGES {
+    for (i, &pa) in held.iter().take(n).enumerate() {
+        if pa == 0 {
+            continue;
+        }
+        if unsafe { oslab_page_free(pa) } == 0 {
+            clean += 1;
+            if i == 0 {
+                if let Some((unaligned, reserved)) = invalid {
+                    unsafe { oslab_phys_invalid_free(unaligned, reserved, oslab_page_free(pa)) };
+                }
+            }
+        } else {
+            unsafe { oslab_judge_fact(c"physical.cleanup_error".as_ptr().cast(), pa) };
+        }
+    }
+
+    unsafe {
+        oslab_judge_text(
+            c"[物理页] 再分配一轮，检查归还后还有多少页可用。\n"
+                .as_ptr()
+                .cast(),
+        )
+    };
+    live.fill(false);
+    let mut terminal;
+    loop {
         let mut pa = 0;
-        restore_terminal = unsafe { oslab_page_alloc(&raw mut pa) };
-        if restore_terminal != 0 || !unsafe { retain(pa) } {
+        terminal = unsafe { oslab_page_alloc(&raw mut pa) };
+        if terminal != 0 {
             break;
         }
-        unsafe { held.add(restore).write(pa) };
+        let Some(i) = slot(pa) else { break };
+        if live[i] || restore == INVENTORY_PAGES {
+            break;
+        }
+        live[i] = true;
+        held[restore] = pa;
         restore += 1;
     }
-    for i in 0..restore {
-        if unsafe { oslab_page_free(held.add(i).read()) } == 0 {
+    for &pa in held.iter().take(restore) {
+        if unsafe { oslab_page_free(pa) } == 0 {
             restored_free += 1;
         }
     }
-    let recovered =
-        restore == INVENTORY_PAGES && restore_terminal == -12 && restored_free as usize == restore;
     unsafe {
         oslab_phys_cycle_finish(
             n as u32,
             clean,
             restore as u32,
             restored_free,
-            recovered as u32,
+            terminal,
             unique as u32,
-            reserved as u32,
-            exhausted as u32,
+            valid as u32,
+            last,
+            output,
             reuse as u32,
-            (last == -38) as u32,
         );
     }
 }

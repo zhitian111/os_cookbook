@@ -1,8 +1,16 @@
-# 工程接口、固件、内核堆与目标平台
+# 实验二　把 7 换成 9，哪些结果会变
 
-完成前序实验后，在内核初始化完成的位置调用 `oslab_judge_lab_2_testcase()`，运行本实验各组检查。课程包提供预编译输入，日常只需在自己的工程中 `make build/run/judge`。
+先按[指导书](../../docs/lab-manual.pdf)调用一次普通函数，再把函数地址交给另一个目标文件。输入是 7 时，我们会看到
 
-- [interfaces](interfaces/README.md)：8个测试用例。
-- [platform](platform/README.md)：3个测试用例。
+```text
+x=7 direct=12 callback=26 calls=1
+```
 
-[任务书](../../docs/lab-requirements.pdf)说明功能、接口与逐个测试用例验收，[指导书](../../docs/lab-manual.pdf)讲解实现过程。judge菜单只筛选报告范围，运行时保留全部课程资源。
+把输入换成 9，先写下对后三个数字的预测，再构建、运行。遇到预测和实测不一致的地方，顺着参数和返回值各走一遍。记录这次改动、输出和解释，工程实践部分用得上。
+
+运行 `oslab_judge_lab_2_testcase()` 可以检查随工程提供的组件。11 个自检用例产生 12 条记录，平台常量分别从 C 和 Rust 读取一次。自检没有自动测试分。它也看不到你在上面改过的那次输入。
+
+- [接口与堆](interfaces/README.md)里有 8 项，涉及跨文件调用、资源边界和内核堆。
+- [平台与地址](platform/README.md)里有 3 项，可在实验四写分配器前核对页数。
+
+调用方法见[公开用例](../README.md)。实验二要保留什么材料，见[任务书](../../docs/lab-requirements.pdf)。

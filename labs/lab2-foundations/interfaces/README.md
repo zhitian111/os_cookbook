@@ -1,15 +1,15 @@
-# 接口、固件服务与堆练习
+# 回调收到了几，堆里还留着什么
 
-本组有 8 个稳定用例，属于实验2。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验2“接口、固件服务与堆练习”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+进入 `oslab_main` 时，堆已经能用。可先跑 `oslab_judge_lab_2_group_practice_testcase()` 检查这 8 项。查询 SBI 版本、设定时钟的练习留在指导书中，自己运行时记得检查返回值。
 
-**前置功能：** 使用已给定SBI、16MiB堆和双语言外部对象；普通接口和初始化已就绪。
+## 从 7 到 26
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_2_group_practice_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_2_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+普通调用把 7 加 5。回调这一路，外部函数先把 7 变成 8，交给回调得到 24，最后再加 2。想单独核对这一步，调用 `oslab_judge_lab_2_case_interfaces_callback_testcase()`。如果回调从没执行过，即使最后也打印了 26，还要查一查究竟传了哪个函数地址。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+## 为什么 16 MiB 的堆放不下 16 个 1 MiB 的对象
 
-## 维护
+每一块都要留一段空间记住块首和大小，对齐还可能留下空隙。`heap.exhaust-preserve` 一次申请 1 MiB，写上内容，直到下一次分配失败。再读前面写过的字节，才能看出失败有没有影响旧对象。
 
-逻辑组为 `lab2-foundations/practice`，源码和成品位于 `labs/lab2-foundations/interfaces`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+试完释放和重新申请，再看 `heap.restore-sie`。分配器在修改链表时会暂时关中断。若进来时中断已经关着，返回时也应保持关闭。
 
-本组使用课程已给定的接口与组件，帮助我们观察链接、堆或平台边界；通过这些练习表示调用与观察结果符合预期。
+要对照地址，先看构建目录的 `kernel.map`，资源的已用末尾和预留区末尾可以是两个值。再到[平台组](../platform/README.md)数一数哪些页能分配。

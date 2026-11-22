@@ -1,13 +1,14 @@
-# 完整物理页库存
+# 最后一张普通页发出去以后
 
-本组有 4 个稳定用例，属于实验4。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验4“完整物理页库存”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+单核关闭中断，初始化页池，在第一次创建地址空间之前调用 `oslab_judge_lab_4_group_physical_pages_testcase()`。有 4 个用例。每项由 C 和 Rust 各调用一次，所以一共是 8 条记录。
 
-**前置功能：** 固定普通页池已初始化且无业务持有页；单hart独占、关闭中断；课程记录不占普通库存。
+执行 `make build`、`make judge`，展开实验四，移到“物理页 4 项”回车。想单看其中一项，就在这一行再按一次右键。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_4_group_physical_pages_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_4_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+先把能取到的页首地址画在一条数轴上。最左边是 `0x86023000`，最右边是 `0x8ffff000`，中间每隔 4096 字节一张。总共 40,925 张，发放次序可以自己选。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+- 少一张，先核对初始化时的两个端点，再看是不是已经把一张页拿去做了页表。
+- 多一张或出现相同地址，先单独运行 `oslab_judge_lab_4_case_phys_unique_testcase()`。数目正确也要逐项看地址。
+- `phys.exhaustion` 再申请一次，应返回 `-12`，输出位置原来的 `123` 保持不动。
+- 拿完后只还一张，下一次只能拿到它。归还未对齐地址、保留页或第二次归还同一张页，都要返回 `-22`。
 
-## 维护
-
-逻辑组为 `lab4-memory/physical-pages`，源码和成品位于 `labs/lab4-memory/physical-pages`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+下一步会把普通页交给[地址空间](../sv39/README.md)。已经映射的页要先撤销映射，才能直接归还。

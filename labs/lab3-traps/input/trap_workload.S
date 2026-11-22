@@ -1,7 +1,7 @@
-/* 课程自有U程序：结果写在自己的0x30000数据页，绝不读取学生帧。
- * 固定32位指令使ecall后的第一条store直接检验精确+4；结果页仅由本程序写。 */
+/* 每个片段单独链接到 0x10000。用户程序把观测值写在自己的 0x30000 页。
+ * 这里禁用压缩指令，便于在反汇编里逐条对照返回位置。 */
 .option norvc
-.text
+.section .text.oslab_trap_registers,"ax",@progbits
 .balign 4
 .globl oslab_trap_registers
 oslab_trap_registers:
@@ -68,13 +68,56 @@ oslab_trap_registers:
     sd x29, 232(t6)
     sd x30, 240(t6)
     sd x31, 248(t6)
-    li t0, 291
-    sd t0, 256(t6)
     li a0, 37
     li a7, 93
     ecall
 1:  j 1b
 
+.section .text.oslab_trap_next,"ax",@progbits
+.balign 4
+.globl oslab_trap_next
+oslab_trap_next:
+    li t6, 0x30000
+    li t0, 290
+    li a7, 2147483647
+    ecall
+    addi t0, t0, 1
+    sd a0, 0(t6)
+    sd t0, 8(t6)
+    li a0, 37
+    li a7, 93
+    ecall
+1:  j 1b
+
+.section .text.oslab_trap_fault,"ax",@progbits
+.balign 4
+.globl oslab_trap_fault
+oslab_trap_fault:
+    li t6, 0x30000
+    li t1, 1
+    sd t1, 0(t6)          /* 证明已经开始执行。 */
+    ld t0, 0(zero)         /* 地址 0 没有用户映射。 */
+    sd zero, 8(t6)         /* 若把缺页当成 ecall 跳过，这一格就会变。 */
+    li a0, 0
+    li a7, 93
+    ecall
+1:  j 1b
+
+.section .text.oslab_trap_unknown,"ax",@progbits
+.balign 4
+.globl oslab_trap_unknown
+oslab_trap_unknown:
+    li t6, 0x30000
+    li a7, 7
+    ecall
+    sd a0, 0(t6)
+    addi a0, a0, 45       /* -38 + 45 = 7 */
+    li a7, 93
+    ecall
+1:  j 1b
+
+.section .text.oslab_trap_continuous,"ax",@progbits
+.balign 4
 .globl oslab_trap_continuous
 oslab_trap_continuous:
     li t6, 0x30000
@@ -93,12 +136,14 @@ oslab_trap_continuous:
     sd a0, 16(t6)
     li t0, 3
     sd t0, 48(t6)
-    /* 同步user_run保留完整合法退出状态，不能提前截成低8位。 */
+    /* 若内核只保留低 8 位，调用者就会读到 0x34。 */
     li a0, 0x1234
     li a7, 93
     ecall
 1:  j 1b
 
+.section .text.oslab_trap_timer_spin,"ax",@progbits
+.balign 4
 .globl oslab_trap_timer_spin
 oslab_trap_timer_spin:
     li t6, 0x30000
