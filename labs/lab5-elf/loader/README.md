@@ -1,15 +1,28 @@
-# ELF正向装载与格式拒绝
+# 没有节表也能执行吗
 
-本组有 15 个稳定用例，属于实验5。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验5“ELF正向装载与格式拒绝”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+调用 `oslab_judge_lab_5_group_loader_testcase()`。这组用 4 个能运行的程序和 11 项格式检查来检查装载器。
 
-四个有效ELF测试用例在正常run返回后、join前，还会检查任务借出的Space拒绝外部销毁（`-EPERM=-1`）；随后继续正常join并检查回收结果。
+## 先看合法文件
 
-**前置功能：** 普通页、Space、ELF无参task_create/run/join、用户copy、write/exit；拒绝非法输入的测试用例结束后，同一正常C ELF仍须可运行。
+`oslab_judge_lab_5_case_elf_load_c_testcase()` 运行后会输出 `elf-c: write reached`。代码、常量、数据分别从 `0x10000`、`0x11000`、`0x12000` 开始，权限依次为 RX、R、RW。运行结束后、`join` 之前，直接销毁从任务借来的地址空间要返回 `-1`。先由 `join` 回收任务，再数普通页。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_5_group_loader_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_5_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+若只有 `elf.load-rust` 失败，先看程序刚进入用户态时的寄存器和栈。它在进入一般函数之前做了四个检查。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+| 退出值 | 先检查什么 |
+| --- | --- |
+| 14 | `sp` 是否越界或未按 16 字节对齐 |
+| 15 | 无参数时 `a0` 是否为 0 |
+| 16 | `a1` 是否指向 `sp+8` |
+| 17 | 从 `sp` 开始的三个 64 位数是否都是 0 |
 
-## 维护
+另外两个合法文件只动了节表信息。一个把相关字段清零，另一个把节表偏移改到文件之外。程序头没动，两个都应当和原来的 C 程序一样运行。
 
-逻辑组为 `lab5-elf/loader`，源码和成品位于 `labs/lab5-elf/loader`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+## 文件被拒绝以后
+
+每个错误文件只改一处。创建任务应返回 `-8`，把任务号输出位置从 123 清为 0。文件内容和空闲页数保持原样。每项最后再装入合法的 C 程序，仍应能运行并回收。
+
+`elf.reject.overlapping-loads` 连试三份文件。第一份里的两个段占用了同一页。另两份把 4105 字节的数据段移到 `0x101000` 和 `0x0ffff000`。前者从实时时钟页开始。后者的前 4096 字节都还在普通页里，末尾 9 字节却落到了串口页。判断时记得算上要清零的部分。
+
+`elf.reject.entry-nonexec` 连试四份文件。第一份从只读数据段开始。第二份入口是 `0x10001`，没有按两字节对齐。第三份保留 `0x10000` 作为入口，却把第一段的 `p_filesz` 设为 0。第四份入口为 `0x10800`，在代码段末尾之后。后两次即便能从这一页取指，入口也不在文件提供的代码里。
+
+文件格式和每一项输入见[任务书](../../../docs/lab-requirements.pdf)。只有在维护课程用的 ELF 检查工具时才需要看[程序头类型表](../assets/README.md)。

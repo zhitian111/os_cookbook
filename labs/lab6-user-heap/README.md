@@ -1,13 +1,18 @@
-# 用户堆增长、缩小与回收
+# 实验六　堆尾移动一个字节，要分配几张页
 
-本组有 5 个稳定用例，属于实验6。完整输入、操作和各测试用例的入口函数见[实验任务书](../../docs/lab-requirements.pdf)的实验6“用户堆增长、缩小与回收”用例说明；实现过程见[实验指导书](../../docs/lab-manual.pdf)。
+先跑[指导书](../../docs/lab-manual.pdf)里的 `heap`，看用户程序能不能申请、写入和归还内存。本组的短程序还会让出处理器。能让 `pause` 在 `run_once` 后停下、再用 `join` 等它退出，就可以在内核里调用 `oslab_judge_lab_6_testcase()`。组入口 `oslab_judge_lab_6_group_brk_testcase()` 运行相同的 5 项。
 
-**前置功能：** ELF无参任务、brk214、Space/task正常回合、U异常与安全join；缓冲区测试用例另需write与精确输出。
+## 从 0x13000 画起
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_6_group_brk_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_6_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../kernel/rust-kernel/lib/lab_api.rs)。
+本组程序的初始堆尾是 `0x13000`。在纸上标出 `0x14000` 这条页边界，给每次改变堆尾后的有效字节涂色。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+- 长到 `0x13001`，堆里只有一个字节，已经要分出第一张页。
+- 长到 `0x14011`，需要第二张页。往 `0x14000` 写入 `0x6b`。
+- 缩到 `0x14001`，刚写的字节还在，不能把整张页提前归还。
+- 缩到 `0x13007`，第二张页才可以归还。再长到 `0x13009`，直接读 `0x14000` 仍应触发异常。
 
-## 维护
+这段操作对应 `oslab_judge_lab_6_case_brk_byte_page_testcase()`。实现时从每个 ELF 的装载段计算初始堆尾，别把这里的示例地址写死。
 
-逻辑组为 `lab6-user-heap/brk`，源码和成品位于 `labs/lab6-user-heap`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../support/course-resources/artifacts/link.json)统一装配。
+## 缩堆以后再试一次输出
+
+`brk.user-buffer` 从 `0x13ffe` 开始放了四个字节 `ABCD`。堆尾退回 `0x14000` 后，末尾两个字节已经没有映射了。再输出同一段，`write` 要返回 `-14`。串口连 `AB` 都不应收到。若收到前两个字节，可以回到[实验四](../lab4-memory/sv39/README.md)检查跨页复制。

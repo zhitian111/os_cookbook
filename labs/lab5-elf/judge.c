@@ -1,14 +1,14 @@
-/* 页记录上限由平台实际普通页集合生成。课程容量检查真实申请到ENOMEM，
- * 随后逐页归还；不需要学生暴露allocator数组、计数器或评分hook。 */
+/* 想知道本次运行少还了几张页，可以在运行前后各数一次。
+ * 用正常的分配和归还接口，页数只统计到第一次 -ENOMEM。 */
 #include "course-elf.h"
 static uint64_t *held;
 static unsigned held_count;
 static const char *blocked;
 void oslab_elf_course_stop(const char *reason) { blocked = reason; }
 const char *oslab_elf_course_blocked(void) { return blocked; }
+
 int oslab_elf_course_release(void) {
   int first = 0;
-  oslab_judge_text("[普通页步骤] 即将逐页归还课程实际持有的所有压力页。\n");
   while (held_count) {
     int rc = oslab_page_free(held[--held_count]);
     if (!first && rc)
@@ -17,19 +17,18 @@ int oslab_elf_course_release(void) {
   oslab_heap_free(held);
   held = 0;
   if (first)
-    blocked = "课程普通页归还失败，后续测试用例前置不成立";
+    blocked = "归还物理页失败，后面的用例无法再核对空闲页数";
   return first;
 }
+
 int oslab_elf_course_hold(uint64_t leave, uint64_t *out_free) {
-  if (held_count)
+  if (held)
     return -16;
   held = oslab_heap_alloc(OSLAB_JUDGE_POOL_PAGES * sizeof *held, 16);
   if (!held)
     return -12;
   int rc;
-  oslab_judge_text(
-      "[普通页步骤] "
-      "即将反复调用正常page_alloc直到真实ENOMEM，再放回本测试用例要求的可用页。\n");
+  oslab_judge_text("[普通页] 正在清点空闲页。\n");
   while (held_count < OSLAB_JUDGE_POOL_PAGES) {
     uint64_t frame = 0;
     rc = oslab_page_alloc(&frame);
@@ -38,8 +37,7 @@ int oslab_elf_course_hold(uint64_t leave, uint64_t *out_free) {
     held[held_count++] = frame;
   }
   if (held_count == OSLAB_JUDGE_POOL_PAGES) {
-    /* 合法库存可能恰好填满记录区；必须再调用一次取得真实ENOMEM。
-     * 意外多交付的页也属于本次调用，先归还后报告越界，避免泄漏。 */
+    /* 正好分完最后一页。再要一次，检查分配器是否知道页已用完。 */
     uint64_t extra = 0;
     rc = oslab_page_alloc(&extra);
     if (!rc) {
@@ -58,6 +56,7 @@ int oslab_elf_course_hold(uint64_t leave, uint64_t *out_free) {
   for (uint64_t i = 0; i < leave; ++i) {
     rc = oslab_page_free(held[--held_count]);
     if (rc) {
+      blocked = "预留空闲页时释放失败，无法继续比较页数";
       (void)oslab_elf_course_release();
       return rc;
     }
@@ -65,6 +64,7 @@ int oslab_elf_course_hold(uint64_t leave, uint64_t *out_free) {
   *out_free = leave;
   return 0;
 }
+
 int oslab_elf_course_capacity(uint64_t *out) {
   uint64_t unused = 0;
   int rc = oslab_elf_course_hold(0, &unused);
@@ -73,6 +73,7 @@ int oslab_elf_course_capacity(uint64_t *out) {
   *out = held_count;
   return oslab_elf_course_release();
 }
+
 int oslab_elf_course_warm(void) {
   void *space = 0;
   int rc = oslab_space_create(&space);
@@ -80,16 +81,12 @@ int oslab_elf_course_warm(void) {
     return rc;
   return oslab_space_destroy(space);
 }
+
 extern void oslab_judge_lab_5_group_loader_testcase(void);
 extern void oslab_judge_lab_5_group_recovery_testcase(void);
 void oslab_judge_lab_5_testcase(void) {
-  oslab_judge_text("[实验五入口] "
-                   "开始顺序调用十九个测试用例：先执行ELF装载与格式拒绝组，再执行故障恢"
-                   "复与代码复用组。\n");
+  oslab_judge_text("[实验五] 先检查能装入的程序和应当拒绝的文件。\n");
   oslab_judge_lab_5_group_loader_testcase();
-  oslab_judge_text(
-      "[实验五入口] ELF装载组已返回；即将调用故障恢复与代码复用组。\n");
+  oslab_judge_text("[实验五] 再检查内存不足时的处理和代码页的重复使用。\n");
   oslab_judge_lab_5_group_recovery_testcase();
-  oslab_judge_text(
-      "[实验五入口] 恢复组已返回；课程入口现在返回调用它的内核。\n");
 }

@@ -1,4 +1,4 @@
-"""编译C/R正常调度U负载和公开driver；没有运行内核或生成观察协议。"""
+"""分别编译 C 和 Rust 调度程序，将各自结果页的用户地址交给用例。"""
 from pathlib import Path
 import json, re, subprocess, sys
 ROOT = Path(__file__).resolve().parents[2]
@@ -9,8 +9,8 @@ from course_catalog import catalog
 from actor_inputs import c_actor, rust_actor, rust_libraries
 from workload_build import ARCH, run
 from json_output import save
-KINDS = {'compute': 0, 'periodic': 1, 'sleep': 2, 'input': 3, 'exit': 4, 'fast': 5}
-TOTALS = {'compute': 4000000, 'periodic': 3000000, 'fast': 300000, 'sleep': 0, 'input': 0, 'exit': 0}
+TOTALS = {'counter': 0, 'sleep': 0, 'input': 0, 'exit': 0,
+          'sleep-peer': 300000, 'input-peer': 3000000}
 
 def build(out, prefix):
     out.mkdir(parents=True, exist_ok=True)
@@ -23,20 +23,20 @@ def build(out, prefix):
         for language in ('C', 'Rust'):
             roles = []
             for role, kind in enumerate(row['programs']):
-                # 两语言使用相同工作量，角色也由普通输入编译时固化。
-                if kind == 'periodic' and row.get('fast_periodic'):
-                    kind = 'fast'
                 cookie = 17 if role == 0 else 39
-                controlled = row['id'] in ('sched.preempt', 'sched.rr', 'sched.isolation')
                 name = row['id'] + '-' + str(role)
                 dst = out / language.lower() / name
                 if language == 'C':
                     dst.mkdir(parents=True, exist_ok=True)
                     source = dst / 'payload.c'
-                    source.write_text('#define SCHED_CONTROLLED ' + str(int(controlled)) + '\n#define SCHED_KIND ' + str(KINDS[kind]) + '\n#define SCHED_COOKIE ' + str(cookie) + '\n#include ' + json.dumps(str(HERE / 'input/course.c')) + '\n')
+                    tag = kind.upper().replace('-', '_')
+                    source.write_text(
+                        f'#define SCHED_{tag} 1\n#define SCHED_TOTAL {TOTALS[kind]}\n'
+                        f'#define SCHED_COOKIE {cookie}\n#include ' +
+                        json.dumps(str(HERE / 'input/course.c')) + '\n')
                     elf = c_actor(source, name, dst, prefix, start=HERE / 'input/start.S', anchor=HERE / 'input/anchor.c')
                 else:
-                    elf = rust_actor(HERE / 'input/course.rs', name, dst, prefix, start=HERE / 'input/rust_start.S', anchor=HERE / 'input/anchor.c', libraries=libraries, cfg=['--cfg', 'scheduler_kind="' + kind + '"', '--cfg', 'scheduler_cookie="' + str(cookie) + '"'] + (['--cfg', 'scheduler_controlled'] if controlled else []))
+                    elf = rust_actor(HERE / 'input/course.rs', name, dst, prefix, start=HERE / 'input/rust_start.S', anchor=HERE / 'input/anchor.c', libraries=libraries, cfg=['--cfg', 'scheduler_kind="' + kind + '"', '--cfg', 'scheduler_cookie="' + str(cookie) + '"'])
                 # 符号属于课程自己的U数据页；借用普通Space读取，不要求内核监控结构。
                 nm = subprocess.check_output([prefix + 'nm', '--defined-only', str(elf)], text=True)
                 address = next((int(parts[0], 16) for line in nm.splitlines() if len((parts := line.split())) == 3 and parts[2] == 'oslab_scheduler_course_result'))

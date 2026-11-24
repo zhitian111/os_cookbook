@@ -1,13 +1,13 @@
-# ELF回滚、回收与代码复用
+# 一张代码页，两段不同的指令
 
-本组有 4 个稳定用例，属于实验5。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验5“ELF回滚、回收与代码复用”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+先让一个没有参数的 C 程序完整跑通。再用 `oslab_judge_lab_5_group_recovery_testcase()` 检查 4 项，共 11 条记录。每轮都要比较开始和结束时可分配的普通页数。
 
-**前置功能：** ELF/正常task/Space及普通页压力；copy/map/unmap安排同PA代码复用，不约束loader内部分配次序。
+**还没装完就没页了。** `elf.oom-rollback` 给 C 和 Rust 程序各试三次，分别留出 1、0、15 页。用户栈本身就要 16 页。最后一轮有可能已经建好几张页表，甚至还装进了代码和数据。失败之后，重新分配应该恰好能取到 15 页。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_5_group_recovery_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_5_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+在 `make judge` 菜单里，先展开实验五，再展开“失败回收和物理页重用”。找到 `ELF-RECOVERY-01`，回车可以看三轮。想单看一轮，就先按右键展开。`main` 是留 1 页，`zero-free` 是一页也不留，`fifteen-free` 是留 15 页。单看一轮应该有两条记录。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+**同一个文件再启动两次。** `elf.load-repeat` 在同一次启动里把相同的 C 程序跑三遍。每次都应得到新的正任务号，输出相同的文字，以 0 退出。旧任务留下的页应当可以再用。
 
-## 维护
+**换一段代码。** `elf.physical-reuse` 先运行 A，退出值是 33。回收后还能从页池找回它用过的代码页吗？`elf.new-code-visible` 接着把 B 的指令放在与 A 入口相同的物理页上。B 应以 66 退出。若地址核对无误，第二次却还是 33，检查写完指令后、跳到用户态之前有没有同步取指。
 
-逻辑组为 `lab5-elf/recovery`，源码和成品位于 `labs/lab5-elf/recovery`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+测试会自行安排页的复用，无需让分配器按指定顺序发页。想单看最后一项，调用 `oslab_judge_lab_5_case_elf_new_code_visible_testcase()`。

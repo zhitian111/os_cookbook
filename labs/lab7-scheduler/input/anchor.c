@@ -1,5 +1,4 @@
-/* Keep the shared RX/R/RW linker layout nonempty for all six tiny payloads. */
-/* Four bytes plus NUL keep the existing read-only anchor size unchanged. */
+/* 各个小程序都有只读段、已初始化数据和 BSS。 */
 static const char marker[] = "SCHD";
 static volatile unsigned char initialized = 1;
 static volatile unsigned char zero_filled;

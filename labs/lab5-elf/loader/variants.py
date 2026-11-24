@@ -28,8 +28,25 @@ def mutate(seed: bytes, mutation: str) -> bytes:
         struct.pack_into("<Q", result, phoff + 2 * 56 + 40, U64_MAX)
     elif mutation == "overlap_memsz":
         struct.pack_into("<Q", result, phoff + 56 + 40, 0x1001)
+    elif mutation in ("reserved.rtc", "reserved.uart"):
+        # 第三段原有 0x1009 字节。只移动段起点，分别让首字节和末尾九个字节碰到设备页。
+        if phdrs[2][6] != 0x1009:
+            raise ValueError("设备页检查需要长度为 0x1009 的数据段")
+        start = 0x101000 if mutation == "reserved.rtc" else 0x0FFFF000
+        struct.pack_into("<Q", result, phoff + 2 * 56 + 16, start)
     elif mutation == "entry_rodata":
         struct.pack_into("<Q", result, 24, phdrs[1][3])
+    elif mutation == "entry.odd":
+        # 同一份 RX 段，入口从第一字节移到第二字节，只有对齐不合要求。
+        struct.pack_into("<Q", result, 24, phdrs[0][3] + 1)
+    elif mutation == "entry.zero":
+        # 保留入口、段长和访问权限，但整个代码段都要补零。
+        struct.pack_into("<Q", result, phoff + 32, 0)
+    elif mutation == "entry.padding":
+        # 入口仍在同一个 RX 页内，却在 p_memsz 所指的范围外。
+        if phdrs[0][6] > 0x800:
+            raise ValueError("第一段必须在页内偏移 0x800 以前结束")
+        struct.pack_into("<Q", result, 24, phdrs[0][3] + 0x800)
     elif mutation == "machine_x86_64":
         struct.pack_into("<H", result, 18, 62)
     elif mutation in ("phdr_interp", "phdr_dynamic", "phdr_tls", "phdr_unknown"):

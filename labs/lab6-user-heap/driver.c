@@ -1,6 +1,4 @@
-/* brk五个测试用例使用普通任务与借用空间；U数据页是课程自己的结果存储。
- * BRK-01还先用独立普通Space检查初始化，随后正常销毁，不操作Task借用空间。
- * 真实保护错误终止任务，不靠评分hook跳过fault继续执行。 */
+/* 在 yield 或退出后读用户程序留下的结果。任务仍持有地址空间，直到 join。 */
 #include <oslab/memory.h>
 #include "../lab5-elf/course-elf.h"
 #include "cases.h"
@@ -15,21 +13,68 @@ static int read_result(void *space) {
   }
   return 1;
 }
-static int values(const uint64_t *expected, unsigned count) {
-  for (unsigned i = 0; i < count; ++i)
-    if (result[i] != expected[i]) {
-      oslab_judge_fact("first_user_fact", i);
-      oslab_judge_signed_fact("expected_user_value", (int64_t)expected[i]);
-      oslab_judge_signed_fact("actual_user_value", (int64_t)result[i]);
-      return 0;
-    }
-  return 1;
+static void check_value(const char *id, int64_t actual) {
+  oslab_judge_check_i64(id, oslab_judge_label(id), oslab_judge_expected(id), actual);
 }
-/* 等待课程负载明确写出的普通阶段；没有伪造调度次数或任意限次PASS。
- * 若任务提前终止，下一真实run_once返回失败，课程不会继续制造压力。 */
+
+static void user_values(const struct brk_case *row) {
+  for (unsigned i = 0; i < row->count; ++i)
+    check_value(row->facts[i], (int64_t)result[i]);
+}
+
+/* 从上限往下只留两页给堆。这样能试到合法的上限地址，无须分配数百 GiB。 */
+static int check_limit(void) {
+  const uint64_t guard = UINT64_C(0x3ffffdf000);
+  const uint64_t base = guard - 8192;
+  const uint64_t busy = guard - 4096;
+  void *space = 0;
+  int rc = oslab_space_create(&space);
+  check_value("limit.space", rc);
+  if (rc || !space) return 0;
+
+  int ready = 0;
+  check_value("limit.before", (int64_t)oslab_space_brk(space, 0));
+  check_value("limit.align", oslab_space_brk_init(space, base + 1));
+  rc = oslab_space_brk_init(space, base);
+  check_value("limit.init", rc);
+  if (rc) goto done;
+
+  /* 第二页已有数据，增长应当失败，第一页也不应留下映射。 */
+  rc = oslab_space_map_zeroed_range(space, busy, 1, 11);
+  check_value("limit.occupied", rc);
+  if (rc) goto done;
+  uint8_t tag = 0x5a, found = 0;
+  check_value("limit.write", oslab_space_copy_out(space, busy, &tag, 1));
+  check_value("limit.conflict", (int64_t)oslab_space_brk(space, guard));
+  struct oslab_mapping map = {0};
+  check_value("limit.absent", oslab_space_lookup(space, base, &map));
+  check_value("limit.preserved",
+              oslab_space_copy_in(space, &found, busy, 1) == 1 && found == tag);
+
+  /* 腾出第二页，再次请求相同的堆尾，最后一个有效字节是 guard - 1。 */
+  uint64_t pa = 0;
+  rc = oslab_space_unmap(space, busy, &pa);
+  check_value("limit.unmap", rc);
+  if (rc) goto done;
+  rc = oslab_page_free(pa);
+  check_value("limit.free", rc);
+  if (rc) goto done;
+  check_value("limit.reached", (int64_t)oslab_space_brk(space, guard));
+  check_value("limit.last", oslab_space_lookup(space, guard - 1, &map) == 0 &&
+                            map.permissions == 11 && map.page_bytes == 4096);
+  check_value("limit.guard", oslab_space_lookup(space, guard, &map));
+  ready = 1;
+done:
+  rc = oslab_space_destroy(space);
+  check_value("limit.destroy", rc);
+  if (rc) oslab_elf_course_stop("检查堆上限后无法销毁临时空间");
+  return ready && !rc;
+}
+
+/* 调度过程中也可能先遇到时钟中断。读到对应步骤号才能继续下一步。 */
 static int reach(void *space, uint64_t stage) {
   oslab_judge_text(
-      "[brk步骤] 即将通过正常调度回合等待课程U程序写出自己的阶段结果。\n");
+      "[brk] 等用户程序写好结果并让出。\n");
   oslab_judge_fact("目标用户阶段", stage);
   while (1) {
     int rc = oslab_task_run_once();
@@ -46,7 +91,6 @@ static int reach(void *space, uint64_t stage) {
 static int terminal(uint64_t task, uint32_t expected_reason) {
   int32_t status = -1;
   uint32_t reason = 0;
-  oslab_judge_text("[brk步骤] 即将正常join本任务，等待真实终态与安全回收。\n");
   int rc = oslab_task_join(task, &status, &reason);
   oslab_judge_signed_fact("join_return", rc);
   oslab_judge_signed_fact("terminal_status", status);
@@ -59,7 +103,7 @@ static int terminal(uint64_t task, uint32_t expected_reason) {
 static int check_brk_initialization(void) {
   void *space = 0;
   oslab_judge_text(
-      "[brk步骤] 新建独立普通Space，以0x13000初始化，再以合法的0x14000重复初始化；检查EEXIST和旧break。\n");
+      "[brk] 先将堆起点设为 0x13000，再试一次 0x14000。\n");
   int rc = oslab_space_create(&space);
   oslab_judge_check_i64("brk.space.create", oslab_judge_label("brk.space.create"), oslab_judge_expected("brk.space.create"), rc);
   if (rc)
@@ -73,12 +117,11 @@ static int check_brk_initialization(void) {
     oslab_judge_check_i64("brk.init.repeat", oslab_judge_label("brk.init.repeat"), oslab_judge_expected("brk.init.repeat"), rc);
     oslab_judge_check_u64("brk.init.current", oslab_judge_label("brk.init.current"), oslab_judge_expected("brk.init.current"), oslab_space_brk(space, 0));
   }
-  /* 独立Space未交给Task，也从未激活；正常销毁后再继续原U负载。
-   * 错误errno仍保留为本用例FAIL，不妨碍观察旧break及正常回收。 */
+  /* 销毁这个临时空间，接着运行用户程序。 */
   rc = oslab_space_destroy(space);
   oslab_judge_check_i64("brk.space.destroy", oslab_judge_label("brk.space.destroy"), oslab_judge_expected("brk.space.destroy"), rc);
   if (rc) {
-    oslab_elf_course_stop("brk独立空间销毁失败，后续资源前置未恢复");
+    oslab_elf_course_stop("检查堆初始化后无法销毁临时空间");
     return 0;
   }
   return initialized;
@@ -93,7 +136,7 @@ static void run_case(unsigned index) {
   int rc = oslab_elf_course_warm();
   if (rc) {
     oslab_judge_case_incomplete(rc == -38 ? "UNIMPLEMENTED" : "PREREQUISITE",
-                                "普通Task/Space/Page前置尚未就绪");
+                                "准备页分配或地址空间失败");
     return;
   }
   uint8_t *file = oslab_heap_alloc(COURSE_ELF_MAX, 16);
@@ -110,14 +153,16 @@ static void run_case(unsigned index) {
   }
   if (index == 0 && !check_brk_initialization())
     goto end;
+  if (index == 1 && !check_limit())
+    goto end;
   int64_t bytes = oslab_course_input_copy(row->path, file, COURSE_ELF_MAX);
   if (bytes <= 0) {
-    oslab_judge_case_incomplete("INVALID", "随包brk ELF缺失");
+    oslab_judge_case_incomplete("INVALID", "找不到用户堆测试程序");
     goto free;
   }
   rc = oslab_task_create(file, (uint64_t)bytes, &task);
   if (rc == -38) {
-    oslab_judge_case_incomplete("UNIMPLEMENTED", "普通ELF任务接口尚未实现");
+    oslab_judge_case_incomplete("UNIMPLEMENTED", "尚未实现 ELF 任务接口");
     goto free;
   }
   oslab_judge_check_i64("task.create", oslab_judge_label("task.create"), oslab_judge_expected("task.create"), rc);
@@ -130,13 +175,12 @@ static void run_case(unsigned index) {
     goto cleanup;
   if (index == 3) {
     oslab_judge_text(
-        "[brk步骤] 即将运行跨页write；精确字节窗口内不插辅助日志。\n");
+        "[brk] 收缩前后各写一次 ABCD。\n");
     oslab_judge_output_begin();
     rc = oslab_task_run();
     oslab_judge_output_end();
     oslab_judge_check_i64("task.run", oslab_judge_label("task.run"), oslab_judge_expected("task.run"), rc);
-    int read = read_result(space);
-    oslab_judge_check_u64("user.values", oslab_judge_label("user.values"), oslab_judge_expected("user.values"), read ? (uint64_t)values(row->expected, row->count) : 0);
+    if (read_result(space)) user_values(row);
     oslab_judge_check_u64("task.terminal", oslab_judge_label("task.terminal"), oslab_judge_expected("task.terminal"), (uint64_t)terminal(task, 1));
     task = 0;
   } else {
@@ -162,25 +206,26 @@ static void run_case(unsigned index) {
         oslab_judge_check_i64("rollback.release", oslab_judge_label("rollback.release"), oslab_judge_expected("rollback.release"), oslab_page_free(pa));
       oslab_judge_check_i64("pressure.release", oslab_judge_label("pressure.release"), oslab_judge_expected("pressure.release"), oslab_elf_course_release());
     }
-    oslab_judge_check_u64("user.values", oslab_judge_label("user.values"), oslab_judge_expected("user.values"), (uint64_t)values(row->expected, row->count));
+    user_values(row);
     if (index == 4) {
       struct oslab_mapping old = {0};
       rc = oslab_space_lookup(space, UINT64_C(0x13000), &old);
       oslab_judge_check_i64("heap.lookup", oslab_judge_label("heap.lookup"), oslab_judge_expected("heap.lookup"), rc);
       if (rc)
         goto cleanup;
-      uint8_t page[4096];
+      static uint8_t page[4096];
       int64_t copied =
           oslab_space_copy_in(space, page, UINT64_C(0x13000), sizeof page);
       int filled = copied == sizeof page;
-      for (unsigned i = 0; i < sizeof page; ++i)
-        filled &= page[i] == 0xa5;
+      for (unsigned i = 0; filled && i < sizeof page; ++i)
+        filled = page[i] == 0xa5;
       oslab_judge_check_u64("heap.filled", oslab_judge_label("heap.filled"), oslab_judge_expected("heap.filled"), (uint64_t)filled);
-      oslab_judge_text("[brk步骤] 即将正常run继续真实U代码直到本任务终止。\n");
       rc = oslab_task_run();
       oslab_judge_check_i64("a.run", oslab_judge_label("a.run"), oslab_judge_expected("a.run"), rc);
-      oslab_judge_check_u64("a.terminal", oslab_judge_label("a.terminal"), oslab_judge_expected("a.terminal"), (uint64_t)terminal(task, 1));
+      int exited = terminal(task, 1);
+      check_value("a.terminal", exited);
       task = 0;
+      if (!exited || rc) goto end;
       uint64_t recycled = 0;
       rc = oslab_elf_course_recycle_rust(old.physical, &recycled);
       oslab_judge_check_i64("heap.recycle", oslab_judge_label("heap.recycle"), oslab_judge_expected("heap.recycle"), rc);
@@ -207,16 +252,16 @@ static void run_case(unsigned index) {
         (void)oslab_page_free(recycled);
         goto cleanup;
       }
-      oslab_judge_text("[brk步骤] 即将正常run继续真实U代码直到本任务终止。\n");
       rc = oslab_task_run();
       oslab_judge_check_i64("b.run", oslab_judge_label("b.run"), oslab_judge_expected("b.run"), rc);
-      static const uint64_t expected[] = {UINT64_C(0x13001), 0, 0};
-      oslab_judge_check_u64("b.zeroed", oslab_judge_label("b.zeroed"), oslab_judge_expected("b.zeroed"), read_result(space) ? (uint64_t)values(expected, 3)
-                                               : 0);
+      if (read_result(space)) {
+        check_value("b.break", (int64_t)result[0]);
+        check_value("b.heap", (int64_t)result[1]);
+        check_value("b.page", (int64_t)result[2]);
+      }
       oslab_judge_check_u64("b.terminal", oslab_judge_label("b.terminal"), oslab_judge_expected("b.terminal"), (uint64_t)terminal(task, 1));
       task = 0;
     } else {
-      oslab_judge_text("[brk步骤] 即将正常run继续真实U代码直到本任务终止。\n");
       rc = oslab_task_run();
       oslab_judge_check_i64("task.run", oslab_judge_label("task.run"), oslab_judge_expected("task.run"), rc);
       int read = read_result(space);

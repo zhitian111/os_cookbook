@@ -1,4 +1,5 @@
-/* U permission probes: a missing protection reaches exit 99, never PASS. */
+/* 每次只做一种受限访问。若访问成功，程序返回 99，内核将看到正常退出。
+ * 测试取指权限时，目标处必须放一条合法指令。空白栈上的零会引发非法指令异常。 */
 .section .text.start,"ax",@progbits
 .globl _start
 _start:
@@ -15,8 +16,10 @@ _start:
     li t0,0x3ffffdf000
     lbu t1,0(t0)
 #elif ELF_PROBE_KIND == 5
-    mv t0,sp
-    jalr t0
+    li t1,0x00008067  /* ret，即 jalr zero, 0(ra) */
+    sw t1,0(sp)
+    fence.i
+    jalr sp
 #else
 #error unsupported permission probe
 #endif
@@ -27,7 +30,8 @@ _start:
 .section .rodata,"a",@progbits
 .quad 0x454c4650524f4245
 .section .data,"aw",@progbits
-.quad 0x1291291291291290
+.balign 4
+.word 0x00008067  /* ret */
 .section .bss,"aw",@nobits
 .skip 4097
 .section .note.GNU-stack,"",@progbits

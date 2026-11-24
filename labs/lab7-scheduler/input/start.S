@@ -2,7 +2,7 @@
     .globl _start
     .type _start, @function
 _start:
-    call oslab_workload_anchor
+    mv a2, sp
     call oslab_user_main
     li a0, 1
     call oslab_sys_exit

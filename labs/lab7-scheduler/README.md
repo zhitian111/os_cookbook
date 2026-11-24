@@ -1,13 +1,18 @@
-# 抢占、阻塞、唤醒与进度
+# 实验七　A 没有让出处理器，B 能开始算吗
 
-本组有 7 个稳定用例，属于实验7。完整输入、操作和各测试用例的入口函数见[实验任务书](../../docs/lab-requirements.pdf)的实验7“抢占、阻塞、唤醒与进度”用例说明；实现过程见[实验指导书](../../docs/lab-manual.pdf)。
+先跑两个主动 `yield` 的任务。等它们能轮流运行，再让两个任务都只做计算。用 `oslab_judge_lab_7_case_sched_preempt_testcase()` 观察时钟能否把正在计算的 A 换下来。若 A 退出后 B 才开始，最终看到两个计数都非零，也还没有证明发生过抢占。
 
-**前置功能：** 真实timer抢占、yield/sleep/read与stdin owner、正常task回合及join、借用Space及正常copy-in/out；U读取平台10MHz时钟。
+有了抢占以后，调用 `oslab_judge_lab_7_testcase()` 或 `oslab_judge_lab_7_group_scheduler_testcase()`。7 个用例各跑一轮 C、一轮 Rust，共 14 条记录。时间片多少会随运行变化，我们看的是几个事件的先后关系。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_7_group_scheduler_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_7_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../kernel/rust-kernel/lib/lab_api.rs)。
+| 先看谁 | 等什么发生 |
+| --- | --- |
+| 两个都在算的任务 | 两边都取得过进展，过一段时间还能各自继续。同一虚拟地址下的计数要落在不同的物理页上。 |
+| 正在睡眠的 A | B 还能运行。只剩 A 的时候，也要等满 200 毫秒才能唤醒。 |
+| 等待输入的 A | 先等 B 退出，测试才会送入 `q`。A 虽然给了四字节缓冲区，这一次读一个字节就可以返回。 |
+| 已经退出的任务 | 读取退出状态并回收后，旧任务号再查返回 `-2`，空闲页数恢复。 |
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
+`sched.sleep` 里有三次读钟。A 写下 `sleep_begin_ticks`，B 第一次加一后写下 `peer_first_progress_ticks`。用后者减前者，看 B 是不是在 2000000 拍内开始计算。A 醒来后还要再读一次，`actual_sleep_ticks` 是 A 两次读数之差，应当至少有 2000000 拍。
 
-## 维护
+`sched.input-wait` 一直等不到 `q` 时，先看 B 能否运行到退出。如果 A 在 `read` 里原地轮询，就没有机会走到送入 `q` 的那一步。
 
-逻辑组为 `lab7-scheduler/scheduler`，源码和成品位于 `labs/lab7-scheduler`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../support/course-resources/artifacts/link.json)统一装配。
+最后再做一次[实验四的完整检查](../lab4-memory/README.md)，这次用户程序可以补上 `vm.bad-pointer` 的两条输入记录。

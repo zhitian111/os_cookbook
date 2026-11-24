@@ -1,5 +1,4 @@
-/* 正常U负载把真实syscall返回与load/store结果写入自己的数据页。
- * yield是普通调度边界；页压力由课程S调用正常allocator准备，无2048报告。 */
+/* 用户程序把返回值写到自己的数据段。yield 让内核有机会在两次申请之间调整可用页数。 */
 .option norvc
 .section .text.start,"ax",@progbits
 .globl _start
@@ -35,10 +34,10 @@ _start:
     lbu t1,0(t0)
     FACT 4,t1
     li t1,0x6b
-    sb t1,16(t0)
+    sb t1,0(t0) /* 收缩后只剩地址 0x14000 仍在堆内。 */
     BREAK 0x14001
     FACT 5,a0
-    li t0,0x14010
+    li t0,0x14000
     lbu t1,0(t0)
     FACT 6,t1
     BREAK 0x13007
@@ -52,7 +51,7 @@ _start:
     li t0,1
     FACT 31,t0
     li t0,0x14000
-    lbu t1,0(t0) /* 完整页撤销后的真实U错误应终止；不会跳过指令继续。 */
+    lbu t1,0(t0) /* 整页已撤销，应在此异常终止。 */
 #elif BRK_CASE == 1
     BREAK 0
     FACT 0,a0
@@ -130,7 +129,7 @@ _start:
     li t0,0x13000
     lbu t1,0(t0)
     FACT 1,t1
-    li t0,0x20000 /* 课程正常map转交A已回收的heap backing。 */
+    li t0,0x20000 /* 这张页先前属于 A，检查页中每个字节。 */
     li t1,4096
     li t2,0
 1:  lbu t3,0(t0)

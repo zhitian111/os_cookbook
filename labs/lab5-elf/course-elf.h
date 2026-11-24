@@ -1,9 +1,8 @@
-/* ELF课程的编排工具；全部断言与页压力由公开课程代码持有。
- * 仅通过正常Task/Space/Page接口操作，不能读取学生私有装载日志。 */
+/* 用公开的任务和页分配接口装入程序。测试前后各数一次空闲页。 */
 #ifndef OSLAB_COURSE_ELF_H
 #define OSLAB_COURSE_ELF_H
 #include "../lab4-memory/sv39/memory.h"
-#include "../lab9-minifs/minifs/include/oslab/core_services.h"
+#include <oslab/core-services.h>
 #include "../support/course-resources/course-resources.h"
 #include "../support/judge/protocol.h"
 #include <oslab/framework.h>
