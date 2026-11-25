@@ -1,8 +1,15 @@
-# MiniFS文件系统
+# 实验九　把用户程序写下的内容再读回来
 
-完成前序实验后，在内核初始化完成的位置调用 `oslab_judge_lab_9_testcase()`，运行本实验各组检查。课程包提供预编译输入，日常只需在自己的工程中 `make build/run/judge`。
+做完[实验五](../lab5-elf/README.md)就可以开始。这里的程序都能无参数运行，文件读写还用不到调度器、消息队列和命令行。
 
-- [minifs](minifs/README.md)：33个测试用例。
-- [minifs-interop](minifs-interop/README.md)：1个测试用例。
+先用内核查找 `cat`。读到开头四个字节 `7f 45 4c 46` 后，卸载镜像，按下面第一组检查挂载。接通用户文件调用以后，再次挂载课程镜像，运行 `files`。它创建 `notes`，写入并读回一行文字，删除文件，确认再也找不到，然后重新创建，给后面的 `cat` 留下 19 个字节。现在先核对写入结果，实验七有了参数再用 `cat` 打开它。
 
-[任务书](../../docs/lab-requirements.pdf)说明功能、接口与逐个测试用例验收，[指导书](../../docs/lab-manual.pdf)讲解实现过程。judge菜单只筛选报告范围，运行时保留全部课程资源。
+## 自己挂载的镜像要先卸载
+
+测试会用自己的小镜像。让 `files` 退出，回收任务，卸载刚才的镜像，再调用 `oslab_judge_lab_9_testcase()`。整章共 35 项。
+
+1. [挂载、换根和卸载](mount/README.md)有 26 项，共 3 分。只写好 `mount`、`lookup`、`unmount` 就能先做这一步。
+2. [用户程序读写文件](minifs/README.md)有 8 项，共 4 分。检查创建、删除、读取、覆盖和失败后原有的内容。
+3. [Rust 文件库](minifs-interop/README.md)有 1 项，计 1 分。无论用哪种语言写内核，最后都要运行一次这个 Rust 程序。
+
+回到自己的练习时，重新挂载课程镜像。只要还在同一次开机中，`notes` 写进镜像的字节就还在。重新运行 QEMU 会从初始镜像开始。下一章做[实验六的用户堆](../lab6-user-heap/README.md)。

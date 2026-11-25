@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* 公开U负载只调用四文件ABI并完整自断言，不实现文件系统。
- * 用例名在课程构建输入中固定，不要求学生实现argv或spawn。 */
+/* 每份 ELF 在编译时选好一个用例，无须给用户程序传参。 */
 #include "../../support/kernel-test/guest-case.h"
 #include "oslab/file.h"
 #include "oslab/syscall.h"
@@ -17,9 +16,7 @@ static unsigned char output[4];
 static const unsigned char replacement[3] = {'x', 'y', 'z'};
 static volatile unsigned char initialized = 1;
 
-/* 课程ELF自己的阶段输入，producer按真实符号定位文件载荷。
- * 每阶段正常exit，S调用者join后检查自己持有的镜像，再运行下一阶段。
- * 不要求yield检查点、学生状态查询、GDB或额外syscall。 */
+/* 分次运行的用例由内核在创建任务前填入步骤号，结束后检查目录变化。 */
 __attribute__((used)) volatile uint64_t oslab_minifs_case_stage = UINT64_MAX;
 static void value(int64_t actual) {
   char buffer[24];
@@ -65,7 +62,7 @@ static int64_t file_read(const char *name, uint64_t n, void *output,
 static int64_t file_write(const char *name, uint64_t n, const void *input,
                           uint64_t bytes) {
   int64_t result = oslab_sys_file_write(name, n, input, bytes);
-  returned("整写", bytes, result);
+  returned("覆盖", bytes, result);
   return result;
 }
 
@@ -99,23 +96,7 @@ static int create_delete(void) {
       return 6;
     return original() ? 0 : 7;
   }
-  /* "new" starts absent: create an empty file, reject its duplicate, then
-   * remove it. */
-  if (file_create("new", 3) != 0)
-    return 1;
-  if (file_create("new", 3) != -OSLAB_EEXIST)
-    return 2;
-  /* Capacity zero verifies that an empty file reads without requiring output
-   * bytes. */
-  if (file_read("new", 3, output, 0) != 0)
-    return 3;
-  if (file_delete("new", 3) != 0)
-    return 4;
-  if (file_read("new", 3, output, 3) != -OSLAB_ENOENT)
-    return 5;
-  if (file_create("new", 3) != 0)
-    return 6;
-  return original() ? 0 : 7;
+  return 9;
 }
 
 static int capacity(void) {
@@ -140,25 +121,7 @@ static int capacity(void) {
       return 23;
     return original() ? 0 : 24;
   }
-  /* seed and workload.elf occupy two of eight entries; a-f fill the remaining
-   * six. */
-  for (unsigned i = 0; i < 6; ++i)
-    if (file_create(fresh[i], 1) != 0)
-      return 10 + (int)i;
-  /* A full-table failure must preserve all six empty files; deleting d frees
-   * one entry. */
-  if (file_create("g", 1) != -OSLAB_ENOSPC)
-    return 20;
-  for (unsigned i = 0; i < 6; ++i)
-    if (file_read(fresh[i], 1, 0, 0) != 0)
-      return 25 + (int)i;
-  if (file_delete("d", 1) != 0)
-    return 21;
-  if (file_create("g", 1) != 0)
-    return 22;
-  if (file_read("d", 1, output, 0) != -OSLAB_ENOENT)
-    return 23;
-  return original() ? 0 : 24;
+  return 29;
 }
 
 static int overwrite(void) {
@@ -186,20 +149,32 @@ static int short_read(void) {
   return original() ? 0 : 42;
 }
 
+/* 无参栈顶留有对齐填充。最后三个字节可读写，下一页未映射。 */
 static int bad_read_pointer(void) {
-  /* 0x1000 is unmapped in this U-mode image; failed copy-out must leave seed
-   * intact. */
+  volatile uint8_t *p = (volatile uint8_t *)(uintptr_t)(OSLAB_USER_STACK_TOP - 3);
   if (file_read(seed, 4, (void *)(uintptr_t)0x1000, 3) != -OSLAB_EFAULT)
     return 50;
-  return original() ? 0 : 51;
+  p[1] = p[2] = 0x5a;
+  if (file_read(seed, 4, (void *)(p + 1), 3) != -OSLAB_EFAULT)
+    return 51;
+  if (p[1] != 0x5a || p[2] != 0x5a)
+    return 52;
+  /* 容量有四字节，但文件只有三字节。最后一个字节不会用到。 */
+  if (file_read(seed, 4, (void *)p, 4) != 3)
+    return 53;
+  return p[0] == 'a' && p[1] == 'b' && p[2] == 'c' ? 0 : 54;
 }
 
 static int bad_write_pointer(void) {
-  /* The source is unmapped; EFAULT must be atomic and preserve the prior file
-   * bytes. */
+  volatile uint8_t *p = (volatile uint8_t *)(uintptr_t)(OSLAB_USER_STACK_TOP - 2);
   if (file_write(seed, 4, (void *)(uintptr_t)0x1000, 3) != -OSLAB_EFAULT)
     return 60;
-  return original() ? 0 : 61;
+  if (!original()) return 61;
+  p[0] = 'x';
+  p[1] = 'y';
+  if (file_write(seed, 4, (const void *)p, 3) != -OSLAB_EFAULT)
+    return 62;
+  return original() ? 0 : 63;
 }
 
 static int oversized_write(void) {
@@ -221,7 +196,14 @@ static int bad_names(void) {
     return 82;
   if (file_delete("missing", 7) != -OSLAB_ENOENT)
     return 83;
-  return original() ? 0 : 84;
+  static const char longest[] = "0123456789abcdef0123456789abcdef0123456789AB._-Z";
+  _Static_assert(sizeof longest == 49, "48-byte file name");
+  if (file_create(longest, 48) != 0) return 84;
+  if (file_create(longest, 47) != 0) return 85;
+  if (file_delete(longest, 47) != 0) return 86;
+  if (file_read(longest, 48, 0, 0) != 0) return 87;
+  if (file_delete(longest, 48) != 0) return 88;
+  return original() ? 0 : 89;
 }
 
 static int equal(const char *a, const char *b) {

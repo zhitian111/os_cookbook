@@ -1,13 +1,15 @@
-# 带参数创建与完成队列
+# 实验十　给子任务传参，给父任务留一条通知
 
-本组有 6 个稳定用例，属于实验10。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验10“带参数创建与完成队列”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+先用 `oslab_judge_lab_10_case_spawn_multi_argv_testcase()` 看新栈。`two words` 在参数表里只占一项，空串也占一项。指向空串的指针和表尾的空指针应该能区分开。这个用例还会把参数推到 32 项、共 4096 字节的上限，并在调用返回后改写父任务的缓冲区。
 
-**前置功能：** 带参ELF、MiniFS名称查找、spawn与完成队列、正常task/join及用户复制。
+接着用 `oslab_judge_lab_10_group_spawn_testcase()` 检查本组六项。若某处拿到了 `-16`，先看是哪一个操作被拒绝。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_10_group_spawn_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_10_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+| 用例 | 操作时的情况 | 预期结果 |
+| --- | --- | --- |
+| `spawn.queue-owner` | 子任务拿父任务的备用队列启动程序 | `-1`。知道队列号还不够 |
+| `spawn.queue-empty` | 队列里有一条 `n` | 启动得 `-16`，还能取出 `n` |
+| `spawn.queue-unbound` | 第一次启动的关联还在 | 换一条空队列再启动也得 `-16` |
+| `spawn.reserved-send` | 队列留给完成通知 | 发普通消息得 `-16`，领走通知后可以发 |
+| `spawn.repeated-foreground` | 每次都先领通知再启动 | 两个任务号不同，之后还能收发 `n` |
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
-
-## 维护
-
-逻辑组为 `lab10-spawn/spawn`，源码和成品位于 `labs/lab10-spawn/spawn`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+如果启动第二个子任务时才出错，可以先把父任务收到第一条通知的时刻标出来，再查内核当时是否解除了关联。逐项入口见[实验任务书](../../../docs/lab-requirements.pdf)的实验十。

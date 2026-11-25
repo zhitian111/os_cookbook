@@ -24,7 +24,7 @@ def build(group,out,prefix,elves,images):
           'struct app_case {const char *id,*name;unsigned argc,echo,count;const struct app_fact *facts;struct app_input inputs[2];};']
     for i,row in enumerate(rows):
         text += [f'static const struct app_fact facts_{i}[]={{']
-        text += ['{'+json.dumps(key)+','+json.dumps(label,ensure_ascii=False)+f',{c},{rust},'+str(int(key in ('u.queue','u.spare','u.child.id','u.next.id'))) + '},' for key,label,c,rust in facts(group,i)]
+        text += ['{'+json.dumps(key)+','+json.dumps(label,ensure_ascii=False)+f',{c},{rust},'+str(int(key in ('u.queue','u.spare','u.child.id','u.next.id','u.limit.id'))) + '},' for key,label,c,rust in facts(group,i)]
         text += ['};']
     text+=['static const struct app_case cases[]={']
     for i,row in enumerate(rows):
@@ -45,7 +45,7 @@ def build(group,out,prefix,elves,images):
     subprocess.run([prefix+'gcc','-O2','-std=c11','-ffreestanding','-fno-builtin','-fno-pic','-fno-pie',
       '-fno-stack-protector','-ffunction-sections','-fdata-sections','-march=rv64imac_zicsr','-mabi=lp64',
       '-mcmodel=medany','-mno-relax','-Wall','-Wextra','-Werror','-I'+str(out),
-      '-I'+str(ROOT/'kernel/c-kernel/include'),'-I'+str(ROOT/'labs/lab9-minifs/minifs/include'),
+      '-I'+str(ROOT/'kernel/c-kernel/include'),
       '-c',str(HERE/'driver.c'),'-o',str(obj)],check=True)
     entry=['oslab_judge_lab_10_group_'+group.replace('-','_')+'_testcase']
     if group=='spawn':entry+=['oslab_judge_lab_10_testcase']

@@ -27,7 +27,7 @@ fn app_main(argc: usize, argv: *const *const u8) -> i32 {
     if name != b"app-abi-rust-child" || first != b"alpha" || second != b"two words" {
         return 3;
     }
-    let marker = "[实验十/Rust子任务] 三个argv均已复制，退出值41。\n".as_bytes();
+    let marker = "[实验十/Rust子任务] 收到程序名、alpha 和 two words，返回 41。\n".as_bytes();
     if unsafe { oslab_app::basic::oslab_rust_sys_write(1, marker.as_ptr(), marker.len() as u64) }
         != marker.len() as i64
     {

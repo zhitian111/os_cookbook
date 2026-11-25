@@ -1,13 +1,14 @@
-# 文件操作与镜像拒绝
+# 用户程序读写文件
 
-本组有 33 个稳定用例，属于实验9。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验9“文件操作与镜像拒绝”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+在内核里已经能[按名字找到一个文件](../mount/README.md)。现在换一下调用者。文件名和内容都放在用户程序的内存里。要是文件有三个字节，用户只准备了两个字节的缓冲区，内核该写多少？
 
-**前置功能：** 坏镜像仅需单根mount/unmount/lookup；八文件行为另需四文件syscall、用户copy、无参ELF/task/run/join。
+完成创建、删除、读取和覆盖四个调用。让文件系统处于未挂载状态，调用 `oslab_judge_lab_9_group_minifs_testcase()`。用 `make judge` 展开实验九，选“用户程序读写文件”。这 8 项会分别从小镜像装入无参数的 `workload.elf`。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_9_group_minifs_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_9_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+| 现象 | 检查办法 |
+| --- | --- |
+| 还有大槽空着，创建却应返回 `-28` | 普通文件只选容量等于 `slot_size` 的空槽，取编号最小的一个。 |
+| 三字节文件读进两字节缓冲区 | 应返回 `-90`，缓冲区原值不变。容量改成三字节后仍能读出 `abc`。 |
+| 给出四字节容量，只有前三个字节可写 | 文件长三字节时，只需检查实际写入的这三字节。 |
+| 用 `xy` 开头的三字节数据覆盖文件，最后一字节读不到 | 返回 `-14`，旧文件仍是完整的 `abc`。 |
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
-
-## 维护
-
-逻辑组为 `lab9-minifs/minifs`，源码和成品位于 `labs/lab9-minifs/minifs`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+读写失败后，文件内容和用户缓冲区各应保留哪些字节，见[任务书](../../../docs/lab-requirements.pdf)实验九。

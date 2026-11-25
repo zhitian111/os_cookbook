@@ -37,17 +37,17 @@ fn app_main(argc: usize, argv: *const *const u8) -> i32 {
         };
         queue = next;
     }
-    // This task owns the main queue, not the spare queue named by argv.
+    // 主队列和备用队列都属于父任务。子任务能读到队列号，却不能拿它启动程序。
     if queue == 0 || spawn(b"spawn-rust-child", &[], queue) != -oslab_app::abi::EPERM {
         return 6;
     }
     unsafe {
         let _ = oslab_app::basic::oslab_rust_sys_write(
             1,
-            "[实验十/Rust子任务] 外来完成队列返回EPERM。\n"
+            "[实验十/Rust子任务] 用父任务的队列启动，返回 -1\n"
                 .as_bytes()
                 .as_ptr(),
-            "[实验十/Rust子任务] 外来完成队列返回EPERM。\n"
+            "[实验十/Rust子任务] 用父任务的队列启动，返回 -1\n"
                 .as_bytes()
                 .len() as u64,
         );
