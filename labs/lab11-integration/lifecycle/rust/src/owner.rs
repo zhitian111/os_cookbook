@@ -1,8 +1,47 @@
-// Rust用户变体使用真正的用户库spawn/MQ，不通过S接口替代用户系统调用。
+// 父任务用同一条队列接收普通消息和子任务的完成通知。
 #![no_std]
 #![no_main]
 mod result;
-use result::{get, pause, put, receive};
+use result::{get, put, wait, wait_round, Record, oslab_lifecycle_result};
+
+fn pause(phase: u64, command: u64) {
+    put(0, phase);
+    wait(command);
+    put(1, 0);
+}
+fn receive(queue: u64, index: usize) -> bool {
+    let mut record = oslab_app::mq::Record {
+        kind: 0xa5a5a5a5,
+        payload_length: 0xa5a5a5a5,
+        source_task_id: 0xa5a5a5a5a5a5a5a5,
+        completion_status: 0xa5a5a5a5u32 as i32,
+        completion_reason: 0xa5a5a5a5,
+        reserved_zero: 0xa5a5a5a5a5a5a5a5,
+        payload: [0xa5; 64],
+    };
+    let rc = oslab_app::mq::mq_recv(queue, &mut record);
+    put(5, rc as u64);
+    let value = Record {
+        kind: record.kind,
+        length: record.payload_length,
+        source: record.source_task_id,
+        status: record.completion_status,
+        reason: record.completion_reason,
+        reserved: record.reserved_zero,
+        payload: record.payload,
+    };
+    unsafe {
+        core::ptr::write_volatile(
+            core::ptr::addr_of_mut!(oslab_lifecycle_result.records)
+                .cast::<Record>()
+                .add(index),
+            value,
+        )
+    };
+    rc == 0
+}
+
+
 // 删除后的owner先停在phase3。命令5让本任务调用read，命令6确认S端
 // 已观察到返回结果，再恢复原有的DATA哨兵流程；不用内核私有输入字段。
 fn pause_after_completion() {
@@ -22,10 +61,19 @@ fn pause_after_completion() {
             pause(8, 6);
             put(0, 3);
         }
-        unsafe { oslab_app::basic::oslab_rust_sys_yield(); }
+        wait_round();
     }
     put(1, 0);
 }
+// argv[1] 指定父任务执行哪一种操作，取值与 result.h 的枚举相同。
+const REPEAT_CHILDREN: u8 = 0;
+const LATE_READ: u8 = 1;
+const NORMAL_THEN_FAULT: u8 = 2;
+const DELETE_QUEUE: u8 = 3;
+const EXIT_OWNER: u8 = 4;
+const CHECK_OLD_QUEUE: u8 = 5;
+const FAULT_THEN_NORMAL: u8 = 6;
+
 fn owner(argc: usize, argv: *const *const u8) -> i32 {
     let Some(mode) = (unsafe { oslab_app::argv_bytes(argc, argv, 1) })
         .and_then(|x| x.first())
@@ -33,10 +81,10 @@ fn owner(argc: usize, argv: *const *const u8) -> i32 {
     else {
         return 90;
     };
-    if mode > 5 {
+    if mode > FAULT_THEN_NORMAL {
         return 91;
     }
-    if mode == 5 {
+    if mode == CHECK_OLD_QUEUE {
         let Some(text) = (unsafe { oslab_app::argv_bytes(argc, argv, 2) }) else {
             return 92;
         };
@@ -58,9 +106,9 @@ fn owner(argc: usize, argv: *const *const u8) -> i32 {
     if get(3) as i64 <= 0 {
         return 95;
     }
-    let cycles = if mode == 0 {
+    let cycles = if mode == REPEAT_CHILDREN {
         9
-    } else if mode == 2 {
+    } else if matches!(mode, NORMAL_THEN_FAULT | FAULT_THEN_NORMAL) {
         2
     } else {
         1
@@ -68,11 +116,11 @@ fn owner(argc: usize, argv: *const *const u8) -> i32 {
     for i in 0..cycles {
         put(2, i);
         pause(1, 1);
-        let status = if mode == 0 {
+        let status = if mode == REPEAT_CHILDREN {
             if i == 8 { 23 } else { i as u8 }
-        } else if mode == 1 {
+        } else if mode == LATE_READ {
             7
-        } else if mode == 2 {
+        } else if matches!(mode, NORMAL_THEN_FAULT | FAULT_THEN_NORMAL) {
             0
         } else {
             23
@@ -82,21 +130,22 @@ fn owner(argc: usize, argv: *const *const u8) -> i32 {
         else {
             return 96;
         };
-        let child = if mode == 2 && i == 1 {
-            oslab_app::spawn(b"lifecycle-trap", &[], get(3))
-        } else {
-            oslab_app::spawn(b"lifecycle-rust-child", &[arg], get(3))
-        };
+        let child =
+            if (mode == NORMAL_THEN_FAULT && i == 1) || (mode == FAULT_THEN_NORMAL && i == 0) {
+                oslab_app::spawn(b"lifecycle-trap", &[], get(3))
+            } else {
+                oslab_app::spawn(b"lifecycle-rust-child", &[arg], get(3))
+            };
         put(4, child as u64);
         if child <= 0 {
             return 96;
         }
         pause(2, 2);
-        if mode == 4 {
+        if mode == EXIT_OWNER {
             put(0, 3);
             return 0;
         }
-        if mode == 3 {
+        if mode == DELETE_QUEUE {
             let rc = oslab_app::mq::oslab_rust_sys_mq_destroy(get(3));
             put(5, rc as u64);
             if rc != 0 {
@@ -111,12 +160,16 @@ fn owner(argc: usize, argv: *const *const u8) -> i32 {
             }
         }
         pause_after_completion();
-        if !receive(if mode == 3 { get(6) } else { get(3) }, 1) {
+        if !receive(if mode == DELETE_QUEUE { get(6) } else { get(3) }, 1) {
             return 99;
         }
         pause(4, 4);
     }
-    let rc = oslab_app::mq::oslab_rust_sys_mq_destroy(if mode == 3 { get(6) } else { get(3) });
+    let rc = oslab_app::mq::oslab_rust_sys_mq_destroy(if mode == DELETE_QUEUE {
+        get(6)
+    } else {
+        get(3)
+    });
     put(5, rc as u64);
     put(0, 5);
     if rc == 0 { 0 } else { 100 }

@@ -1,17 +1,22 @@
-# 原创图形与输入 ROM
+# 为什么按下 A，屏幕就变红了
 
-工作目录：`labs/lab12-graphics/rom`。`course-test.S` 是课程原创 ARM7TDMI 汇编，使用仓库 [MIT 许可](../../../LICENSE)，不包含第三方游戏数据、Nintendo logo、外部 BIOS 或商业 ROM。入口分支与零填充头部组成 mGBA 0.10.5 能识别的 unfixed ROM；它面向课程模拟器，不用于实体 GBA。
+实验十二的自动测试在 mGBA 里运行 [course-test.S](course-test.S)。这段 ARM7TDMI 汇编一遍遍读取掌机的 `KEYINPUT` 寄存器。最低位为 0 时，A 键按下，程序把 240 × 160 个像素都写成红色。松开后这一位变回 1，下一遍就写蓝色。程序用的是 GBA 的 mode 3，像素是 RGB555。用户程序提交给内核的画面已经由 mGBA 和移植代码转换成 BGRA8888。
 
-课程包已经包含此 ROM，有限帧自动检测直接使用预编译成品；正常生产shell的mGBA还可加载课程另行提供的pokemon.gba。
+小程序一直循环，外面的 mGBA 运行到第 50 帧就退出。测试在按键前、按住时、松开后各取一帧。这样既能看出输入有没有送到用户程序，也能看出画面有没有送到显示设备。这里没有音频和存档，也没有帧率要求。
 
-## 维护和扩展
+## 单独重编译
 
-修改原创 ROM 时才在本目录运行：
+课程包里已带有 `course-test.gba`。修改汇编后，可在本目录用 Clang 的 ARM 汇编器和 `llvm-objcopy` 重建，再和随包的文件比较。
 
 ```sh
-make all BUILD_DIR="$PWD/build"
+make all
+cmp build/course-test.gba ../graphics-workloads/artifacts/rom/course-test.gba
 ```
 
-输入为本目录汇编、Clang 集成 ARM 汇编器和 `llvm-objcopy`；可用 `CLANG`、`OBJCOPY` 覆盖工具。默认产物是本目录 `build/course-test.o` 和 `build/course-test.gba`，`BUILD_DIR` 可改为持久目录，`make clean` 只删该目录的这两个产物。已提供的生产资源位于`../graphics-workloads/artifacts/rom/course-test.gba`；本目录单独构建不会改写它。重建后可用`cmp ../graphics-workloads/artifacts/rom/course-test.gba build/course-test.gba`对照来源。
+比较相同时，`cmp` 没有输出。默认生成 `build/course-test.o` 和 `build/course-test.gba`，不会覆盖课程包里的文件。`make clean` 只删除这两个产物。`BUILD_DIR` 指定输出目录，`CLANG`、`OBJCOPY` 指定工具。
 
-ROM 在 240×160 mode-3 区域显示纯蓝色；按住 A 后下一帧变红，释放后变蓝。它轮询 GBA KEYINPUT 寄存器，无音频、存档或 BIOS 依赖，不承诺帧率。汇编与许可是来源依据。本目录保存原创自动测试输入。生产游戏的授权压缩输入在 `user/mgba/assets/pokemon-phantom.gba.xz`，按已获授权随课程包分发，并由统一生产流程装入生产ramdisk；它不按本目录原创ROM的MIT许可重新授权。
+## 两份 ROM 的来源
+
+`course-test.gba` 是课程原创，按仓库的 [MIT 许可](../../../LICENSE) 分发。它开头有一条分支指令，头部其余位置填零，mGBA 0.10.5 能识别这种未补全的头部。文件仅供模拟器使用，不含 Nintendo 标志、外部 BIOS、第三方游戏或图像数据。
+
+在平常的 shell 里输入 `mgba` 打开的是另一份 ROM。课程将 [授权输入](../../../user/mgba/UPSTREAM.md) 解压后以 `pokemon.gba` 的名字放入 MiniFS。该文件有单独的课程分发授权，本目录的 MIT 许可不适用于它。

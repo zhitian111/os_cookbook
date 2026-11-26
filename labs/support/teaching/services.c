@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* 用户堆、调度与消息队列的体验程序：只调用公开用户库，不输出判题协议。 */
+/* 不带参数时伸缩用户堆。传入模式名后，还可用来观察任务切换和消息收发。 */
 #include <stddef.h>
 #include <stdint.h>
 #include "oslab/brk.h"
@@ -49,37 +49,53 @@ static int decimal(const char *value, uint64_t *out) {
     return 0;
 }
 
+static int address(uintptr_t value) {
+    static const char hex[] = "0123456789abcdef";
+    char digits[19];
+    unsigned pos = sizeof(digits);
+    digits[--pos] = '\0';
+    do { digits[--pos] = hex[value & 15]; value >>= 4; } while (value);
+    digits[--pos] = 'x';
+    digits[--pos] = '0';
+    return text(digits + pos);
+}
+
+static unsigned zero_bytes(volatile uint8_t *bytes, unsigned n) {
+    unsigned zero = 0;
+    for (unsigned i = 0; i < n; ++i)
+        if (bytes[i] == 0) ++zero;
+    return zero;
+}
+
 static int heap(void) {
     uintptr_t before = oslab_sys_brk(0);
-    if (text("[用户堆] 初始break=") || number(before) || text("\n")) return 1;
+    if (text("[heap] 初始堆尾 ") || address(before) || text("\n")) return 1;
     volatile uint8_t *bytes = oslab_sbrk(8192);
     if ((uintptr_t)bytes == UINTPTR_MAX) {
-        (void)text("[用户堆] 增长失败，旧break仍应保留。\n");
+        (void)text("[heap] sbrk(8192) 失败\n");
         return 1;
     }
-    uint64_t zero = 0;
-    for (unsigned i = 0; i < 8192; ++i) if (bytes[i] == 0) ++zero;
+    uintptr_t grown = oslab_sys_brk(0);
+    if (text("[heap] 申请起点 ") || address((uintptr_t)bytes) ||
+        text("，新堆尾 ") || address(grown) || text("\n")) return 1;
+    if ((uintptr_t)bytes != before || grown != before + 8192) return 2;
+
+    unsigned zero = zero_bytes(bytes, 8192);
     bytes[0] = 0x5a;
     bytes[8191] = 0xa5;
-    int failed = text("[用户堆] 增长后break=") || number(oslab_sys_brk(0)) ||
-        text("，零字节数=") || number(zero) || text("，首尾读回=") ||
-        number(bytes[0]) || text(",") || number(bytes[8191]) || text("\n");
-    if (zero != 8192 || bytes[0] != 0x5a || bytes[8191] != 0xa5) failed = 1;
-    if ((uintptr_t)oslab_sbrk(-8192) == UINTPTR_MAX) failed = 1;
-    if (oslab_sys_brk(0) != before) failed = 1;
-    if (!failed) {
-        bytes = oslab_sbrk(8192);
-        if ((uintptr_t)bytes == UINTPTR_MAX) failed = 1;
-        else {
-            zero = 0;
-            for (unsigned i = 0; i < 8192; ++i) if (bytes[i] == 0) ++zero;
-            failed = text("[用户堆] 重新增长的零字节数=") || number(zero) || text("\n");
-            if (zero != 8192) failed = 1;
-        }
-    }
+    if (text("[heap] 零字节数 ") || number(zero) || text("，写入后首尾读回 ") ||
+        number(bytes[0]) || text(" 和 ") || number(bytes[8191]) || text("\n")) return 1;
+    if (zero != 8192 || bytes[0] != 0x5a || bytes[8191] != 0xa5) return 3;
+
+    if ((uintptr_t)oslab_sbrk(-8192) != grown || oslab_sys_brk(0) != before)
+        return 4;
+    bytes = oslab_sbrk(8192);
+    if ((uintptr_t)bytes != before || oslab_sys_brk(0) != grown) return 5;
+    zero = zero_bytes(bytes, 8192);
+    if (text("[heap] 归还后重新申请，零字节数 ") || number(zero) || text("\n")) return 1;
     uintptr_t restored = oslab_sys_brk(before);
-    if (text("[用户堆] 恢复break=") || number(restored) || text("\n")) failed = 1;
-    return failed || restored != before;
+    if (text("[heap] 最后堆尾 ") || address(restored) || text("\n")) return 1;
+    return zero == 8192 && restored == before ? 0 : 6;
 }
 
 static char *append(char *out, const char *value) {
@@ -98,7 +114,7 @@ static char *append_number(char *out, uint64_t value) {
 static int progress(const char *mode, const char *role) {
     volatile uint64_t counter = 0;
     for (unsigned step = 0; step < 6; ++step) {
-        /* 每段纯计算没有系统调用；timer模式省去下面的主动yield。 */
+        /* 数到四百万才输出一行。timer 模式不调用 yield。 */
         for (uint64_t i = 0; i < UINT64_C(4000000); ++i) ++counter;
         char line[128];
         char *out = append(line, "[任务 ");
@@ -123,15 +139,44 @@ static uint64_t ticks(void) {
     return result;
 }
 
-static int sleeper(const char *role) {
+static int sleeper(void) {
     struct oslab_sys_timespec request = {0, 200000000};
-    if (text("[任务 ") || text(role) || text("] sleep开始：200ms\n")) return 1;
+    if (text("[任务 A] sleep 请求 200 毫秒\n")) return 1;
     uint64_t before = ticks();
     int64_t rc = oslab_sys_sleep(&request, NULL);
     uint64_t elapsed = ticks() - before;
-    if (text("[任务 ") || text(role) || text("] sleep返回，经过tick=") ||
-        number(elapsed) || text("\n")) return 1;
+    /* B 也在打印，先把一行写全再交给 write。 */
+    char line[128];
+    char *out = append(line, "[任务 A] sleep 返回，时钟走了 ");
+    out = append_number(out, elapsed);
+    *append(out, " 拍\n") = '\0';
+    if (text(line)) return 1;
     return rc != 0 || elapsed < UINT64_C(2000000);
+}
+
+/* A 等按键时，B 频繁让出。若每次切换都推迟串口检查，A 可能要等 B 结束才有回应。 */
+static int reader(void) {
+    if (text("[任务 A] 请按一个英文字母，不用回车。\n")) return 1;
+    uint8_t byte = 0;
+    int64_t received = oslab_sys_read(0, &byte, 1);
+    if (received != 1) {
+        (void)text("[任务 A] 没有读到一个字节，请检查 read 和输入归属。\n");
+        return 1;
+    }
+    char line[96];
+    char *out = append(line, "[任务 A] 收到字节 ");
+    out = append_number(out, byte);
+    *append(out, "\n") = '\0';
+    return text(line);
+}
+
+static int frequent_yield(void) {
+    if (text("[任务 B] 开始反复 yield，持续四秒。\n")) return 1;
+    uint64_t start = ticks();
+    while (ticks() - start < UINT64_C(40000000)) {
+        if (oslab_sys_yield() != 0) return 1;
+    }
+    return text("[任务 B] 四秒到了。\n");
 }
 
 /* 一个任务先发两条再收两条。打印的是接收缓冲区中的字节，能看出 FIFO 顺序。 */
@@ -180,48 +225,66 @@ static int fifo(void) {
 }
 
 static int message(const char *mode, uint64_t request, uint64_t reply) {
-    struct oslab_mq_message outgoing;
+    int receiver = equal(mode, "mq-recv");
+    const char *word = receiver ? "pong" : "ping";
+    const char *expected = receiver ? "ping" : "pong";
+    struct oslab_mq_message outgoing = {.payload_length = 4};
     struct oslab_mq_record incoming;
-    oslab_memset(&outgoing, 0, sizeof(outgoing));
-    oslab_memset(&incoming, 0, sizeof(incoming));
-    outgoing.payload_length = 4;
-    const char *word = equal(mode, "mq-recv") ? "pong" : "ping";
+    oslab_memset(&incoming, 0xa5, sizeof(incoming));
     for (unsigned i = 0; i < 4; ++i) outgoing.payload[i] = (uint8_t)word[i];
-    if (equal(mode, "mq-recv")) {
-        if (text("[MQ 接收者] 等待request队列\n")) return 1;
-        if (oslab_sys_mq_recv(request, &incoming) != 0) return 1;
+
+    if (receiver) {
+        if (text("[MQ 接收者] 等待请求\n")) return 1;
     } else {
-        if (text("[MQ 发送者] 发送ping，随后等待reply队列\n")) return 1;
+        if (text("[MQ 发送者] 发出 ping，等待应答\n")) return 1;
         if (oslab_sys_mq_send(request, &outgoing) != 0) return 1;
-        if (oslab_sys_mq_recv(reply, &incoming) != 0) return 1;
     }
-    if (incoming.kind != OSLAB_MQ_RECORD_KIND_ORDINARY || incoming.payload_length != 4)
-        return 1;
-    if (text("[MQ ") || text(mode) || text("] 来源task=") ||
-        number(incoming.source_task_id) || text("，实际载荷=")) return 1;
-    for (unsigned i = 0; i < 4; ++i) {
-        char byte[2] = {(char)incoming.payload[i], '\0'};
-        if (text(byte)) return 1;
+    int64_t rc = oslab_sys_mq_recv(receiver ? request : reply, &incoming);
+    int valid = rc == 0 && incoming.kind == OSLAB_MQ_RECORD_KIND_ORDINARY &&
+                incoming.source_task_id != 0 && incoming.payload_length == 4 &&
+                !incoming.completion_status && !incoming.completion_reason &&
+                !incoming.reserved_zero;
+    for (unsigned i = 0; valid && i < sizeof(incoming.payload); ++i)
+        valid = incoming.payload[i] == (i < 4 ? (uint8_t)expected[i] : 0);
+
+    int failed;
+    if (valid) {
+        char line[128];
+        char *out = append(line, receiver ? "[MQ 接收者] 从任务 " : "[MQ 发送者] 从任务 ");
+        out = append_number(out, incoming.source_task_id);
+        out = append(out, " 收到 ");
+        for (unsigned i = 0; i < 4; ++i) *out++ = (char)incoming.payload[i];
+        *out++ = '\n';
+        *out = '\0';
+        failed = text(line);
+    } else {
+        (void)text(receiver ? "[MQ 接收者] 请检查收到的请求\n" :
+                              "[MQ 发送者] 请检查收到的应答\n");
+        failed = 1;
     }
-    if (text("\n")) return 1;
-    if (equal(mode, "mq-recv") && oslab_sys_mq_send(reply, &outgoing) != 0) return 1;
-    return 0;
+    /* 记录内容有错也发出应答，让同伴有机会结束等待。 */
+    if (receiver && oslab_sys_mq_send(reply, &outgoing) != 0) return 1;
+    return failed;
 }
 
 int main(int argc, char **argv) {
-    /* 最早的用户堆体验不需要先实现argv：无参任务直接选择heap。 */
+    /* 实验六创建的任务没有参数。 */
     if (argc == 0) return heap();
     if (argc == 2 && equal(argv[1], "heap")) return heap();
     if (argc == 2 && equal(argv[1], "mq-fifo")) return fifo();
     if (argc == 3 && length(argv[2]) == 1 &&
         (equal(argv[1], "yield") || equal(argv[1], "timer")))
         return progress(argv[1], argv[2]);
-    if (argc == 3 && equal(argv[1], "sleep")) return sleeper(argv[2]);
+    if (argc == 3 && equal(argv[1], "sleep") && equal(argv[2], "A")) return sleeper();
+    if (argc == 3 && equal(argv[1], "read")) {
+        if (equal(argv[2], "A")) return reader();
+        if (equal(argv[2], "B")) return frequent_yield();
+    }
     if (argc == 4 && (equal(argv[1], "mq-recv") || equal(argv[1], "mq-send"))) {
         uint64_t request, reply;
         if (decimal(argv[2], &request) || decimal(argv[3], &reply)) return 2;
         return message(argv[1], request, reply);
     }
-    (void)text("用法：services heap | yield A | timer A | sleep A | mq-fifo | mq-recv REQUEST REPLY | mq-send REQUEST REPLY\n");
+    (void)text("services heap | yield A/B | timer A/B | sleep A | read A/B | mq-fifo | mq-recv REQUEST REPLY | mq-send REQUEST REPLY\n");
     return 2;
 }

@@ -1,12 +1,14 @@
-# 图形与输入（选做）
+# 实验十二　显示和按键（选做）
 
-正常功能、每节任务、准确API/ABI和各测试用例的操作见[实验任务书](../../docs/lab-requirements.pdf)，实现过程见[实验指导书](../../docs/lab-manual.pdf)。在自己的内核中完成相应初始化后主动调用测试入口；宿主菜单只筛选输出，所有公开入口检查与清理后返回。
+只交一个像素，屏幕上能看到多大一块颜色？先用 `graphics.frame.minimum` 试一试。设备显示区至少有 16 列、16 行。交一个紫色像素，右边和下面都要用它的颜色补满。若只看到左上角一个点，就去看驱动怎样补齐一行，再怎样补足行数。
 
-本实验的源码与预编译成品按功能组织：
+开始时可以先做第一组的第一项。等能显示，再往下试。
 
-- [dma](dma/README.md)
-- [frame-boundaries](frame-boundaries/README.md)
-- [graphics-workloads](graphics-workloads/README.md)
-- [mgba](mgba/README.md)
+| 进度 | 可以观察什么 |
+| --- | --- |
+| [DMA 内存](dma/README.md) | 一个 4097 字节的缓冲区从哪个物理地址开始，跨页后还能不能找到它 |
+| [显示和按键](graphics-workloads/README.md) | 蓝帧、棋盘格、边框、键的按下与松开 |
+| [错误参数](frame-boundaries/README.md) | 最后一个像素越界时，已显示的蓝帧还能不能保留 |
+| [mGBA](mgba/README.md) | 把一次按键送进用户程序，看到蓝、红、蓝三幅画面 |
 
-课程包已经编译好全部测试输入。学生进入C或Rust内核工程，使用make build/run/judge；不在这里按实验裁剪构建或切换运行设备。维护生产入口统一在[labs根目录](../README.md#维护和扩展)。
+`oslab_judge_lab_12_testcase()` 运行全部 18 项。屏幕检查和按键由课程工具完成。自己体验时，在装有课程镜像的 shell 里输入 `mgba pokemon.gba --frames 50`，等它回到提示符。再试不带参数的 `mgba`。两者和测试运行的 ROM 有何区别，见 [ROM 说明](rom/README.md)。

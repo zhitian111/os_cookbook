@@ -1,5 +1,4 @@
-/* 课程shell输入自己的用户态结果，不是内核监控结构。
- * 仅记录本程序实际调用的普通spawn和MQ返回值，供正常空间copy_in读取。 */
+/* 用户态记录按返回顺序追加，S 态在两次调度之间读取。 */
 #ifndef OSLAB_COURSE_SHELL_RESULT_H
 #define OSLAB_COURSE_SHELL_RESULT_H
 #include <stdint.h>
@@ -13,7 +12,7 @@ struct shell_event {
   unsigned char message[96];
 };
 struct shell_result {
-  uint64_t entered, completed, count;
+  uint64_t entered, read_started, completed, count;
   int64_t status;
   struct shell_event events[SHELL_EVENTS];
 };

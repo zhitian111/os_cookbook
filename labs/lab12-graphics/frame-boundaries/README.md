@@ -1,13 +1,13 @@
-# 显示帧参数边界
+# 实验十二　最后一个像素落在保护页上
 
-本组有 8 个稳定用例，属于实验12（选做）。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验12“显示帧参数边界”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+一幅 64 列、64 行的 BGRA8888 图，正好 16384 字节。`oslab_judge_lab_12_group_frame_boundaries_testcase()` 先检查格式、长度和尺寸。长度少一个字节或多一个字节都要拒绝。宽度为 1281、高度为 1 时，即使给足 5124 字节，宽度也超过了上限。
 
-**前置功能：** 选做display服务、真实用户显示syscall与完整copy预检、正常task及蓝色合法对照捕获。
+已经能显示蓝帧时，可以单独试 `oslab_judge_lab_12_case_graphics_frame_unmapped_range_testcase()`。三次失败以后，原来的 4096 个蓝色像素都应保留。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_12_group_frame_boundaries_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_12_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+| 起始地址 | 准备读什么 | C 用户库报告的错误号 |
+| --- | --- | --- |
+| `0x3fffff0000` | 整个像素都在保护页里 | 14 |
+| `0x3ffffefffc` | 前一个像素可读，后一个越界 | 14 |
+| `UINT64_MAX - 3` | 读四个字节，计算末端地址时溢出 | 75 |
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
-
-## 维护
-
-逻辑组为 `lab12-graphics/frame-boundaries`，源码和成品位于 `labs/lab12-graphics/frame-boundaries`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+这几次 C 调用都返回 `-1`。跟踪系统调用时，寄存器里对应的值是 `-14` 或 `-75`。

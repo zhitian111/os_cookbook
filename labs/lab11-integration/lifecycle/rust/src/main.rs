@@ -1,7 +1,7 @@
 #![no_std]
 #![no_main]
 mod result;
-use result::{get, put, wait};
+use result::{get, put, wait, wait_round};
 fn child(argc: usize, argv: *const *const u8) -> i32 {
     let Some(text) = (unsafe { oslab_app::argv_bytes(argc, argv, 1) }) else {
         return 110;
@@ -13,7 +13,7 @@ fn child(argc: usize, argv: *const *const u8) -> i32 {
             unsafe { oslab_app::basic::oslab_rust_sys_exit(120) }
         }
         if get(1) == 3 {
-            // read前后的字段只由本U任务写。删队列且owner仍活时应EBADF；
+            // read前后的字段只由本U任务写。删队列失权时应EBADF；
             // owner已真正退出时则保留输入，两种情形由各自S入口分别观察。
             let mut byte = 0xa5;
             put(5, (-99i64) as u64);
@@ -27,7 +27,7 @@ fn child(argc: usize, argv: *const *const u8) -> i32 {
             put(1, 0);
             put(0, 1);
         }
-        unsafe { oslab_app::basic::oslab_rust_sys_yield(); }
+        wait_round();
     }
     let mut value = 1u64;
     for i in 1..=23 {

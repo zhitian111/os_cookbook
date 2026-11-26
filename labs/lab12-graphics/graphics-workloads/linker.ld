@@ -35,6 +35,10 @@ SECTIONS
     *(.bss .bss.*)
     *(.sbss .sbss.*)
     *(COMMON)
+    /* 最后 128 字节可写，紧随其后的未申请堆页不可写。 */
+    . = ALIGN(0x1000);
+    . += 4096 - 128;
+    KEEP(*(.input_edge))
     __oslab_bss_end = .;
   } :data
 
@@ -59,3 +63,5 @@ ASSERT(ADDR(.data) >= ALIGN(ADDR(.rodata) + SIZEOF(.rodata), 0x1000),
 ASSERT(__oslab_image_end <= 0x3ffffdf000,
        "public user image overlaps fixed stack guard")
 
+
+ASSERT((__oslab_bss_end & 4095) == 0, "input probe must end on a page boundary")

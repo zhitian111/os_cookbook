@@ -1,48 +1,55 @@
-# 普通运行体验的预编译输入
+# 在内核里单独跑一个程序
 
-这些程序调用正常用户 ABI，没有评分协议。课程 VM 与完整课程包已提供成品；我们完成相应内核功能后直接运行它们，观察自己的实现。日常无需在这里编译。
+刚写好 ELF 装载，先让一个用户程序打印一句话。进自己的内核工程，选对应的写法。调用之前要能创建一个任务，进入用户态，处理 `write`、`exit`，并回收这个任务。
 
-| 输入的稳定逻辑名 | 用途与正常观察 | 前置 |
+- C 在 `src/main.c` 包含 `"teaching.h"`，在 `oslab_main` 里调用 `int32_t rc = teaching_run("hello");`。
+- Rust 在 `src/main.rs` 声明 `mod teaching;`，在 `oslab_main` 里调用 `let result = unsafe { teaching::run("hello") };`。
+
+调用时应当没有别的活动任务。保留后面的关机代码，执行 `make build` 和 `make run`。下面是 C 内核的输出。
+
+```text
+Hello, world! 来自 C 用户程序
+[hello] join=0 reason=1 status=0
+```
+
+第一行来自 [用户程序](hello.c)。第二行是内核取回结果后写的。`join=0` 表示回收成功，`reason=1` 表示用户主动退出，`status=0` 是这个程序给出的退出码。换成 `"cat"` 再运行一次，最后一个数就会变成 2。没有给文件名，`cat` 应该打印用法。
+
+这些程序可以反复用来试自己的实现。它们都不计分。要跑用例，在内核里调用《实验任务书》列出的入口。
+
+## 把 hello 换成什么
+
+| 实验 | 传给辅助函数的名字 | 看哪里 |
 | --- | --- | --- |
-| `teaching/hello-c.elf` | `teaching_run("hello")` 运行 C 用户程序，write 输出 `Hello, world! 来自 C 用户程序`，随后 exit(0) | 最小 ELF、用户进入、任务 create/run/join、write/exit |
-| `teaching/hello-rust.elf` | `unsafe { teaching::run("hello") }` 运行 Rust 用户程序，打印问候并 exit(0) | 同上 |
-| `teaching/files.elf` | 传入 `files readback` 时写入并读回就退出；无参数时创建 notes，写入并实际读回19字节 `Hello from MiniFS!\n`；删除后读取返回 ENOENT，再建并留下同样内容 | 已挂载正常 MiniFS、正常用户 file_create/write/read/delete 及上面的用户执行功能 |
-| `teaching/services.elf` | 同一普通C程序按参数体验heap/yield/timer/sleep/mq-fifo/mq-recv/mq-send，所有模式有限结束 | 只需所选模式的正常功能，见下表 |
-| `teaching/graphics.elf` | 提交64×64蓝帧后修改源缓冲，观察私有副本；实际打印空读和A按下/释放的完整更新，Esc可退出 | 显示/输入服务、1033/1034、sleep及正常无参ELF执行 |
-| `teaching/install-play.elf`、`teaching/play.elf` | 安装器在本次挂载的镜像中创建可执行文件 `play`。从 shell 启动倒数、答题或便签，实验十二还可移动方块。操作见[游乐场](playground/README.md) | 正常用户态文件读写与前台启动；移动方块另需显示与输入 |
-| 正常生产 ramdisk（链接符号访问） | 11槽混合容量镜像，含shell/editor/cat/rm、四个普通空槽、mgba、pokemon.gba与pokemon.sav | MiniFS；执行应用另需ELF、任务和argv/spawn；图形应用还需实验十二功能 |
+| 五 | `hello`、`cat` | 自己选的语言编写的问候程序退出 0。两边都用同一个 C 版 `cat`，无参数退出 2。 |
+| 九 | `files` | 先挂载课程镜像。程序创建 `notes`，写入并读回 19 字节，删除后再读一次，最后重建文件。无须参数栈。 |
+| 六 | `heap` | 用户堆增加两页，首尾写入 90 和 165。收缩后再申请，应读到 8192 个零。 |
+| 七 | `files-rw`，接着 `cat-notes` | 从一份没有 `notes` 的镜像开始。前者写入并读回，后者按参数 `cat notes` 读取。两次调用之间保留同一份挂载。 |
+| 七 | `yield` | A、B 各运行六段，每段结束主动让出。 |
+| 七 | `timer` | 去掉主动让出。比较开启时钟抢占前后各段的先后次序。 |
+| 七 | `sleep` | A 请求睡眠 200 毫秒。B 能在这段时间里继续计算。 |
+| 七 | `read` | A 等串口，B 反复让出四秒。按小写 `q`，看看 A 在哪一行收到字节 113。 |
+| 八 | `mq-fifo` | 同一个任务先后发送 A、B，再把实际收到的两个字节打印出来。 |
+| 八 | `mq` | 两个任务用两条队列收发 `ping` 和 `pong`。 |
+| 十一 | `install-play` | 挂载后、启动 shell 前安装 `play`。用法见[游乐场](playground/README.md)。 |
+| 十二 | `frame` | 开启显示后交一幅蓝色图，再把用户数组改红。用户程序退出了，屏幕上还应是蓝色。 |
+| 十二 | `graphics` | 启动键盘和显示，保留时钟与 `sleep`。在图形窗口轻按 A 再松开，串口打印按下、同步、松开、同步四条记录。 |
 
-逻辑名用于已提供的 `oslab_course_input_count/name/size/copy`，不是宿主文件路径。这些程序的成品在本模块`artifacts/`；教学ELF收入整套只读输入索引，正常大ramdisk单独链接。先查询实际字节数，再申请足够的正常可写缓冲并 copy；它只提供字节，内核自己实现装载和执行。不要把资源槽的预留容量当文件长度。
+`read` 要求已经能设置前台、按时钟检查串口并唤醒等输入的任务。单独执行 `make run`，看到 B 开始就按键，不用回车。再启动一次，等 B 结束才按键。两次都能读到同一个字节，但输出的顺序不同。若一直没人按键，A 就一直等。改用自动输入的用例以前，先取掉这个调用。
 
-正常 ramdisk 也通过 `__ramdisk_start` 与 `__ramdisk_used_end` 链接符号直接使用，其半开区间给出实际长度35,557,376字节。文件查询返回短期借用的镜像字节，修改文件或结束挂载前应结束借用；用于稍后装载的文件先复制到自己的缓冲。
+如果 `files` 和 `files-rw` 都要试，分两次启动。它们都会创建 `notes`。在同一份镜像上接着创建同名文件，第二次会返回 `-17`。
 
-普通MiniFS修改只保存在当前QEMU的RAM镜像中，重新启动会加载初始镜像。
+## 暂停在两个系统调用之间
 
-在 files 程序完成后，我们可以运行普通 `cat notes` 读回内容，再 `rm notes` 删除，并确认后续查询为 ENOENT。应用运行与这些结果通过正常 Task/MiniFS 和用户 ABI 得到，不需要 judge。
+实验六还会直接装入 [`teaching/pause.elf`](pause.c)。它申请一个字节，写入 90，调用 `yield`。我们想在让出和恢复之间看一眼内核，因而这次自己调 `oslab_task_run_once`，随后再 `join`。完整示例在指导书的“让程序停在两次申请之间”一节。辅助函数不接受 `"pause"` 这个名字。
 
-C/Rust 操作与前置的完整解释见实验指导书的 ELF、用户堆、调度、消息队列、MiniFS与应用章节；固定实验任务见[实验任务书](../../../docs/lab-requirements.pdf)。
+## 顺着调用找源码
 
-## 实验六至九的运行体验
+- [kernel-c.h](kernel-c.h) 和 [kernel-rust.rs](kernel-rust.rs) 负责查找课程输入、创建任务、运行和回收。创建成功后，内核就得能放开暂存 ELF 的那块内存。`mq` 用到的两条队列由 S 态创建，队列号以十进制字符串传到用户栈里。
+- [services.c](services.c) 里有用户堆、调度和消息的例子。[files.c](files.c) 操作文件。[graphics-demo.c](graphics-demo.c) 提交画面、读回按键。
+- [pages-c.h](pages-c.h) 和 [pages-rust.rs](pages-rust.rs) 供实验四单独使用，帮助内核访问页池。哪些页空闲、哪些已经分配，仍由自己的页分配器记录。
 
-源码为[services.c](services.c)，用户调用库来自已给的`user/c/lib/{syscall,brk,mq,app}`；不使用judge记录或私有内核接口。无参数任务默认运行heap，其余模式通过正常`task_create_args`传完整argv，包含argv0：
+`teaching/hello-c.elf` 这样的名字用在 `oslab_course_input_copy` 里。无参数的 `cat` 取自 `lab11-integration/assets/cat.elf`，因此实验五还没挂载文件系统就可以试它。
 
-| 完整argv | 普通现象与前置 |
-| --- | --- |
-| 无参，或`services heap` | sbrk增长8192B、扫描零字节、写读90/165、收缩、重新增长与恢复；需要brk、ELF、write/exit，不需要调度或argv |
-| `services yield A`与`services yield B` | 两任务各做六段计算并主动yield，输出各自0至5的step；需带参任务、调度、yield、write/exit |
-| `services timer A`与`services timer B` | 同样的有限计算去掉主动yield，段内无syscall；需真实TIME抢占，不规定固定AB输出序列 |
-| `services sleep A`，同伴为`services timer B` | A请求200ms后输出实际tick差，B在等待期间推进；需TIME/sleep，不需要stdin |
-| `services mq-fifo` | 同一个任务先发 A、B，再打印实际读回的两个字节；队列始终有数据可读 |
-| `services mq-recv REQUEST REPLY`与`services mq-send REQUEST REPLY` | 接收者等request、发送者发ping并等reply、接收者回pong；需普通MQ、阻塞/唤醒和用户复制，不需要spawn或stdin |
+挂载时用链接符号 `__ramdisk_start` 到 `__ramdisk_used_end` 的半开区间。它指向能写入的 MiniFS 镜像。`lookup` 返回的文件内容借自这份镜像，写文件、删除或卸载之前要结束借用。下次运行内核会重新载入初始镜像。
 
-S侧完整装载示例附在[kernel-c.h](kernel-c.h)与[kernel-rust.rs](kernel-rust.rs)，两者按同一流程：枚举实际长度→内核堆暂存ELF→正常create/create_args→释放暂存→run_once/run或直接join→分别join回收。它们只组织正常调用，学生仍实现ELF、任务、系统调用等实际功能。
-
-工程 `src/` 中已备好装载入口。C 在 `main.c` 包含 `"teaching.h"`，Rust 在 `main.rs` 声明 `mod teaching;`。完成相应模块初始化后，C 调用 `teaching_run("heap")`，Rust 调用 `unsafe { teaching::run("heap") }`，然后在同一工程执行 `make build`、`make run`。把模式换成 `yield`、`timer`、`sleep`、`mq-fifo` 或 `mq`，即可观察刚接通的功能。实验四的整页读写独立使用 `teaching_pages.h` / `teaching_pages.rs`，调用时只需要页池与内核访问物理页的映射。
-
-MQ示例明确由S先以owner=0建立两个队列。辅助将实际64位ID转十进制字符串，填入四项完整argv，参数描述符及字符串保持到create_args返回（此时已复制进用户栈）。先创建接收者并运行一回合，再创建发送者，run至双方结束、分别join，最后S以owner=0销毁两队列。准备失败时先删已建队列唤醒等待者，再join已建任务。S队列不会随某个U任务退出而误删，也没有假定编号或隐藏的用户地址写入。时间片可能先于recv产生一回合边界，返回本身不代表已经阻塞，后续调度继续到真实recv。
-
-刚完成创建、写入和读取时用 `files-rw` 模式，保留实际读回的 `notes`；完成删除后，完整文件体验可调用`teaching_run("files")`或Rust的同名模式；调用前用`__ramdisk_start..__ramdisk_used_end`挂载正常镜像，用户任务join后再卸载。链接镜像不交给heap_free。完整C/Rust接入位置、命令、前置与现象在指导书的用户堆、调度、MQ、MiniFS单元。
-
-## 维护和扩展
-
-修改这些源码后，从课程根执行`make assets`更新完整固定输入。单独重编services可从课程根执行`make -C labs/support/teaching all`，或用`BUILD_DIR=/持久目录`保留独立产物；这只编译一个普通用户ELF，不启动内核。`build.py`将其与Hello/files一起发布到本目录`artifacts/`，输入目录始终装入全部文件，不按所选体验删减。正常应用、授权ROM、存档及ramdisk由 `tools/minifs/build_base_ramdisk.py`生产。全课程producer更新所有模块成品并重新装配完整固定集合；学生 `make build`只消费发布前已完成的这些产物。
+课程包已经备好程序。维护者修改源码后，在维护仓库根目录执行 `make assets` 更新内核将要用到的输入。

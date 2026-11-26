@@ -1,6 +1,5 @@
-/* DMA公开用例：只使用正常HAL租约、普通页alloc/free和真实GPU驱动。
- * 库存由课程实际持有页面至-ENOMEM取得；不调用inspect/inventory/observe。
- * 正常HAL wrapper只记录本课程驱动持有的租约与真实返回值，学生不维护台账。 */
+/* 同时用普通页分配器和 DMA 回调，核对两者看到的可用页数。
+ * 第二项用驱动的原始回调执行，只在借用期间尝试提前归还。 */
 #include "../graphics-workloads/direct.h"
 static const struct oslab_vgpu_dma_ops *ops;
 static void *context;
@@ -9,20 +8,38 @@ static int setup(void) {
   return ops && ops->allocate && ops->gpa && ops->pin && ops->unpin &&
          ops->release && ops->yield;
 }
+/* 复用同一片内存很正常，旧租约却必须一直失效。只查询地址，不解引用旧指针。 */
+static void check_reuse(const struct oslab_vgpu_lease *old) {
+  struct oslab_vgpu_lease current = {0};
+  graphics_step("再申请 4097 字节。先拿上一次的租约查地址，再拿新租约查");
+  if (!graphics_check("reuse.allocate", oslab_judge_label("reuse.allocate"), 1,
+                      ops->allocate(context, 4097, 8192, &current)))
+    return;
+  uint64_t address = UINT64_MAX;
+  graphics_check("reuse.old", oslab_judge_label("reuse.old"), 0,
+                 ops->gpa(context, old, 0, 1, &address));
+  graphics_check("reuse.output", oslab_judge_label("reuse.output"), 1,
+                 address == UINT64_MAX);
+  int valid = ops->gpa(context, &current, 0, 1, &address);
+  graphics_check("reuse.new", oslab_judge_label("reuse.new"), 1,
+                 valid && address == current.gpa);
+  graphics_check("reuse.release", oslab_judge_label("reuse.release"), 1,
+                 ops->release(context, &current));
+}
 void graphics_dma_alignment(void) {
   graphics_begin(15);
-  graphics_step("正常HAL分配4097字节、8192对齐；真实地址翻译与物理耗尽");
+  graphics_step("申请 4097 字节，对齐到 8192 字节，核对跨页的两个字节");
   uint64_t capacity = graphics_capacity();
   int available = setup();
   if (!ops) {
-    oslab_judge_case_incomplete("UNIMPLEMENTED", "正常DMA HAL尚未提供");
+    oslab_judge_case_incomplete("UNIMPLEMENTED", "没有取得 DMA 回调表");
     return;
   }
   if (!graphics_check("hal.available", oslab_judge_label("hal.available"), oslab_judge_expected("hal.available"), available)) {
     graphics_end();
     return;
   }
-  graphics_step("检查四项非法请求；2048虽为二次幂，仍低于4096字节的对齐下界");
+  graphics_step("下面四次申请都应失败，2048 也小于一页");
   /* 单独使用二次幂2048，避免仅凭4095无法区分下界检查与二次幂检查。 */
   const size_t sizes[] = {0, SIZE_MAX, 4097, 4096},
                aligns[] = {4096, 4096, 4095, 2048};
@@ -48,18 +65,19 @@ void graphics_dma_alignment(void) {
   graphics_check("allocation.bytes", oslab_judge_label("allocation.bytes"), oslab_judge_expected("allocation.bytes"), p.bytes);
   graphics_check("allocation.aligned", oslab_judge_label("allocation.aligned"), oslab_judge_expected("allocation.aligned"), p.gpa % 8192);
   graphics_check("allocation.pages", oslab_judge_label("allocation.pages"), capacity - 2, graphics_capacity());
-  unsigned zero = p.cpu != 0;
-  if (p.cpu && p.bytes >= 4097)
+  unsigned usable = p.cpu != 0 && p.bytes == 4097;
+  unsigned zero = usable;
+  if (usable)
     for (unsigned i = 0; i < 4097; ++i)
       if (((uint8_t *)p.cpu)[i])
         zero = 0;
   graphics_check("allocation.zero", oslab_judge_label("allocation.zero"), oslab_judge_expected("allocation.zero"), zero);
-  if (p.cpu && p.bytes >= 4097) {
+  if (usable) {
     ((uint8_t *)p.cpu)[4095] = 0xa5;
     ((uint8_t *)p.cpu)[4096] = 0x5a;
   }
-  graphics_check("cross.left", oslab_judge_label("cross.left"), oslab_judge_expected("cross.left"), p.cpu ? ((uint8_t *)p.cpu)[4095] : 0);
-  graphics_check("cross.right", oslab_judge_label("cross.right"), oslab_judge_expected("cross.right"), p.cpu ? ((uint8_t *)p.cpu)[4096] : 0);
+  graphics_check("cross.left", oslab_judge_label("cross.left"), oslab_judge_expected("cross.left"), usable ? ((uint8_t *)p.cpu)[4095] : 0);
+  graphics_check("cross.right", oslab_judge_label("cross.right"), oslab_judge_expected("cross.right"), usable ? ((uint8_t *)p.cpu)[4096] : 0);
   const size_t offsets[] = {0, 4096, 4097, SIZE_MAX, 0},
                lengths[] = {1, 1, 1, 2, 0};
   unsigned right = 0, untouched = 0;
@@ -76,11 +94,18 @@ void graphics_dma_alignment(void) {
   unsigned n = graphics_hold();
   struct oslab_vgpu_lease failed = {0};
   graphics_check("oom.held", oslab_judge_label("oom.held"), capacity - 2, n);
-  graphics_check("oom.reject", oslab_judge_label("oom.reject"), oslab_judge_expected("oom.reject"), ops->allocate(context, 4096, 4096, &failed));
+  int accepted = ops->allocate(context, 4096, 4096, &failed);
+  graphics_check("oom.reject", oslab_judge_label("oom.reject"), 0, accepted);
   uint64_t pa = 0;
-  graphics_check("oom.unchanged", oslab_judge_label("oom.unchanged"), oslab_judge_expected("oom.unchanged"), oslab_page_alloc(&pa));
+  int rc = oslab_page_alloc(&pa);
+  graphics_check("oom.unchanged", oslab_judge_label("oom.unchanged"), -12, rc);
+  if (!rc) (void)oslab_page_free(pa);
+  if (accepted) (void)ops->release(context, &failed);
   graphics_restore(n);
-  graphics_check("allocation.release", oslab_judge_label("allocation.release"), oslab_judge_expected("allocation.release"), ops->release(context, &p));
+  struct oslab_vgpu_lease old = p;
+  if (graphics_check("allocation.release", oslab_judge_label("allocation.release"), 1,
+                     ops->release(context, &p)))
+    check_reuse(&old);
   graphics_check("pages.restored", oslab_judge_label("pages.restored"), capacity, graphics_capacity());
   graphics_end();
 }
@@ -165,7 +190,7 @@ void graphics_dma_device(void) {
   uint64_t capacity = graphics_capacity();
   int available = setup();
   if (!ops) {
-    oslab_judge_case_incomplete("UNIMPLEMENTED", "正常DMA HAL尚未提供");
+    oslab_judge_case_incomplete("UNIMPLEMENTED", "没有取得 DMA 回调表");
     return;
   }
   if (!graphics_check("hal.available", oslab_judge_label("hal.available"), oslab_judge_expected("hal.available"), available)) {

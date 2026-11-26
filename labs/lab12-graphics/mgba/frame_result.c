@@ -1,5 +1,4 @@
-/* 课程自身用户包装器：真实提交成功后写自己的普通结果页并yield。
- * mGBA仍执行正式ROM和正常API；这里没有内核/GPU私有对象或调度器观察。 */
+/* 每次提交后保存返回值并让出一次，调用者可以在下一帧开始前截图。 */
 #include "../graphics-workloads/result.h"
 #include <oslab/syscall.h>
 #include <stdint.h>

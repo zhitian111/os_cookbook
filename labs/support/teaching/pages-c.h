@@ -1,63 +1,92 @@
 /* SPDX-License-Identifier: MIT */
 /** @file
- * @brief 用两份独立物理页观察分配、管理映射及单页归还。
+ * @brief 可选的 S 态页池映射和两页读写练习。页的分配与归还由学生内核完成。
  */
-/* 实验四的串口小试验。两张页都通过本章已经建立的常驻管理映射访问。 */
 #ifndef OSLAB_TEACHING_PAGES_H
 #define OSLAB_TEACHING_PAGES_H
 #include <stdbool.h>
 #include <oslab/framework.h>
 #include <oslab/memory.h>
 
+/** @brief 只解码启动代码在 64 KiB 页表区里建立的下级表指针。 */
+static inline volatile uint64_t *teaching_boot_table(uint64_t entry) {
+    uint64_t ppn = entry >> 10;
+    if ((entry & 1023) != 1 || ppn <= 0x83013 || ppn >= 0x83023) return NULL;
+    return (volatile uint64_t *)((ppn << 12) + UINT64_C(0xffffffbf80000000));
+}
+
+/**
+ * @brief 在启动页表的高半区补上页池映射。只允许 S 态读写，不授予执行权限。
+ * 在仍使用启动根、SIE 关闭、还没复制用户根时调用一次。只用本工程的静态表。
+ * @return 0 表示已装好。-16 表示调用时机不对，-17 表示已有映射，-22 表示启动表异常。
+ */
+static inline int32_t teaching_map_pool(void) {
+    extern uint64_t __boot_page_tables_start[];
+    const uint64_t offset = UINT64_C(0xffffffbf80000000);
+    static uint64_t tables[80][512] __attribute__((aligned(4096)));
+    uint64_t satp, status;
+    __asm__ volatile("csrr %0, satp\ncsrr %1, sstatus"
+                     : "=r"(satp), "=r"(status) :: "memory");
+    if ((status & 2) || satp != UINT64_C(0x8000000000083013)) return -16;
+
+    volatile uint64_t *l1 = teaching_boot_table(__boot_page_tables_start[256]);
+    if (!l1) return -22;
+    for (size_t i = 0; i < 80; ++i) {
+        uint64_t previous = l1[48 + i];
+        if (!previous) continue;
+        if (i != 0) return -17;
+        volatile uint64_t *old = teaching_boot_table(previous);
+        if (!old) return -17;
+        for (size_t j = 35; j < 512; ++j)
+            if (old[j]) return -17;
+        for (size_t j = 0; j < 35; ++j) tables[0][j] = old[j];
+    }
+
+    for (uint64_t n = 35; n < 80 * 512; ++n)
+        tables[n / 512][n % 512] = ((UINT64_C(0x86000) + n) << 10) | 0xc7;
+    __asm__ volatile("fence rw, rw" ::: "memory");
+    for (size_t i = 0; i < 80; ++i) {
+        uint64_t pa = (uintptr_t)tables[i] - offset;
+        l1[48 + i] = ((pa >> 12) << 10) | 1;
+    }
+    __asm__ volatile("sfence.vma zero, zero" ::: "memory");
+    return 0;
+}
+
 /**
  * @brief 分配两页写入不同字节，归还第一页后验证第二页仍可读取，再归还第二页。
- * @param kernel_ptr 把分配到的物理页地址转换为可访问的内核别名的回调。
+ * @param teaching_page_address 把分配到的物理页地址转换为可访问的内核别名的回调。
  */
-static inline void teaching_try_pages(void *(*kernel_ptr)(uintptr_t)) {
-    /* a：两次独立申请所交付的物理页起址。 */
-    /* b：两次独立申请所交付的物理页起址。 */
+static inline void teaching_try_pages(void *(*teaching_page_address)(uintptr_t)) {
     uint64_t a, b;
-    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
     int32_t rc = oslab_page_alloc(&a);
-    /* 页操作通过 rc 报告成败，失败时输出对应页的诊断。 */
     if (rc != 0) {
         oslab_printf("第一页分配失败 rc=%d\n", rc);
         return;
     }
     rc = oslab_page_alloc(&b);
-    /* 第二次申请失败或意外得到同一页时只归还第一次已取得的页。 */
     if (rc != 0 || a == b) {
-        /* 页操作通过 rc 报告成败，失败时输出对应页的诊断。 */
         if (rc != 0) oslab_printf("第二页分配失败 rc=%d\n", rc);
-        /* 第二次调用报告成功却给出相同物理页，说明库存发生重复分配。 */
         else oslab_printf("两次分配得到了同一张页\n");
         (void)oslab_page_free(a);
         return;
     }
 
-    /* first：将两张物理页转换得到的内核管理映射指针。 */
-    /* second：将两张物理页转换得到的内核管理映射指针。 */
-    volatile uint8_t *first = kernel_ptr(a), *second = kernel_ptr(b);
-    /* mapped：只有两页映射都存在才执行写入和读回。 */
+    volatile uint8_t *first = teaching_page_address(a), *second = teaching_page_address(b);
     bool mapped = first && second;
-    /* 两个管理映射都存在才可解引用，分别写入不同字节验证隔离。 */
     if (mapped) {
         *first = 'A';
         *second = 'B';
         oslab_printf("两页各自读回 %c %c\n", *first, *second);
-    /* 缺少任一页的可访问别名时报告原因，避免直接解引用物理地址。 */
     } else {
         oslab_printf("有一张页找不到管理映射\n");
     }
     rc = oslab_page_free(a);
     // 此后只读仍归我们所有的第二张页。
-    /* 第一页确已归还且第二页仍有映射时，只验证仍拥有的第二页内容。 */
     if (rc == 0 && mapped)
         oslab_printf("归还第一页后，第二页读回 %c\n", *second);
-    /* 页操作通过 rc 报告成败，失败时输出对应页的诊断。 */
     if (rc != 0) oslab_printf("第一页归还失败 rc=%d\n", rc);
     rc = oslab_page_free(b);
-    /* 页操作通过 rc 报告成败，失败时输出对应页的诊断。 */
     if (rc != 0) oslab_printf("第二页归还失败 rc=%d\n", rc);
 }
 #endif

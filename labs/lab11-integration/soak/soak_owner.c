@@ -7,13 +7,12 @@
 #include <stdint.h>
 
 #ifndef SOAK_CYCLES
-#error "SOAK_CYCLES must be supplied from the versioned soak manifest"
+#error "SOAK_CYCLES is required"
 #endif
 
-/* 普通U输入自己的执行结果。S课程调用者只能通过正常空间copy读取这些字节。
- * 8个头字段后为每个真正收到且完整核对的child ID；不暴露学生现场。 */
-volatile uint64_t oslab_soak_result[8 + SOAK_CYCLES] = {
-    0x4f534c534f414b31, 1, 0, 0, 0, 0, 0, (uint64_t)-99};
+/* 前 8 个字记轮次、已收条数和结束情况，后面按顺序放子任务号。 */
+volatile uint64_t oslab_soak_result[8 + SOAK_CYCLES] = {0x4f534c534f414b31, 1, 0, 0, 0, 0, 0,
+                                                        (uint64_t)-99};
 static struct oslab_mq_record record;
 static uint64_t child_ids[SOAK_CYCLES];
 
@@ -37,9 +36,8 @@ static int write_uint(uint64_t value) {
 }
 
 static int completion(uint64_t queue, uint64_t child, int32_t status) {
-  if (oslab_sys_mq_recv(queue, &record) != 0 ||
-      !oslab_mq_is_completion(&record) || record.source_task_id != child ||
-      record.completion_status != status ||
+  if (oslab_sys_mq_recv(queue, &record) != 0 || !oslab_mq_is_completion(&record) ||
+      record.source_task_id != child || record.completion_status != status ||
       record.completion_reason != OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT ||
       record.payload_length != 0 || record.reserved_zero != 0)
     return 0;
@@ -61,9 +59,7 @@ static int run_owner(int argc, char **argv) {
   int64_t queue = oslab_sys_mq_create();
   if (queue <= 0)
     return 91;
-  static const char step[] =
-      "[OSLAB TEST CASE soak.repeated-c::c][STEP execute] repeat child spawn "
-      "and validate every completion before queue deletion\n";
+  static const char step[] = "[C] 启动一个子任务，核对它的退出通知，再启动下一个。\n";
   (void)oslab_sys_write(1, step, sizeof step - 1);
   for (uint64_t i = 0; i < SOAK_CYCLES; ++i) {
     int32_t status = (int32_t)(i % 8);
@@ -73,8 +69,7 @@ static int run_owner(int argc, char **argv) {
         .length = 1,
         .reserved_zero = 0,
     };
-    int64_t child =
-        oslab_sys_spawn("soak-c-child", 12, &arg, 2, (uint64_t)queue);
+    int64_t child = oslab_sys_spawn("soak-c-child", 12, &arg, 2, (uint64_t)queue);
     if (child <= 0)
       return 92;
     for (uint64_t prior = 0; prior < i; ++prior)
@@ -86,9 +81,8 @@ static int run_owner(int argc, char **argv) {
     oslab_soak_result[8 + i] = (uint64_t)child;
     oslab_soak_result[5] = i + 1;
     if (!write_bytes("SOAK_ID C run=", 14) || !write_uint(run_id) ||
-        !write_bytes(" cycle=", 7) || !write_uint(i) ||
-        !write_bytes(" task_id=", 9) || !write_uint((uint64_t)child) ||
-        !write_bytes("\n", 1))
+        !write_bytes(" cycle=", 7) || !write_uint(i) || !write_bytes(" task_id=", 9) ||
+        !write_uint((uint64_t)child) || !write_bytes("\n", 1))
       return 95;
   }
   /* 前255次完成后的下一次spawn会拒绝非空保留队列；最后一次再以普通FIFO
@@ -99,9 +93,8 @@ static int run_owner(int argc, char **argv) {
   marker.payload[0] = 0x5a;
   if (oslab_sys_mq_send((uint64_t)queue, &marker) != 0 ||
       oslab_sys_mq_recv((uint64_t)queue, &record) != 0 || record.kind != 1 ||
-      record.payload_length != 1 || record.payload[0] != 0x5a ||
-      record.completion_status || record.completion_reason ||
-      record.reserved_zero)
+      record.payload_length != 1 || record.payload[0] != 0x5a || record.completion_status ||
+      record.completion_reason || record.reserved_zero)
     return 98;
   for (unsigned i = 1; i < 64; i++)
     if (record.payload[i])
@@ -120,11 +113,10 @@ static int run_owner(int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
-  /* 每次生产shell启动一个真实owner，run ID仍是它收到的普通argv。 */
   oslab_guest_case_start("soak.repeated-c", "c");
   int status = run_owner(argc, argv);
   oslab_guest_case_end("soak.repeated-c", "c", status);
-  /* 成功或真实失败都在普通退出前yield，调用者只读仍然有效的U数据。 */
+  /* 在任务退出前让 S 态读走这一轮的记录。 */
   oslab_soak_result[6] = 1;
   oslab_sys_yield();
   return status;

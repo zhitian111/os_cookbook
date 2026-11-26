@@ -116,7 +116,8 @@ def build_inputs(out: Path, prefix: str):
     with (out/'graphics_inputs.h').open('a') as header:
         header.write('#define GRAPHICS_MGBA_FIXTURE_BYTES '+str(fixture.stat().st_size)+'\n')
     driver = ROOT / "kernel/c-kernel/lib/virtio/gpu"
-    native_includes = ["-I" + str(driver / "include"), "-I" + str(out)]
+    native_includes = ["-I" + str(driver / "include"), "-I" + str(out),
+                       "-I" + str(ROOT / "kernel/c-kernel/include")]
     rename = ["-Doslab_vgpu_" + operation + "=oslab_course_graphics_vgpu_" + operation for operation in ("init", "present", "shutdown")]
     native = {}
     for name, source, defines in [

@@ -67,49 +67,28 @@ pub fn put(index: usize, value: u64) {
         )
     }
 }
-pub fn wait(command: u64) {
-    while get(1) != command {
-        if get(1) == 255 {
-            unsafe { oslab_app::basic::oslab_rust_sys_exit(120) }
+// 另一任务等待宿主UART时，定时睡眠让调度器也能进入空闲轮询。
+pub fn wait_round() {
+    if get(1) == 7 {
+        let delay = oslab_app::basic::SysTimespec {
+            tv_sec: 0,
+            tv_nsec: 1_000_000,
+        };
+        unsafe {
+            oslab_app::basic::oslab_rust_sys_sleep(&delay, core::ptr::null_mut());
         }
+    } else {
         unsafe {
             oslab_app::basic::oslab_rust_sys_yield();
         }
     }
 }
-pub fn pause(phase: u64, command: u64) {
-    put(0, phase);
-    wait(command);
-    put(1, 0);
-}
-pub fn receive(queue: u64, index: usize) -> bool {
-    let mut record = oslab_app::mq::Record {
-        kind: 0xa5a5a5a5,
-        payload_length: 0xa5a5a5a5,
-        source_task_id: 0xa5a5a5a5a5a5a5a5,
-        completion_status: 0xa5a5a5a5u32 as i32,
-        completion_reason: 0xa5a5a5a5,
-        reserved_zero: 0xa5a5a5a5a5a5a5a5,
-        payload: [0xa5; 64],
-    };
-    let rc = oslab_app::mq::mq_recv(queue, &mut record);
-    put(5, rc as u64);
-    let value = Record {
-        kind: record.kind,
-        length: record.payload_length,
-        source: record.source_task_id,
-        status: record.completion_status,
-        reason: record.completion_reason,
-        reserved: record.reserved_zero,
-        payload: record.payload,
-    };
-    unsafe {
-        core::ptr::write_volatile(
-            core::ptr::addr_of_mut!(oslab_lifecycle_result.records)
-                .cast::<Record>()
-                .add(index),
-            value,
-        )
-    };
-    rc == 0
+
+pub fn wait(command: u64) {
+    while get(1) != command {
+        if get(1) == 255 {
+            unsafe { oslab_app::basic::oslab_rust_sys_exit(120) }
+        }
+        wait_round();
+    }
 }

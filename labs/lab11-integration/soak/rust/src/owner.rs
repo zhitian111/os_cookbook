@@ -82,7 +82,7 @@ fn run_owner(argc: usize, argv: *const *const u8) -> i32 {
         reserved_zero: 0,
         payload: [0; oslab_app::abi::MQ_PAYLOAD_BYTES as usize],
     };
-    let _ = write(b"[OSLAB TEST CASE soak.repeated-rust::rust][STEP execute] repeat child spawn and validate every completion before queue deletion\n");
+    let _ = write("[Rust] 启动一个子任务，核对它的退出通知，再启动下一个。\n".as_bytes());
     for index in 0..manifest::SOAK_CYCLES {
         let status = (index % 8) as i32;
         let digit = [b'0' + status as u8];

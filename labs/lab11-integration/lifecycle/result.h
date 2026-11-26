@@ -2,6 +2,17 @@
 #ifndef OSLAB_LIFECYCLE_RESULT_H
 #define OSLAB_LIFECYCLE_RESULT_H
 #include <stdint.h>
+/* 父任务从 argv[1] 读取一个十进制数字，选择子任务的运行次序。 */
+enum lifecycle_mode {
+  REPEAT_CHILDREN = 0,
+  LATE_READ = 1,
+  NORMAL_THEN_FAULT = 2,
+  DELETE_QUEUE = 3,
+  EXIT_OWNER = 4,
+  CHECK_OLD_QUEUE = 5,
+  FAULT_THEN_NORMAL = 6
+};
+
 struct lifecycle_record {
   uint32_t kind, length;
   uint64_t source;

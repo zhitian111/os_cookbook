@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""维护者预编译普通教学输入；学生make build只消费既有成品。"""
+"""为课程包预先编译试跑程序。学生执行 make build 时只构建内核。"""
 from pathlib import Path
 import argparse
 import json
@@ -20,15 +20,14 @@ def build(output, prefix):
     c = c_input(HERE/'hello.c', 'hello-c', stage/'c', prefix)
     rust = rust_inputs(HERE/'rust/Cargo.toml', ['hello-rust'], stage/'rust', prefix)['hello-rust']
     files = c_input(HERE/'files.c', 'files', stage/'files', prefix)
-    services = stage/'services/services.elf'
-    subprocess.run(['make', '-C', str(HERE), 'all',
-                    'BUILD_DIR='+str(services.parent), 'RISCV_PREFIX='+prefix], check=True)
-    audit(services)
-    graphics = stage/'graphics-demo/graphics.elf'
-    subprocess.run(['make', '-C', str(HERE), 'all', 'APP_NAME=graphics',
-                    'BUILD_DIR='+str(graphics.parent), 'RISCV_PREFIX='+prefix], check=True)
-    audit(graphics)
-    programs = [c, rust, files, services, graphics]
+    programs = [c, rust, files]
+    for name in ("services", "pause", "graphics"):
+        folder = stage / ("graphics-demo" if name == "graphics" else name)
+        elf = folder / (name + ".elf")
+        subprocess.run(["make", "-C", str(HERE), "all", "APP_NAME=" + name,
+                        "BUILD_DIR=" + str(folder), "RISCV_PREFIX=" + prefix], check=True)
+        audit(elf)
+        programs.append(elf)
     play = stage/'play/play.elf'
     for name in ('play', 'install-play'):
         elf = stage/name/(name+'.elf')
@@ -43,11 +42,11 @@ def build(output, prefix):
             'elves': {path.name: path.name for path in programs},
             'output': {'hello-c.elf': 'Hello, world! 来自 C 用户程序\n',
                        'hello-rust.elf': 'Hello, world! 来自 Rust 用户程序\n'},
-            'services_modes': ['heap', 'yield', 'timer', 'sleep', 'mq-fifo', 'mq-recv', 'mq-send'],
+            'services_modes': ['heap', 'yield', 'timer', 'sleep', 'read', 'mq-fifo', 'mq-recv', 'mq-send'],
             'files_created': {'notes': 'Hello from MiniFS!\n'},
             'exit_status': 0}
     (output/'hello.json').write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
-    print('普通教学ELF已编译；实际运行需内核提供write/exit和ELF装载。')
+    print('试跑程序已编译。要运行 hello，内核还需要能装载 ELF、处理 write 和 exit。')
     return data
 
 

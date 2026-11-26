@@ -37,7 +37,7 @@ def build(out,prefix):
     obj=out/'shell-file-driver.o'
     subprocess.run([prefix+'gcc','-O2','-std=c11','-ffreestanding','-fno-builtin','-fno-pic','-fno-pie','-fno-stack-protector',
       '-ffunction-sections','-fdata-sections','-march=rv64imac_zicsr','-mabi=lp64','-mcmodel=medany','-mno-relax','-Wall','-Wextra','-Werror',
-      '-I'+str(out),'-I'+str(ROOT/'kernel/c-kernel/include'),'-I'+str(ROOT/'labs/lab9-minifs/minifs/include'),
+      '-I'+str(out),'-I'+str(ROOT/'kernel/c-kernel/include'),
       '-c',str(Path(__file__).parent/'driver.c'),'-o',str(obj)],check=True)
     save(out/"inputs.json",{"runtime":"NOT_RUN","image":str(path),'support_objects':[str(obj)],
       'entry_symbols':['oslab_judge_lab_11_group_shell_file_testcase','oslab_judge_lab_11_case_shell_file_roundtrip_testcase']})

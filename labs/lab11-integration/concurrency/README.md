@@ -1,13 +1,9 @@
-# 并发计算与地址隔离
+# 实验十一　两个程序都在用地址 0x40000
 
-本组有 1 个稳定用例，属于实验11。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验11“并发计算与地址隔离”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+`oslab_judge_lab_11_group_concurrency_testcase()` 运行 `scheduler.concurrent-isolation`。shell 收到 `concurrent-run` 后，C 父程序启动 Rust 子程序，自己在一个没有系统调用的循环里计数。
 
-**前置功能：** 生产shell、spawn/MQ、timer抢占、正sleep、独立地址空间和真实C/R用户计算输入。
+计数第一次变成非零以后，Rust 才开始输出 `ACTOR_0`、`ACTOR_1`、`ACTOR_2`，相邻两行之间各睡 50 毫秒。到第二行时，我们再读一次 C 的计数。它应该比先前大。只有 Rust 在打印，或只有 C 在计数，都说明还有一个任务没得到运行机会。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_11_group_concurrency_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_11_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+两个程序还在相同的虚拟地址 `0x40000` 放了不同的数。Rust 写过这里以后，C 仍应读到自己的值。如果计数在增长，数据却被改掉了，检查切换时用的页表和两个页表里的物理页号。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
-
-## 维护
-
-逻辑组为 `lab11-integration/concurrency`，源码和成品位于 `labs/lab11-integration/concurrency`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+最后 C 取走子任务的完成通知，给自己的队列发一个 `!`。下一条应该恰好就是这个字节。

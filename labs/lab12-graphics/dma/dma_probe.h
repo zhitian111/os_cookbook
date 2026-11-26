@@ -1,4 +1,4 @@
-/* 普通入口由课程提供；学生只提供graphics_api.h所列正常HAL/服务。 */
+/* 在内核里调用整组检查，或单独试分配和设备完成。 */
 #ifndef OSLAB_PUBLIC_DMA_PROBE_H
 #define OSLAB_PUBLIC_DMA_PROBE_H
 void oslab_judge_lab_12_group_dma_testcase(void);

@@ -10,8 +10,8 @@ static void wait_command(uint64_t value) {
     if (oslab_lifecycle_result.command == 255)
       oslab_sys_exit(120);
     if (value == 1 && oslab_lifecycle_result.command == 3) {
-      /* 普通S调用在取消关联后安排本段：owner仍活时应失去fd0；
-       * owner已真正退出时仍保留fd0。判定来自read的实际返回及缓冲字节。
+      /* 普通S调用在取消关联前后安排本段。子任务失权时应返回EBADF，
+       * 原owner退出后仍可读取。判定来自read的实际返回及缓冲字节。
        * phase7和canary先发布，read真正返回后才发布phase8。 */
       uint8_t byte = 0xa5;
       oslab_lifecycle_result.operation = -99;
@@ -25,7 +25,12 @@ static void wait_command(uint64_t value) {
       oslab_lifecycle_result.command = 0;
       oslab_lifecycle_result.phase = 1;
     }
-    (void)oslab_sys_yield();
+    if (oslab_lifecycle_result.command == 7) {
+      const struct oslab_sys_timespec delay = {0, 1000000};
+      (void)oslab_sys_sleep(&delay, 0);
+    } else {
+      (void)oslab_sys_yield();
+    }
   }
 }
 int main(int argc, char **argv) {

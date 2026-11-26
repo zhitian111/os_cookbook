@@ -1,13 +1,9 @@
-# Shell与编辑器文件往返
+# 实验十一　保存后再打开
 
-本组有 1 个稳定用例，属于实验11。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验11“Shell与编辑器文件往返”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+`oslab_judge_lab_11_group_shell_file_testcase()` 只检查一项 `shell.file-roundtrip`，分三轮。每轮换一张独立的镜像。输入程序会等到提示符或画面出现再送键，不用手动补回车。
 
-**前置功能：** 生产shell/editor/cat/rm、MiniFS文件ABI、stdin/completion与正常task；三模式30×30 editor和ANSI只读画面解释。
+- `roundtrip` 先存三行，末尾是 X。第二次打开，只把 X 改成 Y。两次 `cat` 都应输出 36 字节。若多出一个空行，看看第二行末尾连续的 CR 和 LF 存成了几个字节。
+- `modes-scroll` 按方向键、滚屏、插入 Tab，再丢弃一次修改。画面只有 30 列、28 行正文。Tab 在屏幕上占几列，和文件里存几个字节，要分开检查。
+- `capacity` 打开一个已有 102399 个 A 的文件。在开头输入 B 和 C，只剩一个字节可写。看到 `editor: full` 后保存。`cat` 应输出一个 B 和原来的全部 A，末尾没有换行。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_11_group_shell_file_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_11_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
-
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
-
-## 维护
-
-逻辑组为 `lab11-integration/shell-file`，源码和成品位于 `labs/lab11-integration/shell-file`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+若第一轮就失败，先在自己的 shell 中用两字节文件试一次 `:wq` 和 `cat`，再试 `:q!`。完整按键和光标位置在[实验任务书](../../../docs/lab-requirements.pdf)实验十一。

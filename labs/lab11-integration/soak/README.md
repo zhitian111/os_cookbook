@@ -1,15 +1,13 @@
-# 长时完成与容量恢复
+# 实验十一　重复启动 2048 次
 
-本组有 5 个稳定用例，属于实验11。完整输入、操作和各测试用例的入口函数见[实验任务书](../../../docs/lab-requirements.pdf)的实验11“长时完成与容量恢复”用例说明；实现过程见[实验指导书](../../../docs/lab-manual.pdf)。
+一次启动少还一页，最初几条命令看起来都很正常。`oslab_judge_lab_11_group_soak_testcase()` 让同一个 shell 连续运行 4 个 C 程序和 4 个 Rust 程序，每个程序依次启动 256 个子任务。子任务退出值按 0 到 7 循环，任务号却不能循环。退出后空出的任务槽可以马上再用。
 
-**前置功能：** 生产shell、带参ELF、MiniFS/spawn/MQ、正常run_once/join、用户copy与真实页/队列/任务容量。
+只想缩短一轮调试时，用 `oslab_judge_lab_11_case_soak_repeated_c_testcase()` 或 `oslab_judge_lab_11_case_soak_repeated_rust_testcase()`。各跑一种语言的四轮，共 1024 次启动。
 
-本组在shell回收后检查完整普通页池40,925页。调用前应安全停止仍持有普通页的其他设备服务，或在启动这些服务之前验收；设备窗口的静态映射与发现可以先完成。shell运行期间的相对资源基线取同次实测值，与最终完整库存分别检查。
+如果串口停在中途，先看最后一条 `SOAK_ID` 的 `run` 和 `cycle`，两者都从 0 开始。每次应先看到 `SOAK child terminal`，再看到父任务报告这次的编号。记录之间可以有其他任务的输出。
 
-在自己的 `oslab_main` 完成初始化后调用 `oslab_judge_lab_11_group_soak_testcase()`。它检查当前组并在清理后返回；`oslab_judge_lab_11_testcase()` 运行本实验全部组。C 声明在 [judge.h](../../../kernel/c-kernel/include/oslab/judge.h)，Rust 声明在 [lab_api.rs](../../../kernel/rust-kernel/lib/lab_api.rs)。
+整组还会检查三个容易漏掉的时刻。
 
-课程包已提供预编译对象与输入。我们进入所选C或Rust工程，使用 `make build`、`make run` 和 `make judge`。两种运行方式启动同一份内核；judge 菜单仅选择评判范围，实际调用由内核决定。中文日志说明本测试用例的步骤和实际结果，失败 detail 描述错误。
-
-## 维护
-
-逻辑组为 `lab11-integration/soak`，源码和成品位于 `labs/lab11-integration/soak`。本组 `build.py` 生产 `artifacts/`，唯一[catalog](../../catalog.toml)维护身份、判据、阶段和变体；修改后从课程根执行 `make assets`。完整资源由 [link.json](../../support/course-resources/artifacts/link.json)统一装配。
+- 第一次启动前把空闲页取完。启动 `rm` 的调用应得 `-12`。还页以后，shell 仍能启动下一条命令。
+- 反复启动结束时，先保留 shell 和它的队列，比较前后还能申请多少资源。等退出 shell，才检查能否拿回全部 40925 页。
+- 在同一提示符下先运行一个不存在的程序，再让 `cat` 读一个不存在的文件。只有后一次能收到子任务的完成通知。

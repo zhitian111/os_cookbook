@@ -1,14 +1,11 @@
-/* 课程内部的真实资源容量测量。所有操作经过学生正常API，不读内部账本。
- * 只在无活跃被测任务时调用；课程临时持有的页与队列会全部归还。 */
+/* 测量此刻还能分配多少页、创建多少个队列。shell 活着时不动它已经占用的资源。 */
 #ifndef OSLAB_INTEGRATION_CAPACITY_H
 #define OSLAB_INTEGRATION_CAPACITY_H
 #include "../../support/judge/protocol.h"
-#include <oslab/core_services.h>
+#include <oslab/core-services.h>
 #include <oslab/framework.h>
 #include <oslab/memory.h>
 static int64_t page_capacity(void) {
-  oslab_judge_text(
-      "[综合容量步骤] 即将逐页申请到真实ENOMEM，并归还本轮全部页。\n");
   uint64_t *pages = oslab_heap_alloc(OSLAB_JUDGE_POOL_PAGES * sizeof(uint64_t), 16);
   uint8_t *seen = oslab_heap_alloc(OSLAB_JUDGE_POOL_PAGES, 16);
   if (!pages || !seen) {
@@ -48,11 +45,11 @@ static int64_t page_capacity(void) {
       bad = 1;
   oslab_heap_free(pages);
   oslab_heap_free(seen);
-  return !bad && status == -12 ? (int64_t)count : status ? status : -5;
+  if (bad)
+    return -5;
+  return status == -12 ? (int64_t)count : status ? status : -5;
 }
 static int64_t queue_capacity(void) {
-  oslab_judge_text(
-      "[综合容量步骤] 即将创建队列到真实ENOSPC，再逐个正常destroy归还。\n");
   uint64_t queues[16] = {0};
   unsigned count = 0;
   int32_t status = 0;
@@ -74,6 +71,8 @@ static int64_t queue_capacity(void) {
   for (unsigned i = 0; i < count; i++)
     if (oslab_mq_destroy(0, queues[i]))
       bad = 1;
-  return !bad && status == -28 ? (int64_t)count : status ? status : -5;
+  if (bad)
+    return -5;
+  return status == -28 ? (int64_t)count : status ? status : -5;
 }
 #endif

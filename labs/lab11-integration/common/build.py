@@ -20,6 +20,7 @@ def shell(out,prefix):
     elf=out/'shell.elf'
     run([prefix+'gcc',*ARCH,'-nostdlib','-nostartfiles','-nodefaultlibs','-static','-no-pie',
       '-Wl,--build-id=none','-Wl,--no-relax','-Wl,--gc-sections','-Wl,--fatal-warnings',
+      '-Wl,--wrap=oslab_sys_mq_create','-Wl,--wrap=oslab_sys_read',
       '-Wl,--wrap=oslab_sys_spawn','-Wl,--wrap=oslab_sys_mq_recv',
       '-Wl,-T,'+str(ROOT/'labs/tools/user-input.ld'),'-o',elf,*objects],out)
     audit(elf)
@@ -32,5 +33,5 @@ def driver(source,out,prefix):
     run([prefix+'gcc',*ARCH,'-O2','-std=c11','-ffreestanding','-fno-builtin','-fno-pic','-fno-pie',
       '-fno-stack-protector','-ffunction-sections','-fdata-sections','-Wall','-Wextra','-Werror',
       '-I'+str(out),'-I'+str(ROOT/'kernel/c-kernel/include'),
-      '-I'+str(ROOT/'labs/lab9-minifs/minifs/include'),'-c',source,'-o',obj],out)
+      '-c',source,'-o',obj],out)
     return obj

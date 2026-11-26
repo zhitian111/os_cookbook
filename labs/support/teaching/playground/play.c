@@ -124,11 +124,11 @@ static int note(int argc, char **argv) {
 
 int main(int argc, char **argv) {
     if (argc == 1 || (argc == 2 && oslab_strcmp(argv[1], "help") == 0)) {
-        print("欢迎来到内核游乐场！在 oslab> 输入以下任一命令：\n"
+        print("等提示符回来，挑一条试试。\n"
               "  play count 3     每隔一秒报一个数\n"
               "  play quiz        在串口回答三道口算题\n"
-              "  play note hello  写便签；play note 读回\n"
-              "  play move        图形选做：用方向键把方块移到金色格子\n");
+              "  play note hello  写便签，另用 play note 读回来\n"
+              "  play move        用方向键走到金色格子（实验十二）\n");
         return 0;
     }
     if (argc >= 2) {
