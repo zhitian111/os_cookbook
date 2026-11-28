@@ -15,7 +15,7 @@ FIELDS={'image','images','elves','objects','public_objects','public_test_objects
 GRAPHICS=['graphics-workloads','frame-boundaries','dma','mgba']
 # 这些头描述课程自己的检查表、用户结果或driver内部状态，不是学生API。
 # 源码仍公开；只是不把不同组的同名内部类型平铺到公共include目录。
-INTERNAL_HEADERS={'course-checks.h','result.h','direct.h','guest_graphics_log.h','core-result.h'}
+INTERNAL_HEADERS={'course-checks.h','result.h','direct.h','guest_graphics_log.h'}
 
 def save(path,data):
     path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
@@ -134,9 +134,13 @@ def links(key,out,prefix="riscv64-unknown-elf-"):
         (out/'include/oslab/dma_test.h').unlink(missing_ok=True)
     if key in ('lab8-message-queue/message-queue', 'lab10-spawn/completion'):
         required = ['oslab_mq_create', 'oslab_mq_destroy', 'oslab_mq_send',
-                    'oslab_task_create', 'oslab_task_join']
+                    'oslab_task_create', 'oslab_task_run', 'oslab_task_run_once',
+                    'oslab_task_join', 'oslab_task_address_space',
+                    'oslab_space_copy_in', 'oslab_space_copy_out']
         if key == 'lab10-spawn/completion':
             required.append('oslab_task_bind_completion')
+    elif key == 'lab9-minifs/mount':
+        required = ['oslab_minifs_mount', 'oslab_minifs_unmount', 'oslab_minifs_lookup']
     elif key in ('lab9-minifs/minifs', 'lab9-minifs/minifs-interop'):
         required = ['oslab_minifs_mount', 'oslab_minifs_unmount', 'oslab_minifs_lookup',
                     'oslab_task_create', 'oslab_task_join']
@@ -226,8 +230,8 @@ def main():
     def build(key):
         if key in built:
             return
-        # Rust文件封装的公开入口复用MiniFS驱动对象。
-        if key == 'lab9-minifs/minifs-interop':
+        # 挂载组的旧根取自 create-delete.img。Rust 用户程序复用文件操作组的驱动。
+        if key in ('lab9-minifs/minifs-interop', 'lab9-minifs/mount'):
             build('lab9-minifs/minifs')
         source = 'lab12-graphics/graphics-workloads' if key.startswith('lab12-graphics/') else key
         if source not in built:

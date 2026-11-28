@@ -1,11 +1,37 @@
-# 统一宿主评判器
+# 宿主怎样读判题结果
 
-本目录读取[中央catalog](../../../catalog.toml)与正常运行捕获的真实字节、进程和图形事实。`stream_judge.py`统一检查记录身份、类型、attempt、阶段和变体，`judge_results.py`持久化并汇总结果；判题器不选择guest入口、不替学生初始化，也不补运行。
+在 Ubuntu 终端里执行 `make judge`，启动器会把串口输出写进 `uart.log`，同时把同一份字节交给这里的 Python 代码。程序跑哪些用例、什么时候返回 shell 都由内核决定。菜单和命令行参数只筛选报告范围。
 
-原始输出窗口由`uart_observations.py`按catalog中的场景登记解释；图形结果由`pixel_evidence.py`读取QMP实际截图并验证。各实验只提供测试输入和中央登记，不复制一份专用judge脚本。菜单与CLI筛选只改变评判视图。
+## 从字节到结果
 
-`summary.json`的`completion`分别保存`base`（所有非选做项）与`optional`。各节的`selected`、`counts`、`complete`、`passed`、`status`只描述本次所选范围；`complete`表示所选阶段/变体均有正常最终结果，FAIL等正常失败结果也可完整，INVALID/CRASH/TIMEOUT不算完整。`status`为PASS、NOT_RUN、INCOMPLETE、FAIL或NOT_SELECTED。`basis`在含基础用例时为`base`，纯选做时为`optional`；`completion.passed`按该节是否全PASS判断，顶层`passed`还要求进程、输入层及观察器均正常。各测试用例的`requirement`、状态、缺失覆盖和分值保持真实，顶层分值仍计全部所选用例。`scope-summary.json`在基础结果先齐全时即可写出，此时`scope_complete`可以为false；全部所选测试用例结果齐全时再次更新。增量结果不代表进程已正常退出。
+1. [stream_judge.py](stream_judge.py) 读取 [catalog.toml](../../../catalog.toml)。在普通输出中，只有行首带指定前缀的记录按 UTF-8 JSON 解析。每次调用从 `begin` 开始，按 `attempt` 关联后续检查。检查编号、数据类型和要求的阶段必须相符。
+2. 精确输出区间按字节比较。[uart_observations.py](uart_observations.py) 根据实际输入的时间点和输出位置检查应用行为。[pixel_evidence.py](pixel_evidence.py) 读取 QMP 截图，逐像素核对。
+3. [judge_results.py](judge_results.py) 把每次判定追加到 `records.jsonl`。若收到的字节有差异，`detail` 指出从零开始的偏移及首个不同值。完整的十六进制内容仍在精确输出检查的 `expected` 和 `actual` 里。
+4. [judge_terminal.py](judge_terminal.py) 在交互终端显示普通日志和用例进度，自动测试的长输出只显示长度。`make judge V=1` 和非交互运行会直接显示原始字节。
 
-运行层每轮调用`StreamJudge.timeout_reason(now=None)`，参数为monotonic绝对时间，返回None或中文原因。活动attempt从begin起按catalog期限判断，不因日志或check延长；无正在执行的测试用例时从创建或上一结果发布时间起等待下一个测试用例，默认180秒。已有完整基础范围结果（纯选做则为完整所选范围）后停止闲置等待，保持shell交互。运行层收到超时原因后记录`process.timeout_detail`并以`stop_reason="timeout"`结束；`finish`保留该原因及已有记录。判题器只提供期限与结果，停止QEMU由运行层负责。
+## 怎样看汇总
 
-学生使用方式见[指导书“项目使用与实验入门”](../../../../docs/lab-manual.pdf)，记录和结果语义见[功能规范](../../../../docs/spec.pdf)。正常课程包已提供全部输入，学生在自己的内核工程执行`make judge`即可。
+`summary.json` 的 `actual_cases` 记录执行过的用例，`counted_cases` 记录本次要判定的用例。选中了却没跑的项目只在后者出现。重复调用同一用例时，每次的结果都保留，较早的失败不会被后一次通过覆盖。
+
+`completion.base` 与 `completion.optional` 分别汇总基础和选做部分。
+
+| 字段 | 含义 |
+| --- | --- |
+| `selected`、`counts` | 选中数、按结果分类的各项数量 |
+| `complete` | 所选部分的每个阶段和变体都有最终判定。功能不符的 `FAIL` 可以是完整判定，`INVALID`、`CRASH`、`TIMEOUT` 不算完整。 |
+| `passed` | 选中至少一项，且各项都通过 |
+| `status` | `PASS`、`NOT_RUN`、`INCOMPLETE`、`FAIL` 或 `NOT_SELECTED` |
+
+只选实验十二时，`basis` 为 `optional`。选了任何基础项则为 `base`。
+`completion.passed` 取对应部分的结果。最外层的 `passed` 还要求进程、输入处理和评判过程正常。
+得分按所有选中项汇总，只有满足整个用例的全部要求才能取得分值。
+
+回车选中组时，范围是组内所有用例的全部阶段。只有一个用例的组直接列出该用例。只看某个阶段时，`selected_phases` 写出阶段名，`selected_seen` 和 `selected_required` 只数这一部分。比如 `vm.bad-pointer` 只选 `main`，可以是 `1/1`、`PASS`，同时 `coverage_missing` 仍有 `C/abi` 和 `Rust/abi`，`earned_points` 仍为 0。
+
+基础项都有记录时可先写 `scope-summary.json`。此时 `scope_complete` 可能为假，选做也齐全后会再次更新。阶段汇总不能证明进程已正常结束。提交时使用运行结束后的 `summary.json`。
+
+## 等待时间
+
+`StreamJudge.timeout_reason()` 用单调时钟计时。正在运行的所选用例从 `begin` 算起，按登记的组时限等待。打印日志和新增检查不会重新计时。等第一条记录或上一条结束后等下一条，默认上限为 180 秒。所选基础项都有记录之后，普通 shell 可以持续交互。只选实验十二时，同样等所选项都有记录。
+
+超时原因写入 `process.timeout_detail`，`stop_reason` 为 `timeout`。负责启动 QEMU 的脚本处理停止和清理，判定程序只读结果。

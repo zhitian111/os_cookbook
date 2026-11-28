@@ -12,6 +12,11 @@ import struct
 _EHDR = struct.Struct("<16sHHIQQQIHHHHHH")
 _PHDR = struct.Struct("<IIQQQQQQ")
 _SHDR = struct.Struct("<IIQQQQIIQQ")
+_SHT_RISCV_ATTRIBUTES = 0x70000003
+_PAGE = 4096
+_FIRST_USER_PAGE = 0x10000
+_STACK_GUARD = 0x3FFFFDF000
+_DEVICE_PAGES = (0x101000, 0x10000000)  # RTC、UART
 _PT_LOAD = 1
 _PT_DYNAMIC = 2
 _PT_INTERP = 3
@@ -43,16 +48,41 @@ def _allowed_program_headers() -> set[int]:
     return {values[name] for name in names}
 
 
-def _arch_string(image: bytes) -> str | None:
-    # RISC-V attributes store the Tag_RISCV_arch value as a NUL-terminated
-    # string. Restrict extraction to canonical rv32/rv64 architecture tokens.
-    matches = re.findall(rb"rv(?:32|64)[a-z0-9_]+", image)
-    if not matches:
-        return None
-    try:
-        return matches[0].decode("ascii")
-    except UnicodeDecodeError:
-        return None
+def _sections(image: bytes, offset: int, size: int, count: int):
+    """构建时的指令检查可以借助节表。普通装载只用程序头。"""
+    if not offset or size != _SHDR.size or offset + size * count > len(image):
+        return
+    for index in range(count):
+        section = _SHDR.unpack_from(image, offset + size * index)
+        pos, length = section[4:6]
+        if length and pos + length <= len(image):
+            yield section
+
+
+def _arch_string(image: bytes, sections) -> str | None:
+    # 用户数据里也可能恰好有 rv32 或 rv64 字样。只从属性节里读编译器留下的名字。
+    for section in sections:
+        if section[1] == _SHT_RISCV_ATTRIBUTES:
+            start, length = section[4:6]
+            match = re.search(rb"rv(?:32|64)[a-z0-9_]+(?=\0)", image[start:start + length])
+            if match:
+                return match[0].decode("ascii")
+    return None
+
+
+def _code_parts(image: bytes, sections, start: int, va: int, length: int):
+    # 实验三的常量和指令在同一个 PT_LOAD 中。只反汇编属于这个段的代码节。
+    found = False
+    for section in sections:
+        kind, flags, address, offset, size = section[1:6]
+        if (kind == 1 and flags & 6 == 6  # PROGBITS，ALLOC 和 EXECINSTR
+                and start <= offset and offset + size <= start + length
+                and address - va == offset - start):
+            found = True
+            yield image[offset:offset + size]
+    if not found:
+        # 没有可用节表时，保留对程序头所指可执行区间的检查。
+        yield image[start:start + length]
 
 
 def _unsupported_arch(arch: str) -> tuple[str, str] | None:
@@ -66,9 +96,9 @@ def _unsupported_arch(arch: str) -> tuple[str, str] | None:
         return "E_VECTOR", "architecture attribute enables vector extensions"
     extensions = arch.split("_")[1:]
     for ext in extensions:
-        if ext.startswith("zv"):
+        if ext.startswith(("v", "zv")):
             return "E_VECTOR", f"unsupported ISA extension {ext}"
-        if ext.startswith(("zfh", "zfa")):
+        if ext.startswith(("f", "d", "q", "zfh", "zfa")):
             return "E_FLOAT", f"unsupported ISA extension {ext}"
     return None
 
@@ -135,23 +165,39 @@ def inspect_elf(image: bytes) -> ElfCheckResult:
         return _failure("E_FLOAT", "ELF declares a floating-point calling convention")
     if flags & _EF_RISCV_VECTOR_ABI:
         return _failure("E_VECTOR", "ELF declares a vector calling convention")
-    executable_payloads = []
+    executable_segments = []
+    previous_end = _FIRST_USER_PAGE
     for _, p_flags, p_offset, p_vaddr, _p_paddr, p_filesz, p_memsz, p_align in loads:
         if p_filesz > p_memsz or p_memsz == 0 or p_offset + p_filesz > len(image):
             return _failure("E_PHDR", "PT_LOAD file/memory extent is invalid")
         if p_align not in (0, 1) and (p_align & (p_align - 1) or p_vaddr % p_align != p_offset % p_align):
             return _failure("E_PHDR", "PT_LOAD alignment is invalid")
+        if p_flags not in (4, 5, 6):
+            return _failure("E_PHDR", "PT_LOAD permissions must be R, RX, or RW")
+        if p_vaddr % _PAGE or p_vaddr < previous_end:
+            return _failure("E_PHDR", "PT_LOAD start is unaligned, too low, or overlaps an earlier page")
+        end = p_vaddr + p_memsz
+        if end > _STACK_GUARD:
+            return _failure("E_PHDR", "PT_LOAD extends beyond the user image range")
+        if any(p_vaddr <= base < end for base in _DEVICE_PAGES):
+            return _failure("E_PHDR", "PT_LOAD overlaps the RTC or UART page")
+        previous_end = (end + _PAGE - 1) & -_PAGE
         if p_flags & 1:
-            executable_payloads.append(image[p_offset:p_offset + p_filesz])
-    if not any(start <= entry < start + filesz for _, pflags, _offset, start, _paddr, filesz, _memsz, _align in loads if pflags & 1):
+            executable_segments.append((p_offset, p_vaddr, p_filesz))
+    if entry % 2:
+        return _failure("E_PHDR", "entry must be aligned to two bytes")
+    if not any(start <= entry < start + filesz
+               for _, pflags, _, start, _, filesz, _, _ in loads if pflags & 1):
         return _failure("E_PHDR", "entry is outside executable PT_LOAD file bytes")
-    arch = _arch_string(image)
+    sections = list(_sections(image, shoff, shentsize, shnum))
+    arch = _arch_string(image, sections)
     if arch is not None:
         issue = _unsupported_arch(arch)
         if issue:
             return _failure(*issue)
-    for payload in executable_payloads:
-        issue = _instruction_issue(payload)
-        if issue:
-            return _failure(*issue)
+    for segment in executable_segments:
+        for payload in _code_parts(image, sections, *segment):
+            issue = _instruction_issue(payload)
+            if issue:
+                return _failure(*issue)
     return ElfCheckResult(True, "OK", "ELF satisfies the static RV64 user profile")

@@ -1,4 +1,4 @@
-"""只读消费课程epoch 2输出；没有guest控制、选择注入或补跑能力。"""
+"""从串口记录判定本次启动的测试结果。内核选择执行哪些函数，菜单选择报告哪些结果。"""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 
-from judge_results import STATUSES, aggregate_status, atomic_json, persist_record, plain
+from judge_results import STATUSES, aggregate_status, atomic_json, failure_detail, persist_record, plain
+from judge_terminal import JudgeTerminal
 
 PREFIX = b"@@OSLAB-JUDGE "
 WIRE_VERSION = 2
@@ -32,27 +33,82 @@ def completion(results):
     return {**groups, "basis": basis, "passed": groups[basis]["passed"]}
 
 
+def progress_hint(row):
+    """把已经通过的阶段和仍缺的阶段列在同一个用例下。"""
+    missing = row["coverage_missing"]
+    blocked = row["coverage_failed"]
+    if not missing and not blocked:
+        return ""
+    if row["case_id"] == "vm.bad-pointer" and missing:
+        if "default/main" in missing:
+            return "缺少 default/main。请先调用 oslab_judge_lab_4_case_vm_bad_pointer_testcase()。"
+        if "default/main" in row["coverage_passed"] and not blocked:
+            return ("主阶段已通过。还缺 " + "、".join(missing)
+                    + "，整个用例暂不计分。完成实验七的输入等待后，再调用 oslab_judge_lab_4_testcase()。")
+    parts = []
+    if row["coverage_passed"] and missing:
+        parts.append("已通过 " + "、".join(row["coverage_passed"]))
+    if missing:
+        parts.append("还缺 " + "、".join(missing))
+    if blocked and (missing or row["status"] == "PASS"):
+        parts.append("未通过 " + "、".join(blocked))
+    if row["status"] == "PASS" and parts:
+        parts.append("所选阶段通过，整个用例暂不计分")
+    return "。".join(parts) + "。" if parts else ""
+
+
 def print_summary(results, *, color="auto", scope_complete=False, run_complete=True):
     summary = completion(results)
     use_color = color == "always" or color == "auto" and sys.stdout.isatty() and "NO_COLOR" not in os.environ
-    print("\n[JUDGE] 本次评判：基础与选做分别汇总；各测试用例的状态与分值按实际记录保留。")
     labels = {"PASS": "通过", "NOT_RUN": "未运行", "INCOMPLETE": "未完成", "FAIL": "未通过"}
+    print()
+    labs = sorted({row["lab"] for row in results})
+    phases = results[0].get("selected_phases") if len(results) == 1 else None
+    if phases:
+        print(f"[JUDGE] 实验 {labs[0]}  {results[0]['case_id']}  只看 {'、'.join(phases)} 阶段")
+    elif len(labs) == 1:
+        selection = results[0]["case_id"] if len(results) == 1 else f"{len(results)} 个用例"
+        print(f"[JUDGE] 本次只评判实验 {labs[0]} 的 {selection}")
+    elif labs:
+        print("[JUDGE] 本次评判实验 " + "、".join(map(str, labs)) + f" 的 {len(results)} 个用例")
     for key, name in (("base", "基础"), ("optional", "选做")):
         group = summary[key]
-        if group["selected"]:
-            counts = "，".join(f"{status} {count}" for status, count in group["counts"].items() if count)
-            print(f"[JUDGE] {name}验收{labels[group['status']]}；所选 {group['selected']} 项；{counts}")
-        else:
-            print(f"[JUDGE] {name}验收：本次未选择。")
-    print(f"[JUDGE] 所选范围记录{'已齐全' if scope_complete else '尚未齐全'}；正常运行{'已结束' if run_complete else '与串口会话继续'}。")
+        if not group["selected"]:
+            continue
+        selected = [r for r in results if (r["requirement"] == "optional") == (key == "optional")]
+        counts = "，".join(f"{status} {n}" for status, n in group["counts"].items() if n)
+        seen = sum(r["selected_seen"] for r in selected)
+        needed = sum(r["selected_required"] for r in selected)
+        points = sum((Fraction(r["points"]) for r in selected), Fraction())
+        earned = sum((Fraction(r["earned_points"]) for r in selected), Fraction())
+        title = f"{name}验收" if points else "组件自检"
+        score = f"  得 {earned} 分（满分 {points}）" if points else "  不计自动分"
+        if phases:
+            title = "所选阶段"
+            if points and selected[0]["coverage_missing"]:
+                score = f"  整项 {points} 分，记录未齐"
+            elif points:
+                score = f"  整项得 {earned} 分（满分 {points}）"
+        print(f"[JUDGE] {title}{labels[group['status']]}  {counts}  记录 {seen}/{needed}{score}")
+    if not run_complete:
+        print("[JUDGE] 这是阶段汇总。内核结束后会给出最终结果。")
     for row in results:
+        # 临时汇总不重复刷出整张通过名单，让随后出现的 shell 提示符仍然可见。
+        if not run_complete:
+            if row["status"] == "PASS" and not progress_hint(row):
+                continue
+            if not scope_complete and row["status"] == "NOT_RUN" and not row["selected_seen"]:
+                continue
         status = row["status"]
         if use_color and status in ("PASS", "FAIL"):
             status = ("\x1b[32m" if status == "PASS" else "\x1b[31m") + status + "\x1b[0m"
-        requirement = "选做" if row["requirement"] == "optional" else "基础"
-        print(f"{status:8} [{requirement}] LAB{row['lab']} {row['case_id']}  {row['name']}")
-        if row["status"] != "PASS" and row["detail"]:
-            print("  detail：" + row["detail"])
+        padding = " " * max(1, 9 - len(row["status"]))
+        print(f"{status}{padding}LAB{row['lab']} {row['case_id']}  {row['name']}")
+        if row["detail"]:
+            print("  " + row["detail"])
+        hint = progress_hint(row)
+        if hint:
+            print("  " + hint)
     sys.stdout.flush()
 
 
@@ -100,8 +156,9 @@ from pixel_evidence import verify_pixels
 
 
 class StreamJudge:
-    """所有输入是字节与最终process事实；完成记录立即持久，不等整组结束。"""
-    def __init__(self, rows, selected, *, explicit, directory, run_id, color="auto"):
+    """每次测试单独记录，最后再与进程退出状态一起汇总。"""
+    def __init__(self, rows, selected, *, explicit, directory, run_id, color="auto", terminal=None):
+        self.terminal = terminal
         self.rows = {row["id"]: row for row in rows}
         self.selected = selected
         self.explicit = explicit
@@ -120,6 +177,7 @@ class StreamJudge:
         self.window = None
         self.output_window = None
         self.observed_rows = {}
+        self.process_finished = False
         self.scope_reported = False
         self.base_reported = False
         self.waiting_since = time.monotonic()
@@ -153,11 +211,15 @@ class StreamJudge:
                 consumed = position + len(window["end_marker"])
                 del self.buffer[:consumed]
                 self.output_window = None
+                if self.terminal:
+                    self.terminal.window(actual, application="oracle" in window)
                 if "oracle" in window:
                     from uart_observations import verify
                     observed = "完整场景匹配"
                     try:
-                        verify(self.directory, window["oracle"], window["variant"], actual, window["start"], self.active["identity"]["case_id"])
+                        verify(self.directory, window["oracle"], window["variant"], actual,
+                               window["start"], self.active["identity"]["case_id"],
+                               window_index=window["index"])
                     except (OSError, ValueError, KeyError, TypeError) as error:
                         observed = str(error)
                     event = {"schema_version": 2, "event": "check",
@@ -169,7 +231,7 @@ class StreamJudge:
                     event = {"schema_version": 2, "event": "check",
                              "attempt": self.active["identity"]["attempt"],
                              "check_id": f"output.bytes.{window['index']}",
-                             "label": "窗口内实际输出字节", "expected": window["expected"].hex(),
+                             "label": "串口输出", "expected": window["expected"].hex(),
                              "actual": actual.hex(), "source": "output-window-oracle"}
                 try:
                     self.handle(event)
@@ -180,6 +242,9 @@ class StreamJudge:
                 self.line_offset += consumed
                 continue
             if b"\n" not in self.buffer:
+                # 行首还不能排除机器前缀时，只暂留这几个字节。普通提示符不必等下一行。
+                if self.terminal and not (PREFIX.startswith(self.buffer) or self.buffer.startswith(PREFIX)):
+                    self.terminal.ordinary(self.buffer, complete=False)
                 break
             line, _, remainder = self.buffer.partition(b"\n")
             consumed = len(line) + 1
@@ -192,15 +257,11 @@ class StreamJudge:
                 except (ValueError, KeyError, TypeError) as error:
                     self.invalid(str(error))
             else:
-                # 普通日志不产生判题结果；乱码仍保留raw并明示不可解析。
-                try:
-                    text = line.decode("utf-8")
-                    # 参考内核panic可能通过SRST正常结束QEMU进程；exit0不代表
-                    # 活动用例正常结束。只认明确诊断，不把所有缺end都猜成崩溃。
-                    if self.active is not None and line.startswith(b"OSLAB_REFERENCE_KERNEL_PANIC"):
-                        self.active["panic"] = text
-                except UnicodeDecodeError:
-                    self.invalid("非UART窗口输出包含无效UTF-8字节")
+                if self.terminal:
+                    self.terminal.ordinary(line + b"\n", complete=True)
+                if self.active is not None and line.startswith(b"OSLAB_REFERENCE_KERNEL_PANIC"):
+                    # 参考内核 panic 后可能通过 SRST 关机，仍需记录当时的诊断。
+                    self.active["panic"] = line.decode("utf-8", "replace")
             self.line_offset += consumed
             if self.window is not None:
                 self.window.extend(self.buffer)
@@ -235,6 +296,8 @@ class StreamJudge:
         self.active = {"identity": event, "row": row, "checks": {}, "invalid": invalid,
                        "offset": self.line_offset, "first_failure": None, "started_at": time.monotonic()}
         self.attempts[event["attempt"]] = self.active
+        if self.terminal:
+            self.terminal.begin(event)
 
     def handle(self, event):
         kind = event.get("event")
@@ -292,6 +355,7 @@ class StreamJudge:
             if check_id in self.active["checks"]:
                 raise ValueError("check_id重复：" + check_id)
             expected, actual = event["expected"], event["actual"]
+            definition = None
             definitions = self.active["row"].get("checks", [])
             if definitions:
                 identity = self.active["identity"]
@@ -306,6 +370,9 @@ class StreamJudge:
             self.active["checks"][check_id] = event
             if expected != actual and self.active["first_failure"] is None:
                 self.active["first_failure"] = event
+                # 数字的读法取自当前用例的登记。原始事件和记录中的数值都不改。
+                if definition:
+                    self.active["failure_format"] = definition.get("format", "")
         elif kind == "end":
             status = event.get("status")
             if status not in END_STATUSES or not isinstance(event.get("detail"), str):
@@ -320,7 +387,7 @@ class StreamJudge:
             if failure and status == "PASS":
                 status = "FAIL"
             if failure:
-                detail = f"{failure['label']}：预期{failure['expected']!r}，实际{failure['actual']!r}"
+                detail = failure_detail(failure, self.active.get("failure_format", ""))
             if self.active["invalid"]:
                 status, detail = "INVALID", "；".join(self.active["invalid"])
             self.publish(self.active, status, detail)
@@ -387,29 +454,41 @@ class StreamJudge:
         counted = self.selected if self.explicit else list(self.observed_rows.values())
         results = []
         for row in counted:
-            records = [record for record in self.records if record["case_id"] == row["id"] and record["phase"] in row["phases"]]
-            required = {(v, p) for p in row["phases"] for v in phase_variants(row, p)}
-            observed = {(r["variant"], r["phase"]) for r in records}
-            missing = required - observed
-            details = [r["detail"] for r in records if r["status"] != "PASS" and r["detail"]]
-            if missing:
-                details.append("本次未实到必需变体/阶段：" + ", ".join(f"{v}/{p}" for v,p in sorted(missing)))
             full = self.rows.get(row["id"], row)
+            required = {(v, p) for p in row["phases"] for v in phase_variants(row, p)}
             full_required = {(v, p) for p in full["phases"] for v in phase_variants(full, p)}
-            full_seen = {(r["variant"], r["phase"]) for r in self.records if r["case_id"] == row["id"]}
-            coverage_missing = sorted(full_required - full_seen)
+            attempts = {}
+            records = []
+            for record in self.records:
+                if record["case_id"] != row["id"]:
+                    continue
+                pair = (record["variant"], record["phase"])
+                attempts.setdefault(pair, []).append(record["status"])
+                if pair in required:
+                    records.append(record)
+            missing = required - attempts.keys()
             statuses = [r["status"] for r in records] + (["NOT_RUN"] if missing else [])
             status = aggregate_status(statuses)
+            # 筛选决定当前展示范围。只有整个用例的必要阶段均通过才能取得分值。
+            passed = {pair for pair, states in attempts.items() if aggregate_status(states) == "PASS"}
+            seen = full_required & attempts.keys()
+            def names(items):
+                return [f"{v}/{p}" for v, p in sorted(items)]
+
+            details = [f"{r['variant']}/{r['phase']}  {r['detail']}"
+                       for r in records if r["status"] != "PASS" and r["detail"]]
+            points = Fraction(full.get("points", "0"))
             results.append({"case_id": row["id"], "name": row["name"], "lab": row["lab"],
                             "group": row["group_name"], "category": row["category"], "requirement": row["requirement"],
-                            "status": status, "detail": "; ".join(details), "records": records,
-                            "coverage_missing": [f"{v}/{p}" for v,p in coverage_missing],
+                            "status": status, "detail": "。".join(details), "records": records,
+                            "selected_seen": len(required) - len(missing), "selected_required": len(required),
+                            "selected_phases": row["phases"] if required != full_required else [],
+                            "coverage_missing": names(full_required - seen),
+                            "coverage_passed": names(full_required & passed),
+                            "coverage_failed": names(seen - passed),
+                            "points": str(points),
+                            "earned_points": str(points if status == "PASS" and full_required <= passed else 0),
                             "complete": not missing and all(r["status"] not in ("INVALID", "CRASH", "TIMEOUT") for r in records)})
-        for result in results:
-            row = self.rows.get(result['case_id'], {})
-            points = Fraction(row.get('points', '0'))
-            result['points'] = str(points)
-            result['earned_points'] = str(points if result['status'] == 'PASS' and not result['coverage_missing'] else 0)
         return results
 
     def rows_observed(self, rows):
@@ -455,16 +534,21 @@ class StreamJudge:
         results = self.result_rows()
         atomic_json(self.directory/'scope-summary.json', {'results': results, 'completion': completion(results),
                                                         'scope_complete': scope_complete, 'process_complete': False})
-        print('[JUDGE] ' + ('所选测试均已取得结果' if scope_complete else '所选基础测试均已取得结果') + '；正常运行与串口会话继续。', flush=True)
-        print_summary(results, color=self.color, scope_complete=scope_complete, run_complete=False)
+        if not self.process_finished:
+            print_summary(results, color=self.color, scope_complete=scope_complete, run_complete=False)
 
     def finish(self, process):
-        if self.buffer.startswith(PREFIX) or PREFIX.startswith(self.buffer) and self.buffer:
+        self.process_finished = True
+        if self.output_window is None and self.buffer.startswith(PREFIX):
             self.invalid("输出结束时机器记录仍为半行")
+        elif self.terminal and self.output_window is None:
+            self.terminal.ordinary(self.buffer, complete=True)
         if self.active is not None:
             active = self.active
             if self.window is not None:
                 expected, actual = active["expected_bytes"], bytes(self.window)
+                if self.terminal:
+                    self.terminal.window(actual)
                 normal = process.get("exit_code") == 0 and process.get("guest_shutdown") and not process.get("stop_reason")
                 for check_id, value, observed in (("uart.bytes", expected.hex(), actual.hex()), ("uart.shutdown", True, bool(normal))):
                     event = {"schema_version": 2, "event": "check", "attempt": active["identity"]["attempt"],
@@ -482,7 +566,7 @@ class StreamJudge:
                 detail = ""
                 if active["first_failure"]:
                     failure = active["first_failure"]
-                    detail = f"{failure['label']}：预期{failure['expected']!r}，实际{failure['actual']!r}"
+                    detail = failure_detail(failure, active.get("failure_format", ""))
                 if process.get("stop_reason") == "timeout":
                     status, detail = "TIMEOUT", (process.get("timeout_detail") or "等待UART真实正常结束超时") + "；" + detail
                 elif not normal:
@@ -522,15 +606,12 @@ class StreamJudge:
         atomic_json(self.directory / "summary.json", document)
         print_summary(results, color=self.color, scope_complete=self.rows_observed(self.selected), run_complete=True)
         if not process_complete:
-            print("[JUDGE] 本次宿主运行异常或被中断；退出结果为失败，已取得的基础/选做结果保留。", flush=True)
-        for row in results:
-            if row["coverage_missing"]:
-                print("[JUDGE] 测试用例所需阶段或变体尚缺：" + row["case_id"] + "：" + ", ".join(row["coverage_missing"]), flush=True)
+            print("[JUDGE] 本次运行异常结束或被中断。已取得的用例结果保留，整次运行未通过。", flush=True)
         if not results:
-            print("[JUDGE] 本次没有实到课程case；未把未调用的完整登记补为NOT_RUN。", flush=True)
+            print("[JUDGE] 没有收到用例记录。请检查 oslab_main 是否调用了测试函数。", flush=True)
         for error in self.errors:
             print("[JUDGE] INVALID：" + error["detail"], flush=True)
-        print("[JUDGE] 原始输出与逐attempt记录：" + str(self.directory), flush=True)
+        print("[JUDGE] 运行记录保存在 " + str(self.directory), flush=True)
         return 0 if document["passed"] else 1
 
 
@@ -554,5 +635,9 @@ def observer(args, directory, run_id, scope=None):
                 for group in load(tests_root=tests_root)["groups"]}
     for row in rows + selected:
         row.setdefault("default_timeout_seconds", timeouts[row["group_name"]])
+    terminal = None
+    if sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get("V") != "1":
+        terminal = JudgeTerminal(sys.stdout.buffer)
+        print("[JUDGE] 完整串口输出保存在 uart.log。要在终端看每一条记录，用 make judge V=1。", flush=True)
     return StreamJudge(rows, selected, explicit=True,
-                       directory=directory, run_id=run_id, color=args.color)
+                       directory=directory, run_id=run_id, color=args.color, terminal=terminal)

@@ -66,7 +66,7 @@ def compose(testcase, normal_ramdisk, output, prefix):
     for path in files:
         if path.parent == teaching:
             # 普通应用旧逻辑名称继续有效；新教学ELF有明确的独立名字。
-            name = ('teaching/' + path.name if path.name in ('hello-c.elf', 'hello-rust.elf', 'files.elf', 'services.elf', 'graphics.elf', 'play.elf', 'install-play.elf')
+            name = ('teaching/' + path.name if path.name in ('hello-c.elf', 'hello-rust.elf', 'files.elf', 'pause.elf', 'services.elf', 'graphics.elf', 'play.elf', 'install-play.elf')
                     else 'lab11-integration/assets/' + path.name)
         else:
             parts = list(path.relative_to(testcase).parts)

@@ -29,23 +29,6 @@ oslab_course_missing_uart_flush:
     .asciz "oslab_uart_flush 尚未实现"
 .section .note.GNU-stack,"",@progbits
 
-/* 尚未实现的正常功能接口返回-ENOSYS，绝不返回伪造成功。
- * 学生的同名强符号覆盖这些弱符号；输出参数保持原值。
- * user_enter本身不返回，若被直接调用则如实输出未实现并停机。 */
-.section .text.course_missing_user_api,"ax",@progbits
-.weak oslab_user_map
-oslab_user_map:
-    li a0, -38
-    ret
-.weak oslab_user_enter
-oslab_user_enter:
-    la a0, .Luser_entry_missing
-    call oslab_judge_text
-    tail oslab_judge_shutdown
-.section .rodata.course_missing_user_api,"a",@progbits
-.Luser_entry_missing:
-    .asciz "[OSLAB JUDGE] UNIMPLEMENTED：oslab_user_enter尚未实现\n"
-
 /* 正常功能尚未实现时给出-ENOSYS；由公开driver将本测试用例记为UNIMPLEMENTED。
  * 弱桩不分配、不填成功值，也不代替学生初始化。 */
 .section .text.course_missing_normal_api,"ax",@progbits
@@ -66,9 +49,7 @@ oslab_missing_normal oslab_space_map_zeroed_range
 oslab_missing_normal oslab_space_copy_in
 oslab_missing_normal oslab_space_copy_out
 oslab_missing_normal oslab_space_activate
-oslab_missing_normal oslab_space_run
 oslab_missing_normal oslab_space_execute
-oslab_missing_normal oslab_user_run
 oslab_missing_normal oslab_space_brk_init
 oslab_missing_normal oslab_space_brk
 oslab_missing_normal oslab_minifs_mount
