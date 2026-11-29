@@ -180,6 +180,20 @@ static bool wait_u32(struct oslab_vgpu *gpu, size_t offset, uint32_t expected)
     return false;
 }
 
+/* Status 归零后还要检查两条队列。确认之前，描述符和像素页都要留着。 */
+static bool reset_complete(struct oslab_vgpu *gpu)
+{
+    if (!wait_u32(gpu, REG_STATUS, 0))
+        return false;
+    for (uint32_t i = 0; i < 2; ++i) {
+        gpu->registers[REG_QUEUE_SEL / 4] = i;
+        __asm__ volatile("fence iorw, iorw" ::: "memory");
+        if (!wait_u32(gpu, REG_QUEUE_READY, 0))
+            return false;
+    }
+    return true;
+}
+
 /** @brief 设备停止使用后解除 lease 的固定并释放，成功清空句柄。
  * @param gpu 设备状态和本次会话拥有的队列、租约。
  * @param lease 本次操作所涉及的 DMA 内存租约。
@@ -249,7 +263,7 @@ static bool abort_initialization(struct oslab_vgpu *gpu)
 {
     gpu->registers[REG_STATUS / 4] = 0;
     /* 无法确认复位时仍可能发生 DMA，保留实例等上层处理。 */
-    if (!wait_u32(gpu, REG_STATUS, 0)) {
+    if (!reset_complete(gpu)) {
         gpu->failed = true;
         return false;
     }
@@ -600,7 +614,7 @@ bool oslab_vgpu_init(struct oslab_vgpu *gpu, volatile uint32_t *registers,
     /* fence 编号从 1 开始。写 Status=0 请求复位，观察归零才可协商。 */
     gpu->next_fence = 1;
     registers[REG_STATUS / 4] = 0;
-    if (!wait_u32(gpu, REG_STATUS, 0)) {
+    if (!reset_complete(gpu)) {
         return abort_initialization(gpu);
     }
     registers[REG_STATUS / 4] = STATUS_ACKNOWLEDGE;
@@ -636,29 +650,35 @@ bool oslab_vgpu_init(struct oslab_vgpu *gpu, volatile uint32_t *registers,
     return true;
 }
 
-/* RT-Thread的正常更新保留resource，只做transfer+flush；旧画面在CPU
- * 准备新像素期间仍由设备的host resource显示，不先把scanout关掉。 */
-/** @brief 将 source 的 bytes 字节复制到 lease 的私有帧缓冲，更新其固定记录。
- * @param gpu 设备状态和本次会话拥有的队列、租约。
- * @param lease 本次操作所涉及的 DMA 内存租约。
- * @param pinned 此租约配对 pin/unpin 所需的固定状态。
- * @param source 调用期间可以读取的源字节。
- * @param bytes 本次访问的字节数。
- * @return 像素复制完成且 HAL 已再次固定该租约时为真。
- */
-static bool copy_frame(struct oslab_vgpu *gpu, struct oslab_vgpu_lease *lease, bool *pinned,
-                       const uint8_t *source, size_t bytes)
+/* QEMU 要求 scanout 的每边至少 16 像素。只扩大设备侧的存储，
+ * 不能从调用者的紧凑行里多读一个字节。 */
+static uint32_t scanout_size(uint32_t logical)
 {
-    /* 上次fence已经完成，当前没有DMA读取，暂时结束借用后再由CPU复制。
-     * attached资源仍由驱动持有；pin失败也不能释放仍绑定的backing。 */
+    return logical < 16u ? 16u : logical;
+}
+
+static bool copy_frame(struct oslab_vgpu *gpu, struct oslab_vgpu_lease *lease, bool *pinned,
+                       const uint8_t *source, uint32_t width, uint32_t height)
+{
+    /* 上一次传输已经完成。CPU 重新填图期间，旧画面仍由设备侧资源显示。 */
     if (*pinned) {
         gpu->dma.unpin(gpu->dma_context, lease);
         *pinned = false;
     }
-    /* pixels 指向 CPU 可写区，index 遍历整帧。复制完成后重新固定才可发起传输。 */
     uint8_t *pixels = lease->cpu;
-    for (size_t index = 0; index < bytes; ++index)
-        pixels[index] = source[index];
+    size_t row_bytes = (size_t)width * 4u;
+    size_t stride = (size_t)scanout_size(width) * 4u;
+    size_t rows = scanout_size(height);
+    for (size_t y = 0; y < rows; ++y) {
+        size_t source_y = y < height ? y : height - 1u;
+        const uint8_t *row = source + source_y * row_bytes;
+        uint8_t *dest = pixels + y * stride;
+        for (size_t x = 0; x < row_bytes; ++x)
+            dest[x] = row[x];
+        /* 右边缺列就重复最后一个像素。下边缺行时，source_y 已选中最后一行。 */
+        for (size_t x = row_bytes; x < stride; ++x)
+            dest[x] = dest[x - 4u];
+    }
     if (!gpu->dma.pin(gpu->dma_context, lease))
         return false;
     *pinned = true;
@@ -675,9 +695,14 @@ bool oslab_vgpu_present(struct oslab_vgpu *gpu, const uint8_t *bgra, size_t byte
         byte_len != (size_t)width * (size_t)height * 4u)
         return false;
 
+    const uint32_t columns = width, rows = height;
+    width = scanout_size(columns);
+    height = scanout_size(rows);
+    size_t device_bytes = (size_t)width * (size_t)height * 4u;
+
     /* 尺寸相同可复用当前资源，复制失败就返回，命令失败则标记设备不可继续。 */
     if (gpu->frame_lease.owner != NULL && width == gpu->width && height == gpu->height) {
-        if (!copy_frame(gpu, &gpu->frame_lease, &gpu->frame_pinned, bgra, byte_len))
+        if (!copy_frame(gpu, &gpu->frame_lease, &gpu->frame_pinned, bgra, columns, rows))
             return false;
         if (!virtio_gpu_transfer_to_host_2d(gpu, gpu->resource_id, width, height) ||
             !virtio_gpu_flush_resource(gpu, gpu->resource_id, width, height)) {
@@ -688,10 +713,10 @@ bool oslab_vgpu_present(struct oslab_vgpu *gpu, const uint8_t *bgra, size_t byte
     }
 
     /* 首帧或尺寸变化：候选先完整上传；分配失败时旧scanout、尺寸和像素不变。 */
-    if (!allocate_lease(gpu, byte_len, &gpu->pending_lease))
+    if (!allocate_lease(gpu, device_bytes, &gpu->pending_lease))
         return false;
     /* 候选尚未绑定时可以回收，回收失败要保留失败状态。 */
-    if (!copy_frame(gpu, &gpu->pending_lease, &gpu->pending_pinned, bgra, byte_len)) {
+    if (!copy_frame(gpu, &gpu->pending_lease, &gpu->pending_pinned, bgra, columns, rows)) {
         if (!reclaim_lease(gpu, &gpu->pending_lease, &gpu->pending_pinned))
             gpu->failed = true;
         return false;
@@ -699,7 +724,7 @@ bool oslab_vgpu_present(struct oslab_vgpu *gpu, const uint8_t *bgra, size_t byte
     /* 设备资源号 1 和 2 交替使用，更新时允许新旧资源同时存在。 */
     uint32_t next_id = gpu->resource_id == 1 ? 2u : 1u;
     if (!virtio_gpu_create_2d_resource(gpu, next_id, width, height) ||
-        !virtio_gpu_attach_backing_resource(gpu, next_id, &gpu->pending_lease, byte_len) ||
+        !virtio_gpu_attach_backing_resource(gpu, next_id, &gpu->pending_lease, device_bytes) ||
         !virtio_gpu_transfer_to_host_2d(gpu, next_id, width, height) ||
         !virtio_gpu_set_scanout(gpu, next_id, width, height) ||
         /* 任一步设备命令未获确认，保留两份租约到复位后再回收。 */
@@ -750,7 +775,7 @@ bool oslab_vgpu_shutdown(struct oslab_vgpu *gpu)
     }
     gpu->registers[REG_STATUS / 4] = 0;
     /* 复位超时保留资源，防止 DMA 在回收之后继续写入。 */
-    if (!wait_u32(gpu, REG_STATUS, 0)) {
+    if (!reset_complete(gpu)) {
         gpu->failed = true;
         return false;
     }

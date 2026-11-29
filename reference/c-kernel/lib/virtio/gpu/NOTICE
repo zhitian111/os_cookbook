@@ -22,3 +22,6 @@ OSLab adaptation, 2026:
 
 This file records attribution and local modifications; the license terms are
 in the accompanying LICENSE file. It is an OSLab notice, not an upstream NOTICE.
+  Small logical frames repeat edge pixels to reach QEMU's minimum scanout
+  size. Before returning DMA memory, the driver checks both queue states
+  as well as the device status after reset.

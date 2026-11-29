@@ -1,14 +1,14 @@
 /** @file
- * @brief 固定机器设备窗口的枚举接口。
+ * @brief 按地址逐个检查 Virtio 窗口。
  */
 #ifndef REFERENCE_DEVICES_H
 #define REFERENCE_DEVICES_H
 #include "kernel.h"
-/**
- * @brief 从游标指定的 MMIO 槽开始探测，匹配现代传输版本及设备 ID。
- * @param id VirtIO 设备类型编号，由设备标识寄存器报告。
- * @param cursor 输入下一个待探测的窗口序号；每检查一个窗口就向后推进。
- * @return 匹配设备的寄存器基址，遍历结束返回 NULL。
+
+/** @brief 第一次传入值为 0 的游标。找到一个设备后保留游标，就可以接着找下一个。
+ * @param id DeviceID 寄存器的值。GPU 为 16，键盘和指针设备（tablet）都是 18。
+ * @param cursor 下次查找从哪个窗口开始，指向可写的下标。
+ * @return 匹配的寄存器窗口首地址。没有更多设备时返回 NULL。
  */
 volatile uint32_t *device_find(uint32_t id, size_t *cursor);
 #endif

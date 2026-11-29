@@ -1,17 +1,17 @@
-# 固定课程环境：构建自身代码，run/judge读取同一已有ELF和完整课程资源。
+# 编译和运行分开。切换工程后要重新构建，才能更新共用的运行文件。
 .DEFAULT_GOAL := all
-.PHONY: all build run debug gdb judge clean help
+.PHONY: all build run debug gdb judge help
 all: build
 
 build run debug gdb judge:
 	python3 -B tools/$@.py
 
-clean:
-	rm -rf -- build
+include tools/clean.mk
 
 help:
-	@echo 'make build：编译当前工程；成功后更新 /tmp/oslab/kernel.elf。'
-	@echo 'make run：直接运行已有内核；修改代码后先重新 build。'
-	@echo 'make judge：选择 all → 实验 → 用例的评判范围；实际调用由内核决定。'
-	@echo 'run/judge 使用相同平台、完整资源和输入；未调用的所选用例为 NOT_RUN。'
-	@echo 'make debug：暂停QEMU；另开终端make gdb连接调试；make clean：清理本地build目录。'
+	@echo 'make build    构建当前工程，成功后更新 /tmp/oslab/kernel.elf'
+	@echo 'make run      运行上次构建的内核。修改代码后先执行 make build'
+	@echo 'make judge    运行同一内核。菜单选择评判范围，内核决定调用哪些测试'
+	@echo 'make debug    暂停 QEMU，另开终端在同一目录执行 make gdb'
+	@echo 'make clean    清理编译产物，保留 build/launch-* 下的运行记录'
+	@echo '加 V=1 可显示详细命令，make judge V=1 还会显示原始串口输出'

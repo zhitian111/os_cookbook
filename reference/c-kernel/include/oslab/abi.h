@@ -1,197 +1,226 @@
 /** @file
- * 课程公开 ABI 的本地声明，与用户程序和预编译用例共享。
- * 本文件规定系统调用编号、错误码和跨边界结构布局，不提供这些功能的实现。
- * 修改结构成员、对齐或常量会破坏双方约定；静态断言用来及时发现布局变化。 */
+ * @brief 内核与用户程序共用的系统调用和数据布局。
+ *
+ * 用户程序把系统调用号写入 a7，参数依次写入 a0 到 a5，再执行 ecall。
+ * 以 write(1, buf, 3) 为例，a7 是 64，a0 是 1，a1 是用户地址，a2 是 3。
+ * 返回以后再读 a0，才能知道实际写了几个字节。
+ *
+ * 跨越用户态和内核的结构按 RV64 小端序存放。两边对字段的位置有相同的约定。
+ * 结构中的用户地址要先检查范围和权限，再按页复制。
+ */
 #ifndef OSLAB_ABI_H
 #define OSLAB_ABI_H
 
 #include <stddef.h>
 #include <stdint.h>
 
-/* 用户 ecall 的服务号；参数放在 a0..a5，a7 存放服务号。
- * 与 OpenSBI 的固件 ecall 分属不同的特权边界。 */
-/** 课程用户 ABI 给“读取或调整用户堆边界”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_BRK 214
-/** 课程用户 ABI 给“终止当前用户任务”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_EXIT 93
-/** 课程用户 ABI 给“创建普通文件”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_FILE_CREATE 1028
-/** 课程用户 ABI 给“删除指定文件”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_FILE_DELETE 1029
-/** 课程用户 ABI 给“读取整个文件”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_FILE_READ 1030
-/** 课程用户 ABI 给“写入整个文件”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_FILE_WRITE 1031
-/** 课程用户 ABI 给“创建消息队列”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_MQ_CREATE 1024
-/** 课程用户 ABI 给“销毁消息队列”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_MQ_DESTROY 1027
-/** 课程用户 ABI 给“从队列接收记录”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_MQ_RECV 1026
-/** 课程用户 ABI 给“发送普通消息”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_MQ_SEND 1025
-/** 课程用户 ABI 给“读取文件描述符”分配的调用号，ecall 前写入 a7。 */
+/** @name 用户系统调用
+ * @{ */
+/** 从前台输入读取字节，返回实际长度。 */
 #define OSLAB_SYS_READ 63
-/** 课程用户 ABI 给“阻塞至睡眠期限”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_SLEEP 101
-/** 课程用户 ABI 给“创建子任务”分配的调用号，ecall 前写入 a7。 */
-#define OSLAB_SYS_SPAWN 1032
-/** 课程用户 ABI 给“向文件描述符写入”分配的调用号，ecall 前写入 a7。 */
+/** 向标准输出或标准错误写字节，返回实际长度。 */
 #define OSLAB_SYS_WRITE 64
-/** 课程用户 ABI 给“主动让出处理器”分配的调用号，ecall 前写入 a7。 */
+/** 结束当前程序，不再返回。 */
+#define OSLAB_SYS_EXIT 93
+/** 按给定的秒和纳秒睡眠。 */
+#define OSLAB_SYS_SLEEP 101
+/** 放弃本次剩余时间，回到就绪队尾。 */
 #define OSLAB_SYS_YIELD 124
+/** 查询或移动堆尾，返回实际堆尾地址。 */
+#define OSLAB_SYS_BRK 214
+/** 创建队列，返回带代次的队列号。 */
+#define OSLAB_SYS_MQ_CREATE 1024
+/** 发送一条普通消息。 */
+#define OSLAB_SYS_MQ_SEND 1025
+/** 接收一条记录。没有记录时等待。 */
+#define OSLAB_SYS_MQ_RECV 1026
+/** 删除自己拥有的队列。 */
+#define OSLAB_SYS_MQ_DESTROY 1027
+/** 创建长度为 0 的文件。 */
+#define OSLAB_SYS_FILE_CREATE 1028
+/** 删除给定名称的文件。 */
+#define OSLAB_SYS_FILE_DELETE 1029
+/** 读整个文件，空间不足时不复制前缀。 */
+#define OSLAB_SYS_FILE_READ 1030
+/** 用新内容替换整个文件。成功返回 0。 */
+#define OSLAB_SYS_FILE_WRITE 1031
+/** 从当前 MiniFS 启动前台任务，返回新任务号。 */
+#define OSLAB_SYS_SPAWN 1032
+/** 选做。提交完整的 BGRA8888 帧。 */
+#define OSLAB_SYS_DISPLAY_SUBMIT 1033
+/** 选做。读输入事件，返回记录数。 */
+#define OSLAB_SYS_INPUT_READ 1034
+/** @} */
 
-/* errno 常量取正数；具体系统调用失败时按公开 ABI 返回相应负值。 */
-/** 课程 errno 表中表示“参数总量超过上限”的正值，失败返回时取其负数。 */
-#define OSLAB_E2BIG 7
-/** 课程 errno 表中表示“操作暂时无法完成”的正值，失败返回时取其负数。 */
-#define OSLAB_EAGAIN 11
-/** 课程 errno 表中表示“文件描述符无效”的正值，失败返回时取其负数。 */
-#define OSLAB_EBADF 9
-/** 课程 errno 表中表示“资源仍被占用”的正值，失败返回时取其负数。 */
-#define OSLAB_EBUSY 16
-/** 课程 errno 表中表示“目标已经存在”的正值，失败返回时取其负数。 */
-#define OSLAB_EEXIST 17
-/** 课程 errno 表中表示“地址不可访问”的正值，失败返回时取其负数。 */
-#define OSLAB_EFAULT 14
-/** 课程 errno 表中表示“文件超过可容纳大小”的正值，失败返回时取其负数。 */
-#define OSLAB_EFBIG 27
-/** 课程 errno 表中表示“队列等对象已移除”的正值，失败返回时取其负数。 */
-#define OSLAB_EIDRM 43
-/** 课程 errno 表中表示“操作被中断”的正值，失败返回时取其负数。 */
-#define OSLAB_EINTR 4
-/** 课程 errno 表中表示“参数无效”的正值，失败返回时取其负数。 */
-#define OSLAB_EINVAL 22
-/** 课程 errno 表中表示“消息大小不符合接口要求”的正值，失败返回时取其负数。 */
-#define OSLAB_EMSGSIZE 90
-/** 课程 errno 表中表示“名称过长”的正值，失败返回时取其负数。 */
-#define OSLAB_ENAMETOOLONG 36
-/** 课程 errno 表中表示“指定条目不存在”的正值，失败返回时取其负数。 */
-#define OSLAB_ENOENT 2
-/** 课程 errno 表中表示“输入不能作为程序装载”的正值，失败返回时取其负数。 */
-#define OSLAB_ENOEXEC 8
-/** 课程 errno 表中表示“内存不足”的正值，失败返回时取其负数。 */
-#define OSLAB_ENOMEM 12
-/** 课程 errno 表中表示“可用槽或存储空间耗尽”的正值，失败返回时取其负数。 */
-#define OSLAB_ENOSPC 28
-/** 课程 errno 表中表示“系统调用或功能尚未实现”的正值，失败返回时取其负数。 */
-#define OSLAB_ENOSYS 38
-/** 课程 errno 表中表示“结果超出可表示范围”的正值，失败返回时取其负数。 */
-#define OSLAB_EOVERFLOW 75
-/** 课程 errno 表中表示“调用者无权执行该操作”的正值，失败返回时取其负数。 */
+/** @name 错误号用正数定义。报告系统调用失败时取负，例如 -ENOENT 表示找不到文件。
+ * @{ */
+/** 没有操作权限。 */
 #define OSLAB_EPERM 1
+/** 文件、任务或映射不存在。 */
+#define OSLAB_ENOENT 2
+/** 睡眠被中断。 */
+#define OSLAB_EINTR 4
+/** 设备传输或复位失败。 */
+#define OSLAB_EIO 5
+/** 参数过多，或总长度、栈上参数帧超限。 */
+#define OSLAB_E2BIG 7
+/** 不能按课程约定的 ELF 格式装入程序。 */
+#define OSLAB_ENOEXEC 8
+/** 流描述符非法，或调用者没有前台输入权。 */
+#define OSLAB_EBADF 9
+/** 队列已满，或创建任务时没有空闲任务槽。 */
+#define OSLAB_EAGAIN 11
+/** 内存不足。 */
+#define OSLAB_ENOMEM 12
+/** 用户地址范围或权限有误。 */
+#define OSLAB_EFAULT 14
+/** 对象仍在使用，或尚有未领的完成通知。 */
+#define OSLAB_EBUSY 16
+/** 同名文件、映射或初始化结果已存在。 */
+#define OSLAB_EEXIST 17
+/** 图形或输入设备不可用。 */
+#define OSLAB_ENODEV 19
+/** 参数、标志、记录内容或编号编码无效。 */
+#define OSLAB_EINVAL 22
+/** 文件内容超过数据槽容量。 */
+#define OSLAB_EFBIG 27
+/** 没有可用的文件项或队列槽。 */
+#define OSLAB_ENOSPC 28
+/** 文件名或单个参数过长。 */
+#define OSLAB_ENAMETOOLONG 36
+/** 未知调用号，或尚未实现这个功能。 */
+#define OSLAB_ENOSYS 38
+/** 队列已经删除，或队列号的代次已过期。 */
+#define OSLAB_EIDRM 43
+/** 计算结果超出表示范围。 */
+#define OSLAB_EOVERFLOW 75
+/** 读文件的缓冲区放不下整个文件。 */
+#define OSLAB_EMSGSIZE 90
+/** @} */
 
-/* 以下为公开容量、地址和镜像格式常量。用户栈/brk 地址是用户虚拟地址，
- * 内核要通过自身页表与用户内存检查访问，不能直接假设可解引用。 */
-/** 用户 break 的最高合法字节地址。上方给固定用户栈和保护页留出空间。 */
-#define OSLAB_BRK_MAXIMUM 274877771776ULL
-/** Sv39 基础页有 12 位页内偏移，1 << 12 得到 4096 字节；按字节请求的 break 以此为分配粒度。 */
+/** @name 用户地址和参数
+ * @{ */
+/** 堆尾按字节移动，按页分配和归还。 */
 #define OSLAB_BRK_PAGE_SIZE 4096U
-/** 镜像格式按 4096 字节对齐数据区及各文件槽，以便按页划分。 */
-#define OSLAB_MINIFS_DATA_ALIGNMENT 4096U
-/** 课程镜像中 64 字节头和 11 个 64 字节目录项能放入第一页，向上取整后数据从偏移 4096 开始。 */
-#define OSLAB_MINIFS_DATA_OFFSET 4096U
-/** 课程生产镜像有 4 个基础应用槽、4 个普通空槽和 3 个图形应用相关槽。挂载其他镜像时读取实际项数。 */
-#define OSLAB_MINIFS_ENTRY_COUNT 11U
-/** 格式 v2 的每条目录记录占 64 字节；据此从项表起点定位第 i 条。 */
-#define OSLAB_MINIFS_ENTRY_SIZE 64U
-/** v2 用状态字节 0 标记空闲目录项，可按槽容量挑选普通创建位置。 */
-#define OSLAB_MINIFS_ENTRY_STATE_FREE 0U
-/** v2 用状态字节 1 标记有效目录项，查找时还需匹配名称长度和字节。 */
-#define OSLAB_MINIFS_ENTRY_STATE_USED 1U
-/** 固定头占据镜像开头的 64 字节，目录表紧跟其后。 */
-#define OSLAB_MINIFS_ENTRY_TABLE_OFFSET 64U
-/** v2 固定头包含格式标识、几何尺寸及保留字段，共占 64 字节。 */
-#define OSLAB_MINIFS_HEADER_SIZE 64U
-/** 课程镜像字节数等于 4096 字节元数据区、8 个 100 KiB 槽、1 MiB、32 MiB 和 128 KiB 三个专用槽之和。 */
-#define OSLAB_MINIFS_IMAGE_SIZE 35557376U
-/** 64 字节目录项为名字留出 48 字节，实际占用由 name_length 指明。 */
-#define OSLAB_MINIFS_NAME_BYTES 48U
-/** 普通创建槽按课程镜像配置为 25 个 4 KiB 页。单个文件的实际容量取该项的 capacity。 */
-#define OSLAB_MINIFS_SLOT_SIZE 102400U
-/** 值 2 标识此版头部、目录项和预分配数据槽布局，解析前必须核对。 */
-#define OSLAB_MINIFS_VERSION 2U
-/** 标签 1 表示用户任务通过 exit 正常终止，此时状态字段保存退出结果。 */
-#define OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT 1U
-/** 标签 2 表示用户任务因未能恢复的同步异常终止。 */
-#define OSLAB_MQ_COMPLETION_REASON_TASK_TRAP 2U
-/** 普通记录中固定的 64 字节负载数组；payload_length 指明其中有效的前缀。 */
-#define OSLAB_MQ_PAYLOAD_BYTES 64U
-/** 句柄低 32 位留给槽号；在最高符号位以下还剩 31 位记录复用代数。 */
-#define OSLAB_MQ_QUEUE_GENERATION_BITS 31U
-/** 31 位代数的最大正值为 2 的 31 次方减一。 */
-#define OSLAB_MQ_QUEUE_GENERATION_MAX 2147483647U
-/** 用 1 作为第一代，避开句柄中的保留代数 0。 */
-#define OSLAB_MQ_QUEUE_GENERATION_MIN 1U
-/** 课程 IPC 接口提供 16 个同时存在的队列槽，内核自己创建的队列也占一个。 */
-#define OSLAB_MQ_QUEUE_SLOTS 16U
-/** 公开句柄的低 32 位编码队列槽，取高位得到该槽本次使用的代数。 */
-#define OSLAB_MQ_QUEUE_SLOT_BITS 32U
-/** 公开 FIFO 队列容量为 16 条记录，入队前须检查空余位置。 */
-#define OSLAB_MQ_RECORDS_PER_QUEUE 16U
-/** 记录标签 1 表示发送者提供的普通字节消息，按有效长度解释 payload。 */
-#define OSLAB_MQ_RECORD_KIND_ORDINARY 1U
-/** 记录标签 2 留给任务结束通知，按 source_task_id 和完成字段解释。 */
-#define OSLAB_MQ_RECORD_KIND_TASK_COMPLETION 2U
-/** 标签 1 表示用户任务通过 exit 正常终止，此时状态字段保存退出结果。 */
-#define OSLAB_SPAWN_COMPLETION_REASON_NORMAL_EXIT 1U
-/** 标签 2 表示用户任务因未能恢复的同步异常终止。 */
-#define OSLAB_SPAWN_COMPLETION_REASON_TASK_TRAP 2U
-/** 初始 argv 的全部字符串连同逐串 NUL 共可使用 4096 字节，复制时要累计而非逐项独立检查。 */
-#define OSLAB_SPAWN_MAXIMUM_AGGREGATE_ARGUMENT_BYTES_INCLUDING_NULS 4096U
-/** 初始 argv 的课程上限是 32 个参数，argv[0] 也占一个位置。 */
-#define OSLAB_SPAWN_MAXIMUM_ARGC_INCLUDING_ARGV0 32U
-/** 单个参数的有效内容至多 255 字节，加一个终止 NUL 后至多占 256 字节。 */
-#define OSLAB_SPAWN_MAXIMUM_ARGUMENT_BYTES_EXCLUDING_NUL 255U
-/** 课程将初始用户栈帧限制在两页内，8192 字节同时容纳指针表、字符串与对齐填充。 */
-#define OSLAB_SPAWN_MAXIMUM_INITIAL_FRAME_BYTES 8192U
-/** 任务 ID 作为有符号 ABI 成功值返回，最高位留给负错误码，最大为 2 的 63 次方减一。 */
-#define OSLAB_SPAWN_TASK_ID_MAXIMUM 9223372036854775807ULL
-/** 从 1 开始分配真实任务 ID，0 留给无任务或内核上下文。 */
-#define OSLAB_SPAWN_TASK_ID_MINIMUM 1U
-/** 课程用 -1 填写异常终止通知的状态，由 completion_reason 将它与正常退出区分。 */
-#define OSLAB_SPAWN_TASK_TRAP_COMPLETION_STATUS -1
-/** 课程调用约定依次用 a0 至 a5 传六个机器字参数。 */
-#define OSLAB_SYSCALL_ARGUMENT_COUNT_MAX 6U
-/** RV64 的 a7 即整数寄存器 x17，陷阱处理从保存区此处取系统调用号。 */
-#define OSLAB_SYSCALL_NUMBER_REGISTER_INDEX 17U
-/** RV64 的 a0 即 x10，恢复 U 态前将结果写入对应保存槽。 */
-#define OSLAB_SYSCALL_RESULT_REGISTER_INDEX 10U
-/** 课程用户 ABI 接受最多 32 个 argv 元素，末尾空指针另占一个指针槽。 */
-#define OSLAB_USER_ARGC_MAX 32U
-/** 每个 argv 字符串允许的内容长度为 255 字节，终止零另计。 */
-#define OSLAB_USER_ARG_BYTES_MAX 255U
-/** 全部参数字符串连同终止符最多占一页 4096 字节。 */
-#define OSLAB_USER_ARG_TOTAL_BYTES_MAX 4096U
-/** 固定栈下方保留一个不映射的 4 KiB 页，使向下越过栈底的访问触发故障。 */
-#define OSLAB_USER_STACK_GUARD_SIZE 4096U
-/** 固定用户栈覆盖 16 个 4 KiB 页，即 65536 字节，向低地址增长。 */
-#define OSLAB_USER_STACK_SIZE 65536U
-/** 用户地址布局指定的栈顶右开边界；建初始帧从此地址向下计算。 */
+/** 堆尾最高可到栈下保护页的起点 0x3ffffdf000。 */
+#define OSLAB_BRK_MAXIMUM 274877771776ULL
+/** 初始栈的上界 0x3fffff0000，不包含这个地址。 */
 #define OSLAB_USER_STACK_TOP 274877841408ULL
-/** 镜像起始的八个识别字节是 ASCII 的 OSLBFS2 和一个零字节，长度计入末尾的零。 */
-#define OSLAB_MINIFS_MAGIC_INITIALIZER {0x4f, 0x53, 0x4c, 0x42, 0x46, 0x53, 0x32, 0x00}
+/** 用户栈有 16 页。 */
+#define OSLAB_USER_STACK_SIZE 65536U
+/** 栈下的一页保持未映射。 */
+#define OSLAB_USER_STACK_GUARD_SIZE 4096U
+/** 参数个数包括程序名。 */
+#define OSLAB_USER_ARGC_MAX 32U
+/** 单个参数的长度不含末尾 NUL。 */
+#define OSLAB_USER_ARG_BYTES_MAX 255U
+/** 所有参数合计时算上每一个 NUL。 */
+#define OSLAB_USER_ARG_TOTAL_BYTES_MAX 4096U
+/** spawn 的 argc 包含程序名，另传的参数数组只有 argc - 1 项。 */
+#define OSLAB_SPAWN_MAXIMUM_ARGC_INCLUDING_ARGV0 32U
+/** 每个参数最多 255 字节，按 UTF-8 字节数计。 */
+#define OSLAB_SPAWN_MAXIMUM_ARGUMENT_BYTES_EXCLUDING_NUL 255U
+/** 包括程序名和所有终止字节。 */
+#define OSLAB_SPAWN_MAXIMUM_AGGREGATE_ARGUMENT_BYTES_INCLUDING_NULS 4096U
+/** 初始帧还包括指针、计数和对齐填充。 */
+#define OSLAB_SPAWN_MAXIMUM_INITIAL_FRAME_BYTES 8192U
+/** 任务号从正数中选取，0 留给内核。 */
+#define OSLAB_SPAWN_TASK_ID_MINIMUM 1U
+/** 返回值的最高位留给错误。一次开机内任务号不重复。 */
+#define OSLAB_SPAWN_TASK_ID_MAXIMUM 9223372036854775807ULL
+/** @} */
 
-/** 跨系统调用传递的秒/纳秒时间结构，使用固定宽度的有符号字段。 */
+/** @name 消息队列和完成通知
+ * @{ */
+/** 一个内核中同时存在的队列总数上限。 */
+#define OSLAB_MQ_QUEUE_SLOTS 16U
+/** 每条队列最多保留的记录数。 */
+#define OSLAB_MQ_RECORDS_PER_QUEUE 16U
+/** 消息正文的最大字节数。实际长度可以为 0。 */
+#define OSLAB_MQ_PAYLOAD_BYTES 64U
+/** 队列号的低 32 位表示槽号。 */
+#define OSLAB_MQ_QUEUE_SLOT_BITS 32U
+/** 第 32 到 62 位表示代次。第 63 位为 0。 */
+#define OSLAB_MQ_QUEUE_GENERATION_BITS 31U
+/** 每个槽的初始代次为 1。 */
+#define OSLAB_MQ_QUEUE_GENERATION_MIN 1U
+/** 删除达到此代次的队列后，不再复用这个槽。 */
+#define OSLAB_MQ_QUEUE_GENERATION_MAX 2147483647U
+/** 接收记录表示普通消息。发送时 requested_kind 仍填 0。 */
+#define OSLAB_MQ_RECORD_KIND_ORDINARY 1U
+/** 由内核投递的子任务完成通知。 */
+#define OSLAB_MQ_RECORD_KIND_TASK_COMPLETION 2U
+/** 子任务调用了 exit。 */
+#define OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT 1U
+/** 子任务因用户异常而终止。 */
+#define OSLAB_MQ_COMPLETION_REASON_TASK_TRAP 2U
+/** 正常退出时，状态取 exit 参数的低 8 位。 */
+#define OSLAB_SPAWN_COMPLETION_REASON_NORMAL_EXIT 1U
+/** 用户异常终止时，状态固定为 -1。 */
+#define OSLAB_SPAWN_COMPLETION_REASON_TASK_TRAP 2U
+/** 异常终止通知中的状态值。 */
+#define OSLAB_SPAWN_TASK_TRAP_COMPLETION_STATUS -1
+/** @} */
+
+/** @name MiniFS v2 格式
+ * @{ */
+/** 开头八个字节，最后一个是 NUL。 */
+#define OSLAB_MINIFS_MAGIC_INITIALIZER {0x4f, 0x53, 0x4c, 0x42, 0x46, 0x53, 0x32, 0x00}
+/** 挂载时检查的版本号。 */
+#define OSLAB_MINIFS_VERSION 2U
+/** 固定头占镜像的前 64 字节。 */
+#define OSLAB_MINIFS_HEADER_SIZE 64U
+/** 文件项表紧跟在镜像头之后。 */
+#define OSLAB_MINIFS_ENTRY_TABLE_OFFSET 64U
+/** 每个文件项的字节数。 */
+#define OSLAB_MINIFS_ENTRY_SIZE 64U
+/** 空闲项仍保留数据偏移和容量。 */
+#define OSLAB_MINIFS_ENTRY_STATE_FREE 0U
+/** 文件已经存在，长度可以为 0。 */
+#define OSLAB_MINIFS_ENTRY_STATE_USED 1U
+/** 文件名最多 48 字节，按长度比较。 */
+#define OSLAB_MINIFS_NAME_BYTES 48U
+/** 数据区起点和每个槽的容量都按 4096 字节对齐。 */
+#define OSLAB_MINIFS_DATA_ALIGNMENT 4096U
+/** @} */
+
+/** @name 课程盘的取值。挂载其他镜像时读盘头和每个文件项，不能把下面的数当作格式限制。
+ * @{ */
+/** 课程盘有四个基础应用、四个空位和三个图形应用相关的槽。 */
+#define OSLAB_MINIFS_ENTRY_COUNT 11U
+/** 课程盘的头和项表能放进第一页，数据区从下一页开始。 */
+#define OSLAB_MINIFS_DATA_OFFSET 4096U
+/** 课程盘创建普通文件时使用 100 KiB 的空槽。已有文件读本项的 capacity。 */
+#define OSLAB_MINIFS_SLOT_SIZE 102400U
+/** 课程盘的字节数，包含不同大小的专用槽。 */
+#define OSLAB_MINIFS_IMAGE_SIZE 35557376U
+/** @} */
+
+/** @name 调用约定
+ * @{ */
+/** a7 在通用寄存器数组中的下标。 */
+#define OSLAB_SYSCALL_NUMBER_REGISTER_INDEX 17U
+/** 从 a0 到 a5。 */
+#define OSLAB_SYSCALL_ARGUMENT_COUNT_MAX 6U
+/** a0 在通用寄存器数组中的下标。 */
+#define OSLAB_SYSCALL_RESULT_REGISTER_INDEX 10U
+/** @} */
+
+/** 睡眠时长或剩余时长。 */
 struct oslab_timespec {
-    /** 秒数。 */
-    int64_t seconds;
-    /** 秒内的纳秒部分。 */
-    int64_t nanoseconds;
+    int64_t seconds; /**< 非负的整秒数。 */
+    int64_t nanoseconds; /**< 不足一秒的部分，取 0 到 999999999。 */
 };
 _Static_assert(sizeof(struct oslab_timespec) == 16, "oslab_timespec size");
 _Static_assert(_Alignof(struct oslab_timespec) == 8, "oslab_timespec alignment");
 _Static_assert(offsetof(struct oslab_timespec, seconds) == 0, "oslab_timespec.seconds offset");
 _Static_assert(offsetof(struct oslab_timespec, nanoseconds) == 8, "oslab_timespec.nanoseconds offset");
 
-/** 发送消息的请求：声明记录类型与有效负载长度，剩余数组空间不算有效数据。 */
+/** 发送方写入的 72 字节普通消息。 */
 struct oslab_mq_message {
-    /** 请求的消息类型。 */
-    _Alignas(8) uint32_t requested_kind;
-    /** payload 中实际有效的字节数，不能超过固定负载容量。 */
-    uint32_t payload_length;
-    /** 固定容量字节数组，不要求是 NUL 结尾字符串。 */
-    uint8_t payload[64];
+    _Alignas(8) uint32_t requested_kind; /**< 发送时固定填 0。接收记录里的 kind 才是 1。 */
+    uint32_t payload_length; /**< 有效字节数，0 到 64。 */
+    uint8_t payload[64]; /**< 正文可以包含零。未用的尾部字节填零。 */
 };
 _Static_assert(sizeof(struct oslab_mq_message) == 72, "oslab_mq_message size");
 _Static_assert(_Alignof(struct oslab_mq_message) == 8, "oslab_mq_message alignment");
@@ -199,23 +228,15 @@ _Static_assert(offsetof(struct oslab_mq_message, requested_kind) == 0, "oslab_mq
 _Static_assert(offsetof(struct oslab_mq_message, payload_length) == 4, "oslab_mq_message.payload_length offset");
 _Static_assert(offsetof(struct oslab_mq_message, payload) == 8, "oslab_mq_message.payload offset");
 
-/** 接收结果可为普通消息或任务完成通知；reserved_zero 按 ABI 必须为零。
- * source_task_id/completion_* 描述完成通知，不替代学生的任务管理结构。 */
+/** 接收方读到的 96 字节记录。 */
 struct oslab_mq_record {
-    /** 记录种类：普通消息或任务完成通知。 */
-    uint32_t kind;
-    /** 有效负载字节数。 */
-    uint32_t payload_length;
-    /** 来源任务 ID。 */
-    uint64_t source_task_id;
-    /** 完成通知中的任务退出状态。 */
-    int32_t completion_status;
-    /** 正常退出或任务异常终止的原因标识。 */
-    uint32_t completion_reason;
-    /** 保留字段，按 ABI 置零。 */
-    uint64_t reserved_zero;
-    /** 普通消息负载；其有效部分由 payload_length 指定。 */
-    uint8_t payload[64];
+    uint32_t kind; /**< 1 为普通消息，2 为完成通知。 */
+    uint32_t payload_length; /**< 普通消息的正文长度。通知中为 0。 */
+    uint64_t source_task_id; /**< 发送任务号或已结束的子任务号。内核发送普通消息时为 0。 */
+    int32_t completion_status; /**< 子任务退出状态。普通消息中为 0。 */
+    uint32_t completion_reason; /**< 子任务结束原因。普通消息中为 0。 */
+    uint64_t reserved_zero; /**< 固定为 0。 */
+    uint8_t payload[64]; /**< 普通消息正文和填充，完成通知中全部为零。 */
 };
 _Static_assert(sizeof(struct oslab_mq_record) == 96, "oslab_mq_record size");
 _Static_assert(_Alignof(struct oslab_mq_record) == 8, "oslab_mq_record alignment");
@@ -227,35 +248,21 @@ _Static_assert(offsetof(struct oslab_mq_record, completion_reason) == 20, "oslab
 _Static_assert(offsetof(struct oslab_mq_record, reserved_zero) == 24, "oslab_mq_record.reserved_zero offset");
 _Static_assert(offsetof(struct oslab_mq_record, payload) == 32, "oslab_mq_record.payload offset");
 
-/** MiniFS 镜像的磁盘字节布局：先检查 magic、版本、各偏移和容量，
- * 再按条目表读取文件；结构声明本身不保证输入镜像合法。 */
+/** 镜像头。起址可能未对齐，按字节读取各字段。条目数、普通槽大小和数据区位置都从这里读取。 */
 struct oslab_minifs_header {
-    /** 8 字节格式标识。 */
-    uint8_t magic[8];
-    /** 镜像格式版本。 */
-    uint16_t version;
-    /** 头部字节数。 */
-    uint16_t header_size;
-    /** 每个目录项的字节数。 */
-    uint16_t entry_size;
-    /** 目录项文件名缓冲容量。 */
-    uint16_t name_bytes;
-    /** 当前镜像头声明的目录槽总数，解析时据此计算项表末尾。 */
-    uint32_t entry_count;
-    /** 普通文件创建使用的槽容量，专用文件槽的大小见各目录项。 */
-    uint32_t slot_size;
-    /** 从镜像起点到目录表的字节偏移。 */
-    uint64_t entry_table_offset;
-    /** 从镜像起点到文件数据区的字节偏移。 */
-    uint64_t data_offset;
-    /** 整个镜像的字节数。 */
-    uint64_t image_size;
-    /** v2 的保留标志，读入时必须为零。 */
-    uint32_t flags;
-    /** 保留字段，要求为零。 */
-    uint32_t reserved0;
-    /** 保留字段，要求为零。 */
-    uint64_t reserved1;
+    uint8_t magic[8]; /**< 八字节标识。 */
+    uint16_t version; /**< 格式版本。 */
+    uint16_t header_size; /**< 镜像头的字节数。 */
+    uint16_t entry_size; /**< 一个文件项的字节数。 */
+    uint16_t name_bytes; /**< 文件项为名称预留的字节数。 */
+    uint32_t entry_count; /**< 项数，包含空闲项。 */
+    uint32_t slot_size; /**< 创建普通文件时应选择的槽容量。 */
+    uint64_t entry_table_offset; /**< 项表相对镜像首址的偏移。 */
+    uint64_t data_offset; /**< 项表末端向上按页对齐。 */
+    uint64_t image_size; /**< 整份镜像的字节数，必须和实际长度一致。 */
+    uint32_t flags; /**< 本版为 0。 */
+    uint32_t reserved0; /**< 固定为 0。 */
+    uint64_t reserved1; /**< 固定为 0。 */
 };
 _Static_assert(sizeof(struct oslab_minifs_header) == 64, "oslab_minifs_header size");
 _Static_assert(_Alignof(struct oslab_minifs_header) == 8, "oslab_minifs_header alignment");
@@ -273,22 +280,15 @@ _Static_assert(offsetof(struct oslab_minifs_header, flags) == 48, "oslab_minifs_
 _Static_assert(offsetof(struct oslab_minifs_header, reserved0) == 52, "oslab_minifs_header.reserved0 offset");
 _Static_assert(offsetof(struct oslab_minifs_header, reserved1) == 56, "oslab_minifs_header.reserved1 offset");
 
-/** 固定长度文件条目，state 区分空槽/已用槽，file_length 界定实际内容长度。 */
+/** 每个文件项占 64 字节。删除时只清除前 56 字节。 */
 struct oslab_minifs_entry {
-    /** FREE/USED 槽状态。 */
-    uint8_t state;
-    /** 文件名的有效字节数。 */
-    uint8_t name_length;
-    /** 保留字段，要求为零。 */
-    uint16_t reserved0;
-    /** 实际可读字节数，不能超过此目录项自身的 capacity。 */
-    uint32_t file_length;
-    /** 固定容量名称字节数组，用 name_length 确定有效部分。 */
-    uint8_t name[48];
-    /** 数据槽相对镜像起点的字节偏移。 */
-    uint32_t data_offset;
-    /** 数据槽容量，按页对齐。 */
-    uint32_t capacity;
+    uint8_t state; /**< 0 表示空闲，1 表示已用。 */
+    uint8_t name_length; /**< 有效名称长度。 */
+    uint16_t reserved0; /**< 固定为 0。 */
+    uint32_t file_length; /**< 文件的实际字节数，不得超过本槽容量。 */
+    uint8_t name[48]; /**< 按长度读取，未用字节为 0。 */
+    uint32_t data_offset; /**< 相对于镜像首址的槽偏移。 */
+    uint32_t capacity; /**< 当前槽的总字节数，各槽可以不同。 */
 };
 _Static_assert(offsetof(struct oslab_minifs_entry, capacity) == 60, "oslab_minifs_entry.capacity offset");
 _Static_assert(sizeof(struct oslab_minifs_entry) == 64, "oslab_minifs_entry size");
@@ -300,15 +300,11 @@ _Static_assert(offsetof(struct oslab_minifs_entry, file_length) == 4, "oslab_min
 _Static_assert(offsetof(struct oslab_minifs_entry, name) == 8, "oslab_minifs_entry.name offset");
 _Static_assert(offsetof(struct oslab_minifs_entry, data_offset) == 56, "oslab_minifs_entry.data_offset offset");
 
-/** spawn 的单个用户参数描述；bytes 保存用户地址的 64 位数值。
- * 内核必须检查地址和 length，再复制内容，不能信任用户指针或保留字段。 */
+/** 用户态传给 spawn 的额外参数。直接从内核创建任务时使用另一种布局。 */
 struct oslab_spawn_arg {
-    /** 参数内容的用户虚拟地址。 */
-    uint64_t bytes;
-    /** 不含结尾 NUL 的内容字节数。 */
-    uint32_t length;
-    /** 保留字段，按 ABI 置零。 */
-    uint32_t reserved_zero;
+    uint64_t bytes; /**< 参数正文的用户虚拟地址。 */
+    uint32_t length; /**< 不含 NUL 的字节数，允许空串。 */
+    uint32_t reserved_zero; /**< 固定为 0。 */
 };
 _Static_assert(sizeof(struct oslab_spawn_arg) == 16, "oslab_spawn_arg size");
 _Static_assert(_Alignof(struct oslab_spawn_arg) == 8, "oslab_spawn_arg alignment");

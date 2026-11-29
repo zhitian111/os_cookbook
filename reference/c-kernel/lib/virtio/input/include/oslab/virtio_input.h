@@ -85,6 +85,8 @@ struct oslab_vinput {
     bool initialized;
     /** @brief 收到非法完成记录后停止消费时为真。 */
     bool failed;
+    /** 每条队列的 pin 成功后置位，解除借用时清除。 */
+    bool pinned[2];
 };
 
 /* Virtio 输入的八字节事件布局，含事件类型、键码和按压/释放等值。
@@ -99,14 +101,20 @@ struct oslab_vinput_event {
     int32_t value;
 };
 
-/* registers 必须指向设备树发现并映射的 Virtio-MMIO v2 输入端点。
- * init 重置状态、协商特性、建立两个队列并发布可供设备写入的事件缓冲。 */
+/** @brief 查询一个已经映射的 Virtio 窗口是否支持指定的 EV_KEY 代码。
+ * @param registers 已映射、当前由调用者独占配置访问的寄存器窗口。
+ * @param code 键码。课程用 30（KEY_A）区分键盘和 tablet。
+ * @return 不是输入设备或不支持该键时返回 false。不会启动或复位队列。
+ */
+bool oslab_vinput_has_key(volatile uint32_t *registers, uint16_t code);
+
 /** @brief 复位输入设备、协商特性、配置两个队列并发布接收缓冲。
  * @param input 与该设备绑定的输入会话状态。
  * @param registers 已正确映射的 32 位 MMIO 设备窗口。
  * @param dma 该平台提供且在本次会话内有效的 DMA 回调表。
  * @param context 传给 DMA 回调的内核上下文。
  * @return 完成协商并向设备发布事件缓冲时为真。
+ * 初始化失败后若 registers 已记入实例，调用 oslab_vinput_shutdown 回收部分建好的队列。
  */
 bool oslab_vinput_init(struct oslab_vinput *input,
                        volatile uint32_t *registers,
