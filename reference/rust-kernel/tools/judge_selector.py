@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""在启动前选择评判范围；所有键盘输入只服务于菜单，不改变guest执行。"""
+"""启动前选择要评判的结果。实际运行哪些测试仍由内核决定。"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -21,6 +21,8 @@ from course_paths_bootstrap import paths
 class Selection:
     labs: tuple[str, ...]
     cases: tuple[str, ...] = ()
+    phases: tuple[str, ...] = ()
+    groups: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -29,28 +31,26 @@ class Row:
     title: str
     depth: int
     parent: tuple | None
+    choice: Selection | None
     branch: bool = False
 
 
 class Menu:
-    """只有all/lab/case三层；展开状态与确认范围互不替代。"""
-    def __init__(self, experiments, cases):
-        self.experiments = experiments
-        self.cases = cases
+    """方向键只管显示，回车确认当前行所对应的范围。"""
+    def __init__(self, entries):
+        self.entries = entries
         self.expanded = set()
         self.focus = ('all',)
 
     def rows(self):
-        result = [Row(('all',), 'all — 全部用例', 0, None, True)]
-        if ('all',) in self.expanded:
-            for lab, title in self.experiments:
-                key = ('lab', lab)
-                result.append(Row(key, f'实验{lab}：{title}', 1, ('all',), True))
-                if key in self.expanded:
-                    result.extend(Row(('case', lab, case_id), name, 2, key)
-                                  for case_id, name in self.cases[lab])
-        result.append(Row(('cancel',), 'cancel — 取消', 0, None))
-        return result
+        visible = []
+        open_parents = {None}
+        for row in self.entries:
+            if row.parent in open_parents:
+                visible.append(row)
+                if row.key in self.expanded:
+                    open_parents.add(row.key)
+        return visible
 
     def move(self, key):
         rows = self.rows()
@@ -69,28 +69,62 @@ class Menu:
                 self.focus = row.parent
 
     def selection(self):
-        if self.focus == ('cancel',):
-            return None
-        if self.focus == ('all',):
-            return Selection(tuple(str(lab) for lab, _ in self.experiments))
-        if self.focus[0] == 'lab':
-            return Selection((str(self.focus[1]),))
-        return Selection((str(self.focus[1]),), (self.focus[2],))
+        return next(row.choice for row in self.entries if row.key == self.focus)
+
+
+def case_rows(row, parent, depth):
+    case_id = row['id']
+    lab = (str(row['lab']),)
+    key = ('case', case_id)
+    label = f"{row['display']}  {row['name']}"
+    if row['display'] != case_id:
+        label += f" ({case_id})"
+    branch = len(row.get('phases', ())) > 1
+    yield Row(key, label, depth, parent, Selection(lab, (case_id,)), branch)
+    if branch:
+        titles = row.get('phase_titles', {})
+        for phase in row['phases']:
+            title = f"{phase}  {titles[phase]}" if phase in titles else phase
+            yield Row(('phase', case_id, phase), title, depth + 1, key,
+                      Selection(lab, (case_id,), (phase,)))
 
 
 def load_menu(testcase: Path) -> Menu:
-    """实验标题和case各读唯一真源，不维护菜单专用用例列表。"""
+    """有多个组的实验才显示组名。只有一个用例的组直接列出该用例。"""
     testcase = testcase.resolve()
     paths.add_test_imports(testcase)
     from course_catalog import inventory, load
-    cases = {}
-    for row in inventory(testcase, set(), set(), tests_root=testcase):
-        cases.setdefault(row['lab'], []).append((row['id'], f"{row['name']} ({row['id']})"))
     data = load(tests_root=testcase)
-    experiments = sorted((row['id'], row['title'] + ('（选做）' if row.get('optional') else '')) for row in data['experiments'] if row['id'] in cases)
-    if not experiments or {lab for lab, _ in experiments} != set(cases):
+    by_group = {}
+    for row in inventory(testcase, set(), set(), tests_root=testcase):
+        by_group.setdefault(row['group_name'], []).append(row)
+    groups = {}
+    for group in data['groups']:
+        if group['id'] in by_group:
+            groups.setdefault(group['lab'], []).append(group)
+    experiments = sorted(data['experiments'], key=lambda row: row['id'])
+    if not groups or {row['id'] for row in experiments} != set(groups):
         raise ValueError('实验登记未完整覆盖公开用例')
-    return Menu(experiments, cases)
+    labs = tuple(str(row['id']) for row in experiments)
+    entries = [Row(('all',), 'all — 全部用例', 0, None, Selection(labs), True)]
+    for experiment in experiments:
+        number = experiment['id']
+        title = experiment['title'] + ('（选做）' if experiment.get('optional') else '')
+        key = ('lab', number)
+        lab = (str(number),)
+        entries.append(Row(key, f'实验{number}：{title}', 1, ('all',), Selection(lab), True))
+        for group in groups[number]:
+            name = group['id']
+            members = by_group[name]
+            parent, depth = key, 2
+            if len(groups[number]) > 1 and len(members) > 1:
+                parent, depth = ('group', name), 3
+                label = f"{group['title']}  {len(members)} 项"
+                entries.append(Row(parent, label, 2, key, Selection(lab, groups=(name,)), True))
+            for row in members:
+                entries.extend(case_rows(row, parent, depth))
+    entries.append(Row(('cancel',), 'cancel — 取消', 0, None, None))
+    return Menu(entries)
 
 
 def _fit(text, width):
@@ -111,8 +145,8 @@ def _render(menu):
     position = next(i for i, row in enumerate(rows) if row.key == menu.focus)
     visible = max(1, height - 5)
     start = max(0, min(position - visible + 1, len(rows) - visible))
-    lines = ['选择评判范围；实际调用由内核决定。',
-             '↑↓ 移动  → 展开  ← 收起/回父  Enter 确认当前行  Esc/Ctrl-C 取消', '']
+    lines = ['选择要看的结果。内核运行哪些测试由代码决定。',
+             '↑↓ 移动  → 展开  ← 收起或返回  Enter 确认当前行  Esc/Ctrl-C 取消', '']
     for row in rows[start:start + visible]:
         marker = ('▾' if row.key in menu.expanded else '▸') if row.branch else ' '
         label = _fit(('> ' if row.key == menu.focus else '  ') + '  ' * row.depth + marker + ' ' + row.title, max(1, columns - 1))

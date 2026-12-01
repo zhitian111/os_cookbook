@@ -1,46 +1,38 @@
 // SPDX-License-Identifier: MIT
-// 行读取是持久状态机：多次 poll 拼成一行；没有输入时立即返回。
 use crate::raw;
 
+/// 创建 [`LineReader`] 时检查缓冲区。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-/// 建立读取器时缓冲本身的错误，在消费第一个 UART 字节之前报告。
 pub enum LineInitError {
-    /// 需要至少一个字节存放末尾 NUL。
+    /// 至少要留出一个位置存放结尾的 NUL。
     EmptyBuffer,
 }
 
+/// 每次 [`LineReader::poll`] 返回时，先用这个结果判断有没有读到行尾。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-/// 单次非阻塞 poll 的结果；已读字节留在读取器借用的切片中。
 pub enum LineResult {
-    /// 暂无更多字节，行尚未结束；保留已读前缀。
+    /// 还没读到行尾，下次继续。
     Pending,
-    /// 收到 CR 或 LF，完整行可读取。
+    /// 已读到完整的一行，缓冲区里不含行尾。
     Ready,
-    /// 行超过容量，已丢弃余下部分直到换行；缓冲保留容得下的前缀。
+    /// 行太长，已丢掉多余字节并读过行尾。
     Overflow,
-    /// 收到原始 NUL，报告异常字节；不把它追加为行内容。
+    /// 刚读到 NUL。保留已有内容，下次接着读同一行。
     Nul,
 }
 
-/// 借用调用者缓冲的行输入，不分配堆内存；容量包含结尾 NUL。
-/// 每行完成后先读取 line/nul_terminated，再 poll 开始下一行。
+/// 一行可以分几次到达。每次轮询都用同一个读取器，它一直借用这块缓冲区。
 pub struct LineReader<'buffer> {
-    /// 由调用者借出的整行存储，最后一个可用位置预留给 NUL。
     buffer: &'buffer mut [u8],
-    /// 已保留前缀的字节数，始终小于缓冲长度，`buffer[length]` 保存终止零。
     length: usize,
-    // 已溢出：忽略普通字节，等到本行终止符才报告 Overflow。
     discarding: bool,
-    // 已完成上一行；下一次 poll 才清空，留给调用者读取。
     ready: bool,
-    // CRLF 算一个换行：CR 完成行后，忽略紧随的一个 LF。
     skip_lf: bool,
 }
 
 impl<'buffer> LineReader<'buffer> {
-    /// 初始化借用缓冲并写入结尾 NUL；零容量返回 EmptyBuffer。
+    /// 长度为 16 的缓冲区最多能存 15 个输入字节，最后一个位置留给 NUL。
     pub fn new(buffer: &'buffer mut [u8]) -> Result<Self, LineInitError> {
-        // 零容量放不下空行的终止符，在写 buffer[0] 前拒绝。
         if buffer.is_empty() {
             return Err(LineInitError::EmptyBuffer);
         }
@@ -54,27 +46,27 @@ impl<'buffer> LineReader<'buffer> {
         })
     }
 
-    /// 已保留的内容长度，不含结尾 NUL。
+    /// 当前已经存下的字节数，不计结尾的 NUL。
     pub const fn len(&self) -> usize {
         self.length
     }
 
-    /// 当前保留的前缀是否为空；空行收到换行后也可能处于 Ready。
+    /// 当前没有存下任何字节。空行也可以返回 [`LineResult::Ready`]。
     pub const fn is_empty(&self) -> bool {
         self.length == 0
     }
 
-    /// 当前行前缀，不含结尾 NUL；Pending 时也可查看已读部分。
+    /// 当前内容，不含末尾的 NUL。输入可以是任意字节，未必是合法的 UTF-8。
     pub fn line(&self) -> &[u8] {
         &self.buffer[..self.length]
     }
 
-    /// 当前前缀连同末尾 NUL，便于交给采用 C 字符串约定的接口。
+    /// 当前内容，包含末尾的 NUL，便于交给需要 C 字符串的函数。
     pub fn nul_terminated(&self) -> &[u8] {
         &self.buffer[..=self.length]
     }
 
-    /// 上一行已经交付，重用同一缓冲；保留 skip_lf 以识别跨调用的 CRLF。
+    // 保留 skip_lf。上一行以 CR 结束时，配对的 LF 可能还没到。
     fn begin_next_line(&mut self) {
         self.length = 0;
         self.discarding = false;
@@ -82,21 +74,22 @@ impl<'buffer> LineReader<'buffer> {
         self.buffer[0] = 0;
     }
 
-    /// 只消费已经可用的字节，不等待未来输入。
-    /// BS/DEL 删除最后一个已保留字节；CR/LF 结束行；溢出后丢弃到换行。
+    /// 处理已到达的字节。没有新输入时立即返回。
+    /// CR、LF、CRLF 都能结束一行。BS 和 DEL 每次删一个字节。
+    ///
+    /// 返回 [`LineResult::Ready`] 或 [`LineResult::Overflow`] 后，
+    /// 请先读走这一行。下次轮询会清空缓冲区，开始新的一行。
     pub fn poll(&mut self) -> LineResult {
-        // 上一轮调用者已可查看的结果直到下一次轮询才清空。
         if self.ready {
             self.begin_next_line();
         }
 
-        // 每次只取当前可读的一个字节，None 时保留状态并立即返回。
         loop {
             let Some(byte) = raw::try_get() else {
                 return LineResult::Pending;
             };
 
-            // 仅 CR 之后紧随的 LF 需要吞掉，其他字节仍按新行内容处理。
+            // 若 CR 后面跟着普通字符，就把它当成下一行的第一个字节。
             if self.skip_lf {
                 self.skip_lf = false;
                 if byte == b'\n' {
@@ -104,14 +97,12 @@ impl<'buffer> LineReader<'buffer> {
                 }
             }
 
-            // CR、LF 都能结束一行；先保存是否溢出，再清除丢弃状态。
             if byte == b'\r' || byte == b'\n' {
                 let result = if self.discarding {
                     LineResult::Overflow
                 } else {
                     LineResult::Ready
                 };
-                // 记住刚看到的 CR，以便设备稍后才送达的 LF 仍与它配对。
                 if byte == b'\r' {
                     self.skip_lf = true;
                 }
@@ -120,29 +111,25 @@ impl<'buffer> LineReader<'buffer> {
                 return result;
             }
 
-            // 行太长后只等行尾，缓冲中已有前缀保持原样。
+            // 长行的后半截不能变成一条新命令。溢出后连退格也一并丢弃。
             if self.discarding {
                 continue;
             }
-            // 单独报告输入中的零字节，保留当前字符串的终止位置。
             if byte == 0 {
                 return LineResult::Nul;
             }
-            // 0x08 与 0x7f 是 ASCII 的 BS 和 DEL，终端退格可能送来其中任一值。
             if byte == 0x08 || byte == 0x7f {
-                // 有可删除的前缀才能将字节长度减一，空行上退格没有效果。
                 if self.length != 0 {
                     self.length -= 1;
                     self.buffer[self.length] = 0;
                 }
                 continue;
             }
-            // 最后一个位置保留给 NUL；用尽容量后转入丢弃状态。
+
             if self.length >= self.buffer.len() - 1 {
                 self.discarding = true;
                 continue;
             }
-
             self.buffer[self.length] = byte;
             self.length += 1;
             self.buffer[self.length] = 0;

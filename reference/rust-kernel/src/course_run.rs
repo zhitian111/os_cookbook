@@ -1,11 +1,11 @@
-//! 参考内核按普通程序组织启动：自身初始化 → 主动调用课程函数 → 继续真实shell。
-//! 宿主菜单只过滤评判，既不决定这些调用，也不另起boot补阶段或变体。
-/// 组织发布版的初始化、实验调用与后续交互；所有测试入口返回后仍由内核继续运行。
+//! 从上往下就是一次开机的运行顺序。修改菜单选项不会改变这些调用。
+
+/// 测试结束后继续使用同一个内核。最后一次挂载的磁盘留给 shell 和它启动的程序。
 pub fn run() -> ! {
     crate::trap::install();
-    crate::devices::discover().expect("启动时缓存真实MMIO端点");
-    // 这时没有用户任务或设备DMA分配，物理页测试用例可以观察完整正常库存。
-    // SBI/固定堆由启动框架准备，trap已安装，硬件初始化按首次业务使用推进。
+    assert_eq!(unsafe { crate::pages::map_pool() }, 0);
+    // 探测设备只使用静态页表，先让物理页检查数到全部普通页。
+    crate::devices::discover().expect("映射 Virtio 设备窗口");
     unsafe {
         crate::lab_api::oslab_judge_lab_1_testcase();
         crate::lab_api::oslab_judge_lab_2_testcase();
@@ -22,15 +22,20 @@ pub fn run() -> ! {
         crate::lab_api::oslab_judge_lab_10_testcase();
         crate::lab_api::oslab_judge_lab_11_testcase();
     }
+
+    // 到了这里，键盘队列才从普通页池借页。
     crate::input::init();
     crate::uart_write("[参考内核] 开始图形选做公开测试。\n");
     unsafe { crate::lab_api::oslab_judge_lab_12_testcase() };
 
-    // 每组通过正常API完成join/destroy/unmount；此处不清库存或重置ID掩盖泄漏。
-    // 图形测试用例已stop显示服务；测试根已卸载，重新挂载的生产根与shell/mGBA共用。
-    crate::resources::mount_production();
-    assert_eq!(crate::spawn::set_stdin_owner(0), Ok(()));
+    // 用例已经卸载各自的镜像，关闭显示服务。重新挂载后才能启动交互用的 shell。
+    crate::resources::mount_course();
+    // 测试已经结束。用普通的文件调用把 play 放进本次开机的镜像。
+    if unsafe { crate::teaching::run("install-play") }.is_err() {
+        crate::uart_write("没能装入 play，仍可以使用 shell 的其他命令。\n");
+    }
+    assert_eq!(crate::stdio::set_stdin_owner(0), Ok(()));
     crate::display_submit::init();
     crate::uart_write("OSLAB_REFERENCE_KERNEL_READY\n");
-    crate::spawn::run("shell")
+    crate::resources::run_shell()
 }

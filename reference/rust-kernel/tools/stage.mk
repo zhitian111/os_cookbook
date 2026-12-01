@@ -4,7 +4,7 @@ STAGE_DIR := $(CURDIR)
 STAGE_BUILD := $(STAGE_DIR)/build
 STAGE_KERNEL := $(STAGE_BUILD)/kernel.elf
 .DEFAULT_GOAL := build
-.PHONY: all build run judge debug gdb clean
+.PHONY: all build run judge debug gdb
 all: build
 build:
 	python3 -B "$(REFERENCE_PROJECT)/tools/build.py" --manifest-path "$(STAGE_DIR)/Cargo.toml" --build-dir "$(STAGE_BUILD)" --kernel "$(STAGE_KERNEL)"
@@ -12,5 +12,4 @@ run judge debug:
 	python3 -B "$(REFERENCE_PROJECT)/tools/$@.py" --build-dir "$(STAGE_BUILD)" --kernel "$(STAGE_KERNEL)"
 gdb:
 	python3 -B "$(REFERENCE_PROJECT)/tools/gdb.py" --build-dir "$(STAGE_BUILD)"
-clean:
-	rm -rf -- "$(STAGE_BUILD)"
+include $(dir $(lastword $(MAKEFILE_LIST)))clean.mk

@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -42,12 +43,20 @@ def load_course_resources(args, language: str) -> None:
     args.testcase_elf = (directory / data['input_index']).resolve(strict=True)
     if args.ramdisk.stat().st_size > 36*1024*1024 or args.testcase_elf.stat().st_size > 8*1024*1024:
         raise ValueError('complete resources exceed fixed slots')
-    print(f'Using complete fixed course resources: {manifest}', flush=True)
+    if os.environ.get('V') == '1':
+        print(f'课程资源清单：{manifest}', flush=True)
+
 
 def run(argv, **kwargs):
-    """打印并执行本工程构建命令；保留原退出码，失败时不发布新的 ELF。"""
-    print(' '.join(map(str, argv)), flush=True)
-    return subprocess.run([str(arg) for arg in argv], cwd=PROJECT, check=True, **kwargs)
+    """终端默认保留编译器诊断，make build V=1 另显示完整命令。"""
+    command = list(map(str, argv))
+    if os.environ.get('V') == '1':
+        print('+ ' + shlex.join(command), flush=True)
+    try:
+        return subprocess.run(command, cwd=PROJECT, check=True, **kwargs)
+    except subprocess.CalledProcessError as exc:
+        # 链接命令可能有几千字符。不要把上面的具体错误挤出屏幕。
+        raise ValueError(f'{command[0]} 退出码为 {exc.returncode}，请看上方诊断。') from exc
 
 
 def build(args):
@@ -58,6 +67,7 @@ def build(args):
     这只证明构建成功，空框架仍由学生在 oslab_main 实现内核功能。
     """
     out = args.build_dir.resolve()
+    print(f"编译 Rust 内核  {args.manifest_path.resolve()}", flush=True)
     objects = out / 'obj'
     objects.mkdir(parents=True, exist_ok=True)
     cc, ld = args.riscv_prefix+'gcc', args.riscv_prefix+'ld'
@@ -83,14 +93,15 @@ def build(args):
     # offline/locked 使用工程中已固定的本地依赖，编译出的 staticlib 再参与本工程链接。
     cargo_env = {**os.environ, 'CARGO_TARGET_DIR': str(out/'cargo-target'),
                  'OSLAB_TEACHING_DIR': str(paths.teaching)}
-    run([args.cargo, '+'+TOOLCHAIN, 'build', '--offline', '--locked', '--release',
+    verbosity = [] if os.environ.get('V') == '1' else ['--quiet']
+    run([args.cargo, '+'+TOOLCHAIN, 'build', *verbosity, '--offline', '--locked', '--release',
          '--target', TARGET, '--manifest-path', args.manifest_path.resolve()], env=cargo_env)
     manifest = tomllib.loads(args.manifest_path.resolve().read_text())
     crate_name = manifest.get('lib', {}).get('name', manifest['package']['name'].replace('-', '_'))
     archive = out/'cargo-target'/TARGET/'release'/f'lib{crate_name}.a'
     # Rust staticlib 通常不提取空入口未调用的库成员；显式保留已提供的 SBI ABI
     # 和编译器全局分配器适配，使最终 ELF 在学生调用前就具有真实基础库。
-    symbols = subprocess.check_output([args.riscv_prefix+'nm', '--defined-only', str(archive)], text=True, stderr=subprocess.DEVNULL)
+    symbols = run([args.riscv_prefix+'nm', '--defined-only', archive], text=True, stdout=subprocess.PIPE).stdout
     allocator_symbols = [line.split()[-1] for line in symbols.splitlines()
                          if len(line.split()) >= 3 and line.split()[-2] == 'T'
                          and line.split()[-1].endswith(('___rust_alloc', '___rust_dealloc', '___rust_realloc', '___rust_alloc_zeroed', '___rust_alloc_error_handler'))]
@@ -110,15 +121,16 @@ def build(args):
              '-o', elf, *['--undefined='+symbol for symbol in supplied_symbols], *common, descriptors, archive])
 
     # 固定完整课程对象不变；两次链接仅将占位描述符替换为真实映射。
+    print('链接 RV64 内核，生成并核对启动页表。', flush=True)
     probe = out/'kernel-probe.elf'
     link(probe, out/'kernel-probe.map', objects/'page_table_placeholder.o')
     mapping = out/'page_table_map.S'
-    generate(probe, PROJECT/'config/boot_layout.toml', mapping)
+    planned = generate(probe, PROJECT/'config/boot_layout.toml', mapping)
     run([cc, *assembly_flags, mapping, '-o', objects/'page_table_map.o'])
     elf = out/'kernel-link.elf'
     link(elf, out/'kernel.map', objects/'page_table_map.o')
     layout = tomllib.loads((PROJECT/'config/boot_layout.toml').read_text())
-    if mappings(read_elf(probe), layout) != mappings(read_elf(elf), layout):
+    if planned != mappings(read_elf(elf), layout):
         raise ValueError('probe and final boot mappings disagree')
     with (out/'kernel.dis').open('w') as stream:
         run([args.riscv_prefix+'objdump', '-d', '-M', 'no-aliases,numeric', elf], stdout=stream)
