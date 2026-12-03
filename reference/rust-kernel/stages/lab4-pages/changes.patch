@@ -1,0 +1,153 @@
+--- lab3-s/src/main.rs
++++ lab4-pages/src/main.rs
+@@ -1,5 +1,5 @@
+ #![no_std]
+-//! 在 S 态打断一个循环三次。开中断前先装好陷阱入口。
++//! 先把页池映到高地址，分两张页写入 A、B，再归还第一页。
+ 
+ extern crate alloc;
+ 
+@@ -17,6 +17,10 @@
+ pub mod platform;
+ mod uart;
+ mod trap;
++mod physical_pages;
++mod pages {
++    include!(concat!(env!("OSLAB_TEACHING_DIR"), "/pages-rust.rs"));
++}
+ 
+ /// 按 UTF-8 的字节顺序发送。换行符也只占一个字节。
+ fn uart_write(text: &str) {
+@@ -39,33 +43,15 @@
+     runtime::oslab_kernel_panic()
+ }
+ 
+-/// 主循环只读计数。真正改写计数、设置下一次期限的是陷阱处理函数。
++/// 页池映射使用静态页表，不会先从池里拿走一张普通页。
+ #[unsafe(no_mangle)]
+ pub extern "C" fn oslab_main() -> ! {
+-    let old_status: usize;
+-    let old_sie: usize;
++    trap::install();
++    assert_eq!(unsafe { pages::map_pool() }, 0);
+     unsafe {
+-        core::arch::asm!("csrrci {}, sstatus, 2", "csrr {}, sie",
+-                         out(reg) old_status, out(reg) old_sie)
+-    };
+-    trap::install();
+-    let _ = console::oslab_println!("before: ticks={}", trap::count());
+-    // 10 MHz 下，一万拍是一毫秒。一秒后仍没数到三也要退出，留下读数。
+-    let start = trap::now();
+-    assert_eq!(sbi::oslab_sbi_time_set_timer(start + 10_000).error, 0);
+-    unsafe { core::arch::asm!("csrw sie, {}", "csrsi sstatus, 2", in(reg) 32usize) };
+-    while trap::count() < 3 && trap::now().wrapping_sub(start) < 10_000_000 {
+-        core::hint::spin_loop();
++        pages::try_pages(physical_pages::kernel_ptr);
++        lab_api::oslab_judge_lab_4_group_physical_pages_testcase();
+     }
+-    unsafe { core::arch::asm!("csrci sstatus, 2") };
+-    assert_eq!(sbi::oslab_sbi_time_set_timer(u64::MAX).error, 0);
+-    unsafe {
+-        core::arch::asm!("csrw sie, {}", in(reg) old_sie);
+-        if old_status & 2 != 0 {
+-            core::arch::asm!("csrsi sstatus, 2");
+-        }
+-    }
+-    let _ = console::oslab_println!("after: ticks={}", trap::count());
+     shutdown()
+ }
+ 
+@@ -98,5 +84,6 @@
+         diagnostic::decimal(location.line() as usize);
+     }
+     uart_write("\n");
++    assert_eq!(trap::count(), 0);
+     shutdown()
+ }
+--- /dev/null
++++ lab4-pages/src/physical_pages.rs
+@@ -0,0 +1,84 @@
++//! 先只分给调用者。引入用户页表后，再区分页表页和各个空间的数据页。
++
++use crate::runtime::KernelCell;
++
++const FIRST: usize = 0x8602_3000;
++const END: usize = 0x9000_0000;
++const PAGE_SIZE: usize = 4096;
++const PAGE_COUNT: usize = (END - FIRST) / PAGE_SIZE;
++
++// 这一步只有两种归属。启动时 BSS 已清零，所有页都空闲。
++struct Pool {
++    used: [bool; PAGE_COUNT],
++    next: usize,
++}
++
++static POOL: KernelCell<Pool> = KernelCell::new(Pool {
++    used: [false; PAGE_COUNT],
++    next: 0,
++});
++
++/// `pages::map_pool` 给每张普通页保留了 S 态专用的高地址映射。
++pub fn kernel_ptr(pa: u64) -> *mut u8 {
++    let pa = pa as usize;
++    if !(FIRST..END).contains(&pa) || pa % PAGE_SIZE != 0 {
++        return core::ptr::null_mut();
++    }
++    (pa + 0xffff_ffbf_8000_0000) as *mut u8
++}
++
++/// 从上次停下的地方继续。绕一圈还没找到就保留输出原值，返回 -12。
++///
++/// # Safety
++/// 单核关中断，页池已映射。非空的 `physical` 必须指向对齐、可写的内核变量。
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn oslab_page_alloc(physical: *mut u64) -> i32 {
++    if physical.is_null() {
++        return -22;
++    }
++
++    POOL.with(|pool| {
++        for _ in 0..PAGE_COUNT {
++            let i = pool.next;
++            pool.next = (i + 1) % PAGE_COUNT;
++            if pool.used[i] {
++                continue;
++            }
++
++            let pa = (FIRST + i * PAGE_SIZE) as u64;
++            let page = kernel_ptr(pa);
++            if page.is_null() {
++                return -22;
++            }
++            pool.used[i] = true;
++
++            // 这张页已经归调用者，清空它，再把页首物理地址交出去。
++            unsafe {
++                page.write_bytes(0, PAGE_SIZE);
++                physical.write(pa);
++            }
++            return 0;
++        }
++        -12
++    })
++}
++
++/// 先验证页首地址，再做无符号减法。重复归还不改变记录。
++///
++/// # Safety
++/// 单核关中断。成功归还后，调用者不能再访问这张页。
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn oslab_page_free(pa: u64) -> i32 {
++    let pa = pa as usize;
++    if !(FIRST..END).contains(&pa) || pa % PAGE_SIZE != 0 {
++        return -22;
++    }
++    let i = (pa - FIRST) / PAGE_SIZE;
++    POOL.with(|pool| {
++        if !pool.used[i] {
++            return -22;
++        }
++        pool.used[i] = false;
++        0
++    })
++}

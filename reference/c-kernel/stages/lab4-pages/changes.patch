@@ -1,0 +1,116 @@
+--- lab3-s/src/kernel.h
++++ lab4-pages/src/kernel.h
+@@ -52,4 +52,7 @@
+ void trap_install(void);
+ unsigned clock_count(void);
+ 
++/** @brief 取得已分配物理页的内核映射。归还这张页以后，调用者就要丢弃这个指针。 */
++void *kernel_ptr(uintptr_t pa);
++
+ #endif
+--- lab3-s/src/main.c
++++ lab4-pages/src/main.c
+@@ -1,8 +1,9 @@
+ /** @file
+- * @brief 在 S 态打断一个循环三次。开中断前先装好陷阱入口。
++ * @brief 先把页池映到高地址，分两张页写入 A、B，再归还第一页。
+  */
+ 
+ #include "kernel.h"
++#include <pages-c.h>
+ 
+ /** @brief 按长度发送。缓冲区里的零字节也照发。 */
+ void uart_write(const void *bytes, size_t length) {
+@@ -49,27 +50,12 @@
+     kernel_shutdown();
+ }
+ 
+-/** @brief 主循环只读计数。真正改写计数、设置下一次期限的是陷阱处理函数。 */
++/** @brief 页池映射使用静态页表，不会先从池里拿走一张普通页。 */
+ _Noreturn void oslab_main(void) {
+-    uint64_t old_status, old_sie;
+-    __asm__ volatile("csrrci %0, sstatus, 2\ncsrr %1, sie"
+-                     : "=r"(old_status), "=r"(old_sie)::"memory");
+     trap_install();
+-    oslab_printf("before: ticks=%u\n", clock_count());
+-    /* 10 MHz 下，一万拍是一毫秒。一秒后仍没数到三也要退出，留下读数。 */
+-    uint64_t start = ticks_now();
+-    if (oslab_sbi_time_set_timer(start + 10000).error)
+-        kernel_fail("TIME 设置失败");
+-    __asm__ volatile("csrw sie, %0\ncsrsi sstatus, 2" ::"r"(UINT64_C(32)) : "memory");
+-    while (clock_count() < 3 && ticks_now() - start < 10000000)
+-        __asm__ volatile("nop");
+-    irq_off();
+-    /* 撤掉期限，再恢复进来时的两个中断开关。 */
+-    if (oslab_sbi_time_set_timer(UINT64_MAX).error)
+-        kernel_fail("取消 TIME 失败");
+-    __asm__ volatile("csrw sie, %0" ::"r"(old_sie) : "memory");
+-    if (old_status & 2)
+-        __asm__ volatile("csrsi sstatus, 2" ::: "memory");
+-    oslab_printf("after: ticks=%u\n", clock_count());
++    if (teaching_map_pool() != 0)
++        kernel_fail("请在启动页表上、开中断之前映射页池");
++    teaching_try_pages(kernel_ptr);
++    oslab_judge_lab_4_group_physical_pages_testcase();
+     kernel_shutdown();
+ }
+--- /dev/null
++++ lab4-pages/src/physical_pages.c
+@@ -0,0 +1,57 @@
++/** @file
++ * @brief 先只分给调用者。引入用户页表后，再区分页表页和各个空间的数据页。
++ */
++#include "kernel.h"
++#include <oslab/memory.h>
++
++#define FIRST UINT64_C(0x86023000)
++#define END UINT64_C(0x90000000)
++#define PAGE_BYTES 4096
++#define PAGE_COUNT ((END - FIRST) / PAGE_BYTES)
++
++/* 这一步只有两种归属。启动时 BSS 已清零，所有页都空闲。 */
++static bool used[PAGE_COUNT];
++static size_t next;
++
++/** teaching_map_pool() 给每张普通页保留了 S 态专用的高地址映射。 */
++void *kernel_ptr(uintptr_t pa) {
++    if (pa < FIRST || pa >= END || pa % PAGE_BYTES != 0)
++        return NULL;
++    return (void *)(pa + UINT64_C(0xffffffbf80000000));
++}
++
++/** @brief 从上次停下的地方继续。绕一圈还没找到就保留输出原值，返回 -12。 */
++int32_t oslab_page_alloc(uint64_t *physical) {
++    if (physical == NULL)
++        return -22;
++
++    for (size_t checked = 0; checked < PAGE_COUNT; ++checked) {
++        size_t i = next;
++        next = (next + 1) % PAGE_COUNT;
++        if (used[i])
++            continue;
++
++        uint64_t pa = FIRST + i * PAGE_BYTES;
++        void *page = kernel_ptr(pa);
++        if (page == NULL)
++            return -22;
++
++        /* 这里关着中断。清零期间没有别的分配者能进来。 */
++        used[i] = true;
++        memset(page, 0, PAGE_BYTES);
++        *physical = pa;
++        return 0;
++    }
++    return -12;
++}
++
++/** @brief 先验证页首地址，再做无符号减法。重复归还不改变记录。 */
++int32_t oslab_page_free(uint64_t pa) {
++    if (pa < FIRST || pa >= END || pa % PAGE_BYTES != 0)
++        return -22;
++    size_t i = (pa - FIRST) / PAGE_BYTES;
++    if (!used[i])
++        return -22;
++    used[i] = false;
++    return 0;
++}

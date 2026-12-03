@@ -1,9 +1,5 @@
 /** @file
- * @brief 保存并恢复 RV64 陷阱现场，在 C 服务与 sret 之间转换。
- */
-/* RV64陷阱帧依次为x[0..31]、sstatus、sepc、scause、stval、kernel_sp。
- * .irp是汇编期展开：xN始终存于N*8偏移，生成逐条sd/ld，没有运行期循环。
- * sp和临时使用的t0需单独保存，其他寄存器按统一布局展开，避免手工漏项。
+ * @brief 保存被打断时的现场，调用分派函数，再按帧中指定的位置返回。
  */
     .section .text.oslab_trap,"ax",@progbits
     .option push
@@ -12,36 +8,39 @@
     .balign 4
     .globl oslab_trap_entry
     .type oslab_trap_entry,@function
-    /* 32 个通用寄存器加 5 个双字字段共 296 字节，栈按 16 字节对齐后是 304。 */
+    /* 32 个寄存器加 5 个双字，再补 8 字节让栈按 16 字节对齐。 */
     .equ FRAME_SIZE, 304
 oslab_trap_entry:
-    /* sscratch is a kernel stack pointer in U, zero while in S. */
     csrrw sp, sscratch, sp
-    /* 交换后读到零哨兵表示来自 S，须换回原 S 栈；来自 U 时此处已经是内核栈顶。 */
     beqz sp, .Lsupervisor_origin
+
+    /* 从 U 态来。sp 已经换成内核栈顶，原来的用户 sp 暂存在 sscratch。 */
     addi sp, sp, -FRAME_SIZE
-    /* t0 为 x5，在其他代码借用 t0 前把原值存到 5×8 的槽。 */
     sd t0, 40(sp)
     csrr t0, sscratch
     sd t0, 16(sp)
-    /* 处于 S 的整个处理期间使用零哨兵，嵌套 S 陷阱据此辨认栈来源。 */
     csrw sscratch, zero
     addi t0, sp, FRAME_SIZE
     sd t0, 288(sp)
     j .Lsave_common
+
 .Lsupervisor_origin:
+    /* 从 S 态来。先换回被打断的内核栈，sscratch 重新变成零。 */
     csrrw sp, sscratch, sp
     addi sp, sp, -FRAME_SIZE
-    /* t0 为 x5，在其他代码借用 t0 前把原值存到 5×8 的槽。 */
     sd t0, 40(sp)
     addi t0, sp, FRAME_SIZE
     sd t0, 16(sp)
-    /* 字段位于 (32+4)×8，S 态返回保留零 sscratch。 */
     sd zero, 288(sp)
+
 .Lsave_common:
+    /* x2 和 x5 已经保存，其余寄存器仍按编号占用第 n 格。 */
     sd zero, 0(sp)
-    .irp n,1,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
-    sd x\n, (\n * 8)(sp)
+    .irp n,1,3,4,6,7,8,9,10,11,12,13,14,15,16,17
+        sd x\n, (\n * 8)(sp)
+    .endr
+    .irp n,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+        sd x\n, (\n * 8)(sp)
     .endr
     csrr t0, sstatus
     sd t0, 256(sp)
@@ -51,23 +50,27 @@ oslab_trap_entry:
     sd t0, 272(sp)
     csrr t0, stval
     sd t0, 280(sp)
+
+    /* 用户 gp、tp 已入帧。内核使用与 boot/start.S 相同的初值。 */
+    lla gp, __global_pointer$
+    mv tp, zero
     mv a0, sp
     call oslab_trap_dispatch
-    /* S timer expiration is dispatched only at a safe U return boundary. */
-    mv a0, sp
-    call oslab_pre_user_return
-    /* Synchronous handler may update the saved return CSR/register values. */
+
+    /* 系统调用可能改过 a0、sepc，结束执行还可能把整帧换成内核现场。 */
     ld t0, 256(sp)
     csrw sstatus, t0
     ld t0, 264(sp)
     csrw sepc, t0
     ld t0, 288(sp)
     csrw sscratch, t0
-    .irp n,1,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
-    ld x\n, (\n * 8)(sp)
+    .irp n,1,3,4,6,7,8,9,10,11,12,13,14,15,16,17
+        ld x\n, (\n * 8)(sp)
+    .endr
+    .irp n,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+        ld x\n, (\n * 8)(sp)
     .endr
     ld t0, 40(sp)
-    /* x2 是 sp（偏移 2×8），最后恢复它，避免提前丢失帧基址。 */
     ld sp, 16(sp)
     sret
     .size oslab_trap_entry, .-oslab_trap_entry

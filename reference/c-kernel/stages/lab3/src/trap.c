@@ -1,37 +1,49 @@
 /** @file
- * @brief 从保存的陷阱帧解释中断、异常或用户系统调用。
+ * @brief 从 trap.S 进来时，寄存器已经存在栈上。改写帧里的 a0 和 sepc，用户程序就能拿到结果、接着走。
  */
-/* 实验三先学完整保存/恢复；本阶段尚无任务调度。 */
+
 #include "kernel.h"
-/** @brief 由硬件跳入的汇编入口，选取内核栈、保存陷阱帧，最后以 sret 恢复。 */
+
 extern void oslab_trap_entry(void);
-/* 检查保存的 scause 与 SPP，将陷阱交给同步用户执行、系统调用或计时处理。 */
+
 void oslab_trap_dispatch(struct trap_frame *frame);
-/* 陷阱返回前的 C 入口。本阶段的返回策略在恢复通用寄存器之前生效。 */
-void oslab_pre_user_return(struct trap_frame *frame);
-/* 设置直接模式 stvec，并按 S 态执行约定将 sscratch 清零。 */
+
+/** @brief oslab_printf 的 %x 只接收 unsigned int。把完整的 64 位数分成 16 个十六进制数字。 */
+static void print_csr(uint64_t value) {
+    char text[16];
+    for (unsigned i = 0; i < sizeof text; i++) {
+        text[15 - i] = "0123456789abcdef"[value & 15];
+        value >>= 4;
+    }
+    uart_write(text, sizeof text);
+}
+
+/** @brief 先留下原始现场，再决定是结束用户程序还是让内核停下来。 */
+void trap_report(const struct trap_frame *frame) {
+    oslab_printf("[%s 态陷阱] scause=0x", frame->sstatus & 0x100 ? "S" : "U");
+    print_csr(frame->scause);
+    oslab_printf(" sepc=0x");
+    print_csr(frame->sepc);
+    oslab_printf(" stval=0x");
+    print_csr(frame->stval);
+    oslab_uart_put('\n');
+}
+
+/** @brief 内核正在用自己的栈，令 sscratch 为零。进入 U 态以前才把内核栈顶填进去。 */
 void trap_install(void) {
     __asm__ volatile("csrw stvec,%0\ncsrw sscratch,zero" ::"r"(oslab_trap_entry) : "memory");
 }
-/**
- * @brief 检查保存的 scause 与 SPP，将陷阱交给同步用户执行、系统调用或计时处理。
- * @param frame 陷阱入口保存的通用寄存器和 CSR，scause 指示原因，sstatus.SPP 指示陷入前的特权级。
- */
+
+/* 时钟可能打断任意指令。只有确认是来自 U 态的 ecall，才能把 sepc 向前移四字节。 */
 void oslab_trap_dispatch(struct trap_frame *frame) {
-    /* 同步 U 执行器已处理这个事件。时钟路径只更新下一次期限，汇编仍从被打断的位置返回。 */
-    if (user_handle_trap(frame)) return;
-    /* scause 位 63 区分中断，低位原因 5 表示 S 态时钟。 */
+    /* 从这里到 user_entry.c，看看退出时为什么能回到原来的调用者。 */
+    if (user_handle_trap(frame))
+        return;
     if (frame->scause == ((UINT64_C(1) << 63) | 5)) {
-        /* 最大时刻推迟下一次 S 时钟事件，SBI 错误则无法解除当前递交条件。 */
-        if (oslab_sbi_time_set_timer(UINT64_MAX).error) kernel_fail("清除时钟中断失败");
+        if (oslab_sbi_time_set_timer(UINT64_MAX).error)
+            kernel_fail("清除时钟中断失败");
         return;
     }
-    kernel_fail("未处理的S态陷阱");
-}
-/**
- * @brief 本阶段无需在返回前调度；汇编可直接恢复寄存器并执行 sret。
- * @param frame 汇编即将恢复的现场，sstatus.SPP 给出 sret 的目标特权级，sepc 是恢复执行的地址。
- */
-void oslab_pre_user_return(struct trap_frame *frame) {
-    (void)frame;
+    trap_report(frame);
+    kernel_fail("无法处理这次陷阱");
 }

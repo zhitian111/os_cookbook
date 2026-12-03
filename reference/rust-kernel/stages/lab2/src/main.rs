@@ -1,36 +1,35 @@
 #![no_std]
-//! 实验二：接口、SBI、内核堆与平台
-//! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
-// 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
+//! 传入 7 和 9，分别看看外部函数调用了几次我们的回调。
+
 extern crate alloc;
+
 use core::panic::PanicInfo;
 pub use oslab_abi as abi;
 pub use oslab_console as console;
 pub use oslab_kernel_heap as heap;
 pub use oslab_runtime as runtime;
 pub use oslab_sbi as sbi;
+
 mod diagnostic;
 #[path = "../../../lib/lab_api.rs"]
 pub mod lab_api;
 #[path = "../../../config/platform.rs"]
 pub mod platform;
 mod uart;
-/// 把 UTF-8 文本按原始字节顺序交给轮询发送器。
-///
-/// # 参数
-///
-/// - `text`：需以 UTF-8 字节原样发送的文本。
+
+/// 按 UTF-8 的字节顺序发送。换行符也只占一个字节。
 fn uart_write(text: &str) {
     uart::write(text.as_bytes());
 }
-/// 等待串口把最后一个字节移出，调用者随后可以关机。
+
+/// 关机前等待串口排空。
 fn uart_flush() {
     uart::flush();
 }
-/// 请求 SBI 关机。若固件意外返回，打印错误再进入框架终止路径。
+
+/// 请固件关机。如果还能执行下一行，就把错误码打印出来。
 fn shutdown() -> ! {
     uart_flush();
-    // reset_type 与 reason 都取 0，分别表示关机与正常原因；只有调用返回时才读取 SBI 错误码。
     let result = sbi::oslab_sbi_system_reset(0, 0);
     uart_write("OSLAB_SHUTDOWN_RETURNED error=");
     diagnostic::decimal(result.error.unsigned_abs());
@@ -38,44 +37,92 @@ fn shutdown() -> ! {
     uart_flush();
     runtime::oslab_kernel_panic()
 }
-/// 汇编已完成分页、正式栈、BSS 和固定堆初始化；这里组织真正的内核运行。
-/// 本阶段只调用当前章节入口；源码随章节逐步扩展。
-/// 启动汇编完成交接后在 S 态执行；返回类型 `!` 使启动栈没有普通调用者可返回。
+
+unsafe extern "C" {
+    /// 定义在另一个编译单元里，和调用方一起链接。
+    fn oslab_linking_external_add(value: u64) -> u64;
+
+    /// 把函数地址传给外部函数。回调的参数和返回值都占一个机器字。
+    fn oslab_linking_external_callback(value: u64, callback: extern "C" fn(u64) -> u64) -> u64;
+}
+
+use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+static CALLS: AtomicUsize = AtomicUsize::new(0);
+
+/// 回调收到的数已经比原输入大一。记录次数能发现重复调用。
+extern "C" fn triple(x: u64) -> u64 {
+    CALLS.fetch_add(1, Relaxed);
+    x * 3
+}
+
+/// 同一个输入走两条路，分别得到 x + 5 和 (x + 1) × 3 + 2。
+fn try_input(x: u64) {
+    CALLS.store(0, Relaxed);
+    let direct = unsafe { oslab_linking_external_add(x) };
+    let back = unsafe { oslab_linking_external_callback(x, triple) };
+    let calls = CALLS.load(Relaxed);
+    let _ = console::oslab_println!(
+        "x={} direct={} callback={} calls={}",
+        x,
+        direct,
+        back,
+        calls
+    );
+    assert_eq!((direct, back, calls), (x + 5, (x + 1) * 3 + 2, 1));
+}
+
+/// 启动汇编已准备好页表、内核栈和堆。现在由内核决定运行哪些代码。
 #[unsafe(no_mangle)]
 pub extern "C" fn oslab_main() -> ! {
+    try_input(7);
+    try_input(9);
+
+    // 先确认 TIME 可用。约好一秒后的中断，随即把期限移到最大值。
+    let time = sbi::oslab_sbi_base_probe_extension(0x54494d45);
+    assert!(time.error == 0 && time.value != 0);
+    let now: u64;
+    unsafe { core::arch::asm!("rdtime {}", out(reg) now) };
+    assert_eq!(sbi::oslab_sbi_time_set_timer(now + 10_000_000).error, 0);
+    assert_eq!(sbi::oslab_sbi_time_set_timer(u64::MAX).error, 0);
+
+    let layout = core::alloc::Layout::from_size_align(32, 16).unwrap();
+    let p = heap::fallible_allocate(layout).expect("分配失败");
+    // 布局保证偏移 31 在分配范围内。归还后只保留读出的值。
+    let last = unsafe {
+        let slot = p.as_ptr().add(31);
+        slot.write_volatile(90);
+        let value = slot.read_volatile();
+        heap::deallocate(p, layout);
+        value
+    };
+    let _ = console::oslab_println!("TIME available, bytes[31]={}", last);
+    assert_eq!(last, 90);
     unsafe { lab_api::oslab_judge_lab_2_testcase() };
-    uart_write("[阶段参考] 实验二：本章测试已返回。\n");
     shutdown()
 }
 
-/// 供 C ABI 调用者写一个字节。NUL 和换行都按实值发出。
-///
-/// # 参数
-///
-/// - `byte`：本次提交给发送器的一个原始字节。
+/// 让 C 调用者也能使用 `uart::put`。
 #[unsafe(no_mangle)]
 extern "C" fn oslab_uart_put(byte: u8) {
     uart::put(byte);
 }
-/// 尝试读取一个字节。成功范围为 0 到 255，空输入立即返回 -1。
+
+/// 把 `None` 换成 -1。收到 NUL 时，`Some(0)` 仍然返回 0。
 #[unsafe(no_mangle)]
 extern "C" fn oslab_uart_try_get() -> i32 {
     uart::try_get().map(i32::from).unwrap_or(-1)
 }
-/// 供文本库等待整个发送器排空。
+
+/// 等最后一个字节真正送出。
 #[unsafe(no_mangle)]
 extern "C" fn oslab_uart_flush() {
     uart::flush();
 }
-/// 处理不可恢复的 panic；回调只能终止本次内核运行。
-///
-/// # 参数
-///
-/// - `info`：Rust 运行时提供的 panic 信息，可能包含文件与行号。
+
+/// 遇到 panic 时尽量留下文件名和行号，再关机。
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     uart_write("OSLAB_REFERENCE_KERNEL_PANIC");
-    // 只有 panic 携带源码位置时才打印文件名和行号。
     if let Some(location) = info.location() {
         uart_write(" at=");
         uart_write(location.file());

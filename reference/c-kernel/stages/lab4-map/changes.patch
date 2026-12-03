@@ -1,0 +1,835 @@
+--- lab4-pages/src/kernel.h
++++ lab4-map/src/kernel.h
+@@ -6,24 +6,23 @@
+ #define REFERENCE_KERNEL_H
+ 
+ #include <oslab/framework.h>
++#include <oslab/memory.h>
+ #include <oslab/judge.h>
+ #include <stddef.h>
+ #include <stdint.h>
+ #include <stdbool.h>
+ 
+-/** @brief 关闭当前 hart 的 S 态中断，保留 sstatus 中的其他位。 */
+-static inline void irq_off(void) {
+-    __asm__ volatile("csrci sstatus, 2" ::: "memory");
+-}
++#define PAGE_BYTES UINT64_C(4096)
+ 
+-_Noreturn void kernel_shutdown(void);
+-_Noreturn void kernel_fail(const char *message);
++/* 物理地址加这个差得到高半区的别名。还要查清那一页是否已经建立映射。 */
++#define KERNEL_OFFSET UINT64_C(0xffffffbf80000000)
+ 
+-/** @brief 按长度输出一段内核数据，允许其中包含零字节。
+- * @param bytes 可供内核读取的缓冲区。
+- * @param length 要发送的字节数。
+- */
+-void uart_write(const void *bytes, size_t length);
++/* 用户地址取左闭右开区间。栈占最高的 16 页，栈下方再留一页不映射。 */
++#define USER_LOW UINT64_C(0x10000)
++#define USER_HIGH UINT64_C(0x3fffff0000)
++#define USER_STACK_LOW UINT64_C(0x3ffffe0000)
++#define USER_STACK_TOP UINT64_C(0x3fffff0000)
++#define USER_GUARD UINT64_C(0x3ffffdf000)
+ 
+ /** @brief 和 trap.S 对照。例如，保存 x5 的那条 sd 使用偏移 40。 */
+ struct trap_frame {
+@@ -43,16 +42,40 @@
+ _Static_assert(offsetof(struct trap_frame, kernel_sp) == 288, "kernel_sp 的偏移须与汇编一致");
+ _Static_assert(sizeof(struct trap_frame) == 304, "陷阱帧须与汇编一致");
+ 
++/** @brief 读到的低 44 位是根页表的物理页号。 */
++static inline uint64_t satp_read(void) {
++    uint64_t n;
++    __asm__ volatile("csrr %0, satp" : "=r"(n));
++    return n;
++}
++
++/** @brief 关闭当前 hart 的 S 态中断，保留 sstatus 中的其他位。 */
++static inline void irq_off(void) {
++    __asm__ volatile("csrci sstatus, 2" ::: "memory");
++}
++
++/** @brief 本机只有一个 hart。让先前对页表的修改对后续地址翻译生效，包括改过的上级表。 */
++static inline void tlb_all(void) {
++    __asm__ volatile("sfence.vma" ::: "memory");
++}
++
++_Noreturn void kernel_fail(const char *message);
++_Noreturn void kernel_shutdown(void);
++
++/** @brief 按长度输出一段内核数据，允许其中包含零字节。
++ * @param bytes 可供内核读取的缓冲区。
++ * @param length 要发送的字节数。
++ */
++void uart_write(const void *bytes, size_t length);
++
++void trap_install(void);
++
+ /** @brief 读取 time 计数器。这台机器每毫秒走 10000 拍。 */
+ static inline uint64_t ticks_now(void) {
+     uint64_t n;
+     __asm__ volatile("rdtime %0" : "=r"(n));
+     return n;
+ }
+-void trap_install(void);
+ unsigned clock_count(void);
+ 
+-/** @brief 取得已分配物理页的内核映射。归还这张页以后，调用者就要丢弃这个指针。 */
+-void *kernel_ptr(uintptr_t pa);
+-
+ #endif
+--- lab4-pages/src/main.c
++++ lab4-map/src/main.c
+@@ -1,5 +1,5 @@
+ /** @file
+- * @brief 先把页池映到高地址，分两张页写入 A、B，再归还第一页。
++ * @brief 仍在 S 态。换一次根表，在两个空间里读同一地址，再试一次跨页写。
+  */
+ 
+ #include "kernel.h"
+@@ -50,12 +50,77 @@
+     kernel_shutdown();
+ }
+ 
+-/** @brief 页池映射使用静态页表，不会先从池里拿走一张普通页。 */
++#define REQUIRE(expr) do { if (!(expr)) kernel_fail(#expr); } while (0)
++
++/** @brief 写完两个字母才读回第一个。这样两个空间共用一张物理页的错误就藏不住了。 */
++static void compare_spaces(void *a, void *b) {
++    struct oslab_mapping first, second;
++    REQUIRE(oslab_space_lookup(a, 0x20000, &first) == 0);
++    REQUIRE(oslab_space_lookup(b, 0x20000, &second) == 0);
++    REQUIRE(first.physical != second.physical);
++    uint8_t x = 'A', y = 'B', p = 0, q = 0;
++    REQUIRE(oslab_space_copy_out(a, 0x20000, &x, 1) == 1);
++    REQUIRE(oslab_space_copy_out(b, 0x20000, &y, 1) == 1);
++    REQUIRE(oslab_space_copy_in(a, &p, 0x20000, 1) == 1);
++    REQUIRE(oslab_space_copy_in(b, &q, 0x20000, 1) == 1);
++    oslab_printf("A 读到 %c，B 读到 %c\n", p, q);
++    REQUIRE(p == 'A' && q == 'B');
++}
++
++/** @brief 从 0x20ffe 开始只能在第一页再写两个字节。后半段不可写时，前半段也要保持原样。 */
++static void try_blocked_write(void *a) {
++    uint8_t first[2];
++    int64_t rc = oslab_space_copy_out(a, 0x20ffe, "WXYZ", 4);
++    REQUIRE(rc == -14);
++    REQUIRE(oslab_space_copy_in(a, first, 0x20ffe, 2) == 2);
++    REQUIRE(first[0] == 'A' && first[1] == 'B');
++    oslab_printf("跨页失败 %d，前两个字节仍是 %c%c\n", (int)rc, first[0], first[1]);
++}
++
++/** @brief 只改第二页的权限，保持写入地址和数据不变。 */
++static void cross_page(void *a) {
++    REQUIRE(oslab_space_copy_out(a, 0x20ffe, "AB", 2) == 2);
++    oslab_printf("第二页缺失\n");
++    try_blocked_write(a);
++    REQUIRE(oslab_space_map_zeroed_range(a, 0x21000, 1, 9) == 0);
++    oslab_printf("第二页只读\n");
++    try_blocked_write(a);
++    uint64_t pa;
++
++    /* 撤销后页归调用者。现在用可写权限把原页再交给 A。 */
++    REQUIRE(oslab_space_unmap(a, 0x21000, &pa) == 0);
++    REQUIRE(oslab_space_map(a, 0x21000, pa, 11) == 0);
++    REQUIRE(oslab_space_copy_out(a, 0x20ffe, "WXYZ", 4) == 4);
++    uint8_t bytes[4];
++    REQUIRE(oslab_space_copy_in(a, bytes, 0x20ffe, 4) == 4);
++    REQUIRE(memcmp(bytes, "WXYZ", 4) == 0);
++    oslab_printf("补上可写页后读到 %c%c%c%c\n", bytes[0], bytes[1], bytes[2], bytes[3]);
++}
++
++/** @brief 创建两个空间之前先检查整个空闲页池。 */
+ _Noreturn void oslab_main(void) {
+     trap_install();
+     if (teaching_map_pool() != 0)
+         kernel_fail("请在启动页表上、开中断之前映射页池");
+-    teaching_try_pages(kernel_ptr);
+     oslab_judge_lab_4_group_physical_pages_testcase();
++    /* 只检查内核里的复制。还不需要 sret 或用户态 read。 */
++    oslab_judge_lab_4_case_vm_bad_pointer_testcase();
++
++    void *a = NULL, *b = NULL;
++    REQUIRE(oslab_space_create(&a) == 0);
++    REQUIRE(oslab_space_create(&b) == 0);
++
++    /* 换到 A 之后，内核栈、代码和串口仍应可用。 */
++    REQUIRE(oslab_space_activate(a) == 0);
++    oslab_printf("已切到 A");
++    REQUIRE(oslab_space_destroy(a) == -16);
++    REQUIRE(oslab_space_activate(NULL) == 0);
++    oslab_printf("，回到内核根\n");
++    REQUIRE(oslab_space_map_zeroed_range(a, 0x20000, 1, 11) == 0);
++    REQUIRE(oslab_space_map_zeroed_range(b, 0x20000, 1, 11) == 0);
++    compare_spaces(a, b);
++    cross_page(a);
++    REQUIRE(oslab_space_destroy(b) == 0);
++    REQUIRE(oslab_space_destroy(a) == 0);
+     kernel_shutdown();
+ }
+--- /dev/null
++++ lab4-map/src/memory.c
+@@ -0,0 +1,430 @@
++/** @file
++ * @brief 从根表跟到 4 KiB 叶项。先读 walk，再沿着同一条路倒过来看 unmap_user。
++ */
++#include "memory.h"
++
++#define PTE_V UINT64_C(1)
++#define PTE_R UINT64_C(2)
++#define PTE_W UINT64_C(4)
++#define PTE_X UINT64_C(8)
++#define PTE_U UINT64_C(16)
++#define PTE_A UINT64_C(64)
++#define PTE_D UINT64_C(128)
++#define PTE_LEAF (PTE_R | PTE_W | PTE_X)
++#define PPN_MASK ((UINT64_C(1) << 44) - 1)
++
++extern uint64_t __boot_page_tables_start[];
++
++/* 同一个物理页号在地址里从第 12 位开始，在页表项里从第 10 位开始。 */
++static uint64_t pointer_pte(uint64_t pa) {
++    return ((pa >> 12) << 10) | PTE_V;
++}
++
++static uint64_t table_pa(uint64_t pte) {
++    return (pte >> 10) << 12;
++}
++
++static size_t vpn(uint64_t va, unsigned level) {
++    return (size_t)((va >> (12 + level * 9)) & 511);
++}
++
++/* 通过高半区访问页表。每次读取或写入一整个对齐的 64 位表项。 */
++static volatile uint64_t *table_entries(uint64_t table) {
++    return physical_owned(table, PAGE_TABLE) ? kernel_ptr(table) : NULL;
++}
++
++static int table_read(uint64_t table, size_t slot, uint64_t *value) {
++    volatile uint64_t *entries = table_entries(table);
++    if (!entries || slot >= 512)
++        return -5;
++    *value = entries[slot];
++    return 0;
++}
++
++static int table_write(uint64_t table, size_t slot, uint64_t value) {
++    volatile uint64_t *entries = table_entries(table);
++    if (!entries || slot >= 512)
++        return -5;
++    entries[slot] = value;
++    return 0;
++}
++
++static int table_empty(uint64_t table, bool *empty) {
++    volatile uint64_t *entries = table_entries(table);
++    if (!entries)
++        return -5;
++    size_t i = 0;
++    while (i < 512 && entries[i] == 0)
++        ++i;
++    *empty = i == 512;
++    return 0;
++}
++
++static bool user_page(uint64_t va) {
++    return va >= USER_LOW && va < USER_HIGH && (va & 4095) == 0;
++}
++
++static bool active(Space *space) {
++    return (satp_read() & PPN_MASK) == (space->root >> 12);
++}
++
++/* 非叶项也可能变动。当前根要马上同步，其他根在下次装入 satp 时同步。 */
++static void sync_if_active(Space *space) {
++    if (active(space))
++        tlb_all();
++}
++
++void space_activate_satp(uint64_t next) {
++    if (satp_read() != next) {
++        __asm__ volatile("csrw satp, %0" ::"r"(next) : "memory");
++        tlb_all();
++    }
++}
++
++struct path_entry {
++    uint64_t table, pte;
++    size_t slot;
++};
++
++/** @brief path[2] 记录根表中的那一项，path[0] 记录叶项。只接受最末级的 4 KiB 映射。 */
++static int walk(Space *space, uint64_t va, struct path_entry path[3]) {
++    if (va < USER_LOW || va >= USER_HIGH)
++        return -22;
++    uint64_t table = space->root;
++    for (int level = 2; level >= 0; level--) {
++        size_t slot = vpn(va, (unsigned)level);
++        uint64_t pte;
++        int rc = table_read(table, slot, &pte);
++        if (rc != 0)
++            return rc;
++        if ((pte & PTE_V) == 0)
++            return -2;
++        if (level == 0) {
++            if ((pte & PTE_LEAF) == 0 || ((pte & PTE_W) != 0 && (pte & PTE_R) == 0))
++                return -5;
++        } else if ((pte & ~((PPN_MASK << 10) | PTE_V)) != 0)
++            return -5;
++        path[level] = (struct path_entry){table, pte, slot};
++        table = table_pa(pte);
++    }
++    return 0;
++}
++
++int space_lookup(Space *space, uint64_t va, struct oslab_mapping *out) {
++    if (space == NULL || out == NULL)
++        return -22;
++    struct path_entry path[3];
++    int rc = walk(space, va, path);
++    if (rc != 0)
++        return rc;
++    uint64_t pte = path[0].pte;
++    *out = (struct oslab_mapping){table_pa(pte) | (va & 4095),
++                                  ((pte & PTE_LEAF) >> 1) | ((pte & PTE_U) != 0 ? OSLAB_MEM_USER : 0), 4096};
++    return 0;
++}
++
++/* 接口中的 R、W、X 是低三位。硬件把最低位留给了 V。 */
++#define ACCESS (OSLAB_MEM_READ | OSLAB_MEM_WRITE | OSLAB_MEM_EXEC)
++
++static bool valid_flags(uint64_t flags) {
++    if ((flags & ~(ACCESS | OSLAB_MEM_USER)) || !(flags & OSLAB_MEM_USER) || !(flags & ACCESS))
++        return false;
++    return !(flags & OSLAB_MEM_WRITE) || (flags & OSLAB_MEM_READ);
++}
++
++static int map_leaf(Space *space, uint64_t va, uint64_t pa, uint64_t bits) {
++    struct path_entry path[3];
++    int rc = walk(space, va, path);
++    if (rc == 0)
++        return -17;
++    if (rc != -2)
++        return rc;
++
++    /* 根已经有了。一条新路径最多分配两张下级表。 */
++    struct {
++        uint64_t parent, child;
++        size_t slot;
++    } made[2];
++
++    size_t count = 0;
++    uint64_t table = space->root;
++    for (int level = 2; level > 0; level--) {
++        size_t slot = vpn(va, (unsigned)level);
++        uint64_t old;
++        rc = table_read(table, slot, &old);
++        if (rc != 0)
++            goto rollback;
++        if ((old & PTE_V) != 0) {
++            if ((old & PTE_LEAF) != 0) {
++                rc = -5;
++                goto rollback;
++            }
++            table = table_pa(old);
++        } else {
++            uint64_t child;
++            rc = physical_alloc(PAGE_TABLE, &child);
++            if (rc != 0)
++                goto rollback;
++            rc = table_write(table, slot, pointer_pte(child));
++            if (rc != 0) {
++                (void)physical_free(child, PAGE_TABLE);
++                goto rollback;
++            }
++            made[count].parent = table;
++            made[count].slot = slot;
++            made[count].child = child;
++            count++;
++            table = child;
++        }
++    }
++    /* 预置访问位。可写页还预置脏位。 */
++    rc = table_write(table, vpn(va, 0),
++                     pointer_pte(pa) | bits | PTE_A | ((bits & PTE_W) != 0 ? PTE_D : 0));
++    if (rc == 0) {
++        sync_if_active(space);
++        return 0;
++    }
++rollback:
++    /* 只拆刚接上的分支。先断开指针，刷新翻译，最后归还下级页表。 */
++    while (count != 0) {
++        count--;
++        if (table_write(made[count].parent, made[count].slot, 0) != 0)
++            kernel_fail("撤回页表链接失败");
++        sync_if_active(space);
++        if (physical_free(made[count].child, PAGE_TABLE) != 0)
++            kernel_fail("归还新页表失败");
++    }
++    return rc;
++}
++
++static int map_user(Space *space, uint64_t va, uint64_t pa, uint64_t flags) {
++    if (!user_page(va) || !valid_flags(flags))
++        return -22;
++    if (!physical_owned(pa, user_owner(space)))
++        return -1;
++    return map_leaf(space, va, pa, ((flags & ACCESS) << 1) | PTE_U);
++}
++
++static int unmap_user(Space *space, uint64_t va, uint64_t *out) {
++    if (!user_page(va))
++        return -22;
++    struct path_entry path[3];
++    int rc = walk(space, va, path);
++    if (rc != 0)
++        return rc;
++    if ((path[0].pte & PTE_U) == 0)
++        return -2;
++    rc = table_write(path[0].table, path[0].slot, 0);
++    if (rc != 0)
++        return rc;
++    sync_if_active(space);
++    /* 叶子已摘下。从最下层往上找，遇到还有别人在用的表就停。 */
++    for (size_t level = 0; level < 2; level++) {
++        bool empty;
++        rc = table_empty(path[level].table, &empty);
++        if (rc != 0)
++            return rc;
++        if (!empty)
++            break;
++        rc = table_write(path[level + 1].table, path[level + 1].slot, 0);
++        if (rc != 0)
++            return rc;
++        sync_if_active(space);
++        rc = physical_free(path[level].table, PAGE_TABLE);
++        if (rc != 0)
++            return rc;
++    }
++    /* 数据页还在。调用者可以把它映到另一个地址。 */
++    *out = table_pa(path[0].pte);
++    return 0;
++}
++
++/** @brief 销毁已停用的私有页表。设备页没有从页池分配，只清掉它们的映射。 */
++static int reclaim(Space *space, uint64_t table, unsigned level) {
++    for (size_t slot = 0; slot < 512; slot++) {
++        uint64_t pte;
++        int rc = table_read(table, slot, &pte);
++        if (rc != 0)
++            return rc;
++        if ((pte & PTE_V) == 0)
++            continue;
++        uint64_t pa = table_pa(pte);
++        if ((pte & PTE_LEAF) == 0) {
++            if (level == 0)
++                return -5;
++            rc = reclaim(space, pa, level - 1);
++            if (rc == 0)
++                rc = table_write(table, slot, 0);
++            if (rc == 0)
++                rc = physical_free(pa, PAGE_TABLE);
++        } else {
++            if (level != 0)
++                return -5;
++            rc = (pa == OSLAB_RTC_BASE || pa == OSLAB_UART0_BASE)
++                     ? 0
++                     : physical_free(pa, user_owner(space));
++            if (rc == 0)
++                rc = table_write(table, slot, 0);
++        }
++        if (rc != 0)
++            return rc;
++    }
++    return 0;
++}
++
++int space_destroy(Space *space) {
++    if (space == NULL)
++        return -22;
++    if (active(space))
++        return -16;
++
++    /* 共享的内核与设备子树仍要给其他空间用，只清根表里的指针。 */
++    for (size_t slot = 256; slot < 260; slot++) {
++        int rc = table_write(space->root, slot, 0);
++        if (rc != 0)
++            return rc;
++    }
++    int rc = reclaim(space, space->root, 2);
++    if (rc == 0)
++        rc = physical_free(space->root, PAGE_TABLE);
++    if (rc == 0)
++        oslab_heap_free(space);
++    return rc;
++}
++
++int space_new(Space **out) {
++    if (out == NULL)
++        return -22;
++    Space *space = oslab_heap_alloc(sizeof(*space), 0);
++    if (space == NULL)
++        return -12;
++    memset(space, 0, sizeof(*space));
++    int rc = physical_alloc(PAGE_TABLE, &space->root);
++    if (rc != 0) {
++        oslab_heap_free(space);
++        return rc;
++    }
++    /* 先给 S 态留下时钟和串口，二者都不置 U 位。低地址 RAM 的同址映射不能照搬。 */
++    rc = map_leaf(space, OSLAB_RTC_BASE, OSLAB_RTC_BASE, PTE_R | PTE_W);
++    if (rc == 0)
++        rc = map_leaf(space, OSLAB_UART0_BASE, OSLAB_UART0_BASE, PTE_R | PTE_W);
++    if (rc == 0)
++        for (size_t slot = 256; slot < 260; slot++) {
++            rc = table_write(space->root, slot, __boot_page_tables_start[slot]);
++            if (rc != 0)
++                break;
++        }
++    if (rc != 0) {
++        (void)space_destroy(space);
++        return rc;
++    }
++    *out = space;
++    return 0;
++}
++
++int space_new_page(Space *space, uint64_t va, uint64_t flags, const void *source,
++                   size_t length) {
++    if (space == NULL || length > 4096 || (length != 0 && source == NULL))
++        return -22;
++    uint64_t pa;
++    int rc = physical_alloc(user_owner(space), &pa);
++    if (rc != 0)
++        return rc;
++    if (length != 0)
++        memcpy(kernel_ptr(pa), source, length);
++    rc = map_user(space, va, pa, flags);
++    if (rc != 0 && physical_free(pa, user_owner(space)) != 0)
++        kernel_fail("归还用户页失败");
++    return rc;
++}
++
++static int zero_range(Space *space, uint64_t va, uint64_t count, uint64_t flags) {
++    if (!valid_flags(flags))
++        return -22;
++    if (count == 0)
++        return 0;
++    if (!user_page(va) || count > (USER_HIGH - va) / 4096)
++        return -22;
++    /* 先查完整个区间。最后一页已有映射时，前面连一张也不用分配。 */
++    uint64_t end = va + count * 4096;
++    struct oslab_mapping mapping;
++    for (uint64_t address = va; address < end; address += 4096) {
++        int rc = space_lookup(space, address, &mapping);
++        if (rc != -2)
++            return rc == 0 ? -17 : rc;
++    }
++    for (uint64_t address = va; address < end; address += 4096) {
++        int rc = space_new_page(space, address, flags, NULL, 0);
++        if (rc == 0)
++            continue;
++        /* 第 k 张申请失败，前 k-1 张按相反次序撤销。 */
++        while (address > va) {
++            address -= 4096;
++            uint64_t pa;
++            if (unmap_user(space, address, &pa) != 0 ||
++                physical_free(pa, user_owner(space)) != 0)
++                kernel_fail("回滚用户范围失败");
++        }
++        return rc;
++    }
++    return 0;
++}
++
++int32_t oslab_space_create(void **out) {
++    if (out == NULL)
++        return -22;
++    Space *space;
++    int rc = space_new(&space);
++    if (rc == 0)
++        *out = space;
++    return rc;
++}
++
++int32_t oslab_space_destroy(void *handle) {
++    Space *space = handle;
++    return space == NULL ? -22 : space_destroy(space);
++}
++
++int32_t oslab_space_map(void *handle, uint64_t va, uint64_t pa, uint64_t flags) {
++    Space *space = handle;
++    if (space == NULL || !valid_flags(flags))
++        return -22;
++    /* 失败时把归属改回来。即使遇到重复映射，这张页仍可由调用者释放。 */
++    if (physical_transfer(pa, PAGE_CALLER, user_owner(space)) != 0)
++        return -22;
++    int rc = map_user(space, va, pa, flags);
++    if (rc != 0 && physical_transfer(pa, user_owner(space), PAGE_CALLER) != 0)
++        kernel_fail("无法把物理页还给调用者");
++    return rc;
++}
++
++int32_t oslab_space_unmap(void *handle, uint64_t va, uint64_t *out) {
++    Space *space = handle;
++    if (space == NULL || out == NULL)
++        return -22;
++    uint64_t pa;
++    int rc = unmap_user(space, va, &pa);
++    if (rc == 0)
++        rc = physical_transfer(pa, user_owner(space), PAGE_CALLER);
++    if (rc == 0)
++        *out = pa;
++    return rc;
++}
++
++int32_t oslab_space_lookup(void *handle, uint64_t va, struct oslab_mapping *out) {
++    return space_lookup(handle, va, out);
++}
++
++int32_t oslab_space_map_zeroed_range(void *handle, uint64_t va, uint64_t count,
++                                     uint64_t flags) {
++    return handle == NULL ? -22 : zero_range(handle, va, count, flags);
++}
++
++/** @brief 传 NULL 切回启动根。satp 里放物理页号，所以要先减去高半区偏移。 */
++int32_t oslab_space_activate(void *handle) {
++    Space *space = handle;
++    uint64_t root =
++        space == NULL ? (uint64_t)__boot_page_tables_start - KERNEL_OFFSET : space->root;
++    space_activate_satp((UINT64_C(8) << 60) | (root >> 12));
++    return 0;
++}
+--- /dev/null
++++ lab4-map/src/memory.h
+@@ -0,0 +1,39 @@
++/** @file
++ * @brief 用高半区的管理地址读写物理页，用各空间的页表解释用户地址。
++ */
++#ifndef REFERENCE_MEMORY_H
++#define REFERENCE_MEMORY_H
++#include "kernel.h"
++
++#define PAGE_CALLER 1u
++#define PAGE_TABLE 2u
++
++typedef struct space {
++    uint64_t root;  /**< 根页表的物理页首地址。每个空间独占一张。 */
++} Space;
++
++/* 根页在最后才释放。两个仍然存在的空间不可能有相同的根页号。
++ * 归属表给空闲、调用者和页表留出 0、1、2。 */
++static inline uint32_t user_owner(const Space *space) {
++    return 3u + (uint32_t)(space->root / PAGE_BYTES);
++}
++
++/* physical_pages.c 只管理物理页，不碰用户虚拟地址。 */
++void *kernel_ptr(uintptr_t pa);
++bool physical_owned(uint64_t pa, uint32_t owner);
++int physical_alloc(uint32_t owner, uint64_t *out);
++int physical_free(uint64_t pa, uint32_t owner);
++int physical_transfer(uint64_t pa, uint32_t before, uint32_t after);
++
++/* memory.c 管理页表。space_new_page 先清整页，再复制开头的 length 个字节。 */
++int space_new(Space **out);
++int space_destroy(Space *space);
++int space_new_page(Space *space, uint64_t va, uint64_t flags, const void *source, size_t length);
++int space_lookup(Space *space, uint64_t va, struct oslab_mapping *out);
++void space_activate_satp(uint64_t next);
++
++/* user_copy.c 按用户权限检查整段，再动第一个字节。这三个内部函数成功都返回 0。 */
++int user_validate(Space *space, uint64_t va, uint64_t length, bool to_user);
++int user_copy_in(Space *space, void *dst, uint64_t va, size_t length);
++int user_copy_out(Space *space, uint64_t va, const void *src, size_t length);
++#endif
+--- lab4-pages/src/physical_pages.c
++++ lab4-map/src/physical_pages.c
+@@ -1,57 +1,72 @@
+ /** @file
+- * @brief 先只分给调用者。引入用户页表后，再区分页表页和各个空间的数据页。
++ * @brief 刚分配的一张页归调用者。映射到用户空间时换一次归属，撤销映射时再换回来。
+  */
+-#include "kernel.h"
+-#include <oslab/memory.h>
++#include "memory.h"
+ 
+ #define FIRST UINT64_C(0x86023000)
+ #define END UINT64_C(0x90000000)
+-#define PAGE_BYTES 4096
+ #define PAGE_COUNT ((END - FIRST) / PAGE_BYTES)
+ 
+-/* 这一步只有两种归属。启动时 BSS 已清零，所有页都空闲。 */
+-static bool used[PAGE_COUNT];
++/* 启动时 BSS 已清零。只要有一格不为零，对应的页就不能分给别人。 */
++static uint32_t owners[PAGE_COUNT];
+ static size_t next;
+ 
+-/** teaching_map_pool() 给每张普通页保留了 S 态专用的高地址映射。 */
++/** @brief 沿用实验四开始时建好的常驻映射。取到地址后还要查页归谁。 */
+ void *kernel_ptr(uintptr_t pa) {
+     if (pa < FIRST || pa >= END || pa % PAGE_BYTES != 0)
+         return NULL;
+-    return (void *)(pa + UINT64_C(0xffffffbf80000000));
++    return (void *)(pa + KERNEL_OFFSET);
+ }
+ 
+-/** @brief 从上次停下的地方继续。绕一圈还没找到就保留输出原值，返回 -12。 */
+-int32_t oslab_page_alloc(uint64_t *physical) {
+-    if (physical == NULL)
++static size_t index_of(uint64_t pa) {
++    return (pa - FIRST) / PAGE_BYTES;
++}
++
++bool physical_owned(uint64_t pa, uint32_t owner) {
++    return owner != 0 && kernel_ptr(pa) != NULL && owners[index_of(pa)] == owner;
++}
++
++/** @brief 仍然最多查一圈。与上一步相比，这里还要记住领走它的是谁。 */
++int physical_alloc(uint32_t owner, uint64_t *out) {
++    if (owner == 0 || out == NULL)
+         return -22;
+ 
+     for (size_t checked = 0; checked < PAGE_COUNT; ++checked) {
+         size_t i = next;
+         next = (next + 1) % PAGE_COUNT;
+-        if (used[i])
++        if (owners[i] != 0)
+             continue;
+ 
+         uint64_t pa = FIRST + i * PAGE_BYTES;
+-        void *page = kernel_ptr(pa);
+-        if (page == NULL)
+-            return -22;
+-
+-        /* 这里关着中断。清零期间没有别的分配者能进来。 */
+-        used[i] = true;
+-        memset(page, 0, PAGE_BYTES);
+-        *physical = pa;
++        owners[i] = owner;
++        memset(kernel_ptr(pa), 0, PAGE_BYTES);
++        *out = pa;
+         return 0;
+     }
+     return -12;
+ }
+ 
+-/** @brief 先验证页首地址，再做无符号减法。重复归还不改变记录。 */
+-int32_t oslab_page_free(uint64_t pa) {
+-    if (pa < FIRST || pa >= END || pa % PAGE_BYTES != 0)
++/** @brief 让下一次分配先试刚归还的这一页。 */
++int physical_free(uint64_t pa, uint32_t owner) {
++    if (!physical_owned(pa, owner))
+         return -22;
+-    size_t i = (pa - FIRST) / PAGE_BYTES;
+-    if (!used[i])
+-        return -22;
+-    used[i] = false;
++    next = index_of(pa);
++    owners[next] = 0;
+     return 0;
+ }
++
++/** @brief 保留原来的字节。若先释放再分配，清零时就会抹掉已装进来的指令。 */
++int physical_transfer(uint64_t pa, uint32_t before, uint32_t after) {
++    if (after == 0 || !physical_owned(pa, before))
++        return -22;
++    owners[index_of(pa)] = after;
++    return 0;
++}
++
++int32_t oslab_page_alloc(uint64_t *out) {
++    return physical_alloc(PAGE_CALLER, out);
++}
++
++int32_t oslab_page_free(uint64_t pa) {
++    return physical_free(pa, PAGE_CALLER);
++}
+--- /dev/null
++++ lab4-map/src/user_copy.c
+@@ -0,0 +1,84 @@
++/** @file
++ * @brief 把用户虚拟地址翻成物理地址，再用内核的常驻映射复制。无需临时切换 satp。
++ */
++#include "memory.h"
++
++/** @brief 从用户读需要 U、R，向用户写需要 U、W。两种方向都要逐页核对归属。 */
++int user_validate(Space *space, uint64_t va, uint64_t length, bool to_user) {
++    if (length == 0)
++        return 0;
++    uint64_t end;
++    if (__builtin_add_overflow(va, length, &end))
++        return -75;
++    if (space == NULL || va < USER_LOW || end > USER_HIGH)
++        return -14;
++    uint64_t required = to_user ? OSLAB_MEM_WRITE : OSLAB_MEM_READ;
++    for (uint64_t address = va & ~UINT64_C(4095); address < end; address += PAGE_BYTES) {
++        struct oslab_mapping mapping;
++        if (space_lookup(space, address, &mapping) != 0 ||
++            !(mapping.permissions & OSLAB_MEM_USER) || !(mapping.permissions & required) ||
++            !physical_owned(mapping.physical, user_owner(space)))
++            return -14;
++    }
++    return 0;
++}
++
++/* 整段查完，才可以写第一页。这里一直在同一次内核调用里，中间不让出处理器。
++ * 这台机器只有一个 hart，时钟处理函数也不会改变当前空间的映射。 */
++static int user_copy(Space *space, uint64_t va, void *buffer, size_t length, bool to_user) {
++    int rc = user_validate(space, va, length, to_user);
++    if (rc != 0)
++        return rc;
++
++    size_t done = 0;
++    while (done < length) {
++        struct oslab_mapping mapping;
++        if (space_lookup(space, va + done, &mapping) != 0)
++            return -5;
++
++        /* 从 0x20ffe 开始复制四字节，第一轮只能复制两个。下一个虚拟页要重新查表。 */
++        size_t offset = mapping.physical % PAGE_BYTES;
++        size_t n = PAGE_BYTES - offset;
++        if (n > length - done)
++            n = length - done;
++        uint8_t *page = kernel_ptr(mapping.physical - offset);
++        uint8_t *other = (uint8_t *)buffer + done;
++        if (to_user)
++            memcpy(page + offset, other, n);
++        else
++            memcpy(other, page + offset, n);
++        done += n;
++    }
++    return 0;
++}
++
++int user_copy_in(Space *space, void *dst, uint64_t va, size_t length) {
++    return user_copy(space, va, dst, length, false);
++}
++
++int user_copy_out(Space *space, uint64_t va, const void *src, size_t length) {
++    return user_copy(space, va, (void *)src, length, true);
++}
++
++/* 对外返回复制的字节数，所以还要检查长度能否放进 int64_t。 */
++static int64_t public_copy(void *handle, void *buffer, uint64_t va, uint64_t length,
++                           bool to_user) {
++    if (handle == NULL)
++        return -22;
++    if (length == 0)
++        return 0;
++    if (length > INT64_MAX)
++        return -75;
++    if (buffer == NULL)
++        return -22;
++    int rc = user_copy(handle, va, buffer, (size_t)length, to_user);
++    return rc == 0 ? (int64_t)length : rc;
++}
++
++int64_t oslab_space_copy_in(void *handle, void *out, uint64_t va, uint64_t length) {
++    return public_copy(handle, out, va, length, false);
++}
++
++int64_t oslab_space_copy_out(void *handle, uint64_t va, const void *source, uint64_t length) {
++    return public_copy(handle, (void *)source, va, length, true);
++}

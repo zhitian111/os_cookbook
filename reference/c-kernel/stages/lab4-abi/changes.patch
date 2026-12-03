@@ -1,17 +1,44 @@
 --- lab7/src/main.c
 +++ lab4-abi/src/main.c
-@@ -47,11 +47,11 @@
-     oslab_printf("[C阶段参考] 内核错误：%s\n", message);
+@@ -1,10 +1,9 @@
+ /** @file
+- * @brief 先让任务主动让出处理器，再让时钟打断计算，最后让两个程序接力读写文件。
++ * @brief 能等待串口输入以后，重新运行实验四，包括两次用户态的坏地址检查。
+  */
+ 
+ #include "kernel.h"
+ #include <pages-c.h>
+-#include <kernel-c.h>
+ 
+ /** @brief 按长度发送。缓冲区里的零字节也照发。 */
+ void uart_write(const void *bytes, size_t length) {
+@@ -51,27 +50,12 @@
      kernel_shutdown();
  }
--/* 接手启动框架，运行实验7的公开用例，再执行本阶段的收尾流程。 */
-+/* 接手启动框架，运行实验4的公开用例，再执行本阶段的收尾流程。 */
+ 
+-/** @brief 主动让出时还没设定时间片。是哪一行让抢占开始生效的？ */
++/** @brief 保持时钟抢占，给跨页输入检查提供与实验七相同的运行条件。 */
  _Noreturn void oslab_main(void) {
      trap_install();
+     if (teaching_map_pool() != 0)
+         kernel_fail("请在启动页表上、开中断之前映射页池");
+-    if (teaching_run("yield"))
+-        kernel_fail("两个任务分别让出处理器失败");
      timer_start();
+-    if (teaching_run("timer"))
+-        kernel_fail("时钟打断计算失败");
+-    if (teaching_run("sleep"))
+-        kernel_fail("等候 200 毫秒失败");
+-    extern uint8_t __ramdisk_start[], __ramdisk_used_end[];
+-    size_t length = (uintptr_t)__ramdisk_used_end - (uintptr_t)__ramdisk_start;
+-    if (oslab_minifs_mount(__ramdisk_start, length))
+-        kernel_fail("无法挂载随包镜像");
+-    /* 不要在两次运行之间重新挂载。cat 要读的是前一个程序写下的文件。 */
+-    int failed = teaching_run("files-rw") || teaching_run("cat-notes");
+-    /* 先卸载课程镜像，接下来的用例会挂载各自的小镜像。 */
+-    if (oslab_minifs_unmount() || failed)
+-        kernel_fail("检查文件内容和卸载结果");
 -    oslab_judge_lab_7_testcase();
--    oslab_printf("[C阶段参考] 实验七：本章测试已返回。\n");
 +    oslab_judge_lab_4_testcase();
-+    oslab_printf("[C阶段参考] 实验四补验：本章测试已返回。\n");
      kernel_shutdown();
  }
