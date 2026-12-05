@@ -1,36 +1,38 @@
-//! 单hart等时间片RR。ready只保存可运行任务，阻塞与退出均先移出ready。
-//! 槽位持有固定内核栈；程序退出不立即释放它，必须切离该栈和SATP以后回收。
-use crate::{elf_loader::LoadedProgram, runtime_space::RuntimeSpace};
+//! 调度器和每个任务各有一份内核现场。找一找两处 oslab_task_switch，
+//! 沿着它们的两个参数，就能追到一次 yield 从哪张栈出发、在哪张栈上返回。
+
+use crate::runtime::KernelCell;
+use crate::{elf_loader::LoadedProgram, sv39::Space};
 use alloc::collections::VecDeque;
 use core::arch::{asm, global_asm};
 global_asm!(include_str!("task_switch.S"));
-/// 课程运行时预留四个任务槽，并限制同时持有的任务数。
 const CAPACITY: usize = 4;
-/// 每个槽固定保留 32 KiB 内核栈，避免切换时重新分配。
 const STACK_SIZE: usize = 32 * 1024;
-/// 一次 S 态函数调用边界需保存的寄存器现场，与 task_switch.S 的偏移对应。
+
+/// 顺序和 task_switch.S 的 sd、ld 一一对应。用户寄存器保存在同一任务的陷阱帧里。
 #[repr(C)]
 struct KernelContext {
-    /// 恢复后 ret 将使用的续执行地址。
     ra: usize,
-    /// 恢复后继续使用的内核栈指针。
     sp: usize,
-    /// RISC-V 调用约定的十二个被调用者保存寄存器 s0 到 s11。
     s: [usize; 12],
 }
+
+// task_switch.S 先存 ra 和 sp，再从偏移 16 起保存 s0 到 s11。
+const _: () = {
+    assert!(size_of::<KernelContext>() == 112);
+    assert!(core::mem::offset_of!(KernelContext, ra) == 0);
+    assert!(core::mem::offset_of!(KernelContext, sp) == 8);
+    assert!(core::mem::offset_of!(KernelContext, s) == 16);
+};
+
 impl KernelContext {
-    /// 全零占位现场，第一次保存真实调度器上下文时覆盖。
     const EMPTY: Self = Self {
         ra: 0,
         sp: 0,
         s: [0; 12],
     };
-    /// 把初始 ra 指向入口、sp 指向栈顶，使首次恢复像普通调用一样进入任务。
-    ///
-    /// # 参数
-    ///
-    /// - `entry`：任务首次恢复后进入的 S 态函数，不会按普通函数方式返回。
-    /// - `top`：本次新建内核栈的高端开区间边界，作为初始 sp。
+
+    // 第一次被选中也要走 ret。预置的 ra 让它从 task_entry 起步。
     fn entry(entry: extern "C" fn() -> !, top: usize) -> Self {
         Self {
             ra: entry as *const () as usize,
@@ -39,386 +41,243 @@ impl KernelContext {
         }
     }
 }
+
 unsafe extern "C" {
-    /// 把当前 callee-saved 现场写入 old，再从 next 恢复另一条内核执行流。
-    ///
-    /// # 参数
-    ///
-    /// - `old`：旧执行流的寄存器保存区，汇编在切换前写入。
-    /// - `next`：要恢复的下一条内核执行流的现场。
     fn oslab_task_switch(old: *mut KernelContext, next: *const KernelContext);
-    /// 启动根页表在链接镜像中的地址，用于退出私有任务根。
-    static __boot_page_tables_start: u8;
+    fn oslab_task_enter(entry: usize, sp: usize, kernel_sp: usize, argc: usize) -> !;
 }
-/// 任务在调度与回收过程中可观察的生命周期。
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TaskState {
-    /// 等待调度的可运行任务，可出现在就绪队列中。
     Runnable,
-    /// 当前 hart 正在执行该任务。
     Running,
-    /// 等待时间、输入或队列事件；唤醒前不在 ready 中。
     Sleeping,
-    /// 已经发布终态，待切离旧根和旧栈后释放资源。
     Exited,
-    /// 程序资源已回收，槽可复用，保存的终态仍可查询。
-    Reapable,
 }
-/// 任务槽、编号或调度状态造成的失败。
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
-    /// 所有槽都在使用，无法发布新任务。
     Full,
-    /// 下一个 ID 不能继续作为用户页所有者编号。
     IdExhausted,
-    /// 调度器已经在工作，不支持从当前任务嵌套启动。
     AlreadyRunning,
-    /// 当前没有此运行入口可调度的任务。
+    NotJoinable,
     NoRunnable,
 }
-/// 阻塞原因决定应由哪种事件重新把任务送入就绪队列。
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Wait {
-    /// 当前没有等待条件。
     None,
-    /// 等待绝对时间 tick 到期。
     Timer(u64),
-    /// 等待前台标准输入的新字节。
     Input,
 }
-/// 一个用户程序的身份、私有资源和运行或终止状态。
+
 struct Task {
-    /// 发布时生成的任务编号，槽复用不能让旧 ID 指向新任务。
     id: u64,
-    /// 调度器用它区分可运行、运行、阻塞与终态。
     state: TaskState,
-    /// 退出后记录状态值及原因，活任务保持 None。
     terminal: Option<(i32, u32)>,
-    /// 为真时退出资源保留到 join，以便调用者观察最终状态。
-    retain_until_join: bool,
-    /// 该任务暂停在 S 态时需恢复的寄存器和栈指针。
+    retain_until_join: bool, // 退出后，是否有人还要来取结果
     context: KernelContext,
-    /// 本次睡眠由何种事件唤醒。
     wait: Wait,
-    /// 拥有用户页表及程序页面；回收时取走并释放。
-    program: Option<LoadedProgram>,
+    program: LoadedProgram,
 }
-/// 按 RV64 调用约定对齐到 16 字节的固定内核栈。
+
 #[repr(align(16))]
 struct Stack([u8; STACK_SIZE]);
-/// 一个可复用位置同时拥有任务记录与它运行时的内核栈。
-struct Slot {
-    /// 空槽为 None，活动或待回收槽保存 Task。
-    task: Option<Task>,
-    /// 从用户态陷入或在内核挂起时使用的私有栈。
-    stack: Stack,
+static mut STACKS: [Stack; CAPACITY] = [const { Stack([0; STACK_SIZE]) }; CAPACITY];
+
+fn stack_base(slot: usize) -> *mut u8 {
+    unsafe { (&raw mut STACKS[slot].0).cast() }
 }
-/// 单 hart 调度器，维护任务槽、可运行次序以及 S 态恢复位置。
+
 struct Scheduler {
-    /// 所有任务的物理存储与栈，数量由 CAPACITY 限制。
-    slots: [Slot; CAPACITY],
-    /// 只保存可运行槽号，队首先运行，主动让出的任务回到队尾。
-    ready: VecDeque<usize>,
-    /// 当前在 hart 上运行的槽；调度器栈上为 None。
+    slots: [Option<Task>; CAPACITY],
+    ready: VecDeque<usize>, // 队里存槽号。任务退出后槽能复用，任务号不能复用
     current: Option<usize>,
-    /// 下次成功发布任务可用的 ID，只有提交完成才递增。
     next_id: u64,
-    /// 调度循环的寄存器现场，任务让出或退出后从这里继续。
-    boot: KernelContext,
-    /// 调度器入口的重入保护，运行循环开始时置位。
+    boot: KernelContext, // run 或 run_once 调用者的现场
     started: bool,
 }
-// 单hart，所有入口保持SIE关闭；不跨switch持有引用。
-/// 唯一全局调度器，由单 hart、关中断的调度路径串行访问。
-static mut SCHEDULER: Scheduler = Scheduler {
-    slots: [const {
-        Slot {
-            task: None,
-            stack: Stack([0; STACK_SIZE]),
-        }
-    }; CAPACITY],
+
+// 单核，操作调度表时 SIE 关闭。切换栈、等待中断或调用可能重入的函数前要结束 with。
+static SCHEDULER: KernelCell<Scheduler> = KernelCell::new(Scheduler {
+    slots: [const { None }; CAPACITY],
     ready: VecDeque::new(),
     current: None,
     next_id: 1,
     boot: KernelContext::EMPTY,
     started: false,
-};
-/// 取得调度器短借用，切换执行流时不能继续持有它。
-fn scheduler() -> &'static mut Scheduler {
-    unsafe { &mut *(&raw mut SCHEDULER) }
-}
+});
+
 impl Scheduler {
-    /// 按已知有效的活动槽号取得任务记录。
-    ///
-    /// # 参数
-    ///
-    /// - `slot`：当前要访问的槽下标。
     fn task(&mut self, slot: usize) -> &mut Task {
-        self.slots[slot].task.as_mut().unwrap()
+        self.slots[slot].as_mut().unwrap()
     }
-    /// 按不会因槽复用而重复的任务 ID 查找。
-    ///
-    /// # 参数
-    ///
-    /// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
     fn find(&mut self, id: u64) -> Option<&mut Task> {
-        self.slots
-            .iter_mut()
-            .filter_map(|s| s.task.as_mut())
-            .find(|t| t.id == id)
+        self.slots.iter_mut().flatten().find(|t| t.id == id)
     }
-    /// 选择空槽或资源已回收的槽，新任务可以安全使用其栈。
     fn free_slot(&self) -> Option<usize> {
-        self.slots.iter().position(|s| {
-            s.task
-                .as_ref()
-                .is_none_or(|t| t.state == TaskState::Reapable)
-        })
+        self.slots.iter().position(Option::is_none)
     }
-    /// 判断是否仍有阻塞任务，决定空闲时应等待事件还是结束调度。
     fn has_sleepers(&self) -> bool {
-        self.slots.iter().any(|s| {
-            s.task
-                .as_ref()
-                .is_some_and(|t| t.state == TaskState::Sleeping)
-        })
+        self.slots
+            .iter()
+            .any(|s| s.as_ref().is_some_and(|t| t.state == TaskState::Sleeping))
     }
-    /// 恢复启动页表，使回收任务资源时不再使用其私有根。
-    fn activate_boot(&self) {
-        // 高位链接地址减去固定别名偏移，得到 satp 需要的物理根。
-        let root =
-            (&raw const __boot_page_tables_start as usize).wrapping_sub(0xffff_ffbf_8000_0000);
-        // 模式值 8 放入 satp 高四位选择 Sv39；根物理地址除以 4096 得到 PPN。
-        unsafe { crate::sv39::activate_satp((8usize << 60) | (root >> 12)) };
-    }
-    /// 运行槽前切到其私有地址空间，内核高位映射仍共享。
-    ///
-    /// # 参数
-    ///
-    /// - `slot`：当前要访问的槽下标。
-    fn activate(&mut self, slot: usize) {
-        unsafe { self.task(slot).program.as_ref().unwrap().space.activate() };
-    }
-}
-/// 预检槽和所有者编号供装载器使用，调用本身不消耗 ID。
-pub fn next_id_for_preparation() -> Result<u32, Error> {
-    // 预检与真正发布都访问同一份任务状态。
-    let state = scheduler();
-    state.free_slot().ok_or(Error::Full)?;
-    // 零保留；超过 u32 范围时无法把该 ID 作为页池的用户身份。
-    if state.next_id == 0 || state.next_id > u32::MAX as u64 {
-        return Err(Error::IdExhausted);
-    }
-    Ok(state.next_id as u32)
 }
 
-/// 发布可 join 的任务，保留退出结果供创建者等待。
-///
-/// # 参数
-///
-/// - `program`：已装载但尚未发布的用户程序，调用方移交其空间所有权。
+/// 空槽可以反复用，任务号只发一次。新任务真正入队后才把 next_id 加一。
+pub fn available_id() -> Result<u64, Error> {
+    SCHEDULER.with(|state| {
+        state.free_slot().ok_or(Error::Full)?;
+        if state.next_id > i64::MAX as u64 {
+            return Err(Error::IdExhausted);
+        }
+        Ok(state.next_id)
+    })
+}
+
 pub fn create_joinable(program: LoadedProgram) -> Result<u64, Error> {
-    create_inner(program, true)
-}
-
-/// 统一处理普通、可 join 和带提交回调的创建请求。
-///
-/// # 参数
-///
-/// - `program`：已装载但尚未发布的用户程序，调用方移交其空间所有权。
-/// - `joinable`：为真时保留终态相关资源，直到 join 请求接管回收。
-fn create_inner(program: LoadedProgram, joinable: bool) -> Result<u64, Error> {
-    // 任务表有空位并取得ID后，才发布完整的程序；失败不消耗ID。
-    // 预检槽与编号，此阶段没有外部发布回调。
-    let prepared = (|| {
-        // 把已验证可作页所有者的编号转换成任务 ABI 使用的 u64。
-        let id = next_id_for_preparation()? as u64;
-        Ok(id)
-    })();
-    // 按准备是否成功选择提交任务或销毁尚未发布的私有程序。
+    let prepared = available_id();
     let id = match prepared {
-        // 没有后续可失败的外部提交步骤，可以使用此 ID。
         Ok(id) => id,
-        // 回调或容量检查失败，装载器拥有的全部资源在此归还。
         Err(e) => {
-            program.rollback().expect("未发布程序回滚");
+            program.release().expect("回收未能启动的程序");
             return Err(e);
         }
     };
-    // 取得调度器，准备向已知可用的槽发布对象。
-    let state = scheduler();
-    // 此前已经预检容量，当前不可抢占，空槽仍可用。
-    let slot = state.free_slot().unwrap();
-    // 固定栈向低地址增长，起始 sp 设为数组末端之后的对齐地址。
-    let top = state.slots[slot].stack.0.as_ptr() as usize + STACK_SIZE;
-    state.slots[slot].task = Some(Task {
-        id,
-        state: TaskState::Runnable,
-        terminal: None,
-        retain_until_join: joinable,
-        context: KernelContext::entry(task_entry, top),
-        wait: Wait::None,
-        program: Some(program),
-    });
-    state.next_id += 1;
-    state.ready.push_back(slot);
-    Ok(id)
-}
-/// 取得当前运行任务的 ID；S 调度循环或尚未启动返回 None。
-pub fn current_id() -> Option<u64> {
-    scheduler().current.map(|s| scheduler().task(s).id)
-}
-/// 按已发布 ID 查询调度状态，未命中返回 None。
-///
-/// # 参数
-///
-/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
-pub fn state_of(id: u64) -> Option<TaskState> {
-    scheduler().find(id).map(|t| t.state)
+    SCHEDULER.with(|state| {
+        let slot = state.free_slot().unwrap();
+        let top = stack_base(slot) as usize + STACK_SIZE;
+        state.slots[slot] = Some(Task {
+            id,
+            state: TaskState::Runnable,
+            terminal: None,
+            retain_until_join: true,
+            context: KernelContext::entry(task_entry, top),
+            wait: Wait::None,
+            program,
+        });
+        state.next_id += 1;
+        state.ready.push_back(slot);
+        Ok(id)
+    })
 }
 
-/// Box保持真实空间地址稳定；借用到join，C destroy仍拒绝任务持有的空间。
-/// 借出任务拥有的地址空间句柄，资源回收后不再有效。
-///
-/// # 参数
-///
-/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
+pub fn current_id() -> Option<u64> {
+    SCHEDULER.with(|state| Some(state.slots[state.current?].as_ref()?.id))
+}
+
+pub fn state_of(id: u64) -> Option<TaskState> {
+    SCHEDULER.with(|state| state.find(id).map(|t| t.state))
+}
+
+/// 已退出但尚未 join 的任务仍然占着槽，不能再用它的身份执行操作。
+pub fn is_live(id: u64) -> bool {
+    matches!(
+        state_of(id),
+        Some(TaskState::Runnable | TaskState::Running | TaskState::Sleeping)
+    )
+}
+
+/// 句柄借给 S 态调用者使用。任务回收后，装有页表和映射的 Box 也会释放。
 pub fn address_space(id: u64) -> Option<*mut core::ffi::c_void> {
-    scheduler()
-        .find(id)?
-        .program
-        .as_mut()
-        .map(|program| (&mut *program.space as *mut RuntimeSpace).cast())
+    SCHEDULER.with(|state| {
+        let task = state.find(id)?;
+        Some((&raw mut *task.program.space as *mut Space).cast())
+    })
 }
-/// 在当前任务的程序对象上执行非阻塞回调，借用不得跨任务切换。
-///
-/// # 参数
-///
-/// - `action`：在临时借用有效期间同步调用的操作；执行结束后交还借用。
+
+/// 只做这次程序访问。例如，读入口地址或修改 brk。闭包里不能切走任务，也不能再借调度表。
 pub(crate) fn with_current_program<T>(action: impl FnOnce(&mut LoadedProgram) -> T) -> T {
-    // 从同一调度器取得当前槽和它拥有的程序。
-    let state = scheduler();
-    // 只允许在已派发的任务上下文调用，S 调度循环没有当前槽。
-    let slot = state.current.expect("任务上下文");
-    action(state.task(slot).program.as_mut().unwrap())
+    SCHEDULER.with(|state| {
+        let slot = state.current.expect("当前程序仍在运行");
+        action(&mut state.task(slot).program)
+    })
 }
-/// 短借当前任务的空间来解释该任务的用户虚拟地址。
-///
-/// # 参数
-///
-/// - `action`：在临时借用有效期间同步调用的操作；执行结束后交还借用。
-pub fn with_current_space<T>(action: impl FnOnce(&RuntimeSpace) -> T) -> T {
+
+pub fn with_current_space<T>(action: impl FnOnce(&Space) -> T) -> T {
     with_current_program(|program| action(&program.space))
 }
-/// 允许回收指定可 join 任务的退出资源；无该 ID 返回 false。
-///
-/// # 参数
-///
-/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
-pub fn request_join(id: u64) -> bool {
-    // ID 未命中不能登记等待，也不改变其他任务。
-    let Some(task) = scheduler().find(id) else {
-        return false;
-    };
-    task.retain_until_join = false;
-    reap_exited();
-    true
+
+/// 一次只调度一轮。目标退出就能取到结果，即使另一个任务还在循环。
+pub fn join(id: u64) -> Result<(i32, u32), Error> {
+    loop {
+        let result = SCHEDULER.with(|state| {
+            let task = state.find(id).ok_or(Error::NotJoinable)?;
+            if task.terminal.is_some() {
+                task.retain_until_join = false;
+            }
+            Ok(task.terminal)
+        })?;
+        if let Some(result) = result {
+            reap_exited();
+            return Ok(result);
+        }
+        run_once()?;
+    }
 }
-/// 只在资源已回收后交付该任务保存的状态与原因。
-///
-/// # 参数
-///
-/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
-pub fn joined_result(id: u64) -> Option<(i32, u32)> {
-    // 有效且已结束回收的任务才有可以交付的终态。
-    let task = scheduler().find(id)?;
-    (task.state == TaskState::Reapable).then_some(task.terminal?)
-}
-/// 任务在join之前保留程序页和结果；join允许回收后，再从安全的S栈归还。
-/// 绝不通过清零页库存或重置ID来伪造连续运行没有泄漏。
-/// 在已离开退出栈与退出页表后归还私有资源，让对应槽可复用。
+
+/// 在调度器一侧做最后的回收。如果还踩在原来的栈上，清零就会抹掉自己的返回地址。
 pub fn reap_exited() {
-    // 读取实际硬件栈指针，确认不会清零仍在运行的栈。
     let sp: usize;
-    // 读取当前页表根的页号，防止回收仍在做地址翻译的根。
     let satp: usize;
     unsafe {
         asm!("mv {}, sp", out(reg) sp, options(nostack));
         asm!("csrr {}, satp", out(reg) satp, options(nostack))
     };
-    // 依次检查有限槽，可能有不止一个已经切离的退出任务。
     for slot in 0..CAPACITY {
-        // 每轮取一次调度状态，回收范围只限此次定位的槽。
-        let state = scheduler();
-        // 绝对不能清理调度器认定还在执行的任务。
-        if state.current == Some(slot) {
-            continue;
+        let program = SCHEDULER.with(|state| {
+            let task = state.slots[slot].as_ref()?;
+            if state.current == Some(slot)
+                || task.state != TaskState::Exited
+                || task.retain_until_join
+            {
+                return None;
+            }
+            let low = stack_base(slot) as usize;
+            assert!(sp < low || sp >= low + STACK_SIZE, "还在退出任务的栈上");
+            assert_ne!(
+                satp & ((1usize << 44) - 1),
+                task.program.space.root >> 12,
+                "退出任务的页表仍在使用"
+            );
+            Some(state.slots[slot].take()?.program)
+        });
+        if let Some(program) = program {
+            program.release().expect("归还退出任务的用户页和页表");
+            unsafe { stack_base(slot).write_bytes(0, STACK_SIZE) };
         }
-        // 固定栈数组的低地址，结合 STACK_SIZE 检查当前 sp 是否落在里面。
-        let low = state.slots[slot].stack.0.as_ptr() as usize;
-        // 空槽没有程序资源，继续检查下一项。
-        let Some(task) = state.slots[slot].task.as_mut() else {
-            continue;
-        };
-        // 活任务或明确保留给 join 的已退出任务暂不清理。
-        if task.state != TaskState::Exited || task.retain_until_join {
-            continue;
-        }
-        // 取走唯一程序所有权，确保私有页只回收一次。
-        let program = task.program.take().unwrap();
-        assert!(sp < low || sp >= low + STACK_SIZE, "不能在退出栈上回收");
-        assert_ne!(
-            satp & ((1usize << 44) - 1),
-            program.space.root >> 12,
-            "不能回收活跃根"
-        );
-        program.rollback().expect("退出程序资源回收");
-        // 每轮取一次调度状态，回收范围只限此次定位的槽。
-        let state = scheduler();
-        state.slots[slot].stack.0.fill(0);
-        state.task(slot).state = TaskState::Reapable;
     }
 }
-/// 返回就绪队列长度，只计还在排队的可运行任务。
-pub fn ready_count() -> usize {
-    scheduler().ready.len()
-}
-/// 从 S 态运行已准备的任务，全部运行条件结束后返回。
+
 pub fn run() -> Result<(), Error> {
     run_mode(false)
 }
-/// 运行一次调度回合，从任务切回调度器后把控制权交还调用者。
+
 pub fn run_once() -> Result<(), Error> {
     run_mode(true)
 }
-/// single_round 选择只切换一个回合或持续运行；调度状态由同一循环维护。
-///
-/// # 参数
-///
-/// - `single_round`：为真时只执行一个调度回合后返回 S 调用者。
+
 fn run_mode(single_round: bool) -> Result<(), Error> {
-    // 拒绝嵌套调度，避免覆盖调用者的启动现场。
-    if scheduler().started {
-        return Err(Error::AlreadyRunning);
-    }
-    // 既无就绪任务也无待唤醒者时，这一轮无法前进。
-    if scheduler().ready.is_empty() && !scheduler().has_sleepers() {
-        return Err(Error::NoRunnable);
-    }
-    scheduler().started = true;
-    // 持续挑选就绪任务，在耗尽或指定单回合结束时退出。
+    SCHEDULER.with(|state| {
+        if state.started {
+            return Err(Error::AlreadyRunning);
+        }
+        if state.ready.is_empty() && !state.has_sleepers() {
+            return Err(Error::NoRunnable);
+        }
+        state.started = true;
+        Ok(())
+    })?;
     loop {
-        // 取出最先入队的槽，保持轮转调度的先后次序。
-        let next = scheduler().ready.pop_front();
-        // 就绪队列为空时先恢复启动根，检查是否还需等待外部事件。
+        let next = SCHEDULER.with(|state| state.ready.pop_front());
         let Some(slot) = next else {
-            scheduler().activate_boot();
-            // 没有任何阻塞任务就可以返回；否则在启动栈等待时钟。
-            if !scheduler().has_sleepers() {
+            unsafe { crate::sv39::activate_boot() };
+            if !SCHEDULER.with(|state| state.has_sleepers()) {
                 break;
             }
-            // 所有阻塞任务都保留在各自内核栈。调度器在原S调用栈等待timer，
-            // 不再另建idle线程/上下文；中断只把到期任务重新加入ready。
+            // 就绪队列空了，可能还有人在等时钟或输入。醒来后短暂打开 SIE，
+            // 让中断处理程序把人放回就绪队列。回来时重新取队首。
             unsafe {
                 asm!(
                     "wfi",
@@ -429,247 +288,184 @@ fn run_mode(single_round: bool) -> Result<(), Error> {
             };
             continue;
         };
-        // 只保留两个裸现场地址跨汇编切换，Rust 借用在块末结束。
-        let (boot, next) = {
-            // 把选中任务标为 Running 并切换页表后才能恢复其 CPU 现场。
-            let state = scheduler();
-            state.current = Some(slot);
-            state.task(slot).state = TaskState::Running;
-            state.activate(slot);
-            (&raw mut state.boot, &raw const state.task(slot).context)
-        };
         crate::sleep::begin_user_quantum();
+
+        let (boot, next) = SCHEDULER.with(|state| {
+            state.current = Some(slot);
+            let task = state.slots[slot].as_mut().unwrap();
+            task.state = TaskState::Running;
+            unsafe { task.program.space.activate() };
+            (&raw mut state.boot, &raw const task.context)
+        });
+        // 两个保存区在静态表的不同位置。关中断，直到汇编用完两个地址，表不会再变。
+        // 换到任务栈后，它可以重新借用调度表。等它把 CPU 交回来，才执行下一行。
         unsafe { oslab_task_switch(boot, next) };
         reap_exited();
-        // 只要求一回合时，在任务首次切回 S 调度器后退出。
         if single_round {
             break;
         }
     }
-    scheduler().started = false;
+    SCHEDULER.with(|state| state.started = false);
     Ok(())
 }
-/// yield/阻塞/退出都返回同一个S调度循环；任务恢复时继续原trap栈，不重跑系统调用。
-/// 把现场从任务保存回其槽，再恢复调度器栈；退出路径会先换回启动根。
-///
-/// # 参数
-///
-/// - `exiting`：为真表示本任务不再恢复，须在切离前换回启动根。
-fn switch_current(exiting: bool) {
-    // 取出旧任务和调度器现场地址，二者的保存区域均须跨切换保持稳定。
-    let (old, boot) = {
-        // 修改当前槽记录后结束借用，汇编才能切换执行流。
-        let state = scheduler();
-        // 取走当前记录使调度器恢复时处于没有运行任务的状态。
-        let slot = state.current.take().expect("当前任务切换");
-        // 非退出暂停保留同root的TLB，退出先换根才允许S调度器回收。
-        // 退出者将被回收，必须先切离其私有根；普通暂停可保留原根。
-        if exiting {
-            state.activate_boot();
-        }
-        (&raw mut state.task(slot).context, &raw const state.boot)
-    };
+
+/// 从当前任务回到 run_mode。若以后又轮到它，才会从本函数返回。
+fn switch_current() {
+    // 先撤掉这次时间片。重设时钟还要查调度表，不能放在下面的 with 里面。
+    crate::sleep::end_user_quantum();
+    let (old, boot) = SCHEDULER.with(|state| {
+        let slot = state.current.take().expect("有任务正在运行");
+        let task = state.slots[slot].as_mut().unwrap();
+        (&raw mut task.context, &raw const state.boot)
+    });
+    // 和只有一个任务时一样，run_once 返回后，调用者仍然用启动页表。
+    unsafe { crate::sv39::activate_boot() };
+    // 与 run_mode 中那次切换方向相反。两个地址同样只在汇编换栈时使用。
     unsafe { oslab_task_switch(old, boot) };
 }
-/// 将当前任务放回 ready 队尾再切回调度器，下次从原位置继续。
+
+/// 把自己排到队尾。即使只有它自己，也走同一条恢复路径。
 pub fn yield_current() {
-    // 调度器维护就绪队列和当前槽，需一起更新。
-    let state = scheduler();
-    // 取出正在执行者的槽号，作为队尾登记值。
-    let slot = state.current.unwrap();
-    state.task(slot).state = TaskState::Runnable;
-    state.ready.push_back(slot);
-    switch_current(false);
+    SCHEDULER.with(|state| {
+        let slot = state.current.unwrap();
+        state.task(slot).state = TaskState::Runnable;
+        state.ready.push_back(slot);
+    });
+    switch_current();
 }
-/// 将当前任务的等待条件登记为 wait，并切回调度器。
-///
-/// # 参数
-///
-/// - `wait`：保存到当前任务上的等待原因与可选唤醒期限。
+
+/// 等待的任务暂时不入队。先记下原因，时钟程序才能据此选下一次中断的时刻。
 fn block(wait: Wait) {
-    // 先借调度器记录阻塞状态，再离开任务的内核栈。
-    let state = scheduler();
-    // 阻塞只发生在当前已派发的任务上。
-    let slot = state.current.unwrap();
-    state.task(slot).state = TaskState::Sleeping;
-    state.task(slot).wait = wait;
-    crate::sleep::arm_input_poll();
-    switch_current(false);
+    SCHEDULER.with(|state| {
+        let slot = state.current.unwrap();
+        let task = state.task(slot);
+        task.state = TaskState::Sleeping;
+        task.wait = wait;
+    });
+    switch_current();
 }
-/// 挂起当前任务直到指定绝对 tick 到期。
-///
-/// # 参数
-///
-/// - `deadline`：等待或比较的绝对 tick 值。
+
 pub fn sleep_current(deadline: u64) {
     block(Wait::Timer(deadline));
 }
 
-/// 暂停当前任务，直到标准输入服务保留字节并唤醒它。
 pub fn block_input() {
     block(Wait::Input);
 }
-/// 清除指定槽的等待条件，送到 ready 队尾。
-///
-/// # 参数
-///
-/// - `slot`：当前要访问的槽下标。
-fn wake_slot(slot: usize) {
-    // 使用同一个调度状态发布唤醒与入队。
-    let state = scheduler();
-    // 取得正待唤醒的任务，将其转换成可运行态。
-    let task = state.task(slot);
-    task.wait = Wait::None;
-    task.state = TaskState::Runnable;
-    state.ready.push_back(slot);
-}
 
-/// 查询有无等待标准输入的任务，供定时轮询按需工作。
-pub fn has_input_waiters() -> bool {
-    scheduler()
-        .slots
-        .iter()
-        .any(|s| s.task.as_ref().is_some_and(|t| t.wait == Wait::Input))
-}
-/// 在输入等待者中优先唤醒任务 ID 最小的一位。
-pub fn wake_input() -> bool {
-    // 槽号用于入队，任务编号用于决定多个输入等待者的先后。
-    let slot = scheduler()
-        .slots
-        .iter()
-        .enumerate()
-        .filter_map(|(s, v)| {
-            // 跳过空槽，只考虑已登记任务。
-            let task = v.task.as_ref()?;
-            (task.wait == Wait::Input).then_some((s, task.id))
-        })
-        .min_by_key(|v| v.1)
-        .map(|v| v.0);
-    // 选出候选才发布唤醒；没有等待者时返回 false。
-    if let Some(slot) = slot {
-        wake_slot(slot);
+impl Scheduler {
+    fn wake_slot(&mut self, slot: usize) {
+        let task = self.task(slot);
+        task.wait = Wait::None;
+        task.state = TaskState::Runnable;
+        self.ready.push_back(slot);
     }
-    slot.is_some()
-}
-/// 按到期次序唤醒所有已经到期的 timer 等待者，返回数量。
-///
-/// # 参数
-///
-/// - `now`：所有候选睡眠任务共同使用的当前时间快照，以 tick 计。
-pub fn wake_due(now: u64) -> usize {
-    // 记录此次实际送回就绪队列的任务数量。
-    let mut count = 0;
-    // 重复选择一个已到期的任务，直到剩余期限都还在未来。
-    loop {
-        // 先到期者先入队，同期限按ID；比较使用环绕距离而非简单无符号排序。
-        // 按逾期时长再按 ID 挑选最先应得到服务的任务。
-        let next = scheduler()
+
+    // 只响应正在等待的那件事。再次收到同一个通知时，wait 已经清空。
+    fn wake_waiter(&mut self, id: u64, reason: Wait) -> bool {
+        let slot = self
             .slots
             .iter()
-            .enumerate()
-            .filter_map(|(s, v)| {
-                // 无任务的槽无法参与到期比较。
-                let task = v.task.as_ref()?;
-                // 只有 Wait::Timer 携带可与 now 比较的截止时间。
-                let Wait::Timer(deadline) = task.wait else {
-                    return None;
-                };
-                crate::time::reached(now, deadline).then_some((
-                    s,
-                    now.wrapping_sub(deadline),
-                    task.id,
-                ))
-            })
-            .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.2.cmp(&a.2)));
-        // 没有到期候选时退出循环并交回本次唤醒数。
-        let Some((slot, _, _)) = next else {
-            break;
-        };
-        wake_slot(slot);
-        count += 1;
+            .position(|s| s.as_ref().is_some_and(|t| t.id == id && t.wait == reason));
+        if let Some(slot) = slot {
+            self.wake_slot(slot);
+        }
+        slot.is_some()
     }
-    count
-}
-/// 选择对当前 tick 而言最近的一个睡眠截止时间。
-///
-/// # 参数
-///
-/// - `now`：所有候选睡眠任务共同使用的当前时间快照，以 tick 计。
-pub fn next_sleep_deadline(now: u64) -> Option<u64> {
-    scheduler()
-        .slots
-        .iter()
-        .filter_map(|s| {
-            // 从每个活动槽只提取 timer 等待的期限，忽略输入与队列等待。
-            let Wait::Timer(deadline) = s.task.as_ref()?.wait else {
-                return None;
-            };
-            Some(deadline)
-        })
-        .min_by_key(|deadline| {
-            // 已经到期的距离记零；未来期限按环绕 tick 距离比较。
-            if crate::time::reached(now, *deadline) {
-                0
-            } else {
-                deadline.wrapping_sub(now)
-            }
-        })
 }
 
-/// 正常结束当前用户任务并发布其退出状态。
-///
-/// # 参数
-///
-/// - `status`：当前任务的用户退出状态或陷阱状态值。
+pub fn has_input_waiters() -> bool {
+    SCHEDULER.with(|state| {
+        state
+            .slots
+            .iter()
+            .any(|s| s.as_ref().is_some_and(|t| t.wait == Wait::Input))
+    })
+}
+
+pub fn wake_input(id: u64) -> bool {
+    SCHEDULER.with(|state| state.wake_waiter(id, Wait::Input))
+}
+
+/// 一次中断可能错过好几个到期时刻。先唤醒等得最久的，同一时刻到期就按任务号从小到大。
+pub fn wake_due(now: u64) -> usize {
+    SCHEDULER.with(|state| {
+        let mut count = 0;
+        loop {
+            let next = state
+                .slots
+                .iter()
+                .enumerate()
+                .filter_map(|(s, v)| {
+                    let task = v.as_ref()?;
+                    let Wait::Timer(deadline) = task.wait else {
+                        return None;
+                    };
+                    crate::time::reached(now, deadline).then_some((
+                        s,
+                        now.wrapping_sub(deadline),
+                        task.id,
+                    ))
+                })
+                .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.2.cmp(&a.2)));
+            let Some((slot, _, _)) = next else {
+                break;
+            };
+            state.wake_slot(slot);
+            count += 1;
+        }
+        count
+    })
+}
+
+pub fn next_sleep_deadline(now: u64) -> Option<u64> {
+    SCHEDULER.with(|state| {
+        state
+            .slots
+            .iter()
+            .filter_map(|s| {
+                let Wait::Timer(deadline) = s.as_ref()?.wait else {
+                    return None;
+                };
+                Some(deadline)
+            })
+            .min_by_key(|deadline| {
+                if crate::time::reached(now, *deadline) {
+                    0
+                } else {
+                    deadline.wrapping_sub(now)
+                }
+            })
+    })
+}
+
 pub fn exit_current_with_status(status: i32) -> ! {
     exit(status, 1)
 }
-/// 异常终止当前任务，对 join 和完成队列使用各自约定的状态编码。
-///
-/// # 参数
-///
-/// - `status`：当前任务的用户退出状态或陷阱状态值。
+
 pub fn exit_current_with_task_trap(status: i32) -> ! {
     exit(status, 2)
 }
-/// 统一提交终态、通知订阅者、解除关联并永久切离当前任务。
-///
-/// # 参数
-///
-/// - `status`：当前任务的用户退出状态或陷阱状态值。
-/// - `reason`：对外报告的退出原因，区分普通 exit 与用户故障。
+
 fn exit(status: i32, reason: u32) -> ! {
-    // 用真实退出者 ID 清除消息关系和前台输入归属。
     let id = current_id().unwrap();
-    // 取得当前任务表，以便在其他路径可见前先登记终态。
-    let state = scheduler();
-    // 即将退出的是当前执行槽。
-    let slot = state.current.unwrap();
-    // 终态公布后不得再把此任务送回 ready 队列。
-    let task = state.task(slot);
-    // 公开原因值 1 为普通退出，其他终态按陷阱记录。
-    task.terminal = Some((status, if reason == 1 { 1 } else { 2 }));
-    task.state = TaskState::Exited;
-    task.wait = Wait::None;
-    // 退出者先成为终态，再释放输入归属；切离本栈后才由调度器回收。
+    SCHEDULER.with(|state| {
+        let slot = state.current.unwrap();
+        let task = state.task(slot);
+        task.terminal = Some((status, if reason == 1 { 1 } else { 2 }));
+        task.state = TaskState::Exited;
+        task.wait = Wait::None;
+    });
+    // 交还前台时可能要唤醒另一个任务，回调之前必须把调度表还回去。
     crate::stdio::on_task_exit(id);
-    switch_current(true);
+    switch_current();
     unreachable!("退出任务不能再被调度")
 }
-/// 新任务第一次恢复时的内核入口，设置用户寄存器并通过 sret 开始运行。
+
+/// 初次运行没有可恢复的用户帧。把内核栈顶交给 sscratch，汇编用入口地址和用户栈完成 sret。
 extern "C" fn task_entry() -> ! {
-    reap_exited();
-    // pc 与 sp 是用户入口和栈指针，argc 是要传入用户 a0 的参数个数。
     let (pc, sp, argc) = with_current_program(|p| (p.entry, p.initial_sp, p.argc));
-    // 把当前内核栈顶保存到 sscratch，为下次从用户态陷入保留恢复位置。
     let kernel_sp: usize;
     unsafe { asm!("mv {}, sp", out(reg) kernel_sp, options(nostack)) };
-    unsafe {
-        // sscratch 保存内核栈，sepc 指向用户入口。清除 SPP（0x100）选择 U 态，设置 SPIE（0x20）准备恢复中断。
-        asm!("csrw sscratch, a2", "csrw sepc, a0", "li t0, 0x100", "csrc sstatus, t0",
-            // 令 a0=argc，argv 紧跟栈首的八字节 argc，故 a1=sp+8；a2 清零表示本入口没有附加参数。
-            "li t0, 0x20", "csrs sstatus, t0", "mv sp, a1", "mv a0, a3", "addi a1, sp, 8",
-            "li a2, 0", "fence.i", "sret",
-            in("a0") pc, in("a1") sp, in("a2") kernel_sp, in("a3") argc, options(noreturn));
-    }
+    unsafe { oslab_task_enter(pc, sp, kernel_sp, argc) }
 }

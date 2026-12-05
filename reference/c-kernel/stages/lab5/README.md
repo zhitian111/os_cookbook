@@ -1,23 +1,27 @@
-# 实验五：第一个ELF程序
+# 实验五　两个正常退出的程序
 
-这是累计完成到本实验的C参考源码，启动、链接、基础库和完整课程资源由上两级的工程框架提供。
+`hello` 和 `cat` 都运行到了 `exit`，一个返回 0，一个返回 2。光看退出值，能判断 ELF 有没有装好吗？
 
-将文件中的PT_LOAD段装入独立地址空间，准备栈和入口，再让无参数Hello通过write/exit输出并退出。create只准备任务，run才进入U态，join在回到S根后回收；此时输入阻塞和多任务调度留待实验七。
+## 读三列结果
 
-建议按`src/elf.c` → `src/task.c` → `src/trap.c`阅读，再对照前一阶段同名文件，跟踪状态和资源怎样变化。
+在本目录执行 `make build`、`make run`，找这几行。
 
-```sh
-make build
-make run
-make judge
+```text
+[hello] join=0 reason=1 status=0
+usage: cat NAME
+[cat] join=0 reason=1 status=2
 ```
 
-入口是`src/main.c`，本次主动调用`oslab_judge_lab_5_testcase()`。judge菜单选择当前实验；菜单只筛选判定范围，实际执行由这里的调用决定。
+两个 `join=0` 都说明内核取回了任务结果。`reason=1` 表示程序主动退出。`cat` 没拿到文件名，打印用法后选择了退出值 2。到实验七，我们还会让它带着参数再试一次。
 
-测试返回后显示本章完成信息，再正常关机；此前实验的实现继续保留。
+## 从文件偏移到虚拟地址
 
-完整内核位于`../../src/`，运行全部实验测试后进入shell。阶段源码已经齐备，直接构建即可；补丁仅供阅读前后变化。
+从 [main.c](src/main.c) 里的 `hello` 出发，在 [task.c](src/task.c) 中找到 `oslab_task_create`。调用者把 ELF 缓冲区还给堆以后，用户程序的指令还在哪里？
 
-## 对照上一阶段
+沿着 [elf.c](src/elf.c) 里的 `elf_load` 和 `parse` 找到 `read_segment`。选一个文件长度非零的 `PT_LOAD` 段。用 `p_filesz` 找到最后一个要从文件里复制的字节，再用 `p_memsz` 算出这个段在内存里占到哪里。两者之间的字节从哪里得到初值？
 
-[本阶段代码变化](changes.patch)展示相对`lab4`的源码变化。
+## 第一个程序退出以后
+
+[task.c](src/task.c) 里只有一个任务槽。`hello` 退出时，槽里还留着什么？等 `join` 把结果取走，`cat` 就能用这个槽了。试着找出给 `cat` 分配新号码的那一行，再看看清空任务槽为什么不会把下一个号码一起清零。
+
+用 `make judge` 选实验五。在 `elf.oom-rollback` 中，分别给装载器留下 1 页、0 页和 15 页。光是用户栈就要 16 页，哪次都不够。[对照新增代码](changes.patch)，看最后一轮分给程序的页、建页表的页，出了错各由谁归还。

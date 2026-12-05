@@ -1,141 +1,74 @@
 --- /dev/null
 +++ lab5/src/elf_loader.rs
-@@ -0,0 +1,150 @@
-+//! ELF装载事务：格式校验先完成，随后私有空间持有每一页。
-+//! 页先通过scratch填充，最后以最终权限发布U映射；RX页从未临时成为用户可写页。
-+//! 失败沿同一Space所有权表撤映射、归还backing；发布任务之前没有外部可见半成品。
+@@ -0,0 +1,82 @@
++//! 按 elf_validate 给出的段表逐页复制，再放用户栈。用户从未得到写代码页的权限。
++
 +use crate::elf_validate::{self, Image};
 +use crate::physical_pages as pages;
 +use crate::sv39::{self, Permissions};
 +use crate::user_copy;
 +use alloc::boxed::Box;
 +
-+/// 用户栈的低端虚拟地址；创建栈映射从这一页开始。
-+const STACK_LOW: usize = 0x3fff_fe0000;
-+/// 栈映射的高端开区间边界，初始帧在它下方。
-+const STACK_TOP: usize = 0x3fff_ff0000;
-+/// 栈跨越的 4 KiB 页数，由两个虚拟边界之差得出。
++const STACK_TOP: usize = crate::abi::USER_STACK_TOP as usize;
++const STACK_LOW: usize = STACK_TOP - crate::abi::USER_STACK_SIZE as usize;
 +const STACK_PAGES: usize = (STACK_TOP - STACK_LOW) / pages::PAGE_SIZE;
 +
-+/// 保留装载失败发生在哪一步，边界层据此返回对应错误。
 +#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 +pub enum Error {
-+    /// 文件内容未通过 ELF 格式校验。
 +    Elf(elf_validate::Error),
-+    /// 页表建立或用户物理页分配失败。
 +    Memory(sv39::Error),
-+    /// 将已准备的数据写往用户空间时受检复制失败。
 +    Copy(user_copy::Error),
-+    /// 销毁未发布或已退出程序的资源失败。
 +    Rollback,
 +}
 +
-+/// 装载事务成功后交给任务的地址空间及首次运行现场。
++/// 交给任务的私有地址空间和初始寄存器。Box 让空间对象在任务转移时仍有固定地址。
 +pub struct LoadedProgram {
-+    // 与普通Space API共用唯一所有权对象；Box保证借用句柄在任务移动时地址稳定。
-+    // 真实页表是唯一backing台账，普通map/unmap与ELF/brk保持同一所有权。
-+    /// 持有私有页表及其映射；装载失败或任务退出由此对象回收。
-+    pub(crate) space: Box<crate::sv39::memory_api::Space>,
-+    /// 第一条用户指令的虚拟地址，来自 ELF 头 e_entry。
++    pub(crate) space: Box<sv39::Space>,
 +    pub entry: usize,
-+    /// 首次进入 U 态写入 sp 的用户虚拟地址。
 +    pub initial_sp: usize,
 +}
 +
 +impl LoadedProgram {
-+    /// 把已验证的 LOAD 段逐页填入私有空间，以最终权限发布。
-+    ///
-+    /// # 参数
-+    ///
-+    /// - `file`：完整的 ELF 文件内容，字段和段数据通过受检偏移读取。
-+    /// - `image`：已通过程序头校验的 ELF 映像描述。
 +    fn prepare_segments(&mut self, file: &[u8], image: &Image) -> Result<(), Error> {
-+        // 校验器已经证明 PHDR/文件/页区间不重叠，且只接受 R、RX、RW。
-+        // 每页复制文件前缀，其余依赖分配器的零页，因此 BSS 不需要第二次清零。
-+        // 按照程序头中验证过的次序装入每个 LOAD。
-+        for index in 0..image.loads.len() {
-+            // 当前段包含文件偏移、目标虚址、有效文件长度和映射上界。
-+            let segment = image.loads[index];
-+            // ELF 权限位按 X=1、W=2、R=4 编码，装载器转成 Sv39 语义权限。
-+            let permissions = match segment.flags {
-+                // PF_R 对应只读数据。
-+                4 => Permissions::READ,
-+                // PF_R 与 PF_X 组合得到可执行且只读的代码页。
-+                5 => Permissions::READ_EXECUTE,
-+                // PF_R 与 PF_W 组合得到可读写的数据页。
-+                6 => Permissions::READ_WRITE,
-+                // 格式校验已经排除了其他权限组合。
-+                _ => unreachable!("ELF_validation checked permissions"),
-+            };
-+            // va 从段起点开始，按页推进。
-+            let mut va = segment.virtual_address as usize;
-+            // 在向上对齐的段尾之前，每一页都要建立映射，包括纯 BSS 页。
-+            while va < segment.page_end as usize {
-+                // 当前页首相对段首的字节位移。
-+                let within = va - segment.virtual_address as usize;
-+                // 本页要从文件复制的字节数；进入 BSS 后饱和减法给出零。
-+                let file_bytes = (segment.file_size as usize)
++        for segment in &image.loads {
++            for va in (segment.va..segment.page_end).step_by(pages::PAGE_SIZE) {
++                // 到了 BSS，整页都没有文件数据。saturating_sub 把差值留在 0。
++                let within = va - segment.va;
++                let n = segment
++                    .file_size
 +                    .saturating_sub(within)
 +                    .min(pages::PAGE_SIZE);
-+                // 纯 BSS 页使用空源，其余页只复制本页实际存在的文件前缀。
-+                let source = if file_bytes == 0 {
-+                    &[][..]
++                let source = if n == 0 {
++                    &[]
 +                } else {
-+                    // 磁盘镜像中的源下标由段的文件起点加上页内进度得到。
-+                    let offset = segment.offset as usize + within;
-+                    &file[offset..offset + file_bytes]
++                    let offset = segment.offset + within;
++                    &file[offset..offset + n]
 +                };
 +                self.space
-+                    .map_new_page(va, permissions, source)
++                    .map_new_page(va, segment.permissions, source)
 +                    .map_err(Error::Memory)?;
-+                va += pages::PAGE_SIZE;
 +            }
 +        }
 +        Ok(())
 +    }
 +
-+    /// 任务已经离开该根，或创建尚未发布；撤销真实叶子后回收私有表。
-+    /// 消费程序对象，销毁实际映射并归还由空间持有的资源。
-+    pub fn rollback(self) -> Result<(), Error> {
-+        // 借用映射可能替换 ELF 页；销毁实际页表，不能依赖装载时页数。
-+        // 接管堆上的空间对象，解除任务持有标记以调用销毁接口。
-+        let mut object = self.space;
-+        object.task_owned = false;
-+        // 移交 Box 的所有权，让统一的空间销毁路径完成回收。
-+        let handle = Box::into_raw(object).cast();
-+        // 记录公开空间销毁接口的返回码。
-+        let result = unsafe { crate::sv39::memory_api::oslab_space_destroy(handle) };
-+        // 零表示回收成功；非零保留为装载器回滚错误。
-+        if result == 0 {
-+            Ok(())
-+        } else {
-+            Err(Error::Rollback)
-+        }
++    /// 这段程序还未运行，或任务已经切回内核根。取走 self，保证不会接着用旧空间。
++    pub fn release(mut self) -> Result<(), Error> {
++        self.space.release_pages().map_err(|_| Error::Rollback)
 +    }
 +}
 +
-+/// 本章只装载无参程序，初始栈保留 argc/argv/envp 的空结束项。
-+/// 从给定 ELF 字节和用户所有者编号构建尚未运行的程序。
-+///
-+/// # 参数
-+///
-+/// - `file`：完整的 ELF 文件内容，字段和段数据通过受检偏移读取。
-+/// - `user`：当前私有地址空间的物理数据页所有者编号。
-+pub fn load(file: &[u8], user: u32) -> Result<LoadedProgram, Error> {
-+    // 所有仅依赖输入的拒绝先于根页申请，OOM 回退只处理真实资源。
-+    // 解析后的映像只含已验证的入口和 LOAD 描述。
++pub fn load(file: &[u8]) -> Result<LoadedProgram, Error> {
 +    let image = elf_validate::parse(file).map_err(Error::Elf)?;
-+    // 为该任务预建私有根，尚未使其成为当前 satp。
-+    let mut space = crate::sv39::memory_api::Space::new(user).map_err(Error::Memory)?;
++    let mut space = sv39::Space::new().map_err(Error::Memory)?;
 +    space.task_owned = true;
-+    // 无参启动帧预留四个 RV64 字，保持 sp 的 16 字节对齐。
 +    let mut pending = LoadedProgram {
 +        space,
-+        entry: image.entry as usize,
++        entry: image.entry,
++        // argc、argv[0]、envp[0] 都是 0，再留 8 字节让 sp 对齐。
 +        initial_sp: STACK_TOP - 32,
 +    };
-+    // 准备中只持有私有根。任何页表/物理页/复制错误都沿同一销毁路径回退。
-+    // 先建立整个用户栈，再以受检复制写入空参数帧。
++    // 装到一半出错，问号先结束这个闭包。外层还能取回 pending，把已经装好的页一起归还。
 +    let result = (|| {
 +        pending.prepare_segments(file, &image)?;
 +        pending
@@ -144,563 +77,506 @@
 +            .map_err(Error::Memory)?;
 +        user_copy::copy_out(&pending.space, pending.initial_sp, &[0; 32]).map_err(Error::Copy)
 +    })();
-+    // 中途失败必须先销毁 pending 已有的页，再返回原步骤错误。
 +    if let Err(error) = result {
-+        pending.rollback()?;
++        pending.release()?;
 +        return Err(error);
 +    }
 +    Ok(pending)
 +}
 --- /dev/null
 +++ lab5/src/elf_validate.rs
-@@ -0,0 +1,169 @@
-+//! 只校验ELF64/RISC-V可执行文件和PT_LOAD，不读section表，不在校验期间申请物理页。
-+//! 先验证整张PHDR白名单，再验证所有LOAD，避免加载一半才发现格式错误。
+@@ -0,0 +1,135 @@
++//! 先读文件头和程序头，记下真正要装的段。此时还没有申请用户页。
++
++use crate::abi;
++use crate::physical_pages::PAGE_SIZE;
++use crate::sv39::{self, Permissions};
 +use alloc::vec::Vec;
-+/// 镜像不满足本课程 ELF 子集时返回的格式错误。
++
++const ELF_HEADER: usize = 64;
++const PROGRAM_HEADER: usize = 56;
++const MAX_HEADERS: usize = 16;
++const PT_NULL: u32 = 0;
++const PT_LOAD: u32 = 1;
++const PT_PHDR: u32 = 6;
++const PT_GNU_STACK: u32 = 0x6474_e551;
++
 +#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 +pub struct Error;
 +
-+/// 经过边界校验的一条 PT_LOAD 描述。
-+#[derive(Clone, Copy, Debug)]
++/// offset 和 file_size 描述文件里的字节。va 到 page_end 是实际要映射的整页范围。
 +pub struct Segment {
-+    /// 文件内首个待复制字节相对镜像起点的偏移。
-+    pub offset: u64,
-+    /// 段在 U 态的起始虚拟地址。
-+    pub virtual_address: u64,
-+    /// 需要从文件复制的字节数；其余内存由零页提供。
-+    pub file_size: u64,
-+    /// ELF p_flags，R=4、W=2、X=1，供装载时确定 PTE 权限。
-+    pub flags: u32,
-+    /// 按页向上对齐的内存末尾，属于开区间边界。
-+    pub page_end: u64,
++    pub offset: usize,
++    pub file_size: usize,
++    pub va: usize,
++    pub page_end: usize,
++    pub permissions: Permissions,
 +}
-+/// 可用于创建用户进程的最小 ELF 信息。
++
 +pub struct Image {
-+    /// 可执行 LOAD 的文件内容范围内的用户入口地址。
-+    pub entry: u64,
-+    /// 按虚拟地址递增、页范围互不重叠的段描述。
-+    pub(crate) loads: Vec<Segment>,
++    pub entry: usize,
++    pub loads: Vec<Segment>,
 +}
-+/// 从已检查长度的缓冲区偏移读取一个小端 16 位字段。
-+///
-+/// # 参数
-+///
-+/// - `b`：已验证边界的 ELF 字节片，按文件规定的小端格式读取。
-+/// - `offset`：从对应区域首地址起算的字节偏移。
++
++// 文件起点不一定对齐。调用前先确认文件头或这一个程序头完整，再按小端序读字段。
 +fn u16_at(b: &[u8], offset: usize) -> u16 {
 +    u16::from_le_bytes(b[offset..offset + 2].try_into().unwrap())
 +}
-+/// 从已检查长度的缓冲区偏移读取一个小端 32 位字段。
-+///
-+/// # 参数
-+///
-+/// - `b`：已验证边界的 ELF 字节片，按文件规定的小端格式读取。
-+/// - `offset`：从对应区域首地址起算的字节偏移。
 +fn u32_at(b: &[u8], offset: usize) -> u32 {
 +    u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
 +}
-+/// 从已检查长度的缓冲区偏移读取一个小端 64 位字段。
-+///
-+/// # 参数
-+///
-+/// - `b`：已验证边界的 ELF 字节片，按文件规定的小端格式读取。
-+/// - `offset`：从对应区域首地址起算的字节偏移。
-+fn u64_at(b: &[u8], offset: usize) -> u64 {
-+    u64::from_le_bytes(b[offset..offset + 8].try_into().unwrap())
++fn word_at(b: &[u8], offset: usize) -> usize {
++    u64::from_le_bytes(b[offset..offset + 8].try_into().unwrap()) as usize
 +}
-+/// 检验 ELF64 小端 RISC-V 可执行文件，返回可直接装载的描述或格式错误。
-+///
-+/// # 参数
-+///
-+/// - `file`：完整的 ELF 文件内容，字段和段数据通过受检偏移读取。
++
++fn read_segment(header: &[u8], size: usize) -> Result<Segment, Error> {
++    // ELF 把 R 放在第 2 位、X 放在第 0 位，不能照抄到 PTE。
++    let permissions = match u32_at(header, 4) {
++        4 => Permissions::READ,
++        5 => Permissions::READ_EXECUTE,
++        6 => Permissions::READ_WRITE,
++        _ => return Err(Error),
++    };
++    let offset = word_at(header, 8);
++    let va = word_at(header, 16);
++    let file_size = word_at(header, 32);
++    let memory_size = word_at(header, 40);
++    let align = word_at(header, 48);
++
++    // 核对两个不同的末端。文件可以不提供数据，内存里的段却不能是空的。
++    if file_size > memory_size
++        || memory_size == 0
++        || offset.checked_add(file_size).ok_or(Error)? > size
++    {
++        return Err(Error);
++    }
++    let end = va.checked_add(memory_size).ok_or(Error)?;
++    if va < sv39::USER_START || end > abi::BRK_MAXIMUM as usize || va % PAGE_SIZE != 0 {
++        return Err(Error);
++    }
++    if align > 1 && (!align.is_power_of_two() || va % align != offset % align) {
++        return Err(Error);
++    }
++
++    // 整个段都在栈下保护页之前。最后一页的空余部分同样不能盖住时钟和串口。
++    let page_end = end.div_ceil(PAGE_SIZE) * PAGE_SIZE;
++    if sv39::DEVICE_PAGES
++        .iter()
++        .any(|pa| (va..page_end).contains(pa))
++    {
++        return Err(Error);
++    }
++    Ok(Segment {
++        offset,
++        file_size,
++        va,
++        page_end,
++        permissions,
++    })
++}
++
++/// 只装载 PT_LOAD。程序头表可以包含另外三种已知的描述项。
 +pub fn parse(file: &[u8]) -> Result<Image, Error> {
-+    // 固定头 64 字节；魔数后指定 64 位、小端和版本 1。类型 2 为可执行，机器号 243 为 RISC-V，程序头每项 56 字节。
-+    if file.len() < 64
++    if file.len() < ELF_HEADER
 +        || file[..7] != *b"\x7fELF\x02\x01\x01"
 +        || u16_at(file, 16) != 2
 +        || u16_at(file, 18) != 243
 +        || u32_at(file, 20) != 1
-+        || u16_at(file, 52) != 64
-+        || u16_at(file, 54) != 56
++        || u16_at(file, 52) as usize != ELF_HEADER
++        || u16_at(file, 54) as usize != PROGRAM_HEADER
 +    {
 +        return Err(Error);
 +    }
-+    // e_entry 在 ELF64 头偏移 24，内容是用户虚拟地址。
-+    let entry = u64_at(file, 24);
-+    // e_phoff 在偏移 32，记录程序头表在文件中的字节起点。
-+    let start = u64_at(file, 32);
-+    // e_phnum 是偏移 56 的 16 位程序头项数。
-+    let count = u16_at(file, 56) as u64;
-+    // 项数乘 ELF64 程序头长度后得到表范围；加法溢出说明偏移不可用。
-+    let end = start.checked_add(count * 56).ok_or(Error)?;
-+    // 课程至多接受 16 项；程序头表不可覆盖固定头，也不可伸出文件末端。
-+    if !(1..=16).contains(&count) || start < 64 || end > file.len() as u64 {
++
++    let entry = word_at(file, 24);
++    let start = word_at(file, 32);
++    let count = u16_at(file, 56) as usize;
++    if !(1..=MAX_HEADERS).contains(&count) || start < ELF_HEADER {
 +        return Err(Error);
 +    }
-+    // 从这里开始只在边界已验证的程序头字节片中取项。
-+    let headers = &file[start as usize..end as usize];
-+    // 仅支持 NULL、LOAD、PHDR 和 GNU_STACK；其他类型可能要求装载器未实现的处理。
-+    if headers
-+        .chunks_exact(56)
-+        .any(|h| !matches!(u32_at(h, 0), 0 | 1 | 6 | 0x6474_e551))
-+    {
-+        return Err(Error);
-+    }
-+    // 逐项收集 LOAD，供重叠检查及后续装载。
++    let end = start.checked_add(count * PROGRAM_HEADER).ok_or(Error)?;
++    let headers = file.get(start..end).ok_or(Error)?;
++
 +    let mut loads: Vec<Segment> = Vec::new();
-+    // p_type 为 1 才占用用户映射，其余允许的元数据项不建页。
-+    for header in headers.chunks_exact(56).filter(|h| u32_at(h, 0) == 1) {
-+        // p_offset 是段内容在文件中的字节位置。
-+        let offset = u64_at(header, 8);
-+        // p_vaddr 指定目标用户页首地址。
-+        let va = u64_at(header, 16);
-+        // p_filesz 是段中已有文件内容的长度。
-+        let file_size = u64_at(header, 32);
-+        // p_memsz 包含文件内容和零初始化尾部。
-+        let memory_size = u64_at(header, 40);
-+        // p_align 约束文件位置和虚拟位置的同余关系。
-+        let align = u64_at(header, 48);
-+        // p_flags 的低三位决定运行时读、写、执行权限。
-+        let flags = u32_at(header, 4);
-+        // 文件内容必须装得进非空内存段，且整个源范围都在镜像内。
-+        if file_size > memory_size
-+            || memory_size == 0
-+            || offset
-+                .checked_add(file_size)
-+                .is_none_or(|n| n > file.len() as u64)
-+        {
++    for header in headers.chunks_exact(PROGRAM_HEADER) {
++        match u32_at(header, 0) {
++            PT_NULL | PT_PHDR | PT_GNU_STACK => continue,
++            PT_LOAD => {}
++            _ => return Err(Error),
++        }
++        let segment = read_segment(header, file.len())?;
++        // 已收下的各段非空，按地址递增。只需与前一个段比较。
++        if loads.last().is_some_and(|prev| prev.page_end > segment.va) {
 +            return Err(Error);
 +        }
-+        // 段的内存开区间终点；先检查加法再做边界比较。
-+        let end = va.checked_add(memory_size).ok_or(Error)?;
-+        // LOAD不能碰到用户栈guard；checked_add先于任何slice或页数计算。
-+        // 低地址保护区与高端用户栈保护页均留空；LOAD 只能占用两者之间的地址。
-+        if va < 0x10000 || end > 0x3fff_fdf000 {
-+            return Err(Error);
-+        }
-+        // 页起点必须对齐；p_align 大于 1 时须为二次幂，文件偏移和虚址模它相等。
-+        if va % 4096 != 0 || align > 1 && (!align.is_power_of_two() || va % align != offset % align)
-+        {
-+            return Err(Error);
-+        }
-+        // 允许只读、读执行、读写三种组合，排除可写可执行页。
-+        if !matches!(flags, 4 | 5 | 6) {
-+            return Err(Error);
-+        }
-+        // 4095 是 4 KiB 页的低位掩码，加后清低位得到覆盖该段的页末。
-+        let page_end = end.checked_add(4095).ok_or(Error)? & !4095;
-+        // 按起点严格递增，且上一段最后一个映射页不得覆盖当前段首。
-+        if loads
-+            .last()
-+            .is_some_and(|old| old.virtual_address >= va || old.page_end > va)
-+        {
-+            return Err(Error);
-+        }
-+        loads.push(Segment {
-+            offset,
-+            virtual_address: va,
-+            file_size,
-+            flags,
-+            page_end,
-+        });
++        loads.push(segment);
 +    }
-+    // 入口必须落在唯一RX段的真实文件字节内，不能落在BSS、洞或半条指令中。
-+    // 入口须满足 2 字节指令对齐并落入一个 RX 段的文件内容内；空洞和 BSS 均不可作入口。
-+    if loads.is_empty()
-+        || entry % 2 != 0
-+        || loads
-+            .iter()
-+            .filter(|s| {
-+                s.flags == 5
-+                    && entry >= s.virtual_address
-+                    && entry < s.virtual_address + s.file_size
-+            })
-+            .count()
-+            != 1
-+    {
++
++    // 每个段的文件字节数不大于内存大小。入口落入 RX 页的补零区仍然不合格。
++    let in_code = loads.iter().any(|s| {
++        s.permissions == Permissions::READ_EXECUTE && (s.va..s.va + s.file_size).contains(&entry)
++    });
++    if entry % 2 != 0 || !in_code {
 +        return Err(Error);
 +    }
 +    Ok(Image { entry, loads })
 +}
 --- /dev/null
 +++ lab5/src/kernel_api.rs
-@@ -0,0 +1,136 @@
-+//! 无参ELF的创建、同步执行和join；没有调度器或后续章节接口。
+@@ -0,0 +1,97 @@
++//! S 态调用者传来内核指针。这里把输入借成切片，再把创建或等待的结果写回去。
++
 +use crate::{abi, elf_loader, task};
-+/// 把任务子系统错误转换成 C 接口的负 errno。
-+///
-+/// # 参数
-+///
-+/// - `e`：内部操作产生的具体错误，供边界层转译。
-+fn task_error(e: task::Error) -> i32 {
-+    // 区分任务槽耗尽、ID 用尽与其他调度失败。
-+    -(match e {
-+        // 没有可用任务槽，报告 EAGAIN，待释放槽位后可以重试。
-+        task::Error::Full => abi::EAGAIN,
-+        // 单调任务编号无法再用当前 ABI 位宽表示。
-+        task::Error::IdExhausted => abi::EOVERFLOW,
-+        // 其他调度状态冲突使用 EBUSY。
-+        _ => abi::EBUSY,
-+    } as i32)
++
++fn task_error(error: task::Error) -> i32 {
++    match error {
++        task::Error::Full => -abi::EAGAIN as i32,
++        task::Error::NotJoinable => -abi::ENOENT as i32,
++        task::Error::IdExhausted => -abi::EOVERFLOW as i32,
++
++        task::Error::AlreadyRunning | task::Error::NoRunnable => -abi::EBUSY as i32,
++    }
 +}
-+/// 从内核 ELF 缓冲创建无参数任务，成功写回可 join 的任务号。
-+///
-+/// # 参数
-+///
-+/// - `elf`：内核中供读取的 ELF 镜像起始地址。
-+/// - `bytes`：elf 指针所指镜像的可读字节总数。
-+/// - `out`：成功时写入已发布任务号的可写 u64。
++
++fn load_error(error: elf_loader::Error) -> i32 {
++    match error {
++        elf_loader::Error::Elf(_) => -abi::ENOEXEC as i32,
++        elf_loader::Error::Memory(crate::sv39::Error::NoPage) => -abi::ENOMEM as i32,
++        elf_loader::Error::Copy(_) => -abi::EFAULT as i32,
++        _ => -abi::EINVAL as i32,
++    }
++}
++
++fn create(file: &[u8]) -> Result<u64, i32> {
++    // 任务槽满时不用先分配页。真正记下任务号要等装载全部成功。
++    task::available_id().map_err(task_error)?;
++    let program = elf_loader::load(file).map_err(load_error)?;
++    task::create_joinable(program).map_err(task_error)
++}
++
++/// 直接把 ELF 字节交给内核。成功写回任务号，失败把任务号清零。
 +///
 +/// # Safety
-+/// elf 必须指向 bytes 字节的可读内核缓冲，out 必须指向可写的任务 ID 存储。
++/// 非空的 elf 指向 bytes 个连续可读字节。非空的 out 指向独立、对齐且可写的 u64。
 +#[unsafe(no_mangle)]
 +pub unsafe extern "C" fn oslab_task_create(elf: *const u8, bytes: u64, out: *mut u64) -> i32 {
-+    // 没有 ID 的输出存储时直接拒绝。
 +    if out.is_null() {
 +        return -abi::EINVAL as i32;
 +    }
 +    unsafe { out.write(0) };
-+    // 检查输入缓冲和切片可表达的长度边界。
 +    if elf.is_null() || bytes > isize::MAX as u64 {
 +        return -abi::EINVAL as i32;
 +    }
-+    // 将获取所有者编号、装载镜像和任务发布连成一个操作。
-+    let result = (|| {
-+        // 预检得到该任务私有物理页的所有者编号。
-+        let owner = task::next_id_for_preparation().map_err(task_error)?;
-+        // 从调用者的内核地址借用已给定长度的 ELF。
-+        let file = unsafe { core::slice::from_raw_parts(elf, bytes as usize) };
-+        // 装载成功后才取得可发布程序，失败先转换 errno。
-+        let program = elf_loader::load(file, owner).map_err(|e| {
-+            // 区分镜像格式、页耗尽、复制及其他装载失败。
-+            -(match e {
-+                // 无法识别或无法执行的 ELF 返回 ENOEXEC。
-+                elf_loader::Error::Elf(_) => abi::ENOEXEC,
-+                // 私有页库存耗尽，返回 ENOMEM。
-+                elf_loader::Error::Memory(crate::sv39::Error::NoPage) => abi::ENOMEM,
-+                // 装载时用户内存复制失败，返回地址错误。
-+                elf_loader::Error::Copy(_) => abi::EFAULT,
-+                // 其余输入或资源约束不匹配时使用通用参数错误。
-+                _ => abi::EINVAL,
-+            } as i32)
-+        })?;
-+        task::create_joinable(program).map_err(task_error)
-+    })();
-+    // 只有成功分支才可交付有效任务 ID。
-+    match result {
-+        // 发布完成后写回 ID。
++    let file = unsafe { core::slice::from_raw_parts(elf, bytes as usize) };
++    match create(file) {
 +        Ok(id) => {
 +            unsafe { out.write(id) };
 +            0
 +        }
-+        // 原样返回转换过的错误码。
-+        Err(e) => e,
++        Err(error) => error,
 +    }
 +}
-+/// 在 S 态调用者的上下文中运行调度器，直到该轮运行条件结束。
-+#[unsafe(no_mangle)]
-+pub extern "C" fn oslab_task_run() -> i32 {
-+    task::run().map_or_else(task_error, |_| 0)
-+}
-+/// 等待给定 ID 到达可回收终态，写回退出值与退出原因。
-+///
-+/// # 参数
-+///
-+/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
-+/// - `status`：可写输出槽，用于接收目标任务的退出值。
-+/// - `reason`：可写输出槽，用于接收目标任务的终止原因。
++
++/// 借用任务的地址空间。任务回收后句柄随即失效，借用者不能销毁这个空间。
 +///
 +/// # Safety
-+/// status 与 reason 须各自指向可写、对齐且不重叠的结果存储。
-+#[unsafe(no_mangle)]
-+pub unsafe extern "C" fn oslab_task_join(id: u64, status: *mut i32, reason: *mut u32) -> i32 {
-+    // 状态值和原因需要两个有效输出槽，不能只提交一半。
-+    if status.is_null() || reason.is_null() {
-+        return -abi::EINVAL as i32;
-+    }
-+    // 从任务表取出已完成任务的退出状态和原因。
-+    match task::join(id) {
-+        // 同时写回终态值 s 和原因 r。
-+        Some((s, r)) => {
-+            unsafe {
-+                status.write(s);
-+                reason.write(r)
-+            };
-+            0
-+        }
-+        // 未取得该任务的结果时返回错误。
-+        None => -abi::ENOENT as i32,
-+    }
-+}
-+/// 借出任务的空间句柄，所有权仍留在任务，调用者不能直接销毁。
-+///
-+/// # 参数
-+///
-+/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
-+/// - `out`：成功时写入借用句柄的指针槽；任务保有空间所有权。
-+///
-+/// # Safety
-+/// out 须能接收一个句柄；所借空间在任务被回收后失效。
++/// 非空的 out 须指向对齐、可写的指针存储。
 +#[unsafe(no_mangle)]
 +pub unsafe extern "C" fn oslab_task_address_space(
 +    id: u64,
 +    out: *mut *mut core::ffi::c_void,
 +) -> i32 {
-+    // 无法向调用方交付地址时先行返回。
 +    if out.is_null() {
 +        return -abi::EINVAL as i32;
 +    }
-+    // 只有仍持有程序空间的任务能提供有效借用。
-+    match task::address_space(id) {
-+        // 成功时写回空间句柄并返回零。
-+        Some(space) => {
-+            unsafe { out.write(space) };
-+            0
-+        }
-+        // 不存在相应空间时向上层报告查找失败。
-+        None => -abi::ENOENT as i32,
++    let Some(space) = task::address_space(id) else {
++        return -abi::ENOENT as i32;
++    };
++    unsafe { out.write(space) };
++    0
++}
++
++/// 一直运行到程序结束。S 态创建的程序还要等 join 来回收。
++#[unsafe(no_mangle)]
++pub extern "C" fn oslab_task_run() -> i32 {
++    task::run().map_or_else(task_error, |_| 0)
++}
++
++/// 等待并回收指定任务。如果失败，两个输出都保留调用前的值。
++///
++/// # Safety
++/// 非空的 status 和 reason 分别指向对齐、可写且互不重叠的四个字节。
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn oslab_task_join(id: u64, status: *mut i32, reason: *mut u32) -> i32 {
++    if status.is_null() || reason.is_null() {
++        return -abi::EINVAL as i32;
 +    }
++    let (actual, cause) = match task::join(id) {
++        Ok(result) => result,
++        Err(e) => return task_error(e),
++    };
++    unsafe {
++        status.write(actual);
++        reason.write(cause);
++    }
++    0
 +}
 --- lab4/src/main.rs
 +++ lab5/src/main.rs
 @@ -1,5 +1,5 @@
  #![no_std]
--//! 实验四：物理页和地址空间
-+//! 实验五：第一个ELF程序
- //! boot/lib/config/tools 完整持有已提供的框架，src实现内存、任务、文件和设备。
- // 正常地址空间和任务功能使用内核堆；分配库不属于公开测试特性。
+-//! 先数清普通页，再把它们用于用户数据和页表。
++//! 从文件装入两个程序。hello 正常结束，cat 缺少文件名。
+ 
  extern crate alloc;
-@@ -10,8 +10,12 @@
- pub use oslab_runtime as runtime;
+ 
+@@ -11,15 +11,22 @@
  pub use oslab_sbi as sbi;
+ 
  mod diagnostic;
 +mod elf_loader;
 +mod elf_validate;
 +mod kernel_api;
  mod physical_pages;
+ pub mod pages {
+     include!(concat!(env!("OSLAB_TEACHING_DIR"), "/pages-rust.rs"));
+ }
  mod sv39;
+ mod memory_api;
 +mod task;
  mod time;
  mod trap;
  mod uart;
-@@ -51,11 +55,8 @@
++mod teaching {
++    include!(concat!(env!("OSLAB_TEACHING_DIR"), "/kernel-rust.rs"));
++}
+ mod user_copy;
+ mod user_entry;
+ #[path = "../../../lib/lab_api.rs"]
+@@ -48,16 +55,16 @@
+     runtime::oslab_kernel_panic()
+ }
+ 
+-/// 这次只跑两组。等能处理输入等待，再用 lab4-abi 跑整章。
++/// 程序自己返回的状态值和内核的启动错误从这里分开看。
  #[unsafe(no_mangle)]
  pub extern "C" fn oslab_main() -> ! {
      trap::install();
--    unsafe {
+     assert_eq!(unsafe { crate::pages::map_pool() }, 0);
+     unsafe {
 -        lab_api::oslab_judge_lab_4_group_physical_pages_testcase();
 -        lab_api::oslab_judge_lab_4_group_sv39_testcase();
--    }
--    uart_write("[阶段参考] 实验四：本章测试已返回。\n");
++        teaching::run("hello").expect("运行 hello");
++        teaching::run("cat").expect("无参数时 cat 应以 2 退出");
+     }
+-    uart_write("[实验四] 已调用物理页组和 Sv39 组。实验七做完后，换到 lab4-abi 补验输入。\n");
 +    unsafe { lab_api::oslab_judge_lab_5_testcase() };
-+    uart_write("[阶段参考] 实验五：本章测试已返回。\n");
      shutdown()
  }
  
+--- lab4/src/memory_api.rs
++++ lab5/src/memory_api.rs
+@@ -257,7 +257,15 @@
+ /// 非空句柄指向仍在使用的 Space，调用期间由本函数独占。成功返回后不能再使用旧句柄。
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn oslab_space_destroy(handle: *mut c_void) -> i32 {
+-    let rc = unsafe { apply(handle, |obj| obj.release_pages().map_err(error)) };
++    let rc = unsafe {
++        apply(handle, |obj| {
++            // 从任务借来的句柄没有销毁权，等 join 回收。
++            if obj.task_owned {
++                return Err(-1);
++            }
++            obj.release_pages().map_err(error)
++        })
++    };
+     if rc != 0 {
+         return rc;
+     }
 --- lab4/src/raw_user.S
 +++ lab5/src/raw_user.S
-@@ -43,6 +43,9 @@
-  csrs sstatus,t0
-  /* 最后改用用户提供的栈；在 sret 之前不再依赖原 S 调用栈。 */
-  mv sp,a2
-+ /* 根、入口与栈入参已使用完；首次无参U入口接收argc=0、argv=NULL。 */
-+ li a0,0
-+ li a1,0
-  sret
- .globl oslab_raw_user_resume
- oslab_raw_user_resume:
+@@ -34,9 +34,10 @@
+     li t0, 0x20
+     csrs sstatus, t0
+ 
+-    /* 这里只传用户栈顶。清掉调用参数里的页表、内核栈和保存区地址。 */
++    /* ELF 任务的 argc 为 0，argv 由 S 态调用者传入 a5。清掉其余内核地址。 */
+     mv sp, a2
+-    .irp n,1,3,4,5,6,7,8,9,10,11,12,13,14,15
++    mv a1, a5
++    .irp n,1,3,4,5,6,7,8,9,10,12,13,14,15
+         mv x\n, zero
+     .endr
+     .irp n,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+--- lab4/src/sv39.rs
++++ lab5/src/sv39.rs
+@@ -54,6 +54,9 @@
+         }
+         Some(Self((access << 1) as u8))
+     }
++    pub const READ: Self = Self(R as u8);
++    pub const READ_WRITE: Self = Self((R | W) as u8);
++    pub const READ_EXECUTE: Self = Self((R | X) as u8);
+ 
+     pub const fn bits(self) -> u8 {
+         self.0
+@@ -78,6 +81,7 @@
+ /// 以根页表的物理页首地址区分各个空间。
+ pub struct Space {
+     pub(crate) root: usize,
++    pub(crate) task_owned: bool,
+ }
+ 
+ /// 跳过 12 位页内偏移。第 0、1、2 级各取 9 位。
+@@ -166,6 +170,7 @@
+     pub(crate) fn new() -> Result<Box<Self>, Error> {
+         let mut space = Box::new(Self {
+             root: alloc_table()?,
++            task_owned: false,
+         });
+         let result = (|| {
+             // 低地址只给时钟和串口留页，不置 U。启动时 RAM 的低地址映射不带过来。
 --- /dev/null
 +++ lab5/src/task.rs
-@@ -0,0 +1,215 @@
-+//! 实验五只保存无参ELF任务的生命期；一次同步运行到退出后回到S调用者。
-+//! 还没有ready队列、上下文切换、输入等待或消息队列。
-+use crate::{elf_loader::LoadedProgram, sv39::RuntimeSpace};
-+/// 课程运行时预留四个任务槽，并限制同时持有的任务数。
-+const CAPACITY: usize = 4;
-+/// 任务槽、编号或调度状态造成的失败。
+@@ -0,0 +1,161 @@
++//! 一个程序运行到结束。退出时记下结果，join 时才把它用过的页归还。
++
++use crate::{elf_loader::LoadedProgram, runtime::KernelCell, sv39::Space};
++
 +#[derive(Clone, Copy, Debug)]
 +pub enum Error {
-+    /// 所有槽都在使用，无法发布新任务。
 +    Full,
-+    /// 下一个 ID 不能继续作为用户页所有者编号。
 +    IdExhausted,
-+    /// 调度器已经在工作，不支持从当前任务嵌套启动。
 +    AlreadyRunning,
-+    /// 当前没有此运行入口可调度的任务。
++    NotJoinable,
 +    NoRunnable,
 +}
-+/// 一个用户程序的身份、私有资源和运行或终止状态。
++
 +struct Task {
-+    /// 发布时生成的任务编号，槽复用不能让旧 ID 指向新任务。
 +    id: u64,
-+    /// 拥有用户页表及程序页面；回收时取走并释放。
-+    program: Option<LoadedProgram>,
-+    /// 退出后记录状态值及原因，活任务保持 None。
++    program: LoadedProgram,
++    running: bool,
 +    terminal: Option<(i32, u32)>,
 +}
-+/// 同步执行阶段按槽持有程序，槽为空时尚可装入新任务。
-+static mut TASKS: [Option<Task>; CAPACITY] = [const { None }; CAPACITY];
-+/// 从 1 开始单调分发任务号，0 用于表示尚无任务。
-+static mut NEXT_ID: u64 = 1;
-+/// 同步用户程序正在使用的槽；回到 S 调用者时清空。
-+static mut CURRENT: Option<usize> = None;
-+/// 短借静态任务表，当前阶段由单 hart 串行操作。
-+fn tasks() -> &'static mut [Option<Task>; CAPACITY] {
-+    unsafe { &mut *(&raw mut TASKS) }
++
++struct Slot {
++    next_id: u64,
++    task: Option<Task>,
 +}
-+/// 预检槽和所有者编号供装载器使用，调用本身不消耗 ID。
-+pub fn next_id_for_preparation() -> Result<u32, Error> {
-+    // 所有槽均已装有程序时，先报告容量耗尽。
-+    if tasks().iter().all(Option::is_some) {
-+        return Err(Error::Full);
-+    }
-+    // 读取候选编号，预检不消耗它。
-+    let id = unsafe { NEXT_ID };
-+    // 零与不能编码为用户所有者的编号均不能发布。
-+    if id == 0 || id > u32::MAX as u64 {
-+        Err(Error::IdExhausted)
-+    } else {
-+        Ok(id as u32)
-+    }
++
++static SLOT: KernelCell<Slot> = KernelCell::new(Slot {
++    next_id: 1,
++    task: None,
++});
++
++/// 先检查能不能再建任务。没装好 ELF 时，槽还是空的，编号也没有消耗。
++pub fn available_id() -> Result<u64, Error> {
++    SLOT.with(|slot| {
++        if slot.task.is_some() {
++            return Err(Error::Full);
++        }
++        if slot.next_id > i64::MAX as u64 {
++            return Err(Error::IdExhausted);
++        }
++        Ok(slot.next_id)
++    })
 +}
-+/// 发布可 join 的任务，保留退出结果供创建者等待。
-+///
-+/// # 参数
-+///
-+/// - `program`：已装载但尚未发布的用户程序，调用方移交其空间所有权。
++
 +pub fn create_joinable(program: LoadedProgram) -> Result<u64, Error> {
-+    // 成功取得可用编号才保留程序，失败立刻回滚新装载的资源。
-+    let id = match next_id_for_preparation() {
-+        // 编号经预检后可转换为对外的 u64。
-+        Ok(id) => id as u64,
-+        // 预检失败时程序尚未发布，这里负责完整归还。
-+        Err(error) => {
-+            program.rollback().expect("创建失败回滚");
-+            return Err(error);
++    let id = match available_id() {
++        Ok(id) => id,
++        Err(e) => {
++            program.release().expect("回收未能启动的程序");
++            return Err(e);
 +        }
 +    };
-+    // 用先前检查通过的首个空槽保存程序和终态位置。
-+    let slot = tasks().iter().position(Option::is_none).unwrap();
-+    tasks()[slot] = Some(Task {
-+        id,
-+        program: Some(program),
-+        terminal: None,
++    SLOT.with(|slot| {
++        slot.task = Some(Task {
++            id,
++            program,
++            running: false,
++            terminal: None,
++        });
++        slot.next_id += 1;
 +    });
-+    unsafe {
-+        NEXT_ID += 1;
-+    }
 +    Ok(id)
 +}
-+/// 从对外任务 ID 查回当前内部槽位置。
-+///
-+/// # 参数
-+///
-+/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
-+fn slot(id: u64) -> Option<usize> {
-+    tasks()
-+        .iter()
-+        .position(|t| t.as_ref().is_some_and(|t| t.id == id))
++
++pub fn current_id() -> Option<u64> {
++    SLOT.with(|slot| {
++        let task = slot.task.as_ref()?;
++        task.running.then_some(task.id)
++    })
 +}
-+/// 借出任务拥有的地址空间句柄，资源回收后不再有效。
-+///
-+/// # 参数
-+///
-+/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
++
++/// 可以在退出后、join 前查看程序写下的最后几个字节。拿到结果以后就不能再用这个地址。
 +pub fn address_space(id: u64) -> Option<*mut core::ffi::c_void> {
-+    // 按 ID 取得任务，随后借出其仍持有的空间。
-+    let t = tasks()[slot(id)?].as_mut()?;
-+    Some((&mut *t.program.as_mut()?.space as *mut RuntimeSpace).cast())
++    SLOT.with(|slot| {
++        let task = slot.task.as_mut().filter(|t| t.id == id)?;
++        Some((&raw mut *task.program.space).cast())
++    })
 +}
-+/// 短借当前任务的空间来解释该任务的用户虚拟地址。
-+///
-+/// # 参数
-+///
-+/// - `f`：在当前用户空间借用有效期间同步调用的函数。
-+pub fn with_current_space<T>(f: impl FnOnce(&RuntimeSpace) -> T) -> T {
-+    // 同步执行的槽是解释系统调用用户指针的唯一地址空间。
-+    let current = unsafe { CURRENT }.expect("当前同步ELF");
-+    f(&tasks()[current]
-+        .as_ref()
-+        .unwrap()
-+        .program
-+        .as_ref()
-+        .unwrap()
-+        .space)
++
++pub fn with_current_space<T>(action: impl FnOnce(&Space) -> T) -> T {
++    SLOT.with(|slot| {
++        let task = slot.task.as_ref().expect("用户程序已经装好");
++        assert!(task.running);
++        action(&task.program.space)
++    })
 +}
-+/// 从 S 态运行已准备的任务，全部运行条件结束后返回。
++
++/// write 还要进来借用这个槽。进入用户态之前，只带走根地址、入口和栈顶。
 +pub fn run() -> Result<(), Error> {
-+    // 同步执行阶段同一时间只能运行一个用户程序。
-+    if unsafe { CURRENT }.is_some() {
-+        return Err(Error::AlreadyRunning);
-+    }
-+    // 记录本次是否真正执行了一个尚未终止的程序。
-+    let mut ran = false;
-+    // 按槽位顺序运行所有存在且尚未结束的程序。
-+    for slot in 0..CAPACITY {
-+        // 空槽直接跳过，不产生退出记录。
-+        let Some(t) = tasks()[slot].as_ref() else {
-+            continue;
-+        };
-+        // 已有终态说明它正在等待 join，不应重复执行。
-+        if t.terminal.is_some() {
-+            continue;
++    let (root, entry, sp) = SLOT.with(|slot| {
++        let task = slot.task.as_mut().ok_or(Error::NoRunnable)?;
++        if task.running {
++            return Err(Error::AlreadyRunning);
 +        }
-+        // 借出已装载程序，只提取即将进入 U 态所需的数值。
-+        let p = t.program.as_ref().unwrap();
-+        // 物理根、用户入口及初始栈指针均为标量，切换时不跨界保留 Rust 引用。
-+        let (root, entry, sp) = (p.space.root, p.entry, p.initial_sp);
-+        unsafe {
-+            CURRENT = Some(slot);
++        if task.terminal.is_some() {
++            return Err(Error::NoRunnable);
 +        }
-+        // 为同步执行返回的状态和退出原因预留内核存储。
-+        let mut result = crate::lab_api::OslabUserResult {
-+            status: 0,
-+            reason: 0,
-+        };
-+        // 接口成功说明已从用户态回到 S 态；用户退出原因另看 result。
-+        let rc = unsafe { crate::user_entry::execute_root(root, entry, sp, &mut result) };
-+        assert_eq!(rc, 0, "同步执行准备完成的ELF");
-+        tasks()[slot].as_mut().unwrap().terminal =
-+            Some((result.status as i32, result.reason as u32));
-+        unsafe {
-+            CURRENT = None;
-+        }
-+        ran = true;
-+    }
-+    // 至少运行过一个任务才报告成功，否则由调用者处理 NoRunnable。
-+    if ran { Ok(()) } else { Err(Error::NoRunnable) }
++        task.running = true;
++        let p = &task.program;
++        Ok((p.space.root, p.entry, p.initial_sp))
++    })?;
++
++    let mut result = crate::lab_api::OslabUserResult {
++        status: 0,
++        reason: 0,
++    };
++    // 任务仍持有根表，result 在内核栈上。执行完毕时已经换回原来的页表。
++    let rc = unsafe { crate::user_entry::execute_root(root, entry, sp, &mut result) };
++    assert_eq!(rc, 0, "装载好的程序应能进入用户态");
++
++    SLOT.with(|slot| {
++        let task = slot.task.as_mut().unwrap();
++        task.terminal = Some((result.status as i32, result.reason as u32));
++        task.running = false;
++    });
++    Ok(())
 +}
-+/// 等待同步任务结束，取走终态并释放它的程序空间。
-+///
-+/// # 参数
-+///
-+/// - `id`：要查找或操作的任务 ID，与可复用的槽下标区分。
-+pub fn join(id: u64) -> Option<(i32, u32)> {
-+    // 查找目标 ID 所在槽，找不到则没有可等待的结果。
-+    let index = slot(id)?;
-+    // 尚无终态时通过同步运行让任务执行到退出。
-+    if tasks()[index].as_ref()?.terminal.is_none() {
-+        run().ok()?;
++
++/// 也可以在 create 之后立即 join。先核对编号，免得一个旧号码启动了新程序。
++pub fn join(id: u64) -> Result<(i32, u32), Error> {
++    let finished = SLOT.with(|slot| {
++        let task = slot
++            .task
++            .as_ref()
++            .filter(|t| t.id == id)
++            .ok_or(Error::NotJoinable)?;
++        Ok(task.terminal.is_some())
++    })?;
++    if !finished {
++        run()?;
 +    }
-+    // 从表中取走任务所有权，空出槽位用于后续创建。
-+    let t = tasks()[index].take()?;
-+    // 保存退出值和原因，随后销毁不再活跃的用户程序。
-+    let result = t.terminal?;
-+    t.program?
-+        .rollback()
-+        .expect("退出后已恢复S根，回收用户空间");
-+    Some(result)
++    let task = SLOT.with(|slot| slot.task.take().unwrap());
++    task.program.release().expect("换回内核页表后回收用户空间");
++
++    Ok(task.terminal.unwrap())
 +}
-+/// 将用户缓冲输出到 UART，成功时返回原请求的字节数。
-+///
-+/// # 参数
-+///
-+/// - `fd`：用户提供的文件描述符，课程以 0 作为标准输入、1 和 2 作为控制台输出。
-+/// - `address`：调用任务中的用户缓冲虚拟地址，访问前根据传送方向验证权限。
-+/// - `count`：用户请求的传输字节数。
++
++/// 写串口前先检查整个区间。后半段地址有误时，前半段也不能已经出现在屏幕上。
 +pub fn write(fd: usize, address: usize, count: usize) -> Result<usize, i64> {
-+    // 课程输出只接收 fd 1 和 2，拒绝其他描述符。
 +    if fd != 1 && fd != 2 {
 +        return Err(crate::abi::EBADF);
 +    }
@@ -712,13 +588,9 @@
 +            crate::user_copy::Direction::ReadFromUser,
 +        )
 +        .map_err(crate::user_copy::Error::errno)?;
-+        // 栈上 128 字节中转区供分块复制，内核不直接读用户指针。
 +        let mut buffer = [0u8; 128];
-+        // 累计成功发出的字节数，下一块从这个偏移开始。
 +        let mut done = 0;
-+        // 预检全范围后分块从用户映射复制并写 UART。
 +        while done < count {
-+            // 本次处理的字节数受剩余数据和中转区容量共同限制。
 +            let n = (count - done).min(buffer.len());
 +            crate::user_copy::copy_in(space, address + done, &mut buffer[..n])
 +                .map_err(crate::user_copy::Error::errno)?;
@@ -728,21 +600,76 @@
 +        Ok(count)
 +    })
 +}
+--- lab4/src/user_copy.rs
++++ lab5/src/user_copy.rs
+@@ -7,6 +7,14 @@
+     Overflow,
+     Fault,
+     Internal,
++}
++impl Error {
++    pub fn errno(self) -> i64 {
++        match self {
++            Self::Overflow => crate::abi::EOVERFLOW,
++            _ => crate::abi::EFAULT,
++        }
++    }
+ }
+ 
+ /// 数值直接对应 PTE 的 R 和 W 位。读写方向从用户页一侧看。
 --- lab4/src/user_entry.rs
 +++ lab5/src/user_entry.rs
-@@ -408,8 +408,14 @@
+@@ -48,6 +48,7 @@
+         sp: usize,
+         kernel_sp: usize,
+         context: *mut ReturnState,
++        argv: usize,
+     ) -> i64;
+ 
+     /// 最后一次 sret 回到这里，再由 ret 返回调用点。
+@@ -80,12 +81,18 @@
+     if ACTIVE.swap(true, Ordering::Acquire) {
+         return -crate::abi::EBUSY as i32;
+     }
++    // 无参 ELF 的栈顶放 argc，下一格是 argv[0]。短指令练习不接收这个指针。
++    let argv = if crate::task::current_id().is_some() {
++        sp + 8
++    } else {
++        0
++    };
+ 
+     // 只把地址传给汇编。陷入期间，Rust 还要在这块栈上读写 TrapFrame。
+     let top = (&raw mut TRAP_STACK) as usize + size_of::<Stack>();
+     let saved = &raw mut SAVED;
+     let satp = (8usize << 60) | (root >> 12);
+-    let status = unsafe { oslab_raw_user_run(satp, entry, sp, top, saved) };
++    let status = unsafe { oslab_raw_user_run(satp, entry, sp, top, saved, argv) };
+     unsafe {
+         out.write(UserResult {
+             status,
+@@ -118,13 +125,24 @@
      match frame.scause {
-         // U 态 ecall 的原因码是 8，用户调用编号另由 a7 给出。
+         8 if frame.x[17] == crate::abi::SYS_EXIT => {
+             let code = frame.x[10];
++            let code = if crate::task::current_id().is_some() {
++                code & 0xff
++            } else {
++                code
++            };
+             let result = i32::try_from(code)
+                 .map(i64::from)
+                 .unwrap_or(-crate::abi::EINVAL);
+             finish(frame, result);
+         }
          8 => {
-+            // 此阶段已支持用户 write，发送缓冲区仍经正常受检复制与输出路径。
-+            if frame.x[17] == crate::abi::SYS_WRITE {
-+                frame.x[10] = crate::task::write(frame.x[10], frame.x[11], frame.x[12])
-+                    .unwrap_or_else(|e| (-e as isize) as usize);
-+                // ecall 固定为一条四字节指令，正常返回应继续执行它之后的指令。
-+                frame.sepc += 4;
-             // 93 是 exit，按 ABI 从 a0 取值；其他调用沿本阶段实际支持的分支处理。
--            if frame.x[17] == 93 {
-+            } else if frame.x[17] == 93 {
-                 finish(
-                     frame,
-                     // 普通退出值需能作为非负 i32 保存，超出表示范围时交回错误。
+-            frame.x[10] = (-crate::abi::ENOSYS) as usize;
++            let result = match (crate::task::current_id(), frame.x[17]) {
++                (Some(_), crate::abi::SYS_WRITE) => {
++                    crate::task::write(frame.x[10], frame.x[11], frame.x[12])
++                }
++                _ => Err(crate::abi::ENOSYS),
++            };
++            frame.x[10] = result.unwrap_or_else(|e| (-e as isize) as usize);
+             // ecall 占四字节。即使调用号未知，也要跳过它。
+             frame.sepc += 4;
+         }
