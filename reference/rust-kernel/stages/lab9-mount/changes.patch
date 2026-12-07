@@ -1,0 +1,383 @@
+--- lab5/src/main.rs
++++ lab9-mount/src/main.rs
+@@ -1,5 +1,5 @@
+ #![no_std]
+-//! 从文件装入两个程序。hello 正常结束，cat 缺少文件名。
++//! 先在内核里找到 cat 的前四个字节，再试 26 次换根。
+ 
+ extern crate alloc;
+ 
+@@ -14,6 +14,8 @@
+ mod elf_loader;
+ mod elf_validate;
+ mod kernel_api;
++mod minifs;
++mod minifs_user;
+ mod physical_pages;
+ pub mod pages {
+     include!(concat!(env!("OSLAB_TEACHING_DIR"), "/pages-rust.rs"));
+@@ -24,9 +26,6 @@
+ mod time;
+ mod trap;
+ mod uart;
+-mod teaching {
+-    include!(concat!(env!("OSLAB_TEACHING_DIR"), "/kernel-rust.rs"));
+-}
+ mod user_copy;
+ mod user_entry;
+ #[path = "../../../lib/lab_api.rs"]
+@@ -55,16 +54,52 @@
+     runtime::oslab_kernel_panic()
+ }
+ 
+-/// 程序自己返回的状态值和内核的启动错误从这里分开看。
++unsafe extern "C" {
++    static mut __ramdisk_start: u8;
++    static __ramdisk_used_end: u8;
++}
++
++/// 挂载课程提供的内存盘。
++fn mount_course() -> i32 {
++    let start = &raw mut __ramdisk_start;
++    let end = &raw const __ramdisk_used_end as usize;
++    let Some(len) = end.checked_sub(start as usize) else {
++        return -22;
++    };
++    unsafe { lab_api::oslab_minifs_mount(start.cast(), len as u64) }
++}
++
++/// 查到后只读四个字节，卸载前就用完这个指针。
++fn show_cat() {
++    let mut p: *const u8 = core::ptr::null();
++    let mut n = 0u64;
++    let rc = unsafe {
++        lab_api::oslab_minifs_lookup(b"cat".as_ptr(), 3, &mut p, &mut n)
++    };
++    let _ = console::oslab_println!("cat lookup={} bytes={}", rc, n);
++    if rc == 0 && !p.is_null() && n >= 4 {
++        let b = unsafe { core::slice::from_raw_parts(p, 4) };
++        let _ = console::oslab_println!(
++            "{:x} {:x} {:x} {:x}", b[0], b[1], b[2], b[3]
++        );
++    }
++}
++
++/// 启动汇编已准备好页表、内核栈和堆。现在由内核决定运行哪些代码。
+ #[unsafe(no_mangle)]
+ pub extern "C" fn oslab_main() -> ! {
+     trap::install();
+     assert_eq!(unsafe { crate::pages::map_pool() }, 0);
+-    unsafe {
+-        teaching::run("hello").expect("运行 hello");
+-        teaching::run("cat").expect("无参数时 cat 应以 2 退出");
++    let rc = mount_course();
++    let _ = console::oslab_println!("mount={}", rc);
++    if rc == 0 {
++        show_cat();
++        let rc = unsafe { lab_api::oslab_minifs_unmount() };
++        let _ = console::oslab_println!("unmount={}", rc);
++        assert_eq!(rc, 0);
+     }
+-    unsafe { lab_api::oslab_judge_lab_5_testcase() };
++    assert_eq!(rc, 0);
++    unsafe { lab_api::oslab_judge_lab_9_group_mount_testcase() };
+     shutdown()
+ }
+ 
+--- /dev/null
++++ lab9-mount/src/minifs.rs
+@@ -0,0 +1,179 @@
++//! MiniFS 直接在借来的镜像上操作。每个文件项有 64 字节，最后 8 字节记录数据槽的起点和容量。
++//! 先只做挂载和查找。检查完所有槽以后，才能把文件位置交给调用者。
++
++use oslab_abi as abi;
++
++const HEADER: usize = abi::MINIFS_HEADER_SIZE as usize;
++const TABLE: usize = abi::MINIFS_ENTRY_TABLE_OFFSET as usize;
++const ENTRY: usize = abi::MINIFS_ENTRY_SIZE as usize;
++const NAME: usize = abi::MINIFS_NAME_BYTES as usize;
++const ALIGN: usize = abi::MINIFS_DATA_ALIGNMENT as usize;
++
++// 下列偏移都从当前文件项的第 0 字节算起。
++const FILE_LENGTH: usize = 4;
++const FILE_NAME: usize = 8;
++const SLOT_OFFSET: usize = 56;
++const SLOT_CAPACITY: usize = 60;
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum Error {
++    Image,
++    Duplicate,
++    Name,
++}
++
++/// 一次文件操作持有的镜像及其布局。count 包含空闲的文件项。
++pub struct MiniFs<'a> {
++    pub(crate) image: &'a mut [u8],
++    pub(crate) count: usize,
++    pub(crate) ordinary_capacity: usize,
++}
++
++// 镜像可能不对齐，按字节读出小端整数。
++fn le16(bytes: &[u8], at: usize) -> u16 {
++    u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap())
++}
++
++fn le32(bytes: &[u8], at: usize) -> usize {
++    u32::from_le_bytes(bytes[at..at + FILE_LENGTH].try_into().unwrap()) as usize
++}
++
++fn le64(bytes: &[u8], at: usize) -> u64 {
++    u64::from_le_bytes(bytes[at..at + FILE_NAME].try_into().unwrap())
++}
++
++/// 首字节只收字母和数字，后面还可以出现点、下划线和短横线。名字末尾没有 NUL。
++pub(crate) fn valid_name(name: &[u8]) -> bool {
++    !name.is_empty()
++        && name.len() <= NAME
++        && name[0].is_ascii_alphanumeric()
++        && name[1..]
++            .iter()
++            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
++}
++
++fn entry_at(index: usize) -> usize {
++    TABLE + index * ENTRY
++}
++
++fn used_name(image: &[u8], index: usize) -> &[u8] {
++    let at = entry_at(index);
++    &image[at + FILE_NAME..at + FILE_NAME + image[at + 1] as usize]
++}
++
++impl<'a> MiniFs<'a> {
++    /// 按镜像头、项表、数据槽的顺序检查。全部通过，调用者才会用这份镜像替换原来的根。
++    pub fn init(image: &'a mut [u8]) -> Result<Self, Error> {
++        if image.len() < HEADER {
++            return Err(Error::Image);
++        }
++        if image[..8] != abi::MINIFS_MAGIC
++            || u32::from(le16(image, 8)) != abi::MINIFS_VERSION
++            || le16(image, 10) as usize != HEADER
++            || le16(image, 12) as usize != ENTRY
++            || le16(image, 14) as usize != NAME
++            || le64(image, 24) != TABLE as u64
++            || image[48..64].iter().any(|byte| *byte != 0)
++        {
++            return Err(Error::Image);
++        }
++        let count = le32(image, 16);
++        let ordinary_capacity = le32(image, 20);
++        if count == 0 || ordinary_capacity < ALIGN || ordinary_capacity % ALIGN != 0 {
++            return Err(Error::Image);
++        }
++
++        // 先算表的末尾，再向上对齐。表后、数据区前的填充也属于这份镜像。
++        let table_end = count
++            .checked_mul(ENTRY)
++            .and_then(|bytes| TABLE.checked_add(bytes))
++            .ok_or(Error::Image)?;
++        let data = table_end.checked_add(ALIGN - 1).ok_or(Error::Image)? / ALIGN * ALIGN;
++        if data > image.len()
++            || le64(image, 32) != data as u64
++            || le64(image, 40) != image.len() as u64
++        {
++            return Err(Error::Image);
++        }
++        if image[table_end..data].iter().any(|byte| *byte != 0) {
++            return Err(Error::Image);
++        }
++
++        // next 是下一槽应该开始的位置。每走一项都向前推进该项自己的容量。
++        let mut next = data;
++        for index in 0..count {
++            let at = entry_at(index);
++            let entry = &image[at..at + ENTRY];
++            let start = le32(entry, SLOT_OFFSET);
++            let capacity = le32(entry, SLOT_CAPACITY);
++            if start != next || capacity < ALIGN || capacity % ALIGN != 0 {
++                return Err(Error::Image);
++            }
++            next = start.checked_add(capacity).ok_or(Error::Image)?;
++            if next > image.len() {
++                return Err(Error::Image);
++            }
++            if entry[0] == abi::MINIFS_ENTRY_STATE_FREE as u8 {
++                if entry[..SLOT_OFFSET].iter().any(|byte| *byte != 0) {
++                    return Err(Error::Image);
++                }
++                continue;
++            }
++            if entry[0] != abi::MINIFS_ENTRY_STATE_USED as u8
++                || entry[2..4].iter().any(|byte| *byte != 0)
++                || le32(entry, FILE_LENGTH) > capacity
++            {
++                return Err(Error::Image);
++            }
++            let length = entry[1] as usize;
++            if length == 0
++                || length > NAME
++                || !valid_name(&entry[FILE_NAME..FILE_NAME + length])
++                || entry[FILE_NAME + length..SLOT_OFFSET]
++                    .iter()
++                    .any(|byte| *byte != 0)
++            {
++                return Err(Error::Name);
++            }
++            // 前面各项的名称长度都已查过，逐项比较就能发现重名。
++            for prior in 0..index {
++                if image[entry_at(prior)] == abi::MINIFS_ENTRY_STATE_USED as u8
++                    && used_name(image, prior) == &entry[FILE_NAME..FILE_NAME + length]
++                {
++                    return Err(Error::Duplicate);
++                }
++            }
++        }
++
++        // 每个槽都在镜像内还不够。最后一个槽后面也不能多出字节。
++        if next != image.len() {
++            return Err(Error::Image);
++        }
++        Ok(Self {
++            image,
++            count,
++            ordinary_capacity,
++        })
++    }
++
++    fn find(&self, name: &[u8]) -> Result<Option<usize>, Error> {
++        if !valid_name(name) {
++            return Err(Error::Name);
++        }
++        Ok((0..self.count).find(|&index| {
++            self.image[entry_at(index)] == abi::MINIFS_ENTRY_STATE_USED as u8
++                && used_name(self.image, index) == name
++        }))
++    }
++
++    /// 给调用者借一段文件内容。切片的长度取自文件项里的当前长度。
++    pub fn lookup(&self, name: &[u8]) -> Result<Option<&[u8]>, Error> {
++        let Some(index) = self.find(name)? else {
++            return Ok(None);
++        };
++        let at = entry_at(index);
++        let start = le32(self.image, at + SLOT_OFFSET);
++        let length = le32(self.image, at + FILE_LENGTH);
++        Ok(Some(&self.image[start..start + length]))
++    }
++}
+--- /dev/null
++++ lab9-mount/src/minifs_user.rs
+@@ -0,0 +1,112 @@
++//! 由内核挂载和查找。下一步才会接收用户态传来的文件名。
++
++use crate::minifs::MiniFs;
++use crate::runtime::KernelCell;
++use oslab_abi as abi;
++
++const NAME_MAX: usize = abi::MINIFS_NAME_BYTES as usize;
++
++/// 内核记住镜像的位置和布局。内存由挂载者提供，不能把借来的切片一直存在全局变量里。
++struct MountedImage {
++    address: usize,
++    bytes: usize,
++    count: usize,
++    ordinary_capacity: usize,
++}
++
++static ROOT: KernelCell<Option<MountedImage>> = KernelCell::new(None);
++
++/// 在一次操作里独占当前根。未挂载时直接返回 ENOENT，卸载后也不会自动挂回旧镜像。
++pub(crate) fn with_root<T>(
++    action: impl FnOnce(&mut MiniFs<'_>) -> Result<T, i64>,
++) -> Result<T, i64> {
++    ROOT.with(|root| {
++        let mounted = root.as_ref().ok_or(abi::ENOENT)?;
++        // 挂载约定保证内存仍然有效。只在本轮操作中借出切片，闭包结束就归还。
++        let image =
++            unsafe { core::slice::from_raw_parts_mut(mounted.address as *mut u8, mounted.bytes) };
++        let mut fs = MiniFs {
++            image,
++            count: mounted.count,
++            ordinary_capacity: mounted.ordinary_capacity,
++        };
++        action(&mut fs)
++    })
++}
++
++/// 挂载一份可写镜像。新镜像格式有误时，保留原来的根。
++///
++/// # Safety
++/// 非空的 image 须指向一段可读写的连续内存，长度为 image_bytes，在挂载期间保持有效。
++/// 换根时要等文件操作结束。挂载后不得从别处同时修改这段内存。
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn oslab_minifs_mount(image: *mut u8, image_bytes: u64) -> i32 {
++    if image.is_null()
++        || image_bytes > isize::MAX as u64
++        || image.addr().checked_add(image_bytes as usize).is_none()
++    {
++        return -abi::EINVAL as i32;
++    }
++    let bytes = unsafe { core::slice::from_raw_parts_mut(image, image_bytes as usize) };
++    let Ok(fs) = MiniFs::init(bytes) else {
++        return -abi::EINVAL as i32;
++    };
++
++    // 前面的检查都只看新镜像。到这里才准备好替换原来的根。
++    let mounted = MountedImage {
++        address: image as usize,
++        bytes: image_bytes as usize,
++        count: fs.count,
++        ordinary_capacity: fs.ordinary_capacity,
++    };
++    ROOT.with(|root| *root = Some(mounted));
++    0
++}
++
++/// 解除借用。镜像本身归调用者，内核不负责释放。
++#[unsafe(no_mangle)]
++pub extern "C" fn oslab_minifs_unmount() -> i32 {
++    ROOT.with(|root| *root = None);
++    0
++}
++
++/// 借出文件在镜像中的起点和实际长度。失败时把有效的输出清为空指针和 0。
++///
++/// # Safety
++/// 非空名称指针对应 name_bytes 字节可读内存。两个输出位置须对齐、可写，且与镜像分离。
++/// 文件被修改、换根或卸载以后，不能继续使用查到的指针。
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn oslab_minifs_lookup(
++    name: *const u8,
++    name_bytes: u64,
++    out_file: *mut *const u8,
++    out_bytes: *mut u64,
++) -> i32 {
++    if out_file.is_null() || out_bytes.is_null() {
++        return -abi::EINVAL as i32;
++    }
++    unsafe {
++        out_file.write(core::ptr::null());
++        out_bytes.write(0);
++    }
++    if name_bytes == 0 || name_bytes > NAME_MAX as u64 || name.is_null() {
++        return -abi::EINVAL as i32;
++    }
++    let name = unsafe { core::slice::from_raw_parts(name, name_bytes as usize) };
++    // 有无挂载只影响能不能找到文件，不能把非法名称误报成文件不存在。
++    if !crate::minifs::valid_name(name) {
++        return -abi::EINVAL as i32;
++    }
++    with_root(|fs| {
++        let file = fs
++            .lookup(name)
++            .map_err(|_| abi::EINVAL)?
++            .ok_or(abi::ENOENT)?;
++        unsafe {
++            out_file.write(file.as_ptr());
++            out_bytes.write(file.len() as u64);
++        }
++        Ok(())
++    })
++    .map_or_else(|e| -e as i32, |_| 0)
++}

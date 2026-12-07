@@ -1,505 +1,619 @@
---- lab9/src/kernel.h
+--- lab8/src/kernel.h
 +++ lab10/src/kernel.h
-@@ -84,26 +84,6 @@
- void uart_write(const void *bytes, size_t length);
- /** @brief 设置直接模式 stvec，并按 S 态执行约定将 sscratch 清零。 */
+@@ -83,15 +83,11 @@
+ 
  void trap_install(void);
--/**
-- * @brief 查询当前 hart 是否处于同步 U 执行事务中。
-- * @return true 表示已有调用者等待此用户现场返回。
-- */
+ void trap_report(const struct trap_frame *frame);
 -bool user_running(void);
--/**
-- * @brief 识别当前同步 U 执行产生的陷阱，处理退出、故障或可恢复事件。
-- * @param frame 同步 U 执行期间的陷阱现场，处理器先检查来源与原因，仅在 U 态 ecall 时按系统调用解释参数。
-- * @return 已处理返回 true，其他陷阱交由外层分派。
-- */
 -bool user_handle_trap(struct trap_frame *frame);
--/**
-- * @brief 以给定 Sv39 根和用户入口启动同步 U 执行，将返回原因与状态交给调用者。
-- * @param root 物理页对齐的 Sv39 根表起址。
-- * @param entry 第一条用户指令的虚拟地址。
-- * @param sp 进入 U 态后使用的用户虚拟栈顶，满足 16 字节对齐。
-- * @param out 输出用户退出状态和终止原因。
-- * @return 成功返回 0；失败返回负错误码。
-- */
--int user_execute_root(uint64_t root, uint64_t entry, uint64_t sp, struct oslab_user_result *out);
- /** @brief 安装下一次 SBI 计时期限并开启 sie.STIE，允许进入用户态后递交时钟中断。 */
+-
+-/** @brief 切到指定的根页表，进入用户态。用户代码退出或出错后换回原来的根，再把结果写给调用者。 */
+-int user_execute_root(uint64_t root, uint64_t entry, uint64_t sp,
+-                      struct oslab_user_result *out);
  void timer_start(void);
- /**
-@@ -130,4 +110,6 @@
-  * @param child 已分配或正在提交的子任务 ID。
-  */
- void services_completion_cancelled(uint64_t owner, uint64_t child);
-+/** @brief 挂载课程镜像，装载 shell 并交付前台输入，调度并回收初始任务后关机。 */
+ 
+ void services_task_exit(uint64_t id, int32_t status, uint32_t reason);
+ bool services_poll_stdin(void);
++void services_completion_cancelled(uint64_t owner, uint64_t child);
 +_Noreturn void services_run_shell(void);
+ 
  #endif
---- lab9/src/main.c
+--- lab8/src/main.c
 +++ lab10/src/main.c
-@@ -47,11 +47,11 @@
-     oslab_printf("[C阶段参考] 内核错误：%s\n", message);
+@@ -1,10 +1,9 @@
+ /** @file
+- * @brief 先在同一任务中按顺序收发，再让两个任务互相等待。
++ * @brief 让 files 留下 notes。接下来可以在 shell 中启动 cat 来读这个文件。
+  */
+ 
+ #include "kernel.h"
+ #include <pages-c.h>
+-#include <kernel-c.h>
+ 
+ /** @brief 按长度发送。缓冲区里的零字节也照发。 */
+ void uart_write(const void *bytes, size_t length) {
+@@ -51,16 +50,13 @@
      kernel_shutdown();
  }
--/* 接手启动框架，运行实验9的公开用例，再执行本阶段的收尾流程。 */
-+/* 接手启动框架，运行实验10的公开用例，再执行本阶段的收尾流程。 */
+ 
+-/** @brief 先试先进先出，再看接收者等到消息后从哪里继续。 */
++/** @brief 测试用的镜像卸载后，再准备我们要交给 shell 的文件。 */
  _Noreturn void oslab_main(void) {
      trap_install();
+     if (teaching_map_pool() != 0)
+         kernel_fail("请在启动页表上、开中断之前映射页池");
      timer_start();
--    oslab_judge_lab_9_testcase();
--    oslab_printf("[C阶段参考] 实验九：本章测试已返回。\n");
+-    if (teaching_run("mq-fifo"))
+-        kernel_fail("按顺序收信失败");
+-    if (teaching_run("mq"))
+-        kernel_fail("让接收方先等失败");
+-    oslab_judge_lab_8_testcase();
 -    kernel_shutdown();
 +    oslab_judge_lab_10_testcase();
-+    oslab_printf("[C阶段参考] 实验十：本章测试已返回。接下来进入自己的shell。\n");
++    oslab_printf("[实验十] 出现 shell 提示符后输入 cat notes 读文件，输入 exit 关机。\n");
 +    services_run_shell();
  }
---- lab9/src/services.c
-+++ lab10/src/services.c
-@@ -1,7 +1,7 @@
- /** @file
-  * @brief 将本阶段接入的用户服务连接到任务及其地址空间。
-  */
--/* 消息完成关联同时记录前台父子关系；子任务退出先归还输入，再发布完成。 */
-+/* 前台输入是一个所有者ID和一个保留字节；spawn提交后移交，退出先归还再通知。 */
- #include "services.h"
- /** @brief 当前允许消费标准输入的任务 ID。 */
- static uint64_t stdin_owner;
-@@ -139,6 +139,190 @@
-         task_block_input();
-     }
- }
-+/* 参数可包含UTF-8；拒绝NUL、截断、过长编码、代理区以及超过Unicode上界。 */
-+/**
-+ * @brief 逐个解码 UTF-8 标量值；参数字节串禁止内嵌 NUL、过长编码和代理项。
-+ * @param s 参数内容起点，以显式长度限定，允许非 ASCII UTF-8。
-+ * @param n 输入字节区间的有效长度。
-+ * @return 全部字节合法返回 true。
-+ */
-+static bool valid_utf8(const uint8_t *s, size_t n) {
-+    /* i 是 UTF-8 字节游标，每解出一个字符前进到下一首字节。 */
-+    /* i：当前 UTF-8 输入字节下标。 */
-+    for (size_t i = 0; i < n;) {
-+        /* c：正在解码的 Unicode 标量。 */
-+        /* minimum：此编码长度允许的最小标量。 */
-+        uint32_t c = s[i++], minimum;
-+        /* more：当前字符所需续字节的剩余数。 */
-+        unsigned more;
-+        /* 参数内容禁止嵌入 NUL，以免复制到 argv 后被提前截断。 */
-+        if (c == 0)
-+            return false;
-+        /* ASCII 首字节自身就完成一个字符，无续字节。 */
-+        if (c < 0x80)
-+            continue;
-+        /* 两字节编码以 0xc2～0xdf 开始，最小标量为 0x80。 */
-+        if (c >= 0xc2 && c <= 0xdf) {
-+            more = 1;
-+            minimum = 0x80;
-+            c &= 0x1f;
-+        /* 三字节编码需要两个续字节，至少编码 0x800。 */
-+        } else if (c >= 0xe0 && c <= 0xef) {
-+            more = 2;
-+            minimum = 0x800;
-+            c &= 0xf;
-+        /* 四字节编码需要三个续字节，首字节范围上限为 0xf4。 */
-+        } else if (c >= 0xf0 && c <= 0xf4) {
-+            more = 3;
-+            minimum = 0x10000;
-+            c &= 7;
-+        /* 未匹配当前编码或事件类型，交回失败状态。 */
-+        } else
-+            return false;
-+        /* 余量不足时拒绝截断参数，禁止越过指定长度读取。 */
-+        if (more > n - i)
-+            return false;
-+        /* 依次接入低六位，直到该字符所需的续字节全部耗尽。 */
-+        while (more--) {
-+            /* b：刚读到的续字节。 */
-+            uint8_t b = s[i++];
-+            /* 合法续字节的高两位必须为 10，掩码 0xc0 只取这两位。 */
-+            if ((b & 0xc0) != 0x80)
-+                return false;
-+            c = (c << 6) | (b & 0x3f);
-+        }
-+        /* 解码结果必须达到该长度的下界并属于 Unicode 标量范围。 */
-+        if (c < minimum || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff))
-+            return false;
-+    }
-+    return true;
-+}
-+/** @brief 发布新子任务时使用的前台事务数据。 */
-+struct spawn_commit {
-+    uint64_t owner, /**< 父任务 ID，即准备交出前台的任务。 */
-+        queue; /**< 接收子任务退出通知的专用队列 ID。 */
-+};
-+/**
-+ * @brief 在任务发布前绑定完成队列，然后将前台输入转交给新子任务。
-+ * @param child 已分配或正在提交的子任务 ID。
-+ * @param context 提交事务携带的上下文。
-+ * @return 成功返回 0；失败返回负错误码。
-+ */
-+static int commit_foreground(uint64_t child, void *context) {
-+    /* c：从提交上下文恢复的父任务与队列绑定信息。 */
-+    struct spawn_commit *c = context;
-+    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
-+    int rc = mq_reserve_completion(c->owner, c->queue, child);
-+    /* 前一步返回失败时，调用者收到原始错误，后续事务不再推进。 */
-+    if (rc)
-+        return rc;
-+    stdin_owner = child;
-+    return 0;
-+}
-+/**
-+ * @brief 复制文件名和用户参数，检查完成队列，从已挂载的 MiniFS 装载新任务。
-+ * @param f 由汇编保存的陷阱现场，a0～a5 提供参数，a7 为调用号。
-+ * @return 成功返回新任务 ID，失败返回负错误码。
-+ */
-+static int64_t spawn(struct trap_frame *f) {
-+    /* owner：父任务 ID，即准备交出前台的任务。 */
-+    /* argc：包含程序名在内的参数个数。 */
-+    /* name_length：指向 MiniFS 程序名的有效字节数。 */
-+    uint64_t owner = task_current_id(), argc = f->x[13], name_length = f->x[11];
-+    /* 创建子任务需要来自实际运行的父任务。 */
-+    if (!owner)
-+        return -OSLAB_EPERM;
-+    /* ABI 至多容纳 32 个参数，程序名也计入 argc。 */
-+    if (argc > 32)
-+        return -OSLAB_E2BIG;
-+    /* 参数必须含程序名，只有该项时不应传额外参数描述符，名字也不能为空。 */
-+    if (!argc || (argc == 1 && f->x[12]) || !name_length)
-+        return -OSLAB_EINVAL;
-+    /* 程序名同时作为 MiniFS 文件名，受目录名字节上限限制。 */
-+    if (name_length > OSLAB_MINIFS_NAME_BYTES)
-+        return -OSLAB_ENAMETOOLONG;
-+    /* 暂存完整参数后才读文件及建立子任务，调用者后续修改不影响已创建argv。 */
-+    /* bytes：内核按参数序号独立存放的字符串快照。 */
-+    uint8_t bytes[32][OSLAB_USER_ARG_BYTES_MAX];
-+    /* args：传给装载器的参数起址与长度数组。 */
-+    struct oslab_argument args[32];
-+    /* space：用户缓冲区所在的任务空间。 */
-+    Space *space = task_current_space();
-+    /* rc：当前操作的结果，0 表示成功，负值携带失败原因。 */
-+    int rc = user_copy_in(space, bytes[0], f->x[10], name_length);
-+    /* 前一步返回失败时，调用者收到原始错误，后续事务不再推进。 */
-+    if (rc)
-+        return rc;
-+    /* 逐字节检查程序名，文件查找要求合法的 ASCII 名称。 */
-+    /* i：正在检查的名字节或参数项下标。 */
-+    for (size_t i = 0; i < name_length; i++)
-+        /* 课程可执行文件名仅由 ASCII 字节组成，普通参数可含 UTF-8。 */
-+        if (bytes[0][i] >= 0x80)
-+            return -OSLAB_EINVAL;
-+    args[0] = (struct oslab_argument){bytes[0], name_length};
-+    /* total：含各终止 NUL 的总字符串空间。 */
-+    size_t total = name_length + 1;
-+    /* 第 0 项已由文件名填入，后续描述符从 argv[1] 开始。 */
-+    /* i：正在检查的名字节或参数项下标。 */
-+    for (size_t i = 1; i < argc; i++) {
-+        /* offset：当前额外参数描述符距数组首地址的字节偏移。 */
-+        size_t offset = (i - 1) * sizeof(struct oslab_spawn_arg);
-+        /* 检查描述符指针加偏移后不会回绕到另一用户地址。 */
-+        if (f->x[12] > UINT64_MAX - offset)
-+            return -OSLAB_EOVERFLOW;
-+        /* arg：当前复制进内核的用户参数描述符。 */
-+        struct oslab_spawn_arg arg;
-+        rc = user_copy_in(space, &arg, f->x[12] + offset, sizeof(arg));
-+        /* 前一步返回失败时，调用者收到原始错误，后续事务不再推进。 */
-+        if (rc)
-+            return rc;
-+        /* 保留字段必须为零，拒绝未定义的参数布局。 */
-+        if (arg.reserved_zero)
-+            return -OSLAB_EINVAL;
-+        /* 单个参数超出 ABI 上限时不向固定暂存区复制。 */
-+        if (arg.length > OSLAB_USER_ARG_BYTES_MAX)
-+            return -OSLAB_ENAMETOOLONG;
-+        rc = user_copy_in(space, bytes[i], arg.bytes, arg.length);
-+        /* 前一步返回失败时，调用者收到原始错误，后续事务不再推进。 */
-+        if (rc)
-+            return rc;
-+        /* 用户参数必须逐字节组成有效 UTF-8。 */
-+        if (!valid_utf8(bytes[i], arg.length))
-+            return -OSLAB_EINVAL;
-+        args[i] = (struct oslab_argument){bytes[i], arg.length};
-+        total += arg.length + 1;
-+    }
-+    /* 汇总长度包含每个字符串的 NUL，不能超过课程参数区上限。 */
-+    if (total > OSLAB_USER_ARG_TOTAL_BYTES_MAX)
-+        return -OSLAB_E2BIG;
-+    /* queue：接收子任务退出通知的专用队列 ID。 */
-+    uint64_t queue = f->x[14];
-+    rc = mq_validate_completion(owner, queue);
-+    /* 前一步返回失败时，调用者收到原始错误，后续事务不再推进。 */
-+    if (rc)
-+        return rc;
-+    /* 仅前台父任务可以把输入权交给新子任务。 */
-+    if (stdin_owner != owner)
-+        return -OSLAB_EBUSY;
-+    /* elf：借自 MiniFS 的文件内容起点，用于 ELF 装载。 */
-+    const uint8_t *elf;
-+    /* length：可读 ELF 内容长度，以字节计。 */
-+    uint64_t length;
-+    rc = oslab_minifs_lookup(bytes[0], name_length, &elf, &length);
-+    /* 前一步返回失败时，调用者收到原始错误，后续事务不再推进。 */
-+    if (rc)
-+        return rc;
-+    /* context：在任务 ID 确定后用于提交前台绑定的上下文。 */
-+    struct spawn_commit context = {owner, queue};
-+    /* child：任务创建成功后获得的子任务 ID。 */
-+    uint64_t child = 0;
-+    rc = task_create_program(elf, length, argc, args, false, commit_foreground, &context, &child);
-+    /* 任务槽耗尽的内部 EAGAIN 在此接口约定为 ENOMEM。 */
-+    if (rc == -OSLAB_EAGAIN)
-+        rc = -OSLAB_ENOMEM;
-+    /* 成功时交付新子 ID，失败则返回原始负错误码。 */
-+    return rc ? rc : (int64_t)child;
-+}
- /* 从陷阱帧提取服务号和参数，转交本阶段已实现的用户服务。 */
- int64_t services_syscall(struct trap_frame *f) {
-     /* 依据 a7 选择输入输出、队列、文件或 spawn 服务。 */
-@@ -167,8 +351,49 @@
-     /* 课程系统调用：用给定内容改写文件。 */
-     case OSLAB_SYS_FILE_WRITE:
-         return minifs_syscall(f);
-+    /* 课程系统调用：从 MiniFS 创建前台子任务。 */
-+    case OSLAB_SYS_SPAWN:
-+        return spawn(f);
-     /* 未实现的服务号向用户返回 ENOSYS。 */
-     default:
+--- lab8/src/minifs.c
++++ lab10/src/minifs.c
+@@ -234,3 +234,11 @@
          return -OSLAB_ENOSYS;
      }
  }
-+/* 挂载课程镜像，装载 shell 并交付前台输入，调度并回收初始任务后关机。 */
-+_Noreturn void services_run_shell(void) {
-+    services_mount_production();
-+    /* elf：借自 MiniFS 的文件内容起点，用于 ELF 装载。 */
++
++extern uint8_t __ramdisk_start[], __ramdisk_used_end[];
++
++/** @brief 只挂载实际装入的字节。链接脚本在镜像后面预留的空白不能算进来。 */
++void services_mount_course(void) {
++    if (oslab_minifs_mount(__ramdisk_start, (size_t)(__ramdisk_used_end - __ramdisk_start)))
++        kernel_fail("无法挂载课程提供的 MiniFS 镜像");
++}
+--- lab8/src/mq.c
++++ lab10/src/mq.c
+@@ -11,8 +11,8 @@
+ 
+ struct queue {
+     uint32_t generation;
+-    bool active;
+-    uint64_t owner;
++    bool active, bound, completed; /**< 槽已占用、已预约、通知已入队。 */
++    uint64_t owner, child;
+     struct oslab_mq_record records[RECORDS];
+     size_t head, count, waiting; /**< 队首下标、记录数、等待人数。 */
+     uint64_t waiters[TASK_CAPACITY];
+@@ -63,10 +63,15 @@
+     size_t n = q->waiting;
+     /* 要清空槽内的等待表，先复制还要唤醒的人。 */
+     memcpy(waiters, q->waiters, n * sizeof(*waiters));
++    bool bound = q->bound;
++    uint64_t child = q->child;
+     q->active = false;
+     q->count = q->head = q->waiting = 0;
++    q->bound = q->completed = false;
+     for (size_t j = 0; j < n; j++)
+         task_wake(waiters[j]);
++    if (bound)
++        services_completion_cancelled(owner, child);
+     return 0;
+ }
+ 
+@@ -85,6 +90,49 @@
+         if (q->active && q->owner == owner)
+             (void)destroy(owner, queue_id(i));
+     }
++}
++
++/** @brief 只有自己名下的空队列才能留给子任务。同一父任务上次的通知也必须已经领走。 */
++int mq_validate_completion(uint64_t owner, uint64_t id) {
++    size_t i;
++    int rc = live(id, &i);
++    if (rc)
++        return rc;
++    struct queue *q = &queues[i];
++    if (q->owner != owner)
++        return -OSLAB_EPERM;
++    if (q->count || q->bound)
++        return -OSLAB_EBUSY;
++    for (size_t j = 0; j < SLOTS; j++)
++        if (queues[j].bound && queues[j].owner == owner)
++            return -OSLAB_EBUSY;
++    return 0;
++}
++
++/** @brief 内核可以直接关联一个已建的孩子。spawn 则在装好程序以后、孩子入队以前走到这里。 */
++int mq_reserve_completion(uint64_t owner, uint64_t id, uint64_t child) {
++    int rc = mq_validate_completion(owner, id);
++    if (rc)
++        return rc;
++    for (size_t j = 0; j < SLOTS; j++)
++        /* 同一个孩子只向一个队列报告退出。 */
++        if (queues[j].bound && queues[j].child == child)
++            return -OSLAB_EBUSY;
++    size_t i;
++    if (live(id, &i))
++        kernel_fail("完成队列在事务内失效");
++    queues[i].bound = true;
++    queues[i].completed = false;
++    queues[i].child = child;
++    return 0;
++}
++
++/** @brief 子任务交回前台时，父任务可能已经退出或取消了通知，这时返回 0。 */
++uint64_t mq_foreground_parent(uint64_t child) {
++    for (size_t i = 0; i < SLOTS; i++)
++        if (queues[i].bound && queues[i].child == child)
++            return queues[i].owner;
++    return 0;
+ }
+ 
+ /** @brief 把完整记录放到队尾，再请调度器唤醒一名接收者。队满时两件事都不做。 */
+@@ -103,12 +151,33 @@
+     return 0;
+ }
+ 
++/** @brief 把退出结果抄进队列。父任务来收的时候，孩子的任务槽可能早已另有用途。 */
++void mq_complete_task(uint64_t child, int32_t status, uint32_t reason) {
++    for (size_t i = 0; i < SLOTS; i++) {
++        struct queue *q = &queues[i];
++        if (!q->bound || q->child != child || q->completed)
++            continue;
++        if (q->count)
++            kernel_fail("完成事件预留队列非空");
++        struct oslab_mq_record record = {.kind = OSLAB_MQ_RECORD_KIND_TASK_COMPLETION,
++                                         .source_task_id = child,
++                                         .completion_status = status,
++                                         .completion_reason = reason};
++        q->completed = true;
++        if (publish(i, &record))
++            kernel_fail("完成事件预留容量损坏");
++        return;
++    }
++}
++
+ /** @brief 内核提供发送者的任务号。用户只能填写载荷和长度，未用的字节都应为零。 */
+ static int send(uint64_t source, uint64_t id, const struct oslab_mq_message *message) {
+     size_t i;
+     int rc = live(id, &i);
+     if (rc)
+         return rc;
++    if (queues[i].bound)
++        return -OSLAB_EBUSY;
+     if (message->requested_kind || message->payload_length > OSLAB_MQ_PAYLOAD_BYTES)
+         return -OSLAB_EINVAL;
+     for (size_t j = message->payload_length; j < OSLAB_MQ_PAYLOAD_BYTES; j++)
+@@ -143,6 +212,9 @@
+             rc = user_copy_out(task_current_space(), pointer, record, sizeof(*record));
+             if (rc)
+                 return rc;
++            /* 成功交付以后，普通消息才能再次占用这条队列。 */
++            if (record->kind == OSLAB_MQ_RECORD_KIND_TASK_COMPLETION)
++                q->bound = q->completed = false;
+             q->head = (q->head + 1) % RECORDS;
+             q->count--;
+             return 0;
+@@ -203,6 +275,9 @@
+         rc = live(id, &slot);
+         if (rc)
+             return rc;
++        /* 已经留给孩子的队列要先报 -EBUSY，即使用户请求所在的页也有问题。 */
++        if (queues[slot].bound)
++            return -OSLAB_EBUSY;
+         struct oslab_mq_message message;
+         rc = user_copy_in(task_current_space(), &message, pointer, sizeof(message));
+         return rc ? rc : send(owner, id, &message);
+--- lab8/src/services.c
++++ lab10/src/services.c
+@@ -1,7 +1,9 @@
+ /** @file
+- * @brief write 用一小块内核数组中转。read 可能要等时钟中断看到新字节，再回到原来的栈。
++ * @brief 前台输入从 shell 交给它启动的程序。子任务退出或通知撤销后，再还给 shell。
+  */
+ #include "services.h"
++#include "argv_stack.h"
++#include <kernel-c.h>
+ 
+ static uint64_t stdin_owner;
+ static uint64_t stdin_generation;
+@@ -26,11 +28,24 @@
+     return 0;
+ }
+ 
++/** @brief S 态可以给已就绪的孩子预约一条完成记录。这一步还没有指定前台。 */
++int32_t oslab_task_bind_completion(uint64_t owner, uint64_t queue, uint64_t child) {
++    if (!task_live(owner) || !task_runnable(child))
++        return -OSLAB_EINVAL;
++    return mq_reserve_completion(owner, queue, child);
++}
++
++/** @brief 取消通知时，如果孩子还在前台，就把标准输入交还给仍存活的父任务。 */
++void services_completion_cancelled(uint64_t owner, uint64_t child) {
++    if (stdin_owner == child && task_live(owner))
++        change_stdin_owner(owner);
++}
++
++/** @brief 先归还输入，父任务收到通知时就能读下一个命令。最后清理退出者的队列。 */
+ void services_task_exit(uint64_t id, int32_t status, uint32_t reason) {
+-    (void)status;
+-    (void)reason;
+     if (stdin_owner == id)
+-        change_stdin_owner(0);
++        change_stdin_owner(mq_foreground_parent(id));
++    mq_complete_task(id, reason == OSLAB_MQ_COMPLETION_REASON_TASK_TRAP ? -1 : status, reason);
+     mq_task_exit(id);
+ }
+ 
+@@ -100,3 +115,121 @@
+             return -OSLAB_EBADF;
+     }
+ }
++
++struct spawn_commit {
++    uint64_t owner, queue;
++};
++
++/** @brief ELF 已经装好。如果预约队列失败，内核收回用户页，输入仍在原来的任务手里。 */
++static int commit_foreground(uint64_t child, void *context) {
++    struct spawn_commit *c = context;
++    int rc = mq_reserve_completion(c->owner, c->queue, child);
++    if (rc)
++        return rc;
++    change_stdin_owner(child);
++    return 0;
++}
++
++/** @brief 以 cat notes 为例。a0 和 a1 描述 cat，a2 指向 notes 的描述符，a3 是 2。
++ * 孩子运行以前，还要在 a4 指定的队列里给它留一条完成记录的位置。
++ */
++int64_t spawn(struct trap_frame *f) {
++    uint64_t owner = task_current_id(), argc = f->x[13], name_length = f->x[11];
++    if (!owner)
++        return -OSLAB_EPERM;
++    if (argc > OSLAB_USER_ARGC_MAX)
++        return -OSLAB_E2BIG;
++    if (!argc || (argc == 1 && f->x[12]) || !name_length)
++        return -OSLAB_EINVAL;
++    if (name_length > OSLAB_MINIFS_NAME_BYTES)
++        return -OSLAB_ENAMETOOLONG;
++
++    /* 先从父任务的空间取出文件名和额外参数。args 里的每个指针都要落在 bytes 内。 */
++    uint8_t bytes[OSLAB_USER_ARG_TOTAL_BYTES_MAX];
++    struct oslab_argument args[OSLAB_USER_ARGC_MAX];
++    Space *space = task_current_space();
++    int rc = user_copy_in(space, bytes, f->x[10], name_length);
++    if (rc)
++        return rc;
++    for (size_t i = 0; i < name_length; i++)
++        if (bytes[i] >= 0x80)
++            return -OSLAB_EINVAL;
++    args[0] = (struct oslab_argument){bytes, name_length};
++
++    /* 写栈时才补 NUL，这里检查 4096 字节上限时要把每一个 NUL 都算上。 */
++    size_t total = name_length + 1;
++    for (size_t i = 1; i < argc; i++) {
++        size_t offset = (i - 1) * sizeof(struct oslab_spawn_arg);
++        if (f->x[12] > UINT64_MAX - offset)
++            return -OSLAB_EOVERFLOW;
++        struct oslab_spawn_arg arg;
++        rc = user_copy_in(space, &arg, f->x[12] + offset, sizeof(arg));
++        if (rc)
++            return rc;
++        if (arg.reserved_zero)
++            return -OSLAB_EINVAL;
++        if (arg.length > OSLAB_USER_ARG_BYTES_MAX)
++            return -OSLAB_ENAMETOOLONG;
++        if (arg.length + 1 > sizeof(bytes) - total)
++            return -OSLAB_E2BIG;
++        uint8_t *start = bytes + total;
++        rc = user_copy_in(space, start, arg.bytes, arg.length);
++        if (rc)
++            return rc;
++        if (!valid_argument(start, arg.length))
++            return -OSLAB_EINVAL;
++        args[i] = (struct oslab_argument){start, arg.length};
++        total += arg.length + 1;
++    }
++
++    /* 先检查队列，但暂时不预约。等成功装入程序后，才有可以绑定的任务号。 */
++    uint64_t queue = f->x[14];
++    rc = mq_validate_completion(owner, queue);
++    if (rc)
++        return rc;
++    if (stdin_owner != owner)
++        return -OSLAB_EBUSY;
 +    const uint8_t *elf;
-+    /* length：可读 ELF 内容长度，以字节计。 */
-+    /* id：新建的初始 shell 任务 ID。 */
++    uint64_t length;
++    rc = oslab_minifs_lookup(bytes, name_length, &elf, &length);
++    if (rc)
++        return rc;
++    struct spawn_commit context = {owner, queue};
++    uint64_t child = 0;
++    rc = task_create_program(elf, length, argc, args, false, commit_foreground, &context,
++                             &child);
++    /* 内核直接创建时用 EAGAIN 表示槽满。用户的 spawn 把它计作 ENOMEM。 */
++    if (rc == -OSLAB_EAGAIN)
++        rc = -OSLAB_ENOMEM;
++    return rc ? rc : (int64_t)child;
++}
++
++/** @brief 第一个前台程序由内核直接创建。等到用户输入命令，shell 才需要调用 spawn。 */
++_Noreturn void services_run_shell(void) {
++    services_mount_course();
++    /* files 创建的 notes 留给稍后在 shell 中输入的 cat notes。 */
++    if (teaching_run("files"))
++        kernel_fail("未能创建 notes");
++    const uint8_t *elf;
 +    uint64_t length, id;
-+    /* shell：MiniFS 内初始程序的文件名以及传给程序的 argv[0]。 */
 +    static const uint8_t shell[] = "shell";
-+    /* shell 必须在实际课程文件系统中存在，名称长度排除终止 NUL。 */
 +    if (oslab_minifs_lookup(shell, sizeof(shell) - 1, &elf, &length))
-+        kernel_fail("MiniFS缺少shell程序");
-+    /* arg：shell 的首项参数，不把名称最后的 NUL 算入有效长度。 */
++        kernel_fail("课程镜像里缺少 shell");
 +    struct oslab_argument arg = {shell, sizeof(shell) - 1};
-+    /* 创建初始 shell 失败时没有可执行的前台任务。 */
 +    if (task_create_program(elf, length, 1, &arg, true, NULL, NULL, &id))
-+        kernel_fail("shell装载失败");
-+    /* 要在调度前将标准输入指定给 shell，使第一次 read 有合法所有者。 */
++        kernel_fail("装载 shell 失败");
 +    if (oslab_task_set_stdin_owner(id))
-+        kernel_fail("shell输入归属失败");
++        kernel_fail("无法把标准输入交给 shell");
 +    timer_start();
 +    oslab_printf("OSLAB_INITIAL_TASK_READY\n");
-+    /* 初始任务调度失败时无法进入或继续会话。 */
 +    if (oslab_task_run())
-+        kernel_fail("shell调度失败");
-+    /* status：shell 终止时留下的状态值。 */
++        kernel_fail("运行 shell 失败");
 +    int32_t status;
-+    /* reason：shell 终止原因，由 join 一并交付。 */
 +    uint32_t reason;
-+    /* join 同时交付退出状态与原因，失败时不能假定已经完全回收。 */
 +    if (oslab_task_join(id, &status, &reason))
-+        kernel_fail("shell回收失败");
++        kernel_fail("回收 shell 失败");
 +    irq_off();
 +    (void)oslab_sbi_time_set_timer(UINT64_MAX);
 +    oslab_printf("OSLAB_REFERENCE_EXIT status=%d\n", status);
 +    kernel_shutdown();
 +}
---- lab9/src/task.c
+--- lab8/src/services.h
++++ lab10/src/services.h
+@@ -1,5 +1,5 @@
+ /** @file
+- * @brief 文件和队列各自解释系统调用参数。任务退出时，队列还要清理等待关系。
++ * @brief 文件和队列处理各自的系统调用。spawn 和任务退出还要一起维护前台归属和完成通知。
+  */
+ 
+ #ifndef REFERENCE_SERVICES_H
+@@ -8,13 +8,29 @@
+ #include "memory.h"
+ #include "task.h"
+ 
++int64_t write_output(uint64_t fd, uint64_t address, size_t count);
++int64_t read_input(uint64_t fd, uint64_t address, size_t count);
++int64_t spawn(struct trap_frame *frame);
++
++int64_t minifs_syscall(struct trap_frame *frame);
++
+ int64_t mq_syscall(struct trap_frame *frame);
++
++/** @brief 只检查队列及其所有者。程序尚未装好，这一步不占用队列。 */
++int mq_validate_completion(uint64_t owner, uint64_t queue);
++
++/** @brief 为一个孩子留住队列，直到通知被领走或队列被删掉。 */
++int mq_reserve_completion(uint64_t owner, uint64_t queue, uint64_t child);
++
++/** @brief 查找等着收取孩子退出结果的父任务。找不到返回 0。 */
++uint64_t mq_foreground_parent(uint64_t child);
++
++/** @brief 孩子退出时投递一次结果。关联已取消时什么也不做。 */
++void mq_complete_task(uint64_t child, int32_t status, uint32_t reason);
+ 
+ /** @brief 撤掉退出者的等待，销毁它拥有的队列。 */
+ void mq_task_exit(uint64_t id);
+ 
+-int64_t write_output(uint64_t fd, uint64_t address, size_t count);
+-int64_t read_input(uint64_t fd, uint64_t address, size_t count);
+-
+-int64_t minifs_syscall(struct trap_frame *frame);
++/** @brief 把本次启动的可写 MiniFS 镜像挂为根。 */
++void services_mount_course(void);
+ #endif
+--- lab8/src/task.c
 +++ lab10/src/task.c
-@@ -224,7 +224,8 @@
- }
- /* 从 ELF 构造任务空间和初始现场，在全部准备成功后发布任务 ID。 */
+@@ -33,7 +33,7 @@
+     uint64_t id, deadline;
+     enum state state;
+     enum wait wait;
+-    bool joinable;
++    bool retain_until_join;
+     int32_t status;
+     uint32_t reason;
+     struct context context;
+@@ -148,7 +148,7 @@
+ static void reap(void) {
+     for (unsigned i = 0; i < TASK_CAPACITY; i++) {
+         struct task *t = &tasks[i];
+-        if ((int)i == current || t->state != EXITED || t->joinable)
++        if ((int)i == current || t->state != EXITED || t->retain_until_join)
+             continue;
+         uint64_t sp;
+         __asm__ volatile("mv %0,sp" : "=r"(sp));
+@@ -174,7 +174,8 @@
+ 
+ /** @brief 先找到空槽、装好程序。确定它可以运行，才让别的任务在就绪队列中看到它。 */
  int task_create_program(const uint8_t *elf, size_t length, size_t argc,
 -                        const struct oslab_argument *args, bool joinable, uint64_t *out) {
 +                        const struct oslab_argument *args, bool joinable,
 +                        int (*commit)(uint64_t, void *), void *ctx, uint64_t *out) {
-     /* 创建或查询必须有输出位置，避免分配了任务却无法交付 ID 或句柄。 */
      if (!out)
          return -OSLAB_EINVAL;
-@@ -252,6 +253,15 @@
-     /* 当前准备步骤失败时，保留真实错误并停止推进后续状态。 */
+     *out = 0;
+@@ -192,11 +193,19 @@
+     int rc = elf_load(elf, length, argc, args, &program);
      if (rc)
          return rc;
-+    /* 队列预留是最后一个可失败步骤；失败不消耗ID，也不发布半个任务。 */
-+    /* 有提交回调时先执行它；失败后销毁未公开的空间，ID 还未使用。 */
++
++    /* spawn 在这里预约完成通知并移交前台。失败时，用户页和页表还没交给任务槽。 */
 +    if (commit && (rc = commit(next_id, ctx))) {
 +        program.space->task_owned = false;
-+        /* 本次 ELF 空间尚未发布，应能回收其全部用户页及页表。 */
 +        if (space_destroy(program.space))
-+            kernel_fail("创建事务回滚失败");
++            kernel_fail("创建任务失败后，未能收回新地址空间");
 +        return rc;
 +    }
-     /* t：当前检查或调度的任务控制块。 */
      struct task *t = &tasks[slot];
      memset(t, 0, sizeof *t);
-@@ -274,10 +284,8 @@
-     /* 无 ELF 数据或长度超过可表示的接口上限时拒绝创建。 */
+     t->id = next_id++;
+     t->state = RUNNABLE;
+-    t->joinable = joinable;
++    t->retain_until_join = joinable;
+     t->program = program;
+     /* 新任务从未调用过切换函数。先替它写好第一次 ret 要读的地址和栈顶。 */
+     t->context =
+@@ -213,7 +222,7 @@
+     *out = 0;
      if (!elf || bytes > INT64_MAX)
          return -OSLAB_EINVAL;
 -    return task_create_program(elf, bytes, 0, NULL, true, out);
 +    return task_create_program(elf, bytes, 0, NULL, true, NULL, NULL, out);
  }
--/* 实验七的普通双任务体验通过S态传入模式参数。
-- * 参数内容在ELF装载期间复制进私有用户栈，创建返回后不再借用调用者数组。 */
- /* 装载带参数的 ELF 任务，先核对参数个数和数组再提交。 */
+ 
  int32_t oslab_task_create_args(const uint8_t *elf, uint64_t bytes, uint64_t argc,
-                                const struct oslab_argument *args, uint64_t *out) {
-@@ -288,7 +296,7 @@
-     /* 参数版创建须有 ELF 和 1～32 项有效参数，长度可由有符号结果表示。 */
-     if (!elf || bytes > INT64_MAX || argc < 1 || argc > 32 || !args)
+@@ -223,7 +232,7 @@
+     *out = 0;
+     if (!elf || bytes > INT64_MAX || argc < 1 || argc > OSLAB_USER_ARGC_MAX || !args)
          return -OSLAB_EINVAL;
 -    return task_create_program(elf, bytes, argc, args, true, out);
 +    return task_create_program(elf, bytes, argc, args, true, NULL, NULL, out);
  }
- /* 查找指定任务的空间并返回借用句柄，回收仍由任务管理。 */
- int32_t oslab_task_address_space(uint64_t id, void **out) {
-@@ -430,6 +438,11 @@
-     arm_event();
-     switch_current(false);
+ 
+ /** @brief 借用任务正在用的地址空间。任务回收以后，这个句柄就不能再用了。 */
+@@ -295,16 +304,21 @@
+     if (!out_status || !out_reason)
+         return -OSLAB_EINVAL;
+     struct task *t = find(task_id);
+-    if (!t || !t->joinable)
++    if (!t)
+         return -OSLAB_ENOENT;
++    /* spawn 的孩子通常自动回收。现在先留住它，等待失败再恢复原来的决定。 */
++    bool previous = t->retain_until_join;
++    t->retain_until_join = true;
+     while (t->state != EXITED) {
+         int rc = run(true);
+-        if (rc)
++        if (rc) {
++            t->retain_until_join = previous;
+             return rc;
++        }
+     }
+     int32_t code = t->status;
+     uint32_t cause = t->reason;
+-    t->joinable = false;
++    t->retain_until_join = false;
+     reap();
+     *out_status = code;
+     *out_reason = cause;
+@@ -340,6 +354,12 @@
+     switch_current();
  }
-+/* 在队列接收路径阻塞当前任务；等待者与队列的关系由队列模块记录。 */
+ 
++/** @brief 哪条队列上有哪些接收者，记在 mq.c 里。任务表只需记住它在等消息。 */
 +void task_block_queue(uint64_t queue) {
 +    (void)queue;
 +    block(WAIT_QUEUE, 0);
 +}
- /* 挂起读取标准输入的任务，后续由输入事件唤醒。 */
++
  void task_block_input(void) {
      block(WAIT_INPUT, 0);
-@@ -443,6 +456,17 @@
+ }
+@@ -349,6 +369,14 @@
+     tasks[slot].wait = WAIT_NONE;
      tasks[slot].state = RUNNABLE;
      enqueue(slot);
- }
-+/* 按 ID 唤醒正在等待队列的任务。 */
++}
++
 +void task_wake(uint64_t id) {
-+    /* i 遍历固定任务槽，ID 与数组下标分开，以便槽在回收后复用。 */
-+    /* i：本轮扫描的任务槽下标。 */
 +    for (unsigned i = 0; i < TASK_CAPACITY; i++)
-+        /* 仅唤醒 ID 匹配的队列等待者，避免提前结束其他阻塞条件。 */
 +        if (tasks[i].id == id && tasks[i].state == BLOCKED && tasks[i].wait == WAIT_QUEUE) {
 +            wake_slot(i);
 +            return;
 +        }
-+}
- /* 从符合筛选条件的输入等待任务中唤醒 ID 最小的一项。 */
+ }
+ 
  void task_wake_input(uint64_t id) {
-     /* selected：输入等待者中的候选槽，负值表示尚无候选。 */
-@@ -573,21 +597,3 @@
+@@ -444,17 +472,3 @@
      }
      return 0;
  }
 -
--/* 在队列接收路径阻塞当前任务；等待者与队列的关系由队列模块记录。 */
+-/** @brief 哪条队列上有哪些接收者，记在 mq.c 里。任务表只需记住它在等消息。 */
 -void task_block_queue(uint64_t queue) {
 -    (void)queue;
 -    block(WAIT_QUEUE, 0);
 -}
 -
--/* 按 ID 唤醒正在等待队列的任务。 */
 -void task_wake(uint64_t id) {
--    /* i 遍历固定任务槽，ID 与数组下标分开，以便槽在回收后复用。 */
--    /* i：本轮扫描的任务槽下标。 */
 -    for (unsigned i = 0; i < TASK_CAPACITY; i++)
--        /* 仅唤醒 ID 匹配的队列等待者，避免提前结束其他阻塞条件。 */
 -        if (tasks[i].id == id && tasks[i].state == BLOCKED && tasks[i].wait == WAIT_QUEUE) {
 -            wake_slot(i);
 -            return;
 -        }
 -}
---- lab9/src/task.h
+--- lab8/src/task.h
 +++ lab10/src/task.h
-@@ -34,11 +34,14 @@
-  * @param argc 参数数组中的元素数。
-  * @param args 参数描述符数组，每项给出字节起点和长度。
-  * @param joinable 为真时保留终态资源到 join 接手。
-+ * @param commit 任务发布前执行的可选事务回调；返回非零放弃本次创建。
-+ * @param ctx 传给 commit 的事务私有数据。
-  * @param out 成功后写入分配的任务 ID。
-  * @return 成功返回 0；失败返回负错误码。
-  */
+@@ -19,9 +19,10 @@
+ int elf_load(const uint8_t *elf, size_t length, size_t argc, const struct oslab_argument *args,
+              struct loaded_program *out);
+ 
+-/** @brief 先装程序，再把任务放进就绪队列。 */
++/** @brief 程序准备好以后，若还需移交前台就调用 commit。成功后才把任务放进就绪队列。 */
  int task_create_program(const uint8_t *elf, size_t length, size_t argc,
 -                        const struct oslab_argument *args, bool joinable, uint64_t *out);
 +                        const struct oslab_argument *args, bool joinable,
 +                        int (*commit)(uint64_t, void *), void *ctx, uint64_t *out);
- /**
-  * @brief 读取当前正在运行的任务 ID。
-  * @return 内核调度器自身运行时为 0。
-@@ -67,9 +70,19 @@
-  * @return 对应槽为 RUNNABLE 时为 true。
-  */
+ 
+ /** @brief 任务号从 1 开始。返回 0 表示没有任务正在运行。 */
+ uint64_t task_current_id(void);
+@@ -30,7 +31,9 @@
+ Space *task_current_space(void);
+ bool task_live(uint64_t id);
  bool task_runnable(uint64_t id);
-+/**
-+ * @brief 在队列接收路径阻塞当前任务；等待者与队列的关系由队列模块记录。
-+ * @param queue 等待或绑定的队列 ID。
-+ */
 +void task_block_queue(uint64_t queue);
- /** @brief 挂起读取标准输入的任务，后续由输入事件唤醒。 */
  void task_block_input(void);
- /**
-+ * @brief 按 ID 唤醒正在等待队列的任务。
-+ * @param id 目标任务的公开 ID。
-+ */
 +void task_wake(uint64_t id);
-+/**
-  * @brief 扫描任务表检查是否有因标准输入阻塞的任务。
-  * @return 发现输入等待者时为 true。
-  */
-@@ -120,14 +133,4 @@
-  * @return 成功返回 0；失败返回负错误码。
-  */
- int user_execute_root(uint64_t root, uint64_t entry, uint64_t sp, struct oslab_user_result *out);
--/**
-- * @brief 在队列接收路径阻塞当前任务；等待者与队列的关系由队列模块记录。
-- * @param queue 等待或绑定的队列 ID。
-- */
+ bool task_has_input_waiters(void);
+ 
+ /** @brief 指定原读者的编号可以把它叫醒，让它发现自己已经不再拥有输入权。 */
+@@ -52,6 +55,4 @@
+ bool user_handle_trap(struct trap_frame *frame);
+ int user_execute_root(uint64_t root, uint64_t entry, uint64_t sp,
+                       struct oslab_user_result *out);
 -void task_block_queue(uint64_t queue);
--/**
-- * @brief 按 ID 唤醒正在等待队列的任务。
-- * @param id 目标任务的公开 ID。
-- */
 -void task_wake(uint64_t id);
  #endif
---- lab9/src/trap.c
+--- lab8/src/trap.c
 +++ lab10/src/trap.c
-@@ -48,21 +48,23 @@
-     /* 课程系统调用：写入标准输出或标准错误。 */
+@@ -60,17 +60,20 @@
      case OSLAB_SYS_WRITE:
-     /* 课程系统调用：创建消息队列。 */
--    case OSLAB_SYS_MQ_CREATE:
-+    case 1024:
-     /* 课程系统调用：发送普通消息。 */
--    case OSLAB_SYS_MQ_SEND:
-+    case 1025:
-     /* 课程系统调用：接收一条消息。 */
--    case OSLAB_SYS_MQ_RECV:
-+    case 1026:
-     /* 课程系统调用：删除指定队列。 */
--    case OSLAB_SYS_MQ_DESTROY:
-+    case 1027:
-     /* 课程系统调用：新建普通文件。 */
--    case OSLAB_SYS_FILE_CREATE:
-+    case 1028:
-     /* 课程系统调用：删除文件。 */
--    case OSLAB_SYS_FILE_DELETE:
-+    case 1029:
-     /* 课程系统调用：按名读取完整文件。 */
--    case OSLAB_SYS_FILE_READ:
-+    case 1030:
-     /* 课程系统调用：用给定内容改写文件。 */
--    case OSLAB_SYS_FILE_WRITE:
-+    case 1031:
-+    /* 课程系统调用：从 MiniFS 创建前台子任务。 */
-+    case 1032:
-         result = services_syscall(frame);
+         result = write_output(frame->x[10], frame->x[11], frame->x[12]);
          break;
-     /* 未实现系统调用向用户返回 ENOSYS，用户现场仍可继续。 */
---- lab9/src/user_entry.c
++    case OSLAB_SYS_MQ_CREATE:
++    case OSLAB_SYS_MQ_SEND:
++    case OSLAB_SYS_MQ_RECV:
++    case OSLAB_SYS_MQ_DESTROY:
++        result = mq_syscall(frame);
++        break;
+     case OSLAB_SYS_FILE_CREATE:
+     case OSLAB_SYS_FILE_DELETE:
+     case OSLAB_SYS_FILE_READ:
+     case OSLAB_SYS_FILE_WRITE:
+         result = minifs_syscall(frame);
+         break;
+-    case OSLAB_SYS_MQ_CREATE:
+-    case OSLAB_SYS_MQ_SEND:
+-    case OSLAB_SYS_MQ_RECV:
+-    case OSLAB_SYS_MQ_DESTROY:
+-        result = mq_syscall(frame);
++    case OSLAB_SYS_SPAWN:
++        result = spawn(frame);
+         break;
+     default:
+         result = -OSLAB_ENOSYS;
+--- lab8/src/user_entry.c
 +++ lab10/src/user_entry.c
 @@ -2,7 +2,7 @@
-  * @brief 维护同步 U 执行的静态映射、陷阱栈和 S 态续点。
+  * @brief 在指定的根页表上执行一段用户程序。用户代码退出或出错时，让最后一次 sret 回到内核的返回指令。
   */
- /* 页池和ELF之前也能借用静态代码页完成一次真正的U执行。 */
+ 
 -#include "memory.h"
 +#include "task.h"
- /** @brief 一张对齐的 Sv39 表，一页可存 512 个 PTE。 */
- struct table {
-     _Alignas(4096) uint64_t pte[512]; /**< 八字节表项；索引由该层九位虚拟页号给出。 */
+ 
+ struct return_state {
+     uint64_t x[32], sstatus, satp;
