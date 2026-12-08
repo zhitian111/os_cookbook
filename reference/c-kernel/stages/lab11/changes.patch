@@ -1,17 +1,52 @@
 --- lab10/src/main.c
 +++ lab11/src/main.c
-@@ -47,11 +47,11 @@
-     oslab_printf("[C阶段参考] 内核错误：%s\n", message);
+@@ -1,5 +1,5 @@
+ /** @file
+- * @brief 让 files 留下 notes。接下来可以在 shell 中启动 cat 来读这个文件。
++ * @brief 综合测试结束后，挂载另一份供键盘交互的课程镜像。
+  */
+ 
+ #include "kernel.h"
+@@ -50,13 +50,14 @@
      kernel_shutdown();
  }
--/* 接手启动框架，运行实验10的公开用例，再执行本阶段的收尾流程。 */
-+/* 接手启动框架，运行实验11的公开用例，再执行本阶段的收尾流程。 */
+ 
+-/** @brief 测试用的镜像卸载后，再准备我们要交给 shell 的文件。 */
++/** @brief 用例结束后还有一个交互用的 shell。输入 exit 才会关机。 */
  _Noreturn void oslab_main(void) {
      trap_install();
+     if (teaching_map_pool() != 0)
+         kernel_fail("请在启动页表上、开中断之前映射页池");
      timer_start();
 -    oslab_judge_lab_10_testcase();
--    oslab_printf("[C阶段参考] 实验十：本章测试已返回。接下来进入自己的shell。\n");
+-    oslab_printf("[实验十] 出现 shell 提示符后输入 cat notes 读文件，输入 exit 关机。\n");
 +    oslab_judge_lab_11_testcase();
-+    oslab_printf("[C阶段参考] 实验十一：本章测试已返回。接下来进入自己的shell。\n");
++    oslab_printf(
++        "[实验十一] 出现 shell 提示符后输入 editor notes 新建文件，回到 shell 后输入 exit 关机。\n");
      services_run_shell();
  }
+--- lab10/src/services.c
++++ lab11/src/services.c
+@@ -2,8 +2,8 @@
+  * @brief 前台输入从 shell 交给它启动的程序。子任务退出或通知撤销后，再还给 shell。
+  */
+ #include "services.h"
++#include <kernel-c.h>
+ #include "argv_stack.h"
+-#include <kernel-c.h>
+ 
+ static uint64_t stdin_owner;
+ static uint64_t stdin_generation;
+@@ -207,9 +207,9 @@
+ /** @brief 第一个前台程序由内核直接创建。等到用户输入命令，shell 才需要调用 spawn。 */
+ _Noreturn void services_run_shell(void) {
+     services_mount_course();
+-    /* files 创建的 notes 留给稍后在 shell 中输入的 cat notes。 */
+-    if (teaching_run("files"))
+-        kernel_fail("未能创建 notes");
++    /* 测试已经结束。用普通的文件调用把 play 放进本次开机的镜像。 */
++    if (teaching_run("install-play"))
++        oslab_printf("没能装入 play，仍可以使用 shell 的其他命令。\n");
+     const uint8_t *elf;
+     uint64_t length, id;
+     static const uint8_t shell[] = "shell";
