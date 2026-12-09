@@ -1,7 +1,6 @@
 """Build the offline C and Rust reference, using the real manifests of each stage."""
 from __future__ import annotations
 
-import html
 import os
 import shlex
 import shutil
@@ -9,6 +8,11 @@ from pathlib import Path
 import subprocess
 import tempfile
 import tomllib
+
+if __package__:
+    from . import kernel_guide
+else:
+    import kernel_guide
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = "riscv64imac-unknown-none-elf"
@@ -61,7 +65,10 @@ def rustdoc(project: Path, manifest: Path, work: Path, packages: list[str]) -> P
                "--target", TARGET, "--target-dir", str(target_dir), "--manifest-path", str(manifest)]
     for package in packages:
         command.extend(["-p", package])
-    env = dict(os.environ, OSLAB_TEACHING_DIR=str(ROOT / "labs/support/teaching"))
+    # include! 从调用处的源文件解析相对路径。若传绝对路径，rustdoc 会把
+    # 构建者的主目录名也放进 Source 链接，连离线文档的子目录都会带上它。
+    teaching = os.path.relpath(ROOT / "labs/support/teaching", project / "src")
+    env = dict(os.environ, OSLAB_TEACHING_DIR=teaching)
     # A dependency's source link may reveal the absolute checkout location even
     # when Cargo was invoked from its consumer. Publish course-relative paths.
     encoded = env.get("CARGO_ENCODED_RUSTDOCFLAGS")
@@ -75,44 +82,18 @@ def rustdoc(project: Path, manifest: Path, work: Path, packages: list[str]) -> P
     return target_dir / TARGET / "doc"
 
 
-def source_listing(site: Path, source: Path) -> tuple[str, str]:
-    """Render assembly, linker scripts and opt-in teaching modules as local HTML."""
-    name = source.relative_to(ROOT).as_posix()
-    relative_page = f"source/{name}.html"
-    page = site / relative_page
-    page.parent.mkdir(parents=True, exist_ok=True)
-    label = html.escape(name)
-    page.write_text('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
-                    f'<title>{label}</title><h1>{label}</h1>'
-                    f'<pre><code>{html.escape(source.read_text())}</code></pre></html>')
-    return relative_page, name
+def source_listing(site: Path, file: Path, language: str) -> tuple[str, str]:
+    return kernel_guide.extra_source(site, file, file.relative_to(ROOT).as_posix(), language)
 
 
-def stage_sources(project: Path, full: bool) -> list[Path]:
-    files = list((project / "src").glob("*.S"))
-    if full:
-        files += [project / "kernel.ld", *(project / "boot").rglob("*.S"),
-                  *(project / "src").glob("teaching*")]
-    return sorted(files)
-
-
-def write_index(site: Path, language: str, stages: list[tuple[str, str]],
-                libraries: list[tuple[str, str]], sources: list[tuple[str, str]]) -> None:
-    def links(entries: list[tuple[str, str]]) -> str:
-        return "<ul>" + "".join(f'<li><a href="{html.escape(path)}">{html.escape(label)}</a></li>'
-                                for path, label in entries) + "</ul>"
-
-    title = f"OSLab {language} 内核参考文档"
-    (site / "index.html").write_text(
-        '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
-        f'<title>{title}</title><h1>{title}</h1><h2>参考内核</h2>{links(stages)}'
-        f'<h2>随工程提供的库</h2>{links(libraries)}'
-        f'<details><summary>汇编、链接脚本与按需接入的教学代码</summary>{links(sources)}</details></html>')
+def extra_sources(project: Path) -> list[Path]:
+    """启动与教学辅助代码。阶段中的汇编由各自的源码页展示。"""
+    return sorted([project / "kernel.ld", *(project / "boot").rglob("*.S"),
+                   *(project / "src").glob("teaching*")])
 
 
 def build_c(project: Path, stages: list[str], site: Path) -> None:
     rows = []
-    sources = []
     for stage in stages:
         full = stage == "complete"
         kernel = project if full else project / "stages" / stage
@@ -122,9 +103,9 @@ def build_c(project: Path, stages: list[str], site: Path) -> None:
             inputs += [project / "lib", ROOT / "labs/support/teaching/kernel-c.h",
                        ROOT / "labs/support/teaching/pages-c.h"]
         doxygen(project, inputs, site / stage, "OSLab C · " + title)
-        rows.append((f"{stage}/index.html", title))
-        sources.extend(source_listing(site, file) for file in stage_sources(kernel, full))
-    write_index(site, "C", rows, [("complete/files.html", "C 头文件与库源码")], sources)
+        rows.append((stage, f"{stage}/index.html"))
+    sources = [source_listing(site, file, "C") for file in extra_sources(project)]
+    kernel_guide.build(site, project, "C", rows, [("complete/files.html", "C 头文件与库源码")], sources)
 
 
 def build_rust(project: Path, stages: list[str], site: Path, work: Path) -> None:
@@ -136,21 +117,20 @@ def build_rust(project: Path, stages: list[str], site: Path, work: Path) -> None
     for directory in ("lib", "config"):
         (overlay / directory).symlink_to(project / directory, target_is_directory=True)
     rows = []
-    sources = []
     for stage in stages:
         full = stage == "complete"
         kernel = project if full else project / "stages" / stage
         crate_name = packages[0].replace("-", "_") if full else "oslab_" + stage.replace("-", "_")
         manifest_path = project / "Cargo.toml" if full else stage_manifest(kernel, overlay, crate_name)
         rust_out = rustdoc(kernel, manifest_path, work, packages if full else [packages[0]])
-        rows.append((f"rustdoc/{crate_name}/index.html", "完整参考内核" if full else stage))
-        sources.extend(source_listing(site, file) for file in stage_sources(kernel, full))
+        rows.append((stage, f"rustdoc/{crate_name}/index.html"))
     shutil.copytree(rust_out, site / "rustdoc", ignore=shutil.ignore_patterns(".*"))
-    sources.extend(source_listing(site, file) for file in
+    sources = [source_listing(site, file, "Rust") for file in extra_sources(project)]
+    sources.extend(source_listing(site, file, "Rust") for file in
                    sorted((ROOT / "labs/support/teaching").glob("*-rust.rs")))
     doxygen(project, [project / "lib/heap/core"], site / "heap", "Rust 固定堆的 C 实现")
     libraries = [(f"rustdoc/{name.replace('-', '_')}/index.html", name) for name in packages[1:]]
-    write_index(site, "Rust", rows, [*libraries, ("heap/index.html", "Rust 固定堆的 C 实现")], sources)
+    kernel_guide.build(site, project, "Rust", rows, [*libraries, ("heap/index.html", "Rust 固定堆的 C 实现")], sources)
 
 
 def publish(site: Path, destination: Path) -> None:
@@ -170,9 +150,7 @@ def build() -> None:
     reference = ROOT / "reference"
     c = reference / "c-kernel"
     rust = reference / "rust-kernel"
-    # The user-ABI part of lab 4 requires the read/write and wait paths of lab 7.
-    stages = ["complete", *sorted((p.parent.name for p in (c / "stages").glob("lab*/Makefile")),
-                                 key=lambda name: 7.5 if name == "lab4-abi" else int(name[3:]))]
+    stages = ["complete", *kernel_guide.STAGES]
     with tempfile.TemporaryDirectory(prefix=".kernel-docs-", dir=reference) as temporary:
         work = Path(temporary)
         c_site = work / "c-docs"

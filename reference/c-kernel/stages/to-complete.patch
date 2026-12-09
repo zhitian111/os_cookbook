@@ -1,18 +1,25 @@
 --- lab12/src/main.c
 +++ complete/src/main.c
-@@ -54,17 +54,34 @@
-     oslab_printf("[C参考内核] 内核错误：%s\n", message);
+@@ -1,5 +1,5 @@
+ /** @file
+- * @brief 把键盘和显示接好，再从 shell 启动 mGBA。
++ * @brief 从启动代码接过控制权，在同一次开机里跑完各组用例，再启动 shell。
+  */
+ 
+ #include "kernel.h"
+@@ -52,22 +52,37 @@
      kernel_shutdown();
  }
--/* 接手启动框架，运行实验12的公开用例，再执行本阶段的收尾流程。 */
-+/* 接手启动框架，依次运行公开实验用例，再进入生产 shell。 */
+ 
+-/** @brief 测试和手动运行共用同一台机器，最后保留交互所需的设备。 */
++/** @brief 启动汇编已准备好页表、内核栈和堆。现在由内核决定运行哪些代码。 */
  _Noreturn void oslab_main(void) {
      trap_install();
-     /* 后续设备探测需要有效 MMIO 映射；初始化失败时停止启动。 */
--    if (devices_init() != 0) kernel_fail("设备窗口准备失败");
-+    if (devices_init() != 0)
-+        kernel_fail("设备窗口准备失败");
-+    /* 这里只缓存MMIO并安装静态映射，尚未占用普通物理页。 */
+     if (teaching_map_pool() != 0)
+         kernel_fail("请在启动页表上、开中断之前映射页池");
+     if (devices_init() != 0)
+         kernel_fail("设备窗口准备失败");
++    /* 设备寄存器已用静态表映好。到这里还没有占用普通页。 */
 +    oslab_judge_lab_1_testcase();
 +    oslab_judge_lab_2_testcase();
 +    oslab_judge_lab_3_testcase();
@@ -25,18 +32,19 @@
 +    oslab_judge_lab_9_testcase();
 +    oslab_judge_lab_10_testcase();
 +    oslab_judge_lab_11_testcase();
-     /* 输入队列建立失败时，继续运行图形用例无法读取真实键盘事件。 */
--    if (input_init() != 0) kernel_fail("键盘初始化失败");
-+    if (input_init() != 0)
-+        kernel_fail("键盘初始化失败");
++    /*
++     * 键盘队列要占普通页。等页池容量和资源回收都检查过后，再初始化键盘。
++     */
+     if (input_init() != 0)
+         kernel_fail("键盘初始化失败");
 +    oslab_printf("[C参考内核] 开始图形选做公开测试。\n");
      oslab_judge_lab_12_testcase();
-+    /* 用例各自归还资源；继续使用同一内核，重新挂载生产镜像进入shell。 */
-     /* 只有生产显示服务开启成功才能进入最终 shell。 */
--    if (oslab_display_start() != 0) kernel_fail("显示服务初始化失败");
--    oslab_printf("[C阶段参考] 实验十二：本章测试已返回。接下来进入自己的shell。\n");
-+    if (oslab_display_start() != 0)
-+        kernel_fail("显示服务初始化失败");
+ 
+     /* 图形用例已经关闭显示服务，交互用的 shell 还要再启动一次。 */
+     if (oslab_display_start() != 0)
+         kernel_fail("显示服务初始化失败");
+-    oslab_printf(
+-        "[实验十二] 出现 shell 提示符后可输入 mgba pokemon.gba --frames 50，回到 shell 后输入 exit 关机。\n");
 +    oslab_printf("OSLAB_REFERENCE_KERNEL_READY\n");
      services_run_shell();
  }

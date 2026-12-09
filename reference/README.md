@@ -1,74 +1,67 @@
-# 参考内核
+# 参考内核怎么用
 
-课程提供C和Rust两条参考路线。每条路线既有完整内核，也有随实验逐步增加功能的阶段源码。我们可以先运行当前阶段，看清本章的动作，再对照前后两个阶段理解代码为什么需要变化。
+做实验时，如果卡在“这一步到底该发生什么”，可以先运行同一阶段的参考内核。比如 `yield` 之后只看到内核的打印，用户程序再也没出声。先看参考程序的四行输出，找出自己少了哪一行，再去查那次切换。
 
-| 版本 | 工程目录 | 运行与阅读说明 |
+手工路线可以查阅参考，报告里写明借鉴了什么。全自动路线的工作区和模型输入须排除本目录、离线文档、补丁和由它们整理出的材料。两条路线的具体要求见[实验任务书](../docs/lab-requirements.pdf)。
+
+| 用哪种语言读 | 看各阶段源码、查符号和比较改动 | 看完整内核的一次系统调用 |
 | --- | --- | --- |
-| C | `reference/c-kernel/` | [C版说明](c-kernel/README.md) |
-| Rust | `reference/rust-kernel/` | [Rust版说明](rust-kernel/README.md) |
+| C | [C 离线文档](c-kernel/docs/index.html) | [跟着 write 走一次](c-kernel/README.md) |
+| Rust | [Rust 离线文档](rust-kernel/docs/index.html) | [从 C 读到 Rust](rust-kernel/README.md) |
 
-## 离线源码文档
-
-解压课程包后，打开 [C 参考文档](c-kernel/docs/index.html) 或 [Rust 参考文档](rust-kernel/docs/index.html)，选择完整内核、当前实验阶段或随工程提供的库。要查看函数体里的实现说明，C 可从文件列表进入源码，Rust 可打开条目上的源码链接。
-
-在仓库根目录运行 `make kernel-docs` 可以重建两个参考工程各自的 `docs/`。构建需要 Doxygen、项目固定的 Rust 工具链和 RV64 target，以及 Cargo.lock 指定的依赖。维护仓运行 `make package` 时，会把两份现成的 HTML 文档连同搜索索引和样式一起收入课程包。
-
-### 源码注释格式
-
-C 使用 Doxygen 的 `/** ... */` 描述类型、字段、常量和函数。函数首句用 `@brief` 说明动作，每个参数用 `@param` 写明方向、单位及调用者应满足的条件，有返回值时用 `@return` 或 `@retval` 解释成功和失败。Rust 用 `//!` 介绍模块，用 `///` 说明对应条目。对外部可调用的 unsafe 函数，写明调用方必须保证的安全条件。
-
-结构体说明应交代谁持有它、何时有效。字段和变量要写清地址属于哪个空间、长度按字节还是按页、上界是否包含。每个分支都要让读者能判断当前发生了什么，以及返回或继续时哪些数据和资源仍然有效。硬件数值写出对应寄存器和位号，布局值给出公式，课程自行选择的容量标明来自哪项约定。教材中直接写入的代码块使用同样的中文说明，注释与代码一起进入 PDF。
-
-## 运行完整内核
-
-从C版开始：
-
-```sh
-cd ~/oslab/reference/c-kernel
-make build
-make judge
-```
-
-选择Rust时，把目录换成`~/oslab/reference/rust-kernel`，后续命令相同。完整版本的`src/`实现全部课程功能，启动后依次调用实验一至十二的测试，全部返回后进入shell。我们可以编辑文件、运行程序，也可以继续体验选做的mGBA。
-
-完整版本与学生工程共用`/tmp/oslab/kernel.elf`，切换工程后先重新构建。`make run`与`make judge`启动同一份已有ELF，judge额外显示测试判定。
+离线文档解压后就能打开。查一个函数时，可以先挑它最早出现的阶段。同一页能看源文件和它相对上一阶段的变化。若要查完整签名和类型说明，再进 Doxygen 或 rustdoc。
 
 ## 只看当前实验怎样完成
 
-例如，实验三要理解一次S→U→exit→S的往返，可以进入相应阶段：
+以实验六为例，在虚拟机的终端执行下面三行。Rust 版把路径中的 `c-kernel` 换成 `rust-kernel` 即可。
 
 ```sh
-cd ~/oslab/reference/c-kernel/stages/lab3
+cd ~/oslab/reference/c-kernel/stages/lab6
 make build
 make run
-make judge
 ```
 
-Rust路线仍只替换语言目录。每个阶段目录里的`src/`都是累计完成到该处的内核源码，`README.md`说明本次新增什么、沿用什么，以及从哪些文件读起。先按导读找到当前动作，再比较相邻阶段的对应文件；例如从实验三到实验五，跟踪固定用户入口怎样变成ELF入口，S态的续执行位置怎样继续发挥作用。
+每个阶段都有一份可以直接构建的 `src/` 和一篇短导读。启动代码和库用上两级工程里的那一份，ELF 和运行记录放在本阶段的 `build/` 里。`changes.patch` 只供对照，无需应用。
 
-阶段复用所属语言工程的启动、链接、库和工具，产物与运行记录保存在本阶段的`build/`。它们始终使用同一套完整课程资源；改变的是已经实现的功能和主动调用的测试。**章节版本只执行当前实验测试；完整版本执行所有实验测试。** judge菜单仍只筛选评判范围，评判章节版时选择当前实验。
+要检查结果，执行 `make judge`，通常选当前实验即可。碰到跨章节的练习，可以选已经做到的部分。
 
-两条路线各有14个阶段。按下表阅读；其中`lab4-abi`放在实验七之后，用已经完成的read/write和输入等待补齐实验四的用户坏指针验收。`lab4`先通过内核侧测试，尚未运行的用户ABI仍会如实显示为未运行。
+- `lab0` 和 `lab3-s` 只观察运行现象，用 `make run`。
+- `lab4-pages` 展开实验四，移到“物理页 4 项”再回车。
+- `lab4-map` 多了一次跨页复制。展开实验四的 `Sv39` 组，再展开 `SV39-06`，选 `main`。
+- `lab4` 选整章时还差两条记录。等到 `lab4-abi`，再看这次运行的 16 条记录是否到齐。
+- `lab9-mount` 展开实验九，选“挂载、换根和卸载”。这时只测内核里的三个函数。
 
-| 阶段目录（在两版`stages/`中相同） | 从这里观察什么 |
-| --- | --- |
-| `lab0` | 框架启动到`oslab_main`；本阶段没有公开测试。 |
-| `lab1` | 自己的UART怎样发送和接收字节。 |
-| `lab2` | 接口与回调、提供的SBI和固定堆、平台信息及链接资源。 |
-| `lab3` | 保存用户现场，进入U态，再回到原来的S调用处。 |
-| `lab4` | 分配普通页，建立、查询和撤销用户映射；先完成内核侧验收。 |
-| `lab5` | 无参数ELF通过`write/exit`输出并退出，尚不引入输入等待。 |
-| `lab6` | 在ELF任务上观察用户堆增长、清零、缩小与回收。 |
-| `lab7` | 两个任务让出、抢占、睡眠、等待输入并恢复。 |
-| `lab4-abi` | 使用实验七源码补验实验四用户坏指针ABI；这里只执行实验四测试。 |
-| `lab8` | FIFO消息、空队列上的等待者、发送与删除带来的唤醒。 |
-| `lab9` | 挂载MiniFS，创建、读取、写入与删除文件。 |
-| `lab10` | 参数、用户态spawn、完成通知与前台输入交接；测试后进入shell。 |
-| `lab11` | 从shell编辑文件、启动程序并继续接受命令，检验错误恢复与长期复用。 |
-| `lab12`（选做） | 图形、输入与mGBA；完成后回到shell。 |
+菜单决定哪些记录参加判定。想改变实际运行的程序，要改 `oslab_main` 里的调用，再构建。
 
-基础消息队列实验只执行六项收发、阻塞和清理测试；完成通知的预留与取消两项归到实验十，和应用启动一起验收。实验十二的18项明确标为选做；基础130项全部通过即可完成基础范围。
+两种语言各有 18 个阶段。在实验三上篇接到三次时钟中断，再从页池拿两张页，建立两个地址空间，然后才进用户态。实验五以后先做实验九，这样实验七就有现成的文件能交给 `cat` 读。
 
-阶段源码直接随课程文件提供，可以像自己的工程一样打开和修改。各语言README中的文件表指向完整内核，适合在理解某个阶段后追踪它最终怎样接入其他功能。
+| 读到哪一步 | C | Rust | 运行时留意什么 |
+| --- | --- | --- | --- |
+| 启动 | [lab0](c-kernel/stages/lab0/README.md) | [lab0](rust-kernel/stages/lab0/README.md) | 打印完最后一行启动消息，为什么会自动关机？ |
+| 串口 | [lab1](c-kernel/stages/lab1/README.md) | [lab1](rust-kernel/stages/lab1/README.md) | 可以写下一个字节时，上一个字节发完了吗？ |
+| 外部调用 | [lab2](c-kernel/stages/lab2/README.md) | [lab2](rust-kernel/stages/lab2/README.md) | 传入 7，回调实际拿到了几？ |
+| S 态中断 | [lab3-s](c-kernel/stages/lab3-s/README.md) | [lab3-s](rust-kernel/stages/lab3-s/README.md) | 主函数没有改计数，谁把 0 变成了 3？ |
+| 两张物理页 | [lab4-pages](c-kernel/stages/lab4-pages/README.md) | [lab4-pages](rust-kernel/stages/lab4-pages/README.md) | 归还 A 后，B 还在吗？ |
+| 第一次换页表 | [lab4-map](c-kernel/stages/lab4-map/README.md) | [lab4-map](rust-kernel/stages/lab4-map/README.md) | 跨页写失败，前两个字节还能读到什么？ |
+| U 态返回 | [lab3](c-kernel/stages/lab3/README.md) | [lab3](rust-kernel/stages/lab3/README.md) | `exit` 后的第一条指令在哪里？ |
+| 页和地址空间 | [lab4](c-kernel/stages/lab4/README.md) | [lab4](rust-kernel/stages/lab4/README.md) | 先验页池和 Sv39，此时应有 14/16 条记录。 |
+| 装入 ELF | [lab5](c-kernel/stages/lab5/README.md) | [lab5](rust-kernel/stages/lab5/README.md) | 为什么 `cat` 的退出值是 2？ |
+| 找到文件 | [lab9-mount](c-kernel/stages/lab9-mount/README.md) | [lab9-mount](rust-kernel/stages/lab9-mount/README.md) | 卸载以后，镜像还在，能找到 `seed` 吗？ |
+| 读写文件 | [lab9](c-kernel/stages/lab9/README.md) | [lab9](rust-kernel/stages/lab9/README.md) | 删掉 `notes` 后再读，错误码是多少？ |
+| 用户堆和暂停 | [lab6](c-kernel/stages/lab6/README.md) | [lab6](rust-kernel/stages/lab6/README.md) | 让出处理器后，能读回先前写的 90 吗？ |
+| 调度和参数 | [lab7](c-kernel/stages/lab7/README.md) | [lab7](rust-kernel/stages/lab7/README.md) | A 不让出处理器，B 还能运行吗？ |
+| 补验用户指针 | [lab4-abi](c-kernel/stages/lab4-abi/README.md) | [lab4-abi](rust-kernel/stages/lab4-abi/README.md) | 读到非法地址时会不会丢掉一个字符？这里补齐 16/16。 |
+| 消息队列 | [lab8](c-kernel/stages/lab8/README.md) | [lab8](rust-kernel/stages/lab8/README.md) | 用一条队列收发，谁可能收到自己发的消息？ |
+| 启动应用 | [lab10](c-kernel/stages/lab10/README.md) | [lab10](rust-kernel/stages/lab10/README.md) | `cat notes` 和 `notes` 分别做了什么？ |
+| 连续使用 | [lab11](c-kernel/stages/lab11/README.md) | [lab11](rust-kernel/stages/lab11/README.md) | 两千多次启动后，空闲页还剩多少？ |
+| 图形与按键（选做） | [lab12](c-kernel/stages/lab12/README.md) | [lab12](rust-kernel/stages/lab12/README.md) | 只提交一个像素时，屏幕上有多大一块颜色？ |
 
-两个版本均使用课程目录自带的[OpenSBI固件](../firmware/opensbi/README.md)，启动器自动取得路径。
+## 运行完整内核
+
+回到 `~/oslab/reference/c-kernel` 或 `~/oslab/reference/rust-kernel`，重新执行 `make build`，再用 `make judge` 选全部。完整内核会依次调用实验一至十二的测试，包括 131 个基础用例和 18 个选做用例。测试返回后才进入交互用的 shell。等 `OSLAB_INITIAL_TASK_READY` 后面的 `oslab> ` 出现再打字。
+
+实验十一、实验十二和完整参考内核都会在测试结束后，给这次开机的镜像装上 [play](../labs/support/teaching/playground/README.md)。输入 `play note hello kernel` 写一张便签，再用 `cat play-note` 读出来。输入 `exit` 关机。下次启动还能读到这行字吗？
+
+两套完整参考和两个学生工程共用 `/tmp/oslab/kernel.elf`。换工程要重新构建，构建失败时上一次的文件可能还在。别同时在两个终端里构建或覆盖它。四个工程都使用课程附带的 [OpenSBI](../firmware/opensbi/README.md)。
+
+维护源码时，在仓库根目录执行 `make kernel-docs` 可重建两份离线文档。需要 Doxygen、工程指定的 Rust 工具链、RV64 编译目标及 Cargo.lock 对应的依赖。
