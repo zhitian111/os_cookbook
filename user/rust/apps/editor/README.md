@@ -35,4 +35,4 @@
 
 [按键和光标](src/model.rs)、[画面与文件读写](src/lib.rs)、[入口和静态缓冲区](src/main.rs) 分在三个文件里。程序用 `no_std`，缓冲区放在 `.bss`。打开、输入或输出失败会以 1 退出，有未保存的改动时输入结束也一样。
 
-在本目录执行 `make all` 得到 `build/editor.elf`。工具链见 [Rust 用户程序](../../README.md)。[任务书](../../../../docs/lab-requirements.pdf)实验十一给出了滚屏、容量和读回文件的完整检查步骤。
+在本目录执行 `make all` 得到 `build/editor.elf`。工具链见 [Rust 用户程序](../../README.md)。[任务书的实验十一](../../../../docs/lab-requirements.pdf)给出了滚屏、容量和读回文件的完整检查步骤。

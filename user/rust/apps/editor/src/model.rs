@@ -41,6 +41,12 @@ pub struct Editor<'a> {
 }
 
 impl<'a> Editor<'a> {
+    /// 在已经装入文件的缓冲区上开始编辑。初始光标位于文件开头，进入普通模式。
+    ///
+    /// - `buffer`（读写）  编辑器独占的可写缓冲区，前 `length` 个字节存放已有正文，其余空间留给插入。编辑器存活期间不能另作他用。
+    /// - `length`  已有正文字节数，从 0 到 `buffer.len()`，不含额外的结尾零。构造时不检查该长度。
+    ///
+    /// 返回未标记为修改的编辑器，构造时不复制正文。
     pub fn new(buffer: &'a mut [u8], length: usize) -> Self {
         Self {
             buffer,
@@ -58,6 +64,11 @@ impl<'a> Editor<'a> {
             after_cr: false,
         }
     }
+    /// 查找当前位置所在行的开头。
+    ///
+    /// - `position`  从文件开头算起的字节位置，0 到 `self.length`，含文件末尾。
+    ///
+    /// 返回本行首字节的偏移量。如果前面没有换行，返回 0。
     pub fn start(&self, position: usize) -> usize {
         let mut at = position;
         while at > 0 && self.buffer[at - 1] != b'\n' {
@@ -65,6 +76,11 @@ impl<'a> Editor<'a> {
         }
         at
     }
+    /// 从当前位置向后找本行的结束位置。
+    ///
+    /// - `position`  正文中的字节位置，范围为 `0..=self.length`。
+    ///
+    /// 返回下一处换行符的偏移量。没有换行时返回 `self.length`。结果不计入该行正文。
     pub fn end(&self, position: usize) -> usize {
         let mut at = position;
         while at < self.length && self.buffer[at] != b'\n' {
@@ -72,6 +88,12 @@ impl<'a> Editor<'a> {
         }
         at
     }
+    /// 计算从行首到光标的显示列数，首列为 0。
+    ///
+    /// - `start`  本行起点的字节位置，取 [`Self::start`] 的返回值。
+    /// - `position`  光标的字节位置，应与 `start` 在同一行。要求 `start <= position <= self.length`。
+    ///
+    /// 统计左闭右开区间 `start..position` 的显示宽度。制表符推进到下一个 4 的倍数，其他每个字节算一列。
     pub fn column(&self, start: usize, position: usize) -> usize {
         let mut column = 0;
         for &byte in &self.buffer[start..position] {
@@ -240,6 +262,11 @@ impl<'a> Editor<'a> {
         }
         Action::None
     }
+    /// 根据刚才那次文件写入的结果更新编辑器。
+    ///
+    /// - `success`  仅当 `file_write` 返回 0 时传 `true`，失败时传 `false`。
+    ///
+    /// 两种结果都会更新提示。只有写入成功才清除 `dirty`，失败不丢掉尚未保存的改动。
     pub fn saved(&mut self, success: bool) {
         if success {
             self.dirty = false;
@@ -248,6 +275,12 @@ impl<'a> Editor<'a> {
             self.message = b"editor: save failed";
         }
     }
+    /// 依次处理从终端收到的一个字节。方向键的多字节序列分次传入。
+    ///
+    /// - `self`（读写）  保留当前模式、光标位置及尚未接收完整的按键序列。
+    /// - `key`  原始字节，范围为 0 到 255。回车后紧跟的换行不会再次触发输入。
+    ///
+    /// 返回 [`Action::None`] 时继续读。`Save(true)` 表示保存成功后退出，`Quit(true)` 表示放弃修改退出。
     pub fn key(&mut self, key: u8) -> Action {
         let skip_lf = self.after_cr && key == b'\n';
         self.after_cr = key == b'\r';
@@ -313,6 +346,11 @@ impl<'a> Editor<'a> {
             }
         }
     }
+    /// 移动可见区域，让当前光标出现在正文窗口内。
+    ///
+    /// - `self`（读写）  光标的字节位置须在 `0..=self.length` 内。调用会更新窗口上边界和左边界。
+    ///
+    /// 返回屏幕上的行号和列号，两者从 1 开始。行号在 `1..=TEXT_ROWS`，列号在 `1..=WIDTH`。
     pub fn viewport(&mut self) -> (usize, usize) {
         let mut line = 0;
         for &byte in &self.buffer[..self.cursor] {

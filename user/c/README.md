@@ -11,7 +11,7 @@
 
 ## 维护和扩展
 
-课程镜像里已有两个程序。修改它们时，在本目录运行以下命令。单独重新编译不会替换已装进镜像的那一份。
+课程镜像里有 13 个 C 程序。先读 [echo](apps/echo/main.c) 看参数，再看 [wc](apps/wc/main.c) 统计字节。两者都能从 [shell 里直接启动](../README.md)。修改它们时，在本目录运行以下命令。单独重新编译不会替换已装进镜像的那一份。
 
 ```sh
 make all
@@ -22,10 +22,18 @@ riscv64-unknown-elf-readelf -h -l build/cat/cat.elf
 
 | 执行位置和命令 | 文件 |
 | --- | --- |
-| 本目录 `make all` 或 `make build` | `build/shell/shell.elf`、`build/cat/cat.elf` |
+| 本目录 `make all` 或 `make build` | 共 13 份 ELF，每个程序各占一个子目录，如 `build/wc/wc.elf` |
 | 本目录 `make cat BUILD_DIR=build-custom` | `build-custom/cat/cat.elf` |
-| `apps/shell` 或 `apps/cat` 下 `make all` | 当前目录的 `build/shell.elf` 或 `build/cat.elf` |
+| 在 `apps/echo` 下 `make all` | 当前目录的 `build/echo.elf` |
 
 `make clean` 清理当前 `BUILD_DIR`。新程序可参照 [cat 的 Makefile](apps/cat/Makefile)，列出源文件和用到的库，再引入 [app.mk](app.mk)。
 
 在 `readelf` 的输出里，先找入口 `0x10000`，再找带有执行、只读和读写权限的 `LOAD` 段。[linker.ld](linker.ld) 让它们各占不同的 4 KiB 页面。`cat` 的大缓冲区在 `.bss`，观察读写段的 `FileSiz` 和 `MemSiz` 就能看出差别。装载器负责把多出来的部分清零，再准备用户栈和参数。
+
+## 对照两个命令
+
+[cp](apps/cp/main.c) 先读源文件，再创建一个空槽，最后写入所有字节。写失败时还要删掉刚建的空文件。[mv](apps/mv/main.c) 只用一次改名调用。假设目录已满，目标名字还没用过，为什么 `mv` 仍能成功？
+
+这 11 个命令各有一个 `main.c`，共用 [command.mk](apps/command.mk) 和 [command.c](apps/command.c) 里的读取、数字转换与提示函数。每个命令独立链接，未使用的函数和缓冲区不会留在成品里。比如比较 `build/wc/wc.elf` 和 `build/echo/echo.elf` 的读写段，只有前者需要整文件缓冲区。
+
+在本目录运行 `python3 -B -m unittest discover -s apps/tests -v` 可用宿主 C 编译器检查命令参数、原始字节、改名和写失败的处理。测试用标准输入模拟文件，实际的镜像与任务切换需要在内核上观察。

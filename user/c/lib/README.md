@@ -7,7 +7,7 @@
 | 从这里看 | 调用结果 |
 | --- | --- |
 | [syscall](syscall/include/oslab/syscall.h) | `read`、`write` 返回字节数，`sleep`、`yield` 成功返回 0。错误直接返回负数。`exit` 不返回 |
-| [file](app/include/oslab/file.h) | 按名字整文件读写。读成功返回长度，其余操作成功返回 0。名字长度不包括末尾的 NUL |
+| [file](app/include/oslab/file.h) | 读成功返回文件字节数。选做的 `file_next` 返回下次查询的位置，到末尾返回 0。其他文件操作成功返回 0。名字长度不包括末尾的 NUL |
 | [spawn](app/include/oslab/spawn.h) | 创建成功得到正任务号，失败得到负错误码。用调用者自己的空队列收完成通知 |
 | [mq](mq/include/oslab/mq.h) | 创建成功得到正队列号。发送、接收和删除成功都返回 0。收到一条记录后，先看 `kind` 再解读内容 |
 | [brk](brk/include/oslab/brk.h) | `oslab_sys_brk(0)` 查询堆尾。请求被拒时堆尾保持原值 |

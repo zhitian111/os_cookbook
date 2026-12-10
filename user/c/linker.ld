@@ -22,6 +22,8 @@ SECTIONS
   .rodata : {
     *(.rodata .rodata.*)
     *(.srodata .srodata.*)
+    /* 即使程序没有字符串，固定的只读 LOAD 段在内存里也不能为空。 */
+    . = MAX(., 1);
   } :rodata
 
   . = ALIGN(0x1000);
@@ -35,6 +37,8 @@ SECTIONS
     *(.bss .bss.*)
     *(.sbss .sbss.*)
     *(COMMON)
+    /* 没有全局变量的程序也保留一个可写字节。与只读段一样，段内的 . 从 0 开始。 */
+    . = MAX(., SIZEOF(.data) == 0 ? 1 : 0);
     __oslab_bss_end = .;
   } :data
 

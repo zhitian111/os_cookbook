@@ -50,6 +50,12 @@
 #define OSLAB_SYS_DISPLAY_SUBMIT 1033
 /** 选做。读输入事件，返回记录数。 */
 #define OSLAB_SYS_INPUT_READ 1034
+/** 选做。从给定槽号起查找下一项，跳过空槽。 */
+#define OSLAB_SYS_FILE_NEXT 1035
+/** 选做。按名称读取文件信息，不复制文件内容。 */
+#define OSLAB_SYS_FILE_STAT 1036
+/** 选做。给已有文件改名，保留原槽和内容。 */
+#define OSLAB_SYS_FILE_RENAME 1037
 /** @} */
 
 /** @name 错误号用正数定义。报告系统调用失败时取负，例如 -ENOENT 表示找不到文件。
@@ -186,14 +192,14 @@
 
 /** @name 课程盘的取值。挂载其他镜像时读盘头和每个文件项，不能把下面的数当作格式限制。
  * @{ */
-/** 课程盘有四个基础应用、四个空位和三个图形应用相关的槽。 */
-#define OSLAB_MINIFS_ENTRY_COUNT 11U
+/** 课程盘有 24 个普通槽和 3 个图形应用相关的专用槽。 */
+#define OSLAB_MINIFS_ENTRY_COUNT 27U
 /** 课程盘的头和项表能放进第一页，数据区从下一页开始。 */
 #define OSLAB_MINIFS_DATA_OFFSET 4096U
 /** 课程盘创建普通文件时使用 100 KiB 的空槽。已有文件读本项的 capacity。 */
 #define OSLAB_MINIFS_SLOT_SIZE 102400U
 /** 课程盘的字节数，包含不同大小的专用槽。 */
-#define OSLAB_MINIFS_IMAGE_SIZE 35557376U
+#define OSLAB_MINIFS_IMAGE_SIZE 37195776U
 /** @} */
 
 /** @name 调用约定
@@ -299,6 +305,18 @@ _Static_assert(offsetof(struct oslab_minifs_entry, reserved0) == 2, "oslab_minif
 _Static_assert(offsetof(struct oslab_minifs_entry, file_length) == 4, "oslab_minifs_entry.file_length offset");
 _Static_assert(offsetof(struct oslab_minifs_entry, name) == 8, "oslab_minifs_entry.name offset");
 _Static_assert(offsetof(struct oslab_minifs_entry, data_offset) == 56, "oslab_minifs_entry.data_offset offset");
+
+/** file_next 和 file_stat 返回的文件信息。只包含名称和长度，不含镜像内的偏移。 */
+struct oslab_file_info {
+    uint32_t name_length; /**< 名称长度，1 到 48 字节，不含 NUL。 */
+    uint32_t file_length; /**< 文件的实际字节数，空文件为 0。 */
+    uint8_t name[48];     /**< 只读前 name_length 字节。余下字节为零，满 48 字节时没有结束符。 */
+};
+_Static_assert(sizeof(struct oslab_file_info) == 56, "oslab_file_info size");
+_Static_assert(_Alignof(struct oslab_file_info) == 4, "oslab_file_info alignment");
+_Static_assert(offsetof(struct oslab_file_info, name_length) == 0, "oslab_file_info.name_length offset");
+_Static_assert(offsetof(struct oslab_file_info, file_length) == 4, "oslab_file_info.file_length offset");
+_Static_assert(offsetof(struct oslab_file_info, name) == 8, "oslab_file_info.name offset");
 
 /** 用户态传给 spawn 的额外参数。直接从内核创建任务时使用另一种布局。 */
 struct oslab_spawn_arg {

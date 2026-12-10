@@ -42,7 +42,7 @@ def build(apps: list[str], output: Path, toolchain: str, target: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app", choices=("rm", "editor"))
+    parser.add_argument("--app", choices=("rm", "editor", "myapp"))
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
     parser.add_argument("--toolchain", default="nightly-2026-09-01")
     parser.add_argument("--target", default="riscv64imac-unknown-none-elf")

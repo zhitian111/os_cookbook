@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/rm", "apps/editor", "lib/abi", "lib/syscall", "lib/brk", "lib/mq", "lib/app", "lib/graphics"]
+members = ["apps/rm", "apps/myapp", "apps/editor", "lib/abi", "lib/syscall", "lib/brk", "lib/mq", "lib/app", "lib/graphics"]
 
 [profile.release]
 panic = "abort"
