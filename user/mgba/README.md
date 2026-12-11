@@ -38,6 +38,6 @@ mgba pokemon.gba --frames 50
 make -C user/mgba all
 ```
 
-默认生成 `user/mgba/build/mgba.elf`。这一步只编译应用，现有的 MiniFS 镜像仍装着原来的程序。要让内核读到修改后的程序，在完整源码仓库根目录运行 `make assets`，再到内核工程里重新构建、启动。
+默认生成 `user/mgba/build/mgba.elf`。这一步只编译应用，现有的 MiniFS 镜像仍装着原来的程序。要让内核读到修改后的程序，在课程工程根目录运行 `make assets`，再到内核工程里重新构建、启动。
 
 `BUILD_DIR` 可指定输出目录，`TEXT_ORIGIN` 可改文本段基址（默认 `0x200000`）。编译用到 [sources.txt](sources.txt) 列出的上游文件、本目录的移植代码，以及 [user/c](../c/README.md) 的启动和系统调用库。版本、授权和随附许可见 [UPSTREAM.md](UPSTREAM.md)。

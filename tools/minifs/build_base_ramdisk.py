@@ -19,8 +19,10 @@ from tools.minifs.mkfs import main as mkfs
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "tools/minifs/manifests/base-production.toml"
 ROM_ARCHIVE = ROOT / "user/mgba/assets/pokemon-phantom.gba.xz"
-ORDINARY_NAMES = ("shell", "editor", "cat", "rm")
-EXPECTED_NAMES = (*ORDINARY_NAMES, "mgba", "pokemon.gba", "pokemon.sav")
+# 这几份 ELF 同时也是可独立装入的教学资源。其余命令只放进 MiniFS。
+STANDALONE = ("shell", "editor", "cat", "rm", "mgba")
+COMMANDS = ("echo", "touch", "cp", "wc", "hexdump", "grep", "head", "calc", "ls", "stat", "mv")
+EXPECTED_NAMES = (*STANDALONE, "pokemon.gba", "pokemon.sav", *COMMANDS)
 
 
 def run(argv: list[str], *, env: dict[str, str]) -> None:
@@ -34,7 +36,7 @@ def build(output: Path) -> None:
     capacity = Capacity(manifest["entry_count"], manifest["slot_size"], tuple(manifest["slot_sizes"]))
     names = tuple(item["name"] for item in manifest["files"])
     if names != EXPECTED_NAMES:
-        raise ValueError("base manifest must contain the normal applications, ROM and save")
+        raise ValueError("base manifest must contain the normal applications, ROM, save and commands")
     slots = {item["name"]: item.get("slot", index)
              for index, item in enumerate(manifest["files"])}
 
@@ -43,8 +45,8 @@ def build(output: Path) -> None:
            "PYTHONPATH": str(ROOT)}
     # 正常资源生产直接消费用户工程的构建入口。维护者 ELF 审计与
     # 历史生成检查不再是学生构建镜像必须调用的前置。
-    for language, names in (("c", ("shell", "cat")), ("rust", ("editor", "rm"))):
-        for name in names:
+    for language, apps in (("c", ("shell", "cat", *COMMANDS)), ("rust", ("editor", "rm"))):
+        for name in apps:
             run(["make", "-C", str(ROOT / "user" / language / "apps" / name),
                  "all", f"BUILD_DIR={output / name}"], env=env)
     run(["make", "-C", str(ROOT / "user/mgba"), "all", f"BUILD_DIR={output / 'mgba'}"], env=env)
@@ -76,7 +78,7 @@ def main() -> int:
         if args.publish_course:
             destination = ROOT / "labs/support/teaching/artifacts"
             destination.mkdir(parents=True, exist_ok=True)
-            for name in (*ORDINARY_NAMES, "mgba"):
+            for name in STANDALONE:
                 shutil.copyfile(args.output / name / (name + ".elf"), destination / (name + ".elf"))
             shutil.copyfile(args.output / "ramdisk.img", destination / "ramdisk.img")
     except (KeyError, ValueError, OSError, lzma.LZMAError, subprocess.CalledProcessError) as error:
