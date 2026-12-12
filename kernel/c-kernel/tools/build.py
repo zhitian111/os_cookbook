@@ -37,6 +37,11 @@ def load_course_resources(args, language: str) -> None:
     ]
     args.public_test_include_dirs = [(directory / 'include').resolve(strict=True)]
     args.ramdisk = (directory / data['ramdisk']).resolve(strict=True)
+    if os.environ.get("OSLAB_APP"):
+        # 只有本次明确选了自制程序才重打包，run 和 judge 都使用这次链接的内核。
+        sys.path.insert(0, str(paths.root))
+        from tools.minifs.student_app import with_app
+        args.ramdisk = with_app(args.ramdisk, args.build_dir, os.environ["OSLAB_APP"])
     args.testcase_elf = (directory / data['input_index']).resolve(strict=True)
     if args.ramdisk.stat().st_size > 36*1024*1024 or args.testcase_elf.stat().st_size > 8*1024*1024:
         raise ValueError('complete resources exceed fixed slots')
@@ -136,10 +141,8 @@ def build(args) -> None:
         raise ValueError('probe and final boot mappings disagree')
     with (build_dir/'kernel.dis').open('w') as output:
         run([objdump,'-d','-M','no-aliases,numeric',str(elf)],stdout=output)
-    # 所有步骤成功后再原子替换产物；KERNEL 与本地 kernel.elf 相同时只发布一次。
-    # 临时文件放在目标同目录，失败时保留之前可用的 ELF。
-    destinations = {build_dir/'kernel.elf', kernel}
-    for destination in sorted(destinations):
+    # 先更新运行文件，最后原子发布本地产物。两者同路径时只写一次。
+    for destination in dict.fromkeys((kernel, build_dir / 'kernel.elf')):
         destination.parent.mkdir(parents=True,exist_ok=True)
         descriptor, temporary=tempfile.mkstemp(prefix='.kernel-',suffix='.elf',dir=destination.parent)
         os.close(descriptor)
@@ -159,6 +162,8 @@ def main() -> int:
     parser.add_argument('--riscv-prefix',default='riscv64-unknown-elf-')
     try:
         args = parser.parse_args()
+        # 启动前要核对这份本地产物。先撤下它，构建报错或中断时就不能误用旧内核。
+        (args.build_dir / 'kernel.elf').unlink(missing_ok=True)
         load_course_resources(args, 'c')
         build(args)
     except (OSError,ValueError,subprocess.SubprocessError) as error:

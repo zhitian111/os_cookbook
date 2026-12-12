@@ -58,7 +58,9 @@ pub struct EventRecord {
 }
 
 impl EventRecord {
-    /// 编码为固定 16 字节小端记录，避免 repr/对齐或宿主字节序影响用户线格式。
+    /// 把当前事件编码为用户接口规定的小端记录。
+    ///
+    /// - `out`（写出）  恰好 16 字节。依次写入类型、编号、值、来源、标志和序号，覆盖整个数组。
     pub fn encode_le(self, out: &mut [u8; 16]) {
         out[0..2].copy_from_slice(&self.event_type.to_le_bytes());
         out[2..4].copy_from_slice(&self.code.to_le_bytes());
@@ -130,8 +132,14 @@ impl EventQueue {
         }
     }
 
-    /// 接收一个真实设备事件；先暂存，遇到 SYN_REPORT 才提交整组更新。
-    /// event_type、code、value 依次是原始类别、类别内编号和有符号值，source 表示产生事件的设备。
+    /// 按原顺序接收一条真实设备事件，收到 SYN_REPORT 时发布整组更新。
+    ///
+    /// - `event_type`  设备事件类型，如 1 表示按键，0 表示同步。
+    /// - `code`  该类型内的 16 位编号，A 键编号为 30。类型和编号都为 0 表示本组结束。
+    /// - `value`  设备报告的 32 位有符号值，具体含义由类型和编号决定。
+    /// - `source`  键盘用 1，指针设备用 2。0 留给合成记录，此方法只记录传入的来源值。
+    ///
+    /// 一组含结束记录最多 16 条。超长时丢弃到本组末尾，用溢出记录报告损失。
     pub fn push_source(&mut self, event_type: u16, code: u16, value: i32, source: u16) {
         // record 保存设备原始类型、码和值，再附加来源与全局序号。
         let record = EventRecord {
@@ -222,9 +230,13 @@ impl EventQueue {
         self.len += 1;
     }
 
-    /// 非阻塞复制完整更新快照，不消费；out 只能容纳 1..=16 条记录。
-    /// 从 peek 到目的地复制结束，调用者必须阻止并发 commit/生产者 poll 改变快照。
-    /// out 容量以记录条数表示。成功返回写入条数，零表示没有可完整装入的更新。
+    /// 从队首复制完整的更新，不移除记录，不等待新事件。
+    ///
+    /// - `out`（写出）  可写切片，长度为 1 到 16 条记录。每条编码后 16 字节，最多 256 字节。
+    ///
+    /// 返回 `Ok(实际条数)`。队列为空或第一组装不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 复制给用户前先保留队列，成功后再调用 [`Self::commit`]。期间不要再次轮询、添加事件或修改队首。
     pub fn peek(&self, out: &mut [EventRecord]) -> Result<usize, InputError> {
         // 空缓冲或超出 16 条上限都无效。
         if out.is_empty() || out.len() > MAX_READ_RECORDS {
@@ -257,9 +269,11 @@ impl EventQueue {
         Ok(copied)
     }
 
-    /// 目的地复制成功后才消费 count 条记录；仅接受完整更新和完整溢出标记。
-    /// 先全部验证再改变索引，失败不会消费；用户复制可能失败时必须用 peek/commit 两步。
-    /// count 是已经交付的整条记录数，可以为零。越界或切断一组时返回 InvalidCommit。
+    /// 成功交付后，从同一队列移除完整更新和溢出标记。
+    ///
+    /// - `count`  传 [`Self::peek`] 返回并且实际交付的条数，允许为 0。两步之间不能修改队列。
+    ///
+    /// 成功返回 `Ok(())`。越过已有记录或拆开整组更新返回 [`InputError::InvalidCommit`]，队列不变。
     pub fn commit(&mut self, count: usize) -> Result<(), InputError> {
         // count 不能越过可见尾部，之后再验证它不会把完整更新切开。
         if count > self.len {
@@ -283,8 +297,13 @@ impl EventQueue {
         Ok(())
     }
 
-    /// 目的地复制不会失败时的便利接口：peek 后立即 commit。
-    // 使用可正常写入的内核切片时，复制与消费可在这一次调用内完成。
+    /// 直接把完整记录交给内核切片，写入后立即从队列移除。
+    ///
+    /// - `out`（写出）  可写切片，长度 1 到 16 条。只有写入成功的记录才可读取。
+    ///
+    /// 成功返回 `Ok(实际条数)`，队列为空或首组放不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 若后续写用户内存可能失败，改用 [`Self::peek`] 和 [`Self::commit`] 分两步操作。
     pub fn read(&mut self, out: &mut [EventRecord]) -> Result<usize, InputError> {
         let count = self.peek(out)?;
         self.commit(count)?;
@@ -335,7 +354,12 @@ pub struct InputAdapter<H: Hal, T: Transport> {
 }
 
 impl<H: Hal, T: Transport> InputAdapter<H, T> {
-    /// 接收已初始化的上游设备并检查键盘能力；source 标记以后每条真实记录的来源。
+    /// 取得已初始化的输入驱动，并检查该设备能否作为键盘使用。
+    ///
+    /// - `device`  驱动的所有权转入此方法，设备映射和 DMA 资源必须仍然有效。
+    /// - `source`  此设备的真实事件来源标记。键盘传 [`KEYBOARD_SOURCE`]（1），0 留给合成记录。此方法会沿用传入的值。
+    ///
+    /// 成功返回适配器。无法查询按键或同步能力、或没有 A 键时返回 [`InputError::UnsupportedKeyboard`]。同步位图本身允许为空。
     pub fn attach(mut device: VirtIOInput<H, T>, source: u16) -> Result<Self, InputError> {
         // key_bits 是设备报告的键能力图，KEY_A 未设置时不能当作所需键盘。
         let key_bits = device
@@ -357,7 +381,9 @@ impl<H: Hal, T: Transport> InputAdapter<H, T> {
         })
     }
 
-    /// 每次最多读取 32 个已有设备事件，避免一次轮询无限占用 CPU；返回读取数量。
+    /// 从设备取出已有事件，交给内部队列，按完整更新发布。
+    ///
+    /// 返回本次收取的原始事件数，0 到 32。没有输入立即返回 0。可交付条数要另看 [`Self::peek`]。
     pub fn poll(&mut self) -> usize {
         // seen 累加实际取得数。设备已无待取 event 时提前结束。
         let mut seen = 0;
@@ -376,17 +402,33 @@ impl<H: Hal, T: Transport> InputAdapter<H, T> {
         seen
     }
 
-    /// 直接向可写内核切片 out 交付完整记录，并消费对应更新。
+    /// 直接把完整记录交给内核切片，写入后立即从队列移除。
+    ///
+    /// - `out`（写出）  可写切片，长度 1 到 16 条。只有写入成功的记录才可读取。
+    ///
+    /// 成功返回 `Ok(实际条数)`，队列为空或首组放不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 若后续写用户内存可能失败，改用 [`Self::peek`] 和 [`Self::commit`] 分两步操作。
     pub fn read(&mut self, out: &mut [EventRecord]) -> Result<usize, InputError> {
         self.queue.read(out)
     }
 
-    /// 不消费地获取完整记录；用户复制期间须与 commit/poll 串行，保持同一快照。
+    /// 从队首复制完整的更新，不移除记录，不等待新事件。
+    ///
+    /// - `out`（写出）  可写切片，长度为 1 到 16 条记录。每条编码后 16 字节，最多 256 字节。
+    ///
+    /// 返回 `Ok(实际条数)`。队列为空或第一组装不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 复制给用户前先保留队列，成功后再调用 [`Self::commit`]。期间不要再次轮询、添加事件或修改队首。
     pub fn peek(&mut self, out: &mut [EventRecord]) -> Result<usize, InputError> {
         self.queue.peek(out)
     }
 
-    /// 只消费已成功复制的完整更新；非法或部分提交不改变普通记录及溢出标记。
+    /// 成功交付后，从同一队列移除完整更新和溢出标记。
+    ///
+    /// - `count`  传 [`Self::peek`] 返回并且实际交付的条数，允许为 0。两步之间不能修改队列。
+    ///
+    /// 成功返回 `Ok(())`。越过已有记录或拆开整组更新返回 [`InputError::InvalidCommit`]，队列不变。
     pub fn commit(&mut self, count: usize) -> Result<(), InputError> {
         self.queue.commit(count)
     }
@@ -394,12 +436,16 @@ impl<H: Hal, T: Transport> InputAdapter<H, T> {
     pub fn pending(&self) -> usize {
         self.queue.pending()
     }
-    /// 确认设备中断；内核仍需负责平台中断分派和任务唤醒。
+    /// 向这个输入设备确认中断，不取走事件。内核仍需分派平台中断并唤醒等待任务。
     pub fn ack_interrupt(&mut self) {
         let _ = self.device.ack_interrupt();
     }
-    /// 查询指定事件类型的能力位图，写入调用者缓冲。
-    /// event_type 选择 evdev 类别，out 接收能放下的位图字节。返回值是设备报告的原始长度。
+    /// 查询某一事件类型的能力位图。
+    ///
+    /// - `event_type`  设备事件类别，取值为一个无符号字节。0 表示同步，1 表示按键。
+    /// - `out`（写出）  可写的字节切片，最多复制切片能装下的部分。传空切片可只查长度。
+    ///
+    /// 成功返回设备报告的完整字节数，它可以大于切片长度。读取时取两者的较小值。查询失败返回 [`InputError::UnsupportedKeyboard`]。
     pub fn query_event_codes(&mut self, event_type: u8, out: &mut [u8]) -> Result<u8, InputError> {
         self.device
             .query_config_select(InputConfigSelect::EvBits, event_type, out)

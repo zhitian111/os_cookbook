@@ -35,9 +35,14 @@ impl<H: PollPlatform> Session<H> {
         }
     }
 
-    /// 在端点空闲、硬件复位完成时将 mmio 借给原始驱动。
+    /// 独占已复位的 GPU 并借出它的原始寄存器地址。
+    ///
+    /// - `mmio`  已发现的设备窗口首地址。没有设备时传空指针。
+    ///
+    /// 成功返回 `Ok(原地址)`。未发现设备返回 `Err(-19)`，已占用或未完成复位返回 `Err(-16)`。
+    ///
     /// # Safety
-    /// 非空mmio须指向已发现的GPU完整S态映射，映射保持有效且不绕过会话再次占用。
+    /// 非空地址须按 4 字节对齐，指向整页 4096 字节的有效内核映射。保持映射并独占设备直到关闭成功。
     pub unsafe fn open_raw(&mut self, mmio: *mut u32) -> Result<*mut u32, i32> {
         // 原始会话和显示会话互斥，失败保留状态也算端点仍被占用。
         if self.raw.is_some() || self.gpu.is_some() || self.stop_failed {
@@ -52,7 +57,11 @@ impl<H: PollPlatform> Session<H> {
         Ok(mmio.as_ptr())
     }
 
-    /// 只读当前raw会话的端点；无效指针不用于访问寄存器。
+    /// 归还当前原始会话，不代替调用者复位设备。
+    ///
+    /// - `mmio`  本次 [`Self::open_raw`] 成功借出的同一窗口地址。
+    ///
+    /// 成功返回 0，地址不匹配返回 `-22`，复位未完成返回 `-16`。失败保留原借用。
     pub fn close_raw(&mut self, mmio: *mut u32) -> i32 {
         // current 仅能来自之前成功借出的相同地址，其余地址返回 EINVAL。
         let Some(current) = self.raw.filter(|p| p.as_ptr() == mmio) else {
@@ -66,9 +75,14 @@ impl<H: PollPlatform> Session<H> {
         0
     }
 
-    /// 以同一端点启动显示服务，成功后驱动归本 Session 持有。
+    /// 独占 GPU，启动显示服务。
+    ///
+    /// - `mmio`  设备的寄存器窗口地址。未发现设备时传空指针。
+    ///
+    /// 成功返回 `Ok(())`。未发现设备为 `Err(-19)`，已被占用或尚未复位为 `Err(-16)`，初始化失败为 `Err(-5)`。
+    ///
     /// # Safety
-    /// mmio遵守open_raw的映射条件；Hal回调也须满足驱动的DMA借用约定。
+    /// 非空地址按 4 字节对齐，对应整个 4096 字节的内核映射。在显示服务使用期间保留映射并独占设备。
     pub unsafe fn start(&mut self, mmio: *mut u32) -> Result<(), i32> {
         // 先拒绝会话冲突，再检查设备存在且当前空闲。
         if self.raw.is_some() || self.gpu.is_some() || self.stop_failed {
@@ -93,7 +107,9 @@ impl<H: PollPlatform> Session<H> {
         }
     }
 
-    /// 停止本会话的显示驱动，先前已经空闲时也返回成功。
+    /// 停止显示服务，复位成功后归还设备内存。
+    ///
+    /// 已空闲或成功停止时返回 `Ok(())`。原始会话占用时为 `Err(-16)`，停止失败为 `Err(-5)`，保留设备可能仍在用的页。
     pub fn stop(&mut self) -> Result<(), i32> {
         // 原始占用不能通过显示停止释放，之前停止失败则报告 EIO。
         if self.raw.is_some() {
@@ -115,9 +131,11 @@ impl<H: PollPlatform> Session<H> {
         Ok(())
     }
 
-    /// 在同一次设备借用里准备、复制和提交帧，切片不能逃出闭包。
-    /// 与内核其他syscall实现一致，Err携带正errno。
-    /// work 只有在设备已启动且不在失败状态时才执行，成功值 R 由调用方选择。
+    /// 在一次独占借用中准备、复制并提交一帧。
+    ///
+    /// - `work`  只在设备已启动且未失败时执行一次。可以借用驱动，返回 `Ok(结果)` 或 `Err(正错误号)`，不能带出帧切片。
+    ///
+    /// 返回闭包的结果。服务未就绪或停止失败时返回 `Err(5)`，不执行闭包。
     pub fn with_display<R>(
         &mut self,
         work: impl FnOnce(&mut VirtioGpu<'static, H>) -> Result<R, i64>,
@@ -174,8 +192,11 @@ impl<H: PollPlatform> SessionSlot<H> {
             session: UnsafeCell::new(Session::new()),
         }
     }
-    /// 独占执行 work，已占用时立即返回 EBUSY。
-    /// 返回 Ok(R) 表示已实际执行闭包。竞争者或回调重入直接得到负 EBUSY。
+    /// 尝试独占使用设备会话，不等待其他调用结束。
+    ///
+    /// - `work`  借用成功后调用一次。可以更新会话状态，结果不能借用内部会话。
+    ///
+    /// 成功返回 `Ok(闭包结果)`。已有借用或回调重入时立即返回 `Err(-16)`，不执行闭包。
     pub fn with<R>(&self, work: impl FnOnce(&mut Session<H>) -> R) -> Result<R, i32> {
         self.busy
             .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
@@ -194,8 +215,12 @@ impl<H: PollPlatform> SessionSlot<H> {
     }
 }
 
-/// 在内核根模块调用一次，接入自己的Hal并生成四个已提供的会话C ABI。
-/// 内核只需实现oslab_gpu_mmio，返回已发现映射的端点；无设备返回空指针。
+/// 在内核根模块展开一次，生成原始会话和显示服务的四个 C 入口以及 `with_display`。
+///
+/// - `module`  尚未使用的模块标识符，例如 `gpu_session`。同一工程只生成一套入口。
+/// - `hal`  实现 `PollPlatform` 的类型，例如工程提供的 `KernelHal`，负责设备内存和轮询支持。
+///
+/// 内核提供 `oslab_gpu_mmio`，没有设备时返回空指针，找到时返回整个已映射的寄存器窗口。
 #[macro_export]
 macro_rules! kernel_session {
     ($module:ident, $hal:ty) => {
@@ -209,9 +234,14 @@ macro_rules! kernel_session {
                 fn oslab_gpu_mmio() -> *mut u32;
             }
 
-            /// 成功时在 out 中写入原始端点，失败返回负 errno。
+            /// 独占已经复位的 GPU，取得原始寄存器窗口，和显示服务互斥。
+            ///
+            /// - `out`（写出）  非空、按 8 字节对齐的可写地址，用来存放一个寄存器窗口指针。仅成功后读取。
+            ///
+            /// 成功返回 0。输出地址为空返回 `-22`，没有设备返回 `-19`，设备被占用或未复位返回 `-16`，准备失败返回 `-5`。失败不改输出。
+            ///
             /// # Safety
-            /// 非空 out 须可写入一个指针。设备映射必须满足本会话的约定。
+            /// 保证输出位置可写。窗口必须在整个借用期间保持映射，不能另行占用同一设备。
             #[unsafe(no_mangle)]
             pub unsafe extern "C" fn oslab_gpu_open(out: *mut *mut u32) -> i32 {
                 // 空的输出位置返回 EINVAL，只有取得 mmio 后才写输出。
@@ -230,14 +260,20 @@ macro_rules! kernel_session {
                     )
                     .unwrap_or_else(|error| error)
             }
-            /// 归还先前取得的 mmio，未停止或句柄不匹配时报告错误。
+            /// 归还借用的原始 GPU 端点。
+            ///
+            /// - `mmio`  当前会话打开成功时取得的同一个寄存器首地址。先复位设备，再检查归还结果。
+            ///
+            /// 设备状态和两条队列的 QueueReady 都为 0 时成功，返回 0。地址不符返回 `-22`，尚未复位返回 `-16`，原借用仍有效。
             #[unsafe(no_mangle)]
             pub extern "C" fn oslab_gpu_close(mmio: *mut u32) -> i32 {
                 SESSION
                     .with(|session| session.close_raw(mmio))
                     .unwrap_or_else(|error| error)
             }
-            /// 通过内核 HAL 启动显示会话，成功返回零。
+            /// 独占 GPU 并启动显示服务。不能同时持有原始会话。
+            ///
+            /// 成功返回 0。重复启动或设备被占用返回 `-16`，无设备返回 `-19`，准备失败返回 `-5`。
             #[unsafe(no_mangle)]
             pub extern "C" fn oslab_display_start() -> i32 {
                 SESSION
@@ -246,14 +282,20 @@ macro_rules! kernel_session {
                     })
                     .unwrap_or_else(|error| error)
             }
-            /// 同步停止当前显示会话，不能释放其他调用者的原始端点。
+            /// 停止显示，确认设备复位以后才归还 DMA 资源。
+            ///
+            /// 成功或原本未启动时返回 0。原始会话占用设备返回 `-16`，停止失败返回 `-5`，保留设备可能还在使用的内存。
             #[unsafe(no_mangle)]
             pub extern "C" fn oslab_display_stop() -> i32 {
                 SESSION
                     .with(|session| session.stop().map_or_else(|error| error, |_| 0))
                     .unwrap_or_else(|error| error)
             }
-            /// 把单次显示操作 work 限制在独占借用内，向调用者返回正 errno。
+            /// 在一次独占借用中准备、复制并提交一帧。
+            ///
+            /// - `work`  显示服务就绪时执行一次，结果为 `Ok(结果)` 或 `Err(正错误号)`。驱动和帧切片都不能逃出闭包。
+            ///
+            /// 返回闭包的结果。会话冲突时返回 `Err(16)`，服务未就绪时返回 `Err(5)`，这两种情况都不执行闭包。
             pub fn with_display<R>(
                 work: impl FnOnce(&mut $crate::VirtioGpu<'static, $hal>) -> Result<R, i64>,
             ) -> Result<R, i64> {

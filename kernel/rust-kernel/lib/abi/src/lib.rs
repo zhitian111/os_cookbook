@@ -43,6 +43,12 @@ pub const SYS_SPAWN: usize = 1032;
 pub const SYS_DISPLAY_SUBMIT: usize = 1033;
 /// 选做。读输入事件，返回记录数。
 pub const SYS_INPUT_READ: usize = 1034;
+/// 选做。从给定槽号起查找下一项，跳过空槽。
+pub const SYS_FILE_NEXT: usize = 1035;
+/// 选做。按名称读取文件信息，不复制文件内容。
+pub const SYS_FILE_STAT: usize = 1036;
+/// 选做。给已有文件改名，保留原槽和内容。
+pub const SYS_FILE_RENAME: usize = 1037;
 
 // 错误号用正数定义。报告系统调用失败时取负，例如 -ENOENT 表示找不到文件。
 /// 没有操作权限。
@@ -169,14 +175,14 @@ pub const MINIFS_NAME_BYTES: u32 = 48;
 pub const MINIFS_DATA_ALIGNMENT: u32 = 4096;
 
 // 课程盘的取值。挂载其他镜像时读盘头和每个文件项，不能把下面的数当作格式限制。
-/// 课程盘有四个基础应用、四个空位和三个图形应用相关的槽。
-pub const MINIFS_ENTRY_COUNT: u32 = 11;
+/// 课程盘有 24 个普通槽和 3 个图形应用相关的专用槽。
+pub const MINIFS_ENTRY_COUNT: u32 = 27;
 /// 课程盘的头和项表能放进第一页，数据区从下一页开始。
 pub const MINIFS_DATA_OFFSET: u32 = 4096;
 /// 课程盘创建普通文件时使用 100 KiB 的空槽。已有文件读本项的 capacity。
 pub const MINIFS_SLOT_SIZE: u32 = 102400;
 /// 课程盘的字节数，包含不同大小的专用槽。
-pub const MINIFS_IMAGE_SIZE: u32 = 35557376;
+pub const MINIFS_IMAGE_SIZE: u32 = 37195776;
 
 // 调用约定
 /// a7 在通用寄存器数组中的下标。
@@ -321,6 +327,23 @@ const _: [(); 4] = [(); core::mem::offset_of!(oslab_minifs_entry, file_length)];
 const _: [(); 8] = [(); core::mem::offset_of!(oslab_minifs_entry, name)];
 const _: [(); 56] = [(); core::mem::offset_of!(oslab_minifs_entry, data_offset)];
 const _: [(); 60] = [(); core::mem::offset_of!(oslab_minifs_entry, capacity)];
+
+/// file_next 和 file_stat 返回的文件信息。只包含名称和长度，不含镜像内的偏移。
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct oslab_file_info {
+    /// 名称长度，1 到 48 字节，不含 NUL。
+    pub name_length: u32,
+    /// 文件的实际字节数，空文件为 0。
+    pub file_length: u32,
+    /// 只读前 name_length 字节。余下字节为零，满 48 字节时没有结束符。
+    pub name: [u8; 48],
+}
+const _: [(); 56] = [(); core::mem::size_of::<oslab_file_info>()];
+const _: [(); 4] = [(); core::mem::align_of::<oslab_file_info>()];
+const _: [(); 0] = [(); core::mem::offset_of!(oslab_file_info, name_length)];
+const _: [(); 4] = [(); core::mem::offset_of!(oslab_file_info, file_length)];
+const _: [(); 8] = [(); core::mem::offset_of!(oslab_file_info, name)];
 
 /// 用户态传给 spawn 的额外参数。直接从内核创建任务时使用另一种布局。
 #[repr(C)]

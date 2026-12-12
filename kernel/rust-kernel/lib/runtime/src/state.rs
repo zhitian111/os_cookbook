@@ -32,7 +32,11 @@ pub struct KernelCell<T> {
 unsafe impl<T: Send> Sync for KernelCell<T> {}
 
 impl<T> KernelCell<T> {
-    /// 可以在 static 初始化表达式里直接使用。
+    /// 创建一份可独占借用的内核状态。可用于静态变量的初始化。
+    ///
+    /// - `value`  类型为 `T` 的初值。调用时把它交给新对象保管。
+    ///
+    /// 返回一个尚未被借用的 `KernelCell<T>`。
     pub const fn new(value: T) -> Self {
         Self {
             busy: AtomicBool::new(false),
@@ -40,14 +44,25 @@ impl<T> KernelCell<T> {
         }
     }
 
-    /// 借用期间再次访问同一对象会触发 panic。能接受借用失败时，改用 `try_with`。
+    /// 临时独占借用内部值，调用结束时自动归还。
+    ///
+    /// - `f`  在取得借用后执行一次的闭包。可以修改 `T`，返回值 `R` 不能借用内部数据。
+    ///
+    /// 直接返回 `f` 的结果。进入等待、让出处理器或切换栈之前要先结束借用。
+    ///
+    /// # Panics
+    /// 同一个对象已经被借用时触发 panic。能接受失败时用 [`Self::try_with`]。
     #[track_caller]
     pub fn with<R>(&self, f: impl FnOnce(&mut T) -> R) -> R {
         self.try_with(f)
             .expect("同一份内核状态尚未归还。请在再次借用前先退出上一次 with")
     }
 
-    /// 已有借用时立即返回 `None`，不会执行 `f`。否则返回 `Some(f(...))`。
+    /// 尝试独占借用内部值，不等待已有借用结束。
+    ///
+    /// - `f`  取得借用后执行一次的闭包。可以修改 `T`，返回值 `R` 不能借用内部数据。
+    ///
+    /// 借用成功时返回 `Some(f(...))`。同一对象已被借用时立即返回 `None`，不执行 `f`。
     pub fn try_with<R>(&self, f: impl FnOnce(&mut T) -> R) -> Option<R> {
         self.busy
             .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)

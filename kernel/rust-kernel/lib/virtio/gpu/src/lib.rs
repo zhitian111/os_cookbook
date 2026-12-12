@@ -114,9 +114,13 @@ pub struct MmioRegion {
     pub size: u64,
 }
 
-/// 解析已映射的 FDT 字节，返回声明的 Virtio-MMIO 区间。
-/// 结果只是设备树元数据；仍需映射并探测 MMIO 头部，DeviceID=0 的槽位没有设备。
-/// fdt 从扁平设备树头开始，至少覆盖其 totalsize。返回值第二项给出数组中有效项数，仅此前缀可供后续探测。
+/// 从已映射的设备树中读取 Virtio MMIO 窗口信息。
+///
+/// - `fdt`  从设备树头开始的只读字节，至少覆盖 40 字节头部和头部给出的整个 `totalsize` 范围。
+///
+/// 成功返回窗口数组和有效项数，只有前 0 到 8 个有效项可以继续探测。设备树无效时返回错误。
+///
+/// 这些只是设备树条目。仍要映射窗口、检查设备头。`DeviceID` 为 0 的槽位没有设备。
 pub fn virtio_mmio_regions(fdt: &[u8]) -> Result<([MmioRegion; 8], usize), Error> {
     /// 标准 FDT 头有十个大端 32 位字段。
     const FDT_HEADER: usize = 40;
@@ -290,11 +294,14 @@ pub struct VirtioGpu<'a, H: PollPlatform> {
 }
 
 impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
-    /// 接入已从设备树发现并映射的现代 Virtio-GPU MMIO 区间，协商功能并建立队列。
+    /// 接入已发现的现代 Virtio GPU，协商功能并建立队列。
+    ///
+    /// - `region`（读写）  设备寄存器的独占映射。课程窗口长 4096 字节，首地址按 4 字节对齐。
+    ///
+    /// 成功取得设备驱动。区间不足一页或设备不符返回 `WrongDevice`，协商或建队失败返回对应的驱动错误。
     ///
     /// # Safety
-    /// region 必须独占、长度覆盖完整设备区间，并使用正确的设备内存属性。
-    /// 映射在整个 'a 生命周期保持有效；同一组寄存器不能再创建第二个 transport。
+    /// 整个设备区间须使用正确的设备内存属性。在 `'a` 期间保持映射有效，不对同一组寄存器另建传输对象。
     pub unsafe fn attach(region: &'a mut [u8]) -> Result<Self, Error> {
         // 课程 MMIO 槽占一页，少于 0x1000 字节不足以作为完整窗口交给驱动。
         if region.len() < 0x1000 {
@@ -363,10 +370,15 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         Ok(this)
     }
 
-    /// 准备下一帧的紧凑 BGRA8888 私有 DMA 缓冲，返回可写字节切片。
-    /// 调用者须写满所有字节后再 present_frame；不能把用户页直接作为设备长期借用缓冲。
-    /// 分配失败保留之前可见帧和会话。
-    /// width 和 height 是用户逻辑像素数。切片长度恰为 width × height × 4，独占借用持续到调用方结束写入。
+    /// 为下一帧借出一段可写的私有 DMA 缓冲区。
+    ///
+    /// - `width`  每行 1 到 1280 个逻辑像素，含两端。
+    /// - `height`  每帧 1 到 720 行，含两端。
+    ///
+    /// 成功返回紧排的 BGRA8888 切片，长度恰为 `width * height * 4` 字节。尺寸非法返回 `InvalidGeometry`。
+    /// 分配失败保留之前可见的帧和会话。设备已失败时返回 `Device`。
+    ///
+    /// 写满所有像素后结束借用，再调用 [`Self::present_frame`]。不能让设备长期借用用户页。
     pub fn prepare_frame(&mut self, width: u32, height: u32) -> Result<&mut [u8], Error> {
         // 失败会话禁止继续写。只有非零且在课程上限内的逻辑尺寸才可成帧。
         if self.failed { return Err(Error::Device); }
@@ -404,8 +416,13 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         Ok(unsafe { core::slice::from_raw_parts_mut(pointer.as_ptr(), packed_bytes) })
     }
 
-    /// 将已准备的私有快照提交 GPU，并等待 RESOURCE_FLUSH 返回匹配的 fence。
-    /// 需要前一次 prepare_frame 已经结束写入。取得的证据给出用户逻辑尺寸和本帧编号。
+    /// 提交已写好的私有帧，等设备返回与本帧编号匹配的完成响应。
+    ///
+    /// 先用 [`Self::prepare_frame`] 准备本帧，写满后结束切片借用。小于 16 的维度由驱动在设备端重复边缘像素补齐。
+    ///
+    /// 成功得到 [`FrameEvidence`]，其中保留原逻辑尺寸和本帧编号。未准备帧时返回 `InvalidGeometry`，设备失败时返回驱动错误。
+    ///
+    /// 本次准备只供一次提交。再次提交前重新准备帧。
     pub fn present_frame(&mut self) -> Result<FrameEvidence, Error> {
         if self.failed { return Err(Error::Device); }
         // staged 给出一次性宽高，缺失说明调用者尚未准备帧。

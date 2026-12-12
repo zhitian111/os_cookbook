@@ -23,6 +23,6 @@ fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
 /// 函数签名中的 `!` 表示它不会返回给启动代码。
 #[unsafe(no_mangle)]
 pub extern "C" fn oslab_main() -> ! {
-    // 实验一在等待前试着发一个 A。
+    // 实验一在等待前用串口打印 Hello,World!
     runtime::oslab_unimplemented()
 }

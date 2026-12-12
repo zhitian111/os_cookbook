@@ -3,16 +3,15 @@
 打开 [src/main.c](src/main.c)，找到 `oslab_main`。先别改代码。在这个 README 所在的目录打开终端，依次运行
 
 ```sh
-make build
-make run
+make build && make run
 ```
 
 看到 `[框架启动 10]` 后，终端会停下来。看看入口的最后一行。处理器在循环里执行 `wfi` 等待事件。回到启动它的终端按 Ctrl+C。
-如果看见 `原因=interrupted`，随后 `make` 报 `Error 130`，说明这次是手动停止的。实验零做到这里，再找到终端上“原始输出”指向的文件就可以了。
+如果看见 `原因=interrupted`，随后 `make` 报 `Error 130`，说明这次是手动停止的。再找到终端上“原始输出”指向的文件，就做完了指导书里实验零的启动练习。
 
 ## 实验一第一次判题
 
-指导书的串口一章从发出一个 A 开始。先写好 `oslab_uart_put`、`oslab_uart_try_get` 和 `oslab_uart_flush`，再把下列代码放到 `oslab_main` 开头，保留原来的等待语句。
+指导书的串口一章从打印 `Hello,World!` 开始。先写好 `oslab_uart_put`、`oslab_uart_try_get` 和 `oslab_uart_flush`，再把下列代码放到 `oslab_main` 开头，保留原来的等待语句。
 
 ```c
 oslab_judge_lab_1_testcase();
@@ -24,8 +23,7 @@ oslab_uart_flush();
 保存源码，重新构建，等这次构建成功再启动评判。
 
 ```sh
-make build
-make judge
+make build && make judge
 ```
 
 按 → 展开 `all`，按 ↓ 移到实验一，回车。六个用例会依次检查发送和接收，所需字母由测试提供。
@@ -38,10 +36,11 @@ make judge
 ## 改过代码，为什么输出没变
 
 `make run`、`make judge` 和 `make debug` 直接运行 `/tmp/oslab/kernel.elf`。
+三个命令默认只用终端。实验十二手动试图形和键盘，用 `make run display=1`。评测或调试时也可以加 `display=1`。直接运行工具脚本时写 `--display=1`。
 这个文件由最近一次成功的构建更新，C、Rust 和两套完整参考工程共用它。
 改代码、切换工程或重启虚拟机后，先在当前目录执行 `make build`。
 
-构建失败时，上一次成功的 ELF 可能还在。若运行文件和本目录的 `build/kernel.elf` 不同，终端会提醒，但仍然运行共用文件。
+本次构建失败、本地 `build/kernel.elf` 缺失或与共用文件不同时，`make run`、`make judge` 和 `make debug` 都会停在启动之前。修正错误，在当前目录重新执行 `make build`。旧的运行记录仍在。
 两份文件相同也只能说明上次构建成功，不能说明刚保存的修改已经编译。需要看完整命令时，在末尾加 `V=1`。
 
 | 我想看什么 | 从哪里找 |

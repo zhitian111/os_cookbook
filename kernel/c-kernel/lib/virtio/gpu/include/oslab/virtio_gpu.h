@@ -109,35 +109,31 @@ struct oslab_vgpu {
     bool failed;
 };
 
-/* 初次调用需传入全零实例。registers 来自设备树发现、正确映射并验证
- * DeviceID 的 Virtio-MMIO v2 端点；init 完成协商和队列准备。
- * 同一会话可以连续present；每次复制并等待设备完成，shutdown后可再初始化。 */
-/** @brief 协商并启动 GPU，会话初次使用须全零。
- * @param gpu 设备状态和本次会话拥有的队列、租约。
- * @param registers 已正确映射的 32 位 MMIO 设备窗口。
- * @param dma 该平台提供且在本次会话内有效的 DMA 回调表。
- * @param context 传给 DMA 回调的内核上下文。
- * @return 设备接受所选特性和两条队列后为真。
+/**
+ * @brief 协商设备特性并初始化显示队列。
+ * @param[in,out] gpu 本次会话独占的可写状态，首次使用前清零，成功停止前一直有效。
+ * @param[in,out] registers 已映射的 Virtio-MMIO v2 窗口，按 4 字节对齐。先核对 `DeviceID` 为 GPU，使用期间独占映射的 4096 字节。
+ * @param[in] dma 驱动需要的 DMA 回调表，整个会话期间一直有效。
+ * @param[in,out] context 交给各个回调的内核上下文，须与这张表配套。
+ * @return 设备接受特性并完成两条队列的设置时返回 `true`，可连续提交多帧。返回 `false` 时先确认设备不再访问内存，才能回收资源。
  */
 bool oslab_vgpu_init(struct oslab_vgpu *gpu, volatile uint32_t *registers,
                      const struct oslab_vgpu_dma_ops *dma, void *context);
-/* bgra 每像素四字节，byte_len 必须等于 width*height*4；驱动复制到
- * 私有DMA存储再上传刷新；同尺寸复用资源，调用者无需保留原像素缓冲。 */
-/** @brief 将紧密 BGRA 输入复制到私有 DMA 区，上传并等待完成。
- * @param gpu 设备状态和本次会话拥有的队列、租约。
- * @param bgra 调用期间可读的紧密 BGRA 像素缓冲。
- * @param byte_len 输入缓冲的总字节数。
- * @param width 原图的列数。少于 16 列时驱动在右边重复最后一列。
- * @param height 原图的行数。少于 16 行时驱动在下方重复最后一行。
- * @return 设备确认完成本帧更新时为真。
+/**
+ * @brief 把紧排的 BGRA 图像复制到私有 DMA 内存，上传并等待设备确认。
+ * @param[in,out] gpu 已成功初始化且未失败的会话。
+ * @param[in] bgra 调用期间可读的像素缓冲。返回后可以复用，驱动不会保留这个指针。同尺寸的帧复用驱动内的资源。
+ * @param[in] byte_len 严格等于 `width * height * 4`，不含行间填充。
+ * @param[in] width 原图每行 1 到 1280 个像素。少于 16 列时由驱动重复最后一列。
+ * @param[in] height 原图 1 到 720 行。少于 16 行时由驱动重复最后一行。
+ * @return 设备确认完成本帧更新时返回 `true`，参数无效、分配失败或设备出错时返回 `false`。
  */
 bool oslab_vgpu_present(struct oslab_vgpu *gpu, const uint8_t *bgra,
                         size_t byte_len, uint32_t width, uint32_t height);
-/* 关闭输出并请求设备复位，当前实现确认 Status 为零后回收租约。
- * 超时保留设备可能仍使用的内存；false 不能当作全部资源已安全回收。 */
-/** @brief 发起复位，确认设备停止后回收租约。
- * @param gpu 设备状态和本次会话拥有的队列、租约。
- * @return 设备确认复位且租约均收回时为真。
+/**
+ * @brief 请求复位，确认设备状态归零后回收租约。成功关闭后可重新初始化。
+ * @param[in,out] gpu 原会话状态，保留设备映射和回调上下文直到复位与回收结束。
+ * @return 设备确认复位且租约均已收回时返回 `true`。超时或仍有租约时返回 `false`，保留设备可能使用的内存。
  */
 bool oslab_vgpu_shutdown(struct oslab_vgpu *gpu);
 

@@ -101,39 +101,38 @@ struct oslab_vinput_event {
     int32_t value;
 };
 
-/** @brief 查询一个已经映射的 Virtio 窗口是否支持指定的 EV_KEY 代码。
- * @param registers 已映射、当前由调用者独占配置访问的寄存器窗口。
- * @param code 键码。课程用 30（KEY_A）区分键盘和 tablet。
- * @return 不是输入设备或不支持该键时返回 false。不会启动或复位队列。
+/**
+ * @brief 查询 Virtio 输入设备的按键位图，不启动或复位队列。
+ * @param[in,out] registers 由调用者独占配置访问的寄存器窗口，按 4 字节对齐，完整映射 4096 字节。
+ * @param[in] code 按键编号。课程用 30（A 键）区分键盘与指针设备。位图上限为 128 字节，最多覆盖键码 0 到 1023。
+ * @return 对应位为 1 时返回 `true`。设备不符、查询失败、越过实际位图或该位为零时返回 `false`。
  */
 bool oslab_vinput_has_key(volatile uint32_t *registers, uint16_t code);
 
-/** @brief 复位输入设备、协商特性、配置两个队列并发布接收缓冲。
- * @param input 与该设备绑定的输入会话状态。
- * @param registers 已正确映射的 32 位 MMIO 设备窗口。
- * @param dma 该平台提供且在本次会话内有效的 DMA 回调表。
- * @param context 传给 DMA 回调的内核上下文。
- * @return 完成协商并向设备发布事件缓冲时为真。
- * 初始化失败后若 registers 已记入实例，调用 oslab_vinput_shutdown 回收部分建好的队列。
+/**
+ * @brief 复位输入设备，协商特性，配置两个队列并发布接收缓冲。
+ * @param[in,out] input 专属于本次会话的可写实例，不能同时用于其他设备。
+ * @param[in,out] registers 独占的 4096 字节输入设备窗口，按 4 字节对齐，保持映射直到停止。
+ * @param[in] dma 完整的 DMA 回调表，使用期间一直有效。
+ * @param[in,out] context 传给每个回调的上下文。遵守这张回调表的类型和生命周期要求。
+ * @return 完成协商并发布事件缓冲时返回 `true`。若失败且实例已记录窗口地址，调用 oslab_vinput_shutdown() 处理部分建好的队列。
  */
 bool oslab_vinput_init(struct oslab_vinput *input,
                        volatile uint32_t *registers,
                        const struct oslab_vinput_dma_ops *dma,
                        void *context);
-/* 非阻塞读取一个已完成事件；暂无事件或状态/参数无效时返回 false。
- * 成功后对应缓冲重新加入可用队列，供设备填入后续事件。 */
-/** @brief 非阻塞读取并重用一个已完成事件的缓冲。
- * @param input 与该设备绑定的输入会话状态。
- * @param out_event 成功时写入解码后的一个原始事件。
- * @return 读到一条完整有效事件时为真。暂无事件或会话无效时为假。
+/**
+ * @brief 非阻塞地取一个设备已完成的事件，成功后把对应缓冲重新交给设备。
+ * @param[in,out] input 已成功启动且仍在原地址的会话。
+ * @param[out] out_event 非空可写地址，接收一个解码后的原始事件，成功后才能读取。
+ * @return 读到一条完整有效的事件返回 `true`。无新事件、会话或参数无效时返回 `false`。
  */
 bool oslab_vinput_next(struct oslab_vinput *input,
                        struct oslab_vinput_event *out_event);
-/* 请求复位，并确认 Status 及两个队列的 QueueReady 都归零后回收租约。
- * 超时或回收失败返回 false，此时不能假定 DMA 内存已全部释放。 */
-/** @brief 确认设备和队列复位后回收设备持有的内存。
- * @param input 与该设备绑定的输入会话状态。
- * @return 确认设备和两个队列停止并回收租约时为真。
+/**
+ * @brief 复位输入设备，确认状态和两条队列的 QueueReady 都归零后回收租约。
+ * @param[in,out] input 与设备绑定的原会话，保持窗口和 DMA 上下文仍然可用。
+ * @return 完成复位和回收时返回 `true`。超时或回收失败返回 `false`，不能假定所有 DMA 内存都已释放。
  */
 bool oslab_vinput_shutdown(struct oslab_vinput *input);
 

@@ -82,8 +82,13 @@ unsafe impl GlobalAlloc for OslabGlobalAllocator {
 #[cfg_attr(feature = "install-global", global_allocator)]
 pub static OSLAB_GLOBAL_ALLOCATOR: OslabGlobalAllocator = OslabGlobalAllocator;
 
-/// 申请未初始化的内存。大小为 0、对齐超过 4096 或空间不足时返回错误。
-/// 成功后由调用者负责初始化，并在用完后调用 [`deallocate`]。
+/// 分配未初始化的内核堆内存。用完后调用 [`deallocate`]。
+///
+/// - `layout`  `size()` 是所需字节数，必须大于 0。`align()` 是字节对齐，取 1 到 4096 之间的 2 的幂，含两端。
+///   本堆把小于 16 的对齐提高到 16。构造 [`Layout`] 时，对齐值 0 本身就是无效的。
+///
+/// 成功返回 `Ok(首地址)`，先初始化再读。长度为 0、对齐超过 4096 或没有足够空间时返回 [`KernelAllocError`]，
+/// 其中保留长度、请求的对齐和实际尝试的对齐。
 pub fn fallible_allocate(layout: Layout) -> Result<NonNull<u8>, KernelAllocError> {
     let effective_alignment = layout.align().max(KERNEL_HEAP_DEFAULT_ALIGNMENT);
     NonNull::new(OSLAB_GLOBAL_ALLOCATOR.allocate(layout)).ok_or(KernelAllocError {
@@ -95,20 +100,29 @@ pub fn fallible_allocate(layout: Layout) -> Result<NonNull<u8>, KernelAllocError
 
 /// 释放 [`fallible_allocate`] 返回的整块内存。
 ///
+/// - `pointer`  分配得到的原首地址，不接受块内指针。
+/// - `layout`  原请求的布局，包括当时传入的对齐值。例如申请时用 8，释放时仍用 8。
+///
 /// # Safety
-/// 传回分配时得到的原指针和相同的 `layout`。每块只能归还一次，
-/// 调用后也不能再通过其他指针访问这块内存。
+/// 指针与布局必须来自同一次成功分配。每块只能归还一次，释放后不能再通过其他指针访问这块内存。
 pub unsafe fn deallocate(pointer: NonNull<u8>, layout: Layout) {
     unsafe { GlobalAlloc::dealloc(&OSLAB_GLOBAL_ALLOCATOR, pointer.as_ptr(), layout) };
 }
 
-/// 返回堆区总字节数。刚分配过一个对象，这个值仍然是 16 MiB。
+/// 查询堆区总字节数，包含块头和对齐填充所需的空间。
+///
+/// 初始化前返回 0。启动后返回 16 MiB 对应的字节数，分配和释放不改变这个值。
 pub fn usable_bytes() -> usize {
     // C 实现只读堆边界，临界区结束时恢复原来的 SIE。
     unsafe { contract::oslab_heap_usable_bytes() }
 }
 
-/// 遇到无法恢复的分配错误时，把请求大小和对齐要求交给 panic 处理函数。
+/// 处理调用者无法继续执行的分配失败。
+///
+/// - `layout`  本次分配请求的原始布局，字节数取自 `size()`，字节对齐取自 `align()`。
+///
+/// # Panics
+/// 将请求大小和至少提高到 16 字节的对齐值交给 panic 处理函数，不再返回。
 pub fn handle_infallible_oom(layout: Layout) -> ! {
     panic!(
         "oslab-kernel-allocator-oom: size={} alignment={}",

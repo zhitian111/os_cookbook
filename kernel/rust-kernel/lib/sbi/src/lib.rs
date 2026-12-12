@@ -91,7 +91,9 @@ fn base_call(fid: usize, arg0: usize) -> SbiRet {
     word_result(unsafe { arch::call(arg0, 0, 0, 0, 0, 0, fid, SBI_EID_BASE) })
 }
 
-/// 查询 SBI 规范版本。`value` 的第 30 至 24 位是主版本，低 24 位是次版本。
+/// 查询固件支持的 SBI 规范版本。
+///
+/// 先查 `error`。为 0 时，`value` 的第 30 至 24 位是主版本，低 24 位是次版本。出错时忽略 `value`。
 #[unsafe(no_mangle)]
 pub extern "C" fn oslab_sbi_base_get_spec_version() -> SbiRet {
     base_call(BASE_GET_SPEC_VERSION, 0)
@@ -109,7 +111,11 @@ pub extern "C" fn oslab_sbi_base_get_impl_version() -> SbiRet {
     base_call(BASE_GET_IMPL_VERSION, 0)
 }
 
-/// 查询扩展。调用成功后，`value` 非零表示支持 `eid` 对应的扩展。
+/// 向 BASE 查询一项扩展，区分“查询出错”和“查询成功但没有这项扩展”。
+///
+/// - `eid`  待查询的扩展号，按有符号 32 位整数扩展到机器字。例如 TIME 用 `0x54494d45`，SRST 用 `0x53525354`。
+///
+/// `error` 为 0 时，`value` 非零表示支持，零表示不支持。`error` 非零时忽略 `value`。
 #[unsafe(no_mangle)]
 pub extern "C" fn oslab_sbi_base_probe_extension(eid: usize) -> SbiRet {
     base_call(BASE_PROBE_EXTENSION, eid)
@@ -133,7 +139,12 @@ pub extern "C" fn oslab_sbi_base_get_mimpid() -> SbiRet {
     base_call(BASE_GET_MIMPID, 0)
 }
 
-/// 把时钟中断设在 `time` 达到 `absolute_ticks` 时。传入绝对期限，忽略 `value`。
+/// 设置下一次时钟中断的绝对期限。
+///
+/// - `absolute_ticks`  到期时 `time` 的读数，单位与 `rdtime` 相同，范围是整个 64 位无符号区间。
+///   希望再等 n 个计数单位时，先检查加法不溢出，再传当前读数加 n。全 1 用于将期限推至最远。
+///
+/// `error` 为 0 表示成功，否则给出固件错误码。忽略 `value`。
 #[unsafe(no_mangle)]
 pub extern "C" fn oslab_sbi_time_set_timer(absolute_ticks: u64) -> SbiRet {
     // RV64 的 a0 能完整装下 64 位截止时刻。
@@ -155,7 +166,12 @@ pub extern "C" fn oslab_sbi_time_set_timer(absolute_ticks: u64) -> SbiRet {
     }
 }
 
-/// 请求固件关机或复位。成功时不会返回，失败时检查 `error`。
+/// 请固件关机或重启。关机前要另行排空串口。
+///
+/// - `reset_type`  标准类型为 0（关机）、1（冷重启）和 2（热重启）。可用类型取决于固件。
+/// - `reason`  标准原因为 0（不指定原因）和 1（系统故障）。实验中正常关机时两个参数都传 0。
+///
+/// 成功时不返回。若收到返回值，读取 `error` 中的固件错误码，忽略 `value`。
 #[unsafe(no_mangle)]
 pub extern "C" fn oslab_sbi_system_reset(reset_type: u32, reason: u32) -> SbiRet {
     arch::fence_iorw();

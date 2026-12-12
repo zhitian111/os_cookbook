@@ -8,7 +8,7 @@
  * 启动代码没有为这个函数准备返回路径，所以即使什么也不做，也要留在循环里。 */
 __attribute__((noreturn)) void oslab_main(void)
 {
-    /* 实验一在循环前试着发一个 A。 */
+    /* 实验一在循环前用串口打印 Hello,World! */
     for (;;) {
         __asm__ volatile("wfi" ::: "memory");
     }

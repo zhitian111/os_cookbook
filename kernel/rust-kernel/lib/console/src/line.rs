@@ -31,7 +31,11 @@ pub struct LineReader<'buffer> {
 }
 
 impl<'buffer> LineReader<'buffer> {
-    /// 长度为 16 的缓冲区最多能存 15 个输入字节，最后一个位置留给 NUL。
+    /// 准备一个空行。读取器在整个使用期间独占借用这块缓冲区。
+    ///
+    /// - `buffer`（写出）  用来存放读入的字节，无须事先清零。至少 1 字节，容量包括末尾的零。长度为 1 时只能装空行，长度为 64 时最多放 63 字节正文。
+    ///
+    /// 成功时将首字节清零并返回读取器。空切片返回 [`LineInitError::EmptyBuffer`]，不写缓冲区。
     pub fn new(buffer: &'buffer mut [u8]) -> Result<Self, LineInitError> {
         if buffer.is_empty() {
             return Err(LineInitError::EmptyBuffer);
@@ -56,7 +60,11 @@ impl<'buffer> LineReader<'buffer> {
         self.length == 0
     }
 
-    /// 当前内容，不含末尾的 NUL。输入可以是任意字节，未必是合法的 UTF-8。
+    /// 借用当前已保存的正文，空行对应空切片。
+    ///
+    /// 返回 `self.len()` 个字节，不含行尾和结尾的 NUL。输入可能不是合法的 UTF-8。
+    ///
+    /// 切片借用 `self`。若数据还要留到下一次 [`Self::poll`] 之后，请先复制。
     pub fn line(&self) -> &[u8] {
         &self.buffer[..self.length]
     }
@@ -74,11 +82,14 @@ impl<'buffer> LineReader<'buffer> {
         self.buffer[0] = 0;
     }
 
-    /// 处理已到达的字节。没有新输入时立即返回。
-    /// CR、LF、CRLF 都能结束一行。BS 和 DEL 每次删一个字节。
+    /// 从上次停下的位置继续读。没有新输入时立即返回。
     ///
-    /// 返回 [`LineResult::Ready`] 或 [`LineResult::Overflow`] 后，
-    /// 请先读走这一行。下次轮询会清空缓冲区，开始新的一行。
+    /// - `self`（读写）  同一个读取器。CR、LF、CRLF 都能结束一行，BS 和 DEL 每次删一个已存的字节。
+    ///
+    /// [`LineResult::Pending`] 表示继续等，[`LineResult::Nul`] 表示遇到零字节，两者都保留当前内容。
+    /// [`LineResult::Ready`] 表示整行可用，[`LineResult::Overflow`] 表示仅保留前缀，余下字节已丢弃到行尾。
+    ///
+    /// 后两种情况请先用 [`Self::line`] 取走内容，下次轮询会清空这一行。
     pub fn poll(&mut self) -> LineResult {
         if self.ready {
             self.begin_next_line();

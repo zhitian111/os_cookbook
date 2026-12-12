@@ -13,7 +13,11 @@
 
 #if defined(__riscv) && (__riscv_xlen == 64)
 
-/** 一条 csrrc 读出旧的 sstatus 并清除 SIE，只把进入临界区时的 SIE 留给调用者。 */
+/**
+ * @brief 读出原来的 SIE，再关闭本核的 S 态中断。
+ * @return 只保留 `sstatus` 的第 1 位。中断原先关闭返回 0，原先开启返回 2。将这个值留给配对的恢复操作。
+ * @note S 态下用一条 `csrrc` 读出旧值并清除 SIE。嵌套进入时，每一层分别保留自己的返回值。
+ */
 static inline uintptr_t oslab_heap_irq_save_disable(void)
 {
     uintptr_t prior;
@@ -25,7 +29,11 @@ static inline uintptr_t oslab_heap_irq_save_disable(void)
     return prior & OSLAB_SSTATUS_SIE;
 }
 
-/** 只恢复 SIE，避免覆盖临界区里对 sstatus 其他位的修改。 */
+/**
+ * @brief 离开堆的临界区，仅恢复 SIE，不覆盖其他状态位。
+ * @param[in] saved_sie 本层 oslab_heap_irq_save_disable() 的原返回值，0 保持关闭，2 恢复开启。不要用布尔值 1 表示开启。
+ * @pre 从保存到恢复之间保持 SIE 关闭。嵌套的临界区从最内层开始退出。
+ */
 static inline void oslab_heap_irq_restore(uintptr_t saved_sie)
 {
     /* 若分配发生在中断处理过程中，进来时 SIE 已经是 0。离开时也得保持关闭。 */
