@@ -28,6 +28,13 @@ def build(output, prefix):
                         "BUILD_DIR=" + str(folder), "RISCV_PREFIX=" + prefix], check=True)
         audit(elf)
         programs.append(elf)
+    # 实验九还没有 shell。给试跑入口提供与镜像中相同的三个带参程序。
+    for name in ("ls", "stat", "mv"):
+        folder = stage / name
+        subprocess.run(["make", "-C", str(ROOT / "user/c/apps" / name), "all",
+                        "BUILD_DIR=" + str(folder), "RISCV_PREFIX=" + prefix], check=True)
+        audit(folder / (name + ".elf"))
+        programs.append(folder / (name + ".elf"))
     play = stage/'play/play.elf'
     for name in ('play', 'install-play'):
         elf = stage/name/(name+'.elf')

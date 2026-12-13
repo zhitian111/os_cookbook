@@ -8,7 +8,11 @@
 #include <oslab/framework.h>
 #include <oslab/memory.h>
 
-/** @brief 只解码启动代码在 64 KiB 页表区里建立的下级表指针。 */
+/**
+ * @brief 解码启动页表里的下一级页表地址，只供 teaching_map_pool() 查表使用。
+ * @param[in] entry 上一级表的原始 64 位表项。低 10 位必须等于 1，右移 10 位取出的物理页号为 `0x83014` 至 `0x83022`，含两端。
+ * @return 符合本工程启动布局时返回下级页表的内核地址，否则返回 `NULL`。返回值借自启动页表，不能自行释放。
+ */
 static inline volatile uint64_t *teaching_boot_table(uint64_t entry) {
     uint64_t ppn = entry >> 10;
     if ((entry & 1023) != 1 || ppn <= 0x83013 || ppn >= 0x83023) return NULL;
@@ -54,8 +58,10 @@ static inline int32_t teaching_map_pool(void) {
 }
 
 /**
- * @brief 分配两页写入不同字节，归还第一页后验证第二页仍可读取，再归还第二页。
- * @param teaching_page_address 把分配到的物理页地址转换为可访问的内核别名的回调。
+ * @brief 试分配两张页并写入 A 和 B。归还第一页后读回第二页，最后归还第二页。
+ * @param[in] teaching_page_address 地址换算函数，接收按 4096 字节对齐的页首物理地址，返回对应的内核可写指针。没有映射时返回空指针。
+ * @note 结果输出到串口。未能取得两张不同的页或缺少映射时，不向页内写字节。
+ * @pre 先准备页池映射和分配接口。传入有效的函数，确保返回的非空指针在归还相应页之前一直指向该页且可读写。
  */
 static inline void teaching_try_pages(void *(*teaching_page_address)(uintptr_t)) {
     uint64_t a, b;

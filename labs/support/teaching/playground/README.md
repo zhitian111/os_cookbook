@@ -18,7 +18,7 @@ let installed = unsafe { teaching::run("install-play") };
 let _ = console::oslab_println!("play 安装结果 = {:?}", installed);
 ```
 
-在工程目录运行 `make build`、`make run`。看到“已装入 play”就可以进 shell 玩了。安装程序会把课程预编译的 ELF 写进一个普通空槽。遇到已有的同名文件会保留它。想在下一次启动也玩，可以把这行调用留在启动路径上。关闭 QEMU 后，便签和本次对镜像的修改都会随之消失。
+在工程目录运行 `make build`、`make run`。要玩实验十二的 `play move`，第二条命令用 `make run display=1`。看到“已装入 play”就可以进 shell 玩了。安装程序会把课程预编译的 ELF 写进一个普通空槽。遇到已有的同名文件会保留它。想在下一次启动也玩，可以把这行调用留在启动路径上。关闭 QEMU 后，便签和本次对镜像的修改都会随之消失。
 
 ## 选个玩法
 

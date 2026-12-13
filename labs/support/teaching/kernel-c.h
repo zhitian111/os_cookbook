@@ -7,19 +7,37 @@
 #include <oslab/framework.h>
 #include <oslab/lab_api.h>
 
-/* argv 传实际字节数，末尾的 NUL 不算。 */
+/**
+ * @brief 计算一个试跑参数的正文长度。
+ * @param[in] text 非空指针，须可读到结尾的 NUL。允许空串。
+ * @return 不含末尾 NUL 的字节数。
+ */
 static inline size_t teaching_length(const char *text) {
     size_t n = 0;
     while (text[n]) ++n;
     return n;
 }
 
+/**
+ * @brief 逐字节判断两个试跑名是否相同。
+ * @param[in] a 第一个以 NUL 结尾的非空字符串指针。
+ * @param[in] b 第二个以 NUL 结尾的非空字符串指针。
+ * @return 两个名称完全相同返回 1，否则返回 0。
+ */
 static inline int teaching_equal(const char *a, const char *b) {
     while (*a && *a == *b) { ++a; ++b; }
     return *a == *b;
 }
 
-/** @brief 按课程输入名取出一份 ELF。试跑程序最多用四个参数，无参数时走 task_create。 */
+/**
+ * @brief 按课程输入名称找 ELF，创建一个任务，暂不调度。
+ * @param[in] name 非空、以 NUL 结尾的完整逻辑名，例如 `teaching/services.elf`。
+ * @param[in] argc 数组项数。这个 C 辅助函数只留了 4 个描述符，允许 0 到 4 项。0 表示改用无参数入口。
+ * @param[in] argv 含 `argc` 个字符串指针的数组，包含调用者提供的第 0 项。每项是最多 255 字节的 UTF-8 正文，后接 NUL。无参数可传 `NULL`。
+ * @param[out] task 非空、对齐且可写的任务号地址。仅当返回 0 时才读这里的值。
+ * @return 成功返回 0。找不到非空文件、复制失败或参数超过 4 项返回 `-22`，分配临时缓冲区失败返回 `-12`，创建失败传回内核错误码。
+ * @note 进入任务创建函数前就失败时不写任务号。创建返回后，辅助函数立即释放临时 ELF。
+ */
 static inline int32_t teaching_create(const char *name, uint64_t argc,
                                      const char *const *argv, uint64_t *task) {
     size_t bytes = 0;
@@ -49,7 +67,11 @@ static inline int32_t teaching_create(const char *name, uint64_t argc,
     return rc;
 }
 
-/* 把内核实际分配的队列号交给用户。uint64_t 的十进制写法最多 20 位，再留一字节给 NUL。 */
+/**
+ * @brief 把任务号或队列号写成无符号十进制字符串。
+ * @param[in] value 可取整个 64 位无符号范围，最多 20 位十进制数。
+ * @param[out] out 至少 21 字节的可写数组，含一个结尾 NUL。
+ */
 static inline void teaching_decimal(uint64_t value, char out[21]) {
     char reverse[20];
     size_t n = 0;
@@ -59,10 +81,13 @@ static inline void teaching_decimal(uint64_t value, char out[21]) {
 }
 
 /**
- * @brief 在空闲的内核里试跑用户程序。每个成功创建的任务只 join 一次。
- * @param mode hello、cat、cat-notes、files、files-rw、heap、yield、timer、
- *             sleep、read、mq-fifo、mq、install-play、frame 或 graphics。
- * @return 各次调用成功且程序按预期退出时返回 0。其余情况保留第一个错误。
+ * @brief 在没有其他任务的内核里试跑一组程序，核对结果并回收已创建的任务和队列。
+ * @param[in] mode 以 NUL 结尾的非空试跑名，按字节精确匹配。
+ * 可选 `hello`、`cat`、`cat-notes`、`frame`、`heap`、`yield`、`timer`、`sleep`、`read`、
+ * `files`、`files-rw`、`ls`、`stat-notes`、`rename-notes`、`mq-fifo`、`mq`、`install-play` 或 `graphics`。
+ * @return 步骤及退出结果均符合预期返回 0。未知名称返回 `-22`，退出状态不符返回 `-1`。有多个错误时返回第一个。
+ * @note `cat` 故意不给文件名，预期退出值是 2，其他模式预期为 0。
+ * @pre 先准备所选程序需要的内核服务。`read` 需要从终端输入一个字节。
  */
 static inline int32_t teaching_run(const char *mode) {
     uint64_t tasks[2] = {0}, queues[2] = {0};
@@ -90,6 +115,19 @@ static inline int32_t teaching_run(const char *mode) {
     } else if (teaching_equal(mode, "cat-notes")) {
         const char *args[] = {"cat", "notes"};
         rc = teaching_create(cat, 2, args, &tasks[0]);
+        if (rc == 0) task_count = 1;
+    } else if (teaching_equal(mode, "ls") || teaching_equal(mode, "stat-notes") ||
+               teaching_equal(mode, "rename-notes")) {
+        /* 直接把参数放到用户栈，不依赖下一章的 spawn。改名后请在同一次挂载中再看 ls。 */
+        const char *list[] = {"ls", "-l"};
+        const char *info[] = {"stat", "notes"};
+        const char *move[] = {"mv", "notes", "hello.txt"};
+        if (teaching_equal(mode, "ls"))
+            rc = teaching_create("teaching/ls.elf", 2, list, &tasks[0]);
+        else if (teaching_equal(mode, "stat-notes"))
+            rc = teaching_create("teaching/stat.elf", 2, info, &tasks[0]);
+        else
+            rc = teaching_create("teaching/mv.elf", 3, move, &tasks[0]);
         if (rc == 0) task_count = 1;
     } else if (teaching_equal(mode, "files-rw")) {
         const char *args[] = {"files", "readback"};

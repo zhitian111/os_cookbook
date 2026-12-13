@@ -139,6 +139,9 @@ def links(key,out,prefix="riscv64-unknown-elf-"):
                     'oslab_space_copy_in', 'oslab_space_copy_out']
         if key == 'lab10-spawn/completion':
             required.append('oslab_task_bind_completion')
+    elif key == 'lab9-minifs/extensions':
+        required = ['oslab_minifs_mount', 'oslab_minifs_unmount', 'oslab_task_create_args',
+                    'oslab_task_run', 'oslab_task_join', 'oslab_task_address_space', 'oslab_space_copy_in']
     elif key == 'lab9-minifs/mount':
         required = ['oslab_minifs_mount', 'oslab_minifs_unmount', 'oslab_minifs_lookup']
     elif key in ('lab9-minifs/minifs', 'lab9-minifs/minifs-interop'):

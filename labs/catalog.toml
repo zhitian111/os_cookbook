@@ -203,6 +203,15 @@ entry = "oslab_judge_lab_9_group_minifs_interop_testcase"
 returns = true
 
 [[groups]]
+id = "lab9-minifs/extensions"
+title = "查询、遍历和改名（选做）"
+lab = 9
+module = "lab9-minifs/extensions"
+execution_scope = "direct"
+entry = "oslab_judge_lab_9_group_extensions_testcase"
+returns = true
+
+[[groups]]
 id = "lab10-spawn/app-abi"
 title = "程序入口和标准输入"
 lab = 10
@@ -442,6 +451,21 @@ points = "2"
 [[score_buckets]]
 id = "minifs-interop"
 cases = ["Rust-wrapper-roundtrip"]
+points = "1"
+
+[[score_buckets]]
+id = "optional-stat"
+cases = ["stat.info", "stat.errors"]
+points = "1/2"
+
+[[score_buckets]]
+id = "optional-dir"
+cases = ["dir.first", "dir.holes", "dir.end", "dir.empty", "dir.output"]
+points = "3/2"
+
+[[score_buckets]]
+id = "optional-rename"
+cases = ["rename.in-place", "rename.same", "rename.conflict", "rename.names"]
 points = "1"
 
 [[score_buckets]]
@@ -2714,6 +2738,315 @@ variants = ["default"]
 checks = [{"id" = "input.bytes", "phase" = "main", "variant" = "default", "label" = "镜像长度（字节）", "kind" = "measured-equality", "expectation" = "本次使用的 MiniFS 镜像长度"}, {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载含有用户程序的镜像", "kind" = "value", "expected" = 0}, {"id" = "image.lookup", "phase" = "main", "variant" = "default", "label" = "按名称查找用户程序", "kind" = "value", "expected" = 0}, {"id" = "tasks.created", "phase" = "main", "variant" = "default", "label" = "成功创建任务的次数", "kind" = "value", "expected" = 1}, {"id" = "tasks.joined", "phase" = "main", "variant" = "default", "label" = "成功回收任务的次数", "kind" = "value", "expected" = 1}, {"id" = "tasks.exit_matches", "phase" = "main", "variant" = "default", "label" = "退出值为 0 的次数", "kind" = "value", "expected" = 1}, {"id" = "tasks.normal_exits", "phase" = "main", "variant" = "default", "label" = "正常退出的次数（reason=1）", "kind" = "value", "expected" = 1}, {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "最后一次卸载的返回值", "kind" = "value", "expected" = 0}]
 score_bucket = "minifs-interop"
 points = "1"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "stat.info"
+display = "STAT-01"
+purpose = "查询 seed 和长名空文件，检查实际长度、完整名称和未用字节。"
+entry = "oslab_judge_lab_9_case_stat_info_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.query", "user.info", "user.long", "user.full", "cleanup.unmount", "image.exact"]
+name = "短名与 48 字节名"
+category = "functional"
+requirement = "optional"
+title = "短名与 48 字节名"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.query", "phase" = "main", "variant" = "default", "label" = "查询 seed 的返回值", "kind" = "value", "expected" = 0},
+    {"id" = "user.info", "phase" = "main", "variant" = "default", "label" = "名称 seed、文件长 3，其余字节清零", "kind" = "value", "expected" = 1},
+    {"id" = "user.long", "phase" = "main", "variant" = "default", "label" = "查询 48 字节名的返回值", "kind" = "value", "expected" = 0},
+    {"id" = "user.full", "phase" = "main", "variant" = "default", "label" = "名称完整、文件长 0，记录两侧不变", "kind" = "value", "expected" = 1},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-stat"
+points = "1/4"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "stat.errors"
+display = "STAT-02"
+purpose = "依次试大小写不同的名称、非法名称和不可用的地址，失败时输出区不变。"
+entry = "oslab_judge_lab_9_case_stat_errors_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.missing", "user.syntax", "user.empty", "user.long", "user.null", "user.unchanged", "user.cross", "user.prefix", "user.overflow", "user.missing-out", "cleanup.unmount", "image.exact", "detached.finished", "detached.unmounted", "detached.retained"]
+name = "查询失败不写输出"
+category = "functional"
+requirement = "optional"
+title = "查询失败不写输出"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.missing", "phase" = "main", "variant" = "default", "label" = "只有 seed 时查询 Seed", "kind" = "value", "expected" = -2},
+    {"id" = "user.syntax", "phase" = "main", "variant" = "default", "label" = "首字节是点", "kind" = "value", "expected" = -22},
+    {"id" = "user.empty", "phase" = "main", "variant" = "default", "label" = "查询空名称", "kind" = "value", "expected" = -22},
+    {"id" = "user.long", "phase" = "main", "variant" = "default", "label" = "名称长 49 字节", "kind" = "value", "expected" = -36},
+    {"id" = "user.null", "phase" = "main", "variant" = "default", "label" = "名称地址为空", "kind" = "value", "expected" = -14},
+    {"id" = "user.unchanged", "phase" = "main", "variant" = "default", "label" = "查询失败后保留原输出区", "kind" = "value", "expected" = 1},
+    {"id" = "user.cross", "phase" = "main", "variant" = "default", "label" = "输出跨过栈顶", "kind" = "value", "expected" = -14},
+    {"id" = "user.prefix", "phase" = "main", "variant" = "default", "label" = "跨界失败时前 8 字节不变", "kind" = "value", "expected" = 1},
+    {"id" = "user.overflow", "phase" = "main", "variant" = "default", "label" = "输出地址加 56 溢出", "kind" = "value", "expected" = -75},
+    {"id" = "user.missing-out", "phase" = "main", "variant" = "default", "label" = "名称不存在，不检查输出区", "kind" = "value", "expected" = -2},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+    {"id" = "detached.finished", "phase" = "main", "variant" = "default", "label" = "卸载后再次运行任务并回收", "kind" = "value", "expected" = 1},
+    {"id" = "detached.unmounted", "phase" = "main", "variant" = "default", "label" = "卸载后查询合法名返回 -2", "kind" = "value", "expected" = -2},
+    {"id" = "detached.retained", "phase" = "main", "variant" = "default", "label" = "未挂载时输出区不变", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-stat"
+points = "1/4"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "dir.first"
+display = "DIR-01"
+purpose = "从游标 0 取得 seed，返回 1，文件长度为 3。"
+entry = "oslab_judge_lab_9_case_dir_first_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.cursor", "user.info", "cleanup.unmount", "image.exact"]
+name = "从第一个槽开始"
+category = "functional"
+requirement = "optional"
+title = "从第一个槽开始"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.cursor", "phase" = "main", "variant" = "default", "label" = "第 0 号槽后的游标", "kind" = "value", "expected" = 1},
+    {"id" = "user.info", "phase" = "main", "variant" = "default", "label" = "读到 seed、文件长 3，名称尾部为零", "kind" = "value", "expected" = 1},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-dir"
+points = "3/10"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "dir.holes"
+display = "DIR-02"
+purpose = "从游标 1 跳过空槽，读到长名空文件，再用返回值继续找到 Notes。"
+entry = "oslab_judge_lab_9_case_dir_holes_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.cursor", "user.full", "user.advance", "user.info", "cleanup.unmount", "image.exact"]
+name = "跳过空槽后继续"
+category = "functional"
+requirement = "optional"
+title = "跳过空槽后继续"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.cursor", "phase" = "main", "variant" = "default", "label" = "跳过第 1 号空槽，得到第 2 号槽后的游标", "kind" = "value", "expected" = 3},
+    {"id" = "user.full", "phase" = "main", "variant" = "default", "label" = "完整的 48 字节名、文件长 0", "kind" = "value", "expected" = 1},
+    {"id" = "user.advance", "phase" = "main", "variant" = "default", "label" = "用返回值继续，得到第 3 号槽后的游标", "kind" = "value", "expected" = 4},
+    {"id" = "user.info", "phase" = "main", "variant" = "default", "label" = "名称 Notes、文件长 2，尾部清零", "kind" = "value", "expected" = 1},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-dir"
+points = "3/10"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "dir.end"
+display = "DIR-03"
+purpose = "5 个槽中最后一槽为空。游标 4 和 5 返回 0，6 和 UINT64_MAX 返回 -22。"
+entry = "oslab_judge_lab_9_case_dir_end_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.tail", "user.end", "user.past", "user.max", "user.unchanged", "cleanup.unmount", "image.exact"]
+name = "末尾和越界游标"
+category = "functional"
+requirement = "optional"
+title = "末尾和越界游标"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.tail", "phase" = "main", "variant" = "default", "label" = "游标 4 后只有空槽", "kind" = "value", "expected" = 0},
+    {"id" = "user.end", "phase" = "main", "variant" = "default", "label" = "游标恰好等于项数 5", "kind" = "value", "expected" = 0},
+    {"id" = "user.past", "phase" = "main", "variant" = "default", "label" = "游标为 6", "kind" = "value", "expected" = -22},
+    {"id" = "user.max", "phase" = "main", "variant" = "default", "label" = "游标为 UINT64_MAX", "kind" = "value", "expected" = -22},
+    {"id" = "user.unchanged", "phase" = "main", "variant" = "default", "label" = "未取得下一项时输出区不变", "kind" = "value", "expected" = 1},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-dir"
+points = "3/10"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "dir.empty"
+display = "DIR-04"
+purpose = "从游标 0 读空目录返回 0，卸载后再读返回 -2，两次均不写输出。"
+entry = "oslab_judge_lab_9_case_dir_empty_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.empty", "user.unchanged", "cleanup.unmount", "image.exact", "detached.finished", "detached.unmounted", "detached.retained"]
+name = "空目录与未挂载"
+category = "functional"
+requirement = "optional"
+title = "空目录与未挂载"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.empty", "phase" = "main", "variant" = "default", "label" = "空目录没有下一项", "kind" = "value", "expected" = 0},
+    {"id" = "user.unchanged", "phase" = "main", "variant" = "default", "label" = "空目录不改输出区", "kind" = "value", "expected" = 1},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+    {"id" = "detached.finished", "phase" = "main", "variant" = "default", "label" = "卸载后再次运行任务并回收", "kind" = "value", "expected" = 1},
+    {"id" = "detached.unmounted", "phase" = "main", "variant" = "default", "label" = "卸载后的返回值", "kind" = "value", "expected" = -2},
+    {"id" = "detached.retained", "phase" = "main", "variant" = "default", "label" = "未挂载时不改输出区", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-dir"
+points = "3/10"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "dir.output"
+display = "DIR-05"
+purpose = "给空地址和仅剩 8 字节的输出区，均返回 -14，前 8 字节不变。"
+entry = "oslab_judge_lab_9_case_dir_output_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.null", "user.cross", "user.prefix", "user.overflow", "user.end-out", "cleanup.unmount", "image.exact"]
+name = "无法写完整记录"
+category = "functional"
+requirement = "optional"
+title = "无法写完整记录"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.null", "phase" = "main", "variant" = "default", "label" = "输出地址为空", "kind" = "value", "expected" = -14},
+    {"id" = "user.cross", "phase" = "main", "variant" = "default", "label" = "记录跨过栈顶", "kind" = "value", "expected" = -14},
+    {"id" = "user.prefix", "phase" = "main", "variant" = "default", "label" = "失败后前 8 字节不变", "kind" = "value", "expected" = 1},
+    {"id" = "user.overflow", "phase" = "main", "variant" = "default", "label" = "输出地址加 56 溢出", "kind" = "value", "expected" = -75},
+    {"id" = "user.end-out", "phase" = "main", "variant" = "default", "label" = "游标到末尾，不检查输出区", "kind" = "value", "expected" = 0},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-dir"
+points = "3/10"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "rename.in-place"
+display = "RENAME-01"
+purpose = "把 seed 改为 x，旧名失效，新名读到 abc，槽号、容量及内容不变。"
+entry = "oslab_judge_lab_9_case_rename_in_place_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.rename", "user.old", "user.read", "user.content", "cleanup.unmount", "image.exact"]
+name = "原槽改名"
+category = "functional"
+requirement = "optional"
+title = "原槽改名"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.rename", "phase" = "main", "variant" = "default", "label" = "将 seed 改为 x", "kind" = "value", "expected" = 0},
+    {"id" = "user.old", "phase" = "main", "variant" = "default", "label" = "原名已失效", "kind" = "value", "expected" = -2},
+    {"id" = "user.read", "phase" = "main", "variant" = "default", "label" = "按新名读取的字节数", "kind" = "value", "expected" = 3},
+    {"id" = "user.content", "phase" = "main", "variant" = "default", "label" = "新名读回 abc", "kind" = "value", "expected" = 1},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "原槽仅改名称及其长度，其他字节不变", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-rename"
+points = "1/4"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "rename.same"
+display = "RENAME-02"
+purpose = "把已有文件改为原名成功。不存在的文件即使两名相同也返回 -2。"
+entry = "oslab_judge_lab_9_case_rename_same_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.same", "user.missing", "cleanup.unmount", "image.exact"]
+name = "改为原名"
+category = "functional"
+requirement = "optional"
+title = "改为原名"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.same", "phase" = "main", "variant" = "default", "label" = "已有文件改为原名", "kind" = "value", "expected" = 0},
+    {"id" = "user.missing", "phase" = "main", "variant" = "default", "label" = "不存在的文件改为原名", "kind" = "value", "expected" = -2},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-rename"
+points = "1/4"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "rename.conflict"
+display = "RENAME-03"
+purpose = "试着把 seed 改成已有的 Notes，再试缺失的源文件，原目录和内容不变。"
+entry = "oslab_judge_lab_9_case_rename_conflict_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.exists", "user.missing", "cleanup.unmount", "image.exact"]
+name = "目标重名与源文件缺失"
+category = "functional"
+requirement = "optional"
+title = "目标重名与源文件缺失"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.exists", "phase" = "main", "variant" = "default", "label" = "目标已被占用", "kind" = "value", "expected" = -17},
+    {"id" = "user.missing", "phase" = "main", "variant" = "default", "label" = "源文件不存在", "kind" = "value", "expected" = -2},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+]
+score_bucket = "optional-rename"
+points = "1/4"
+
+[[cases]]
+group = "lab9-minifs/extensions"
+id = "rename.names"
+display = "RENAME-04"
+purpose = "分别给原名和新名传入非法长度、字符和地址。源文件不存在时也先检查新名。"
+entry = "oslab_judge_lab_9_case_rename_names_testcase"
+returns = true
+required_checks = ["image.mount", "task.finished", "user.old.empty", "user.old.long", "user.old.syntax", "user.old.null", "user.new.empty", "user.new.long", "user.new.syntax", "user.new.null", "cleanup.unmount", "image.exact", "detached.finished", "detached.unmounted"]
+name = "先检查两个名称"
+category = "functional"
+requirement = "optional"
+title = "先检查两个名称"
+phases = ["main"]
+variants = ["default"]
+checks = [
+    {"id" = "image.mount", "phase" = "main", "variant" = "default", "label" = "挂载本项的独立镜像", "kind" = "value", "expected" = 0},
+    {"id" = "task.finished", "phase" = "main", "variant" = "default", "label" = "取得全部用户记录，任务正常退出并已回收", "kind" = "value", "expected" = 1},
+    {"id" = "user.old.empty", "phase" = "main", "variant" = "default", "label" = "原名为空", "kind" = "value", "expected" = -22},
+    {"id" = "user.old.long", "phase" = "main", "variant" = "default", "label" = "原名长 49 字节", "kind" = "value", "expected" = -36},
+    {"id" = "user.old.syntax", "phase" = "main", "variant" = "default", "label" = "原名以点开头", "kind" = "value", "expected" = -22},
+    {"id" = "user.old.null", "phase" = "main", "variant" = "default", "label" = "原名地址为空", "kind" = "value", "expected" = -14},
+    {"id" = "user.new.empty", "phase" = "main", "variant" = "default", "label" = "新名为空", "kind" = "value", "expected" = -22},
+    {"id" = "user.new.long", "phase" = "main", "variant" = "default", "label" = "新名长 49 字节", "kind" = "value", "expected" = -36},
+    {"id" = "user.new.syntax", "phase" = "main", "variant" = "default", "label" = "源不存在且新名含斜杠", "kind" = "value", "expected" = -22},
+    {"id" = "user.new.null", "phase" = "main", "variant" = "default", "label" = "新名地址为空", "kind" = "value", "expected" = -14},
+    {"id" = "cleanup.unmount", "phase" = "main", "variant" = "default", "label" = "解除镜像借用", "kind" = "value", "expected" = 0},
+    {"id" = "image.exact", "phase" = "main", "variant" = "default", "label" = "镜像每个字节都与本项运行前一致", "kind" = "value", "expected" = 1},
+    {"id" = "detached.finished", "phase" = "main", "variant" = "default", "label" = "卸载后再次运行任务并回收", "kind" = "value", "expected" = 1},
+    {"id" = "detached.unmounted", "phase" = "main", "variant" = "default", "label" = "卸载后改名返回 -2", "kind" = "value", "expected" = -2},
+]
+score_bucket = "optional-rename"
+points = "1/4"
 
 [[cases]]
 group = "lab10-spawn/app-abi"

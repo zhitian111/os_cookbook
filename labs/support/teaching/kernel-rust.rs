@@ -5,11 +5,16 @@ use alloc::{string::String, vec, vec::Vec};
 use core::ffi::CStr;
 use crate::lab_api as api;
 
-/// 按课程输入名取出 ELF，创建一个任务。空的 args 表示程序不带参数。
-/// create 一返回，临时的 ELF 和参数数组就可以释放。
+/// 按课程输入名称找 ELF，创建一个任务，暂不调度。
+///
+/// - `name`  带结尾 NUL 的完整目录项名，例如 `c"teaching/services.elf"`。
+/// - `args`  传 `&[]` 创建无参任务。否则传入 1 到 32 项，含程序名。每项最多 255 字节，内容中不能有 NUL。
+///   内核另为每项补一个 NUL，所有字符串连同 NUL 合计最多 4096 字节。
+///
+/// 成功返回 `Ok(任务号)`。名称不存在、文件为空或复制失败返回 `Err(-22)`，其他创建错误按原码返回。
 ///
 /// # Safety
-/// 所需的内核服务已经初始化。创建任务时，内核须在返回前复制所需的内容。
+/// 所需服务已经就绪。内核必须在创建函数返回前复制所需内容，此后辅助函数会释放 ELF 和参数数组。
 pub unsafe fn create(name: &CStr, args: &[&str]) -> Result<u64, i32> {
     let mut bytes = 0;
     for i in 0..unsafe { api::oslab_course_input_count() } {
@@ -51,16 +56,27 @@ pub unsafe fn create(name: &CStr, args: &[&str]) -> Result<u64, i32> {
     if rc == 0 { Ok(task) } else { Err(rc) }
 }
 
-/// 用十进制把内核分配的队列号传入 argv。
+/// 把队列号转换成可用作一个参数的十进制字符串。
+///
+/// - `value`  取整个 `u64` 范围，包括 0。
+///
+/// 返回 1 到 20 个十进制数字，不含结尾零字节。
 pub fn decimal(value: u64) -> String {
     alloc::format!("{value}")
 }
 
-/// 在没有其他任务的内核里试跑一组程序。例如 hello 打印问候，read 让 A 等键、B 反复让出。
-/// 遇到错误会尝试回收已创建的任务和队列，保留最先出错的那次返回值。
+/// 在没有其他任务的内核里试跑一组程序，核对结果并回收已创建的任务和队列。
+///
+/// - `mode`  区分大小写的试跑名，不带末尾的零字节。
+///   可选 `hello`、`cat`、`cat-notes`、`frame`、`heap`、`yield`、`timer`、`sleep`、`read`、
+///   `files`、`files-rw`、`ls`、`stat-notes`、`rename-notes`、`mq-fifo`、`mq`、`install-play` 或 `graphics`。
+///
+/// 步骤及退出结果均符合预期返回 `Ok(())`，未知名称返回 `Err(-22)`，退出状态不符返回 `Err(-1)`。有多个错误时保留第一个。
+///
+/// `cat` 故意不给文件名，预期退出值是 2，其他模式预期为 0。
 ///
 /// # Safety
-/// 所选程序需要的内核服务已经准备好。read 需要从终端输入一个字节。
+/// 先准备所选程序需要的内核服务。`read` 需要从终端输入一个字节。
 pub unsafe fn run(mode: &str) -> Result<(), i32> {
     let cat = c"lab11-integration/assets/cat.elf";
     // cat 缺少参数时打印用法并 exit(2)。
@@ -87,6 +103,12 @@ pub unsafe fn run(mode: &str) -> Result<(), i32> {
                 };
                 tasks.push(unsafe { create(name, &[]) }?);
             }
+            // 直接创建带参任务，不依赖下一章的 spawn。
+            "ls" => tasks.push(unsafe { create(c"teaching/ls.elf", &["ls", "-l"]) }?),
+            "stat-notes" => tasks.push(unsafe { create(c"teaching/stat.elf", &["stat", "notes"]) }?),
+            "rename-notes" => tasks.push(unsafe {
+                create(c"teaching/mv.elf", &["mv", "notes", "hello.txt"])
+            }?),
             "files-rw" => {
                 tasks.push(unsafe { create(c"teaching/files.elf", &["files", "readback"]) }?);
             }

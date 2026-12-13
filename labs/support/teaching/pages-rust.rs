@@ -6,7 +6,11 @@ const OFFSET: usize = 0xffff_ffbf_8000_0000;
 #[repr(C, align(4096))]
 struct Table([usize; 512]);
 
-// 只接受启动代码从 64 KiB 保留区中取出的下级页表，拒绝叶项和根自身。
+/// 取出下一级启动页表的内核地址，只供 [`map_pool`] 查表使用。
+///
+/// - `entry`  上一级表的原始表项。低 10 位必须等于 1，右移 10 位取出的物理页号为 `0x83014` 至 `0x83022`，含两端。
+///
+/// 符合启动布局时返回 `Some(下级页表的内核地址)`，否则返回 `None`。表页由启动代码保留，不能自行释放。
 fn boot_table(entry: usize) -> Option<*mut usize> {
     let ppn = entry >> 10;
     if entry & 1023 != 1 || !(0x83014..0x83023).contains(&ppn) {
@@ -74,10 +78,14 @@ pub unsafe fn map_pool() -> i32 {
     0
 }
 
-/// 在两张不同的页中写入 A 和 B，再归还第一页、读回第二页。
+/// 试分配两张页并写入 A 和 B。归还第一页后读回第二页，最后归还第二页。
+///
+/// - `kernel_ptr`  地址换算函数，接收按 4096 字节对齐的页首物理地址，返回对应的内核可写指针。没有映射时返回空指针。
+///
+/// 结果输出到串口。未能取得两张不同的页或缺少映射时，不向页内写字节。
 ///
 /// # Safety
-/// kernel_ptr 返回的非空指针要在归还对应物理页之前一直可读写。
+/// 先准备页池映射和分配接口。传入有效的函数，确保返回的非空指针在归还相应页之前一直指向该页且可读写。
 pub unsafe fn try_pages(kernel_ptr: fn(u64) -> *mut u8) {
     let (mut a, mut b) = (0, 0);
     let rc = unsafe { lab_api::oslab_page_alloc(&mut a) };
