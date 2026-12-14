@@ -19,21 +19,33 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** @brief 只读输入目录的项数。下标从 0 开始。 */
+/**
+ * @brief 查询只读输入目录的项数。目录包含教学程序，也包含为验收准备的有意损坏的文件。
+ * @return 当前文件数 n。目录下标从 0 开始，只有小于 n 的下标有效。
+ */
 size_t oslab_course_input_count(void);
 
-/** @brief 借用一项输入的名称。名称以 NUL 结尾，下标越界时返回 NULL。 */
+/**
+ * @brief 借用目录项名称。名称从 labs 下一级开始，不随宿主机的存放位置改变。
+ * @param[in] index 从 0 开始的下标，须小于 `oslab_course_input_count()`。
+ * @return 指向以 NUL 结尾的只读名称，内核运行期间有效，不能改写或释放。越界返回 `NULL`。
+ */
 const char *oslab_course_input_name(size_t index);
 
-/** @brief 返回这一项的文件长度，单位为字节。下标越界时返回 0。 */
+/**
+ * @brief 查询目录项的文件长度。
+ * @param[in] index 从 0 开始的下标，须小于 `oslab_course_input_count()`。
+ * @return 文件的字节数。下标越界也返回 0，判断空文件前先检查下标。
+ */
 size_t oslab_course_input_size(size_t index);
 
 /**
- * @brief 按名称复制一个完整文件。目录里也有故意写错的 ELF 和 MiniFS，使用前要校验。
- * @param name 以 NUL 结尾的目录名称，路径从 labs 下一级开始。
- * @param destination 内核可写缓冲区，不能和只读输入区重叠。
- * @param capacity 缓冲区能容纳的字节数。
- * @return 成功返回复制的字节数。指针为空、名称不存在或空间不够时返回 -1。
+ * @brief 按目录名复制一个完整文件。原始字节可能来自有意损坏的测试文件，加载前仍要校验。
+ * @param[in] name 以 NUL 结尾的完整逻辑名，按字节精确匹配，可直接用 `oslab_course_input_name` 的非空返回值。
+ * @param[out] destination 内核中的非空可写缓冲区，不能与只读输入重叠。复制时不附加 NUL。
+ * @param[in] capacity 实际可写的字节数，至少为文件长度。传 0 只能容纳空文件。
+ * @return 成功返回文件字节数。指针为空、找不到名称或容量不足时返回 -1，不写入任何字节。
+ * @pre 名称须可读到结尾。调用者负责保证实际容量，库无法从指针推断缓冲区大小。
  */
 int64_t oslab_course_input_copy(const char *name, void *destination, size_t capacity);
 #endif

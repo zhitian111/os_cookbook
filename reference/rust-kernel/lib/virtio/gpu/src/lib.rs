@@ -1,8 +1,13 @@
-//! 已提供的 Virtio-MMIO v2 / Virtio-GPU 2D 封装，使用 vendor 中固定版本的上游驱动。
-//! 本地封装负责帧缓冲准备、命令队列和同步 fence 呈现；我们提供 Hal 和 MMIO 映射。
+//! Virtio-MMIO v2 和 Virtio-GPU 二维显示驱动，使用工程中固定版本的上游队列与传输实现。
+//! 内核提供 Hal 和 MMIO 映射。本模块准备帧缓冲、提交显示命令并等待匹配的完成编号。
 //! Hal 必须正确管理 DMA 页的所有权、共享期间的固定与地址转换，不能随意释放借用页。
-//! 队列/帧缓冲归此对象持有；只有设备复位和 QueueReady 清零读回成功后才释放。
-//! 参考内核也复用这份库，但自己的物理分配器、页表和调度仍由各内核实现。
+//! 设备状态和两条队列的 QueueReady 均读回零以后，才可释放队列和帧缓冲。
+//!
+//! 一帧图像有三组尺寸。调用者按逻辑宽高填写紧排字节，驱动把过短的边补到 16 像素，
+//! 这些像素在设备资源中按 1280 像素的固定行距排列。例如 4×3 的图输入共 48 字节，
+//! 实际取左上角 16×16 的区域显示，资源中两行的起点相隔 5120 字节。
+//! 上游驱动代码位于 vendor，物理分配器、页表和调度由内核实现。
+//! 可以按 `attach`、`prepare_frame`、`present_frame`、`shutdown` 的顺序阅读。
 
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
@@ -59,10 +64,11 @@ bitflags::bitflags! {
 /// 任务切换由内核在现场可恢复、相关锁与共享状态借用已结束的安全边界安排。
 pub trait PollPlatform: Hal {
     /// 在轮询间提供等待提示，不要求每次回调都切换任务。
+    /// 回调不接收参数，也不返回设备状态。返回后仍要读队列或设备寄存器，才能判断是否完成。
     fn poll_yield();
 }
 
-/// 发现、初始化或显示帧时的错误；Timeout 时设备可能仍持有 DMA 引用。
+/// 设备发现、协商、提交或关闭过程中报告的错误。超时时必须保留可能仍由设备访问的内存。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
     /// 选中的 transport 不是现代 Virtio GPU。
@@ -71,13 +77,25 @@ pub enum Error {
     QueueTooSmall,
     /// transport 或 GPU 拒绝操作。
     Device,
-    /// GPU 命令响应不是成功状态。
-    CommandRejected { command: u32, response: u32 },
+    /// 设备未返回预期的成功类型，或查询结果表明输出 0 没有启用。
+    CommandRejected {
+        /// 已提交命令的协议编号，指出哪一步没有得到预期结果。
+        command: u32,
+        /// 响应头中的实际类型。查询显示信息时还须检查 enabled，类型正确也可能失败。
+        response: u32
+    },
     /// RESOURCE_FLUSH 没有确认本次请求的 fence。
-    FlushRejected { response: u32, flags: u32, fence_id: u64 },
+    FlushRejected {
+        /// 实际响应类型，成功且不带额外数据时应为 0x1100。
+        response: u32,
+        /// 设备返回的标志。第 0 位为 1 才表示回应了同步请求。
+        flags: u32,
+        /// 设备回显的 64 位完成编号，须与这一帧提交的编号完全一致。
+        fence_id: u64
+    },
     /// 分离环队列无法发布或回收描述符链。
     Queue,
-    /// 有界轮询超时；Drop 确认设备复位和 QueueReady 清零之前仍保留全部 DMA 内存。
+    /// 等待设备复位或队列停用超过轮询上限。未确认停止前保留设备仍可能访问的存储。
     Timeout,
     /// DMA 帧缓冲分配失败。
     OutOfMemory,
@@ -85,21 +103,25 @@ pub enum Error {
     InvalidGeometry,
     /// FDT 被截断、格式损坏或超出支持范围。
     InvalidFdt,
-    /// FDT 中声明的 Virtio-MMIO 节点超过 8 个。
+    /// 收集到第九个非空 Virtio-MMIO 窗口，超过当前平台的八项容量。
     TooManyMmioRegions,
 }
 
 impl From<MmioError> for Error {
     /// 将构造 MMIO transport 失败归入端点不匹配。
-    fn from(_: MmioError) -> Self { Self::WrongDevice }
+    /// 形参写成 `_`，不需要区分具体的 `MmioError`。调用者统一收到 `WrongDevice`，不会取得传输对象。
+    fn from(_: MmioError) -> Self {
+        // 此时还没有发出显示请求，不能把初始化错误报成某条命令被拒绝。
+        Self::WrongDevice
+    }
 }
 
-/// GPU 对帧刷新 fence 确认后返回的实际尺寸及 fence ID。
+/// 刷新完成后交给上层的结果。宽高沿用用户请求的逻辑尺寸，编号来自设备确认的这次刷新。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FrameEvidence {
-    /// 提交的 BGRA8888 帧宽度。
+    /// 原图每行的像素个数，不含右侧补齐的列。
     pub width: u32,
-    /// 提交的 BGRA8888 帧高度。
+    /// 原图的行数，不含底部补齐的行。
     pub height: u32,
     /// 设备响应回显并经过验证的 fence ID。
     pub fence_id: u64,
@@ -108,15 +130,21 @@ pub struct FrameEvidence {
 /// 设备树中 virtio,mmio 节点 reg 属性描述的物理 MMIO 区间。
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct MmioRegion {
-    /// guest physical 基址，需要正确的设备内存属性映射。
+    /// 客体物理起点。内核要先用设备内存属性映射它，再去读寄存器。
     pub base: u64,
     /// 区间字节数。
     pub size: u64,
 }
 
-/// 解析已映射的 FDT 字节，返回声明的 Virtio-MMIO 区间。
-/// 结果只是设备树元数据；仍需映射并探测 MMIO 头部，DeviceID=0 的槽位没有设备。
-/// fdt 从扁平设备树头开始，至少覆盖其 totalsize。返回值第二项给出数组中有效项数，仅此前缀可供后续探测。
+/// 从已映射的设备树中读取 Virtio MMIO 窗口信息。
+///
+/// - `fdt`  从设备树头开始的只读字节，至少覆盖 40 字节头部和头部给出的整个 `totalsize` 范围。
+///
+/// 成功返回窗口数组和有效项数，只有前 0 到 8 个有效项可以继续探测。设备树无效时返回错误。
+/// 只解析每个节点 `reg` 的第一组起点和长度，最多嵌套 32 层。第九个非空匹配窗口返回
+/// `TooManyMmioRegions`。遇到不支持的字段宽度、越界或未知标签返回 `InvalidFdt`。
+///
+/// 这些只是设备树条目。仍要映射窗口、检查设备头。`DeviceID` 为 0 的槽位没有设备。
 pub fn virtio_mmio_regions(fdt: &[u8]) -> Result<([MmioRegion; 8], usize), Error> {
     /// 标准 FDT 头有十个大端 32 位字段。
     const FDT_HEADER: usize = 40;
@@ -262,7 +290,7 @@ pub fn virtio_mmio_regions(fdt: &[u8]) -> Result<([MmioRegion; 8], usize), Error
 }
 
 /// 一个 GPU 会话，独占 MMIO transport、两条队列和 DMA 帧缓冲。
-/// ManuallyDrop 延迟回收：Drop 必须先读回复位完成及两条队列不再 ready。
+/// 用 `ManuallyDrop` 把释放推迟到设备状态和两条队列都确认停止之后。
 /// 如果复位无法确认，保留 DMA 内存，避免设备继续访问已经回收的页。
 pub struct VirtioGpu<'a, H: PollPlatform> {
     /// 本会话独占的 MMIO transport，复位确认后手动释放。
@@ -279,7 +307,7 @@ pub struct VirtioGpu<'a, H: PollPlatform> {
     staged: Option<(u32, u32)>,
     /// 下一次刷新要求设备回显的非零 fence 序号。
     next_fence: u64,
-    /// 控制协议已失败时禁止发布新的帧或命令路径上的帧操作。
+    /// 协议失败或开始关闭时置位，阻止继续写入或提交新的图像。
     failed: bool,
     /// 一条现用控制命令最多占 56 字节，64 字节暂存区可容纳完整结构。
     command: [u8; 64],
@@ -290,11 +318,16 @@ pub struct VirtioGpu<'a, H: PollPlatform> {
 }
 
 impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
-    /// 接入已从设备树发现并映射的现代 Virtio-GPU MMIO 区间，协商功能并建立队列。
+    /// 接入已发现的现代 Virtio GPU，协商功能并建立队列。
+    ///
+    /// - `region`（读写）  设备寄存器的独占映射。课程窗口长 4096 字节，首地址按 4 字节对齐。
+    ///
+    /// 成功取得设备驱动。区间不足一页或设备不符返回 `WrongDevice`，协商或建队失败返回对应的驱动错误。
+    /// 控制队列和光标队列都必须能容纳两个描述符。最后查询显示信息，确认输出 0 已启用。
+    /// 取得对象后仍未分配像素区，第一次调用 `prepare_frame` 时才申请。
     ///
     /// # Safety
-    /// region 必须独占、长度覆盖完整设备区间，并使用正确的设备内存属性。
-    /// 映射在整个 'a 生命周期保持有效；同一组寄存器不能再创建第二个 transport。
+    /// 整个设备区间须使用正确的设备内存属性。在 `'a` 期间保持映射有效，不对同一组寄存器另建传输对象。
     pub unsafe fn attach(region: &'a mut [u8]) -> Result<Self, Error> {
         // 课程 MMIO 槽占一页，少于 0x1000 字节不足以作为完整窗口交给驱动。
         if region.len() < 0x1000 {
@@ -350,10 +383,11 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
             response: [0; 512],
             active: true,
         };
+        // 两条队列已经由 this 持有。下面的探测出错时，会由它的 Drop 先尝试复位。
         this.submit(&header_bytes(0x0100, 0, 0))?;
-        // GET_DISPLAY_INFO给出当前宿主窗口建议尺寸，并非2D资源的能力上限。
-        // GTK调整窗口后可以报告640×480；只要求成功响应及实际启用的scanout 0。
-        // 课程帧的1280×720边界仍由prepare_frame校验，实际资源创建也保留原尺寸。
+        // GET_DISPLAY_INFO 给出宿主窗口建议尺寸，不能据此判断设备能创建的最大图像。
+        // 例如调整窗口后可能报告 640×480。这里检查成功响应和输出 0 的启用状态。
+        // 逻辑宽高仍由 prepare_frame 按 1280×720 的课程上限检查。
         // 0x1101 是显示信息响应。在 24 字节头和 16 字节矩形之后是 enabled。
         if read_u32(&this.response, 0) != 0x1101
             || read_u32(&this.response, 24 + 16) == 0
@@ -363,10 +397,17 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         Ok(this)
     }
 
-    /// 准备下一帧的紧凑 BGRA8888 私有 DMA 缓冲，返回可写字节切片。
-    /// 调用者须写满所有字节后再 present_frame；不能把用户页直接作为设备长期借用缓冲。
-    /// 分配失败保留之前可见帧和会话。
-    /// width 和 height 是用户逻辑像素数。切片长度恰为 width × height × 4，独占借用持续到调用方结束写入。
+    /// 为下一帧借出一段可写的私有 DMA 缓冲区。
+    ///
+    /// - `width`  每行 1 到 1280 个逻辑像素，含两端。
+    /// - `height`  每帧 1 到 720 行，含两端。
+    ///
+    /// 成功返回紧排的 BGRA8888 切片，长度恰为 `width * height * 4` 字节。尺寸非法返回 `InvalidGeometry`。
+    /// 分配失败保留之前可见的帧和会话。设备已失败时返回 `Device`。
+    /// 首次成功分配后，驱动会复用同一块能容纳最大分辨率的连续内存。再次准备时，
+    /// 新尺寸会替换之前暂存的尺寸，必须重新写满返回的切片。
+    ///
+    /// 写满所有像素后结束借用，再调用 [`Self::present_frame`]。不能让设备长期借用用户页。
     pub fn prepare_frame(&mut self, width: u32, height: u32) -> Result<&mut [u8], Error> {
         // 失败会话禁止继续写。只有非零且在课程上限内的逻辑尺寸才可成帧。
         if self.failed { return Err(Error::Device); }
@@ -392,6 +433,7 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
                 .and_then(|_| self.submit(&resource_attach(paddr, FRAME_BYTES as u32)))
                 .and_then(|_| self.expect_ok_nodata(0x0106)).is_err()
             {
+                // 可能已经创建资源却未完成绑定。保留帧记录以便关闭时释放，不能重用同一编号继续提交。
                 self.failed = true;
                 return Err(Error::Device);
             }
@@ -404,8 +446,13 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         Ok(unsafe { core::slice::from_raw_parts_mut(pointer.as_ptr(), packed_bytes) })
     }
 
-    /// 将已准备的私有快照提交 GPU，并等待 RESOURCE_FLUSH 返回匹配的 fence。
-    /// 需要前一次 prepare_frame 已经结束写入。取得的证据给出用户逻辑尺寸和本帧编号。
+    /// 提交已写好的私有帧，等设备返回与本帧编号匹配的完成响应。
+    ///
+    /// 先用 [`Self::prepare_frame`] 准备本帧，写满后结束切片借用。小于 16 的维度由驱动在设备端重复边缘像素补齐。
+    ///
+    /// 成功得到 [`FrameEvidence`]，其中保留原逻辑尺寸和本帧编号。未准备帧时返回 `InvalidGeometry`，设备失败时返回驱动错误。
+    ///
+    /// 本次准备只供一次提交。再次提交前重新准备帧。
     pub fn present_frame(&mut self) -> Result<FrameEvidence, Error> {
         if self.failed { return Err(Error::Device); }
         // staged 给出一次性宽高，缺失说明调用者尚未准备帧。
@@ -417,6 +464,7 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         let stride = MAX_FRAME_WIDTH as usize * 4;
         for row in (0..height as usize).rev() {
             // 安全条件：prepare_frame 已限定源范围，完整 DMA 分配可容纳所有固定步长行。
+            // 固定行距可能只比源行宽大几个字节，同一行的源区和目标区也会重叠，故用 copy。
             unsafe { core::ptr::copy(pointer.as_ptr().add(row * row_bytes), pointer.as_ptr().add(row * stride), row_bytes); }
         }
         // 课程允许逻辑 1x1 帧，但固定 QEMU 的 GPU 不接受小于 16x16 的 scanout。
@@ -438,6 +486,7 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
                 pointer.as_ptr().add((height as usize - 1) * stride),
                 pointer.as_ptr().add(row * stride), scanout_width as usize * 4); }
         }
+        // 先完成行展开和边缘填充，再发布上传和刷新请求。
         core::sync::atomic::fence(Ordering::Release);
         // fence_id 标识本次刷新。result 串联选择输出、上传和刷新命令的结果。
         let fence_id = self.next_fence;
@@ -464,7 +513,8 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         Ok(FrameEvidence { width, height, fence_id })
     }
 
-    /// 显示红/绿/蓝/白四象限测试图并等待 fence；任意帧使用 prepare/present 接口。
+    /// 在当前会话显示一张红、绿、蓝、白四象限测试图，并等待刷新完成。
+    /// 成功返回每边 64 像素的逻辑尺寸和设备确认的编号。分配或协议失败时直接返回对应错误。
     pub fn show_test_frame(&mut self) -> Result<FrameEvidence, Error> {
         let frame = self.prepare_frame(64, 64)?;
         // 四象限图是固定的公开测试图；任意用户帧通过 prepare_frame/present_frame。
@@ -472,16 +522,18 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         self.present_frame()
     }
 
-    /// 核对无载荷成功响应 0x1100，拒绝时同时保留 command 和实际响应号。
-    /// command 用于在失败时与返回的实际 response 配对，便于指出出错步骤。
+    /// 核对无载荷成功响应 0x1100。出错时同时记录请求号 `command` 和实际响应号，便于定位出错步骤。
+    /// 收到成功响应时返回 `Ok(())`，其余响应以 `CommandRejected` 返回，不在这里读取额外载荷。
     fn expect_ok_nodata(&self, command: u32) -> Result<(), Error> {
+        // 响应头的前四字节是结果类型。无载荷也要检查这个字段。
         let response = read_u32(&self.response, 0);
         if response == 0x1100 { Ok(()) } else { Err(Error::CommandRejected { command, response }) }
     }
 
-    // 提交请求/响应描述符链，通知设备，等待匹配的used完成才解除DMA借用。
-    /// 在控制队列提交 command，共享相应输入输出缓冲直到设备发布完成。
-    /// command 是完整的小端请求字节。成功仅表示相应描述符链被设备交还，响应类型由具体命令继续验证。
+    /// 通过控制队列提交 `command`，在设备交回描述符链之前一直保持输入和输出缓冲有效。
+    /// 输入是完整的小端请求字节。成功只表示传输已经完成，调用者还要核对具体命令的响应类型。
+    /// 请求为空或超过 64 字节时返回 `Device`。发布或回收描述符链失败返回 `Queue`。
+    /// 命令等待没有复位轮询的次数上限，设备没有交回链时不能提前复用共享缓冲区。
     fn submit(&mut self, command: &[u8]) -> Result<(), Error> {
         // 长度为零或超过私有命令区时无法构造有效描述符。
         if command.is_empty() || command.len() > self.command.len() {
@@ -503,8 +555,8 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
         let token = unsafe { queue.add(&inputs, &mut outputs) }.map_err(|_| Error::Queue)?;
         // 只有协商的通知规则要求时才通知控制队列 0。
         if queue.should_notify() { transport.notify(0); }
-        // 设备异步处理请求；轮询次数既不是完成证明，也不代表固定时长。
-        // 始终保留这组DMA借用，直到设备发布used；无法完成由宿主运行期限暴露。
+        // 设备异步处理请求。轮询次数既不能证明请求完成，也不能换算成固定时长。
+        // 设备尚未交回描述符链时，保留 DMA 借用并继续等待。
         while !queue.can_pop() {
             H::poll_yield();
         }
@@ -514,9 +566,10 @@ impl<'a, H: PollPlatform> VirtioGpu<'a, H> {
     }
 }
 
-// 先设备 Status=0 读回，再撤销两条队列并读回 QueueReady；确认后才释放 DMA 和 transport。
 impl<H: PollPlatform> VirtioGpu<'_, H> {
-    /// 停止并确认设备不再借用DMA；失败保留对象和全部设备可见资源。
+    /// 停止继续提交，确认设备不再借用 DMA 页后关闭当前驱动。
+    /// 已关闭时直接返回 `Ok(())`。重新读取状态和队列都确认停止时释放资源并返回成功。
+    /// 任一等待达到上限会返回 `Timeout`，保留队列和像素存储，阻止继续准备或提交图像。
     pub fn shutdown(&mut self) -> Result<(), Error> {
         // 已完成关闭时无需再访问 transport。否则先关闭新帧操作，申请设备复位。
         if !self.active { return Ok(()); }
@@ -536,6 +589,7 @@ impl<H: PollPlatform> VirtioGpu<'_, H> {
             return Err(Error::Timeout);
         }
 
+        // 清除设备端队列配置以后还要读回验证，不能仅凭写寄存器就释放队列页。
         transport.queue_unset(0);
         transport.queue_unset(1);
         // 还须确认控制与光标队列均停止。任一仍在工作就继续等，超时返回错误。
@@ -564,14 +618,15 @@ impl<H: PollPlatform> VirtioGpu<'_, H> {
 
 impl<H: PollPlatform> Drop for VirtioGpu<'_, H> {
     /// 沿用显式关闭逻辑，未能确认复位时保留设备仍可能访问的 DMA 存储。
+    /// `Drop` 无法向调用者报告失败。要判断设备是否安全停止，应在释放对象前显式调用 `shutdown`。
     fn drop(&mut self) {
-        // 普通局部驱动也沿同一停止过程；失败仍由ManuallyDrop保留DMA。
+        // 显式关闭成功后再次调用会直接返回。无法确认停止时 ManuallyDrop 阻止自动回收队列。
         let _ = self.shutdown();
     }
 }
 
 
-/// 24 字节控制头，kind 为类型、flags 为标志、fence 为匹配序号，二维请求的 context 和预留字段清零。
+/// 按设备协议排列的 24 字节控制头。二维请求把渲染上下文和保留字段都写成零。
 #[repr(C)]
 #[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
 struct Header {
@@ -649,7 +704,7 @@ struct SetScanout {
     resource: u32
 }
 
-/// 将 backing 的 offset 起点与 resource 的 rect 对应，用于整帧上传。
+/// 上传命令把后备内存的起始偏移对应到资源内的矩形，固定行距由已创建资源的宽度决定。
 #[repr(C)]
 #[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
 struct TransferFlush {
@@ -657,7 +712,7 @@ struct TransferFlush {
     header: Header,
     /// 待传输的资源矩形。
     rect: Rect,
-    /// 对应 backing 的字节偏移。
+    /// 相对于后备内存首字节的偏移，当前实现从帧首读取。
     offset: u64,
     /// 接收像素的资源编号。
     resource: u32,
@@ -679,40 +734,60 @@ struct ResourceFlush {
 }
 
 /// 编码由 kind、flags、fence 指定的 24 字节二维控制头。
+/// `kind` 是命令编号，`flags` 选择是否要求回显，`fence` 是需要匹配的完成编号。
+/// 返回按固定 RV64 小端布局排列的头部。查询显示信息时，整条请求只需这 24 字节。
 fn header_bytes(kind: u32, flags: u32, fence: u64) -> [u8; 24] {
+    // 二维命令不需要渲染上下文。结构按 C 布局排列，所有字段连同填充都显式赋值。
     Header { kind, flags, fence, context: 0, padding: 0 }.as_bytes().try_into().unwrap()
 }
 /// 编码 0x101 资源创建命令，格式编号 1 表示 BGRA8888。
+/// `resource` 是尚未占用的非零编号，`width` 和 `height` 是整项资源的像素宽高。
+/// 返回 40 字节请求，实际显示的矩形可以比资源小。
 fn resource_create(resource: u32, width: u32, height: u32) -> [u8; 40] {
+    // 创建时一次选定最大宽高。后续帧改变显示范围即可复用同一资源。
     Create2d { header: Header { kind: 0x101, flags: 0, fence: 0, context: 0, padding: 0 },
         resource, format: 1, width, height }.as_bytes().try_into().unwrap()
 }
-/// 编码 0x106 绑定命令。address 和 length 描述唯一连续的 backing 条目。
+/// 编码 0x106 绑定命令，本实现只用一段连续的后备内存。
+/// `address` 是设备可见的物理起点，`length` 是从这里开始可访问的字节数。
+/// 返回 48 字节请求，绑定到首次准备时创建的固定资源。
 fn resource_attach(address: u64, length: u32) -> [u8; 48] {
+    // 整块像素存储在物理地址上连续，条目数只需 1，紧接着放起点和长度。
     AttachBacking { header: Header { kind: 0x106, flags: 0, fence: 0, context: 0, padding: 0 },
         resource: FRAME_RESOURCE, entries: 1, address, length, padding: 0 }
         .as_bytes().try_into().unwrap()
 }
 /// 编码 0x103 设置输出命令，平台使用输出 0 和起点为零的矩形。
+/// `resource` 标识设备端图像，`width` 和 `height` 是补齐后要显示的像素宽高。
+/// 返回 48 字节请求。改变这个矩形即可改变显示尺寸，无需重新分配整块帧存储。
 fn set_scanout(resource: u32, width: u32, height: u32) -> [u8; 48] {
+    // 只改变输出 0 选中的矩形。x、y 均为零，从资源的第一个像素开始。
     SetScanout { header: Header { kind: 0x103, flags: 0, fence: 0, context: 0, padding: 0 },
         rect: Rect { x: 0, y: 0, width, height }, scanout: 0, resource }
         .as_bytes().try_into().unwrap()
 }
-/// 编码 0x105 传输命令，从 backing 偏移零上传整幅图。
+/// 编码 0x105 传输命令，从后备内存偏移零上传整幅图。
+/// 将固定资源 `resource` 左上角的 `width` 列、`height` 行作为上传范围，返回 56 字节请求。
+/// 两个维度均按像素计。上传和刷新分开提交，设备收到上传命令后才从后备内存读取新像素。
 fn transfer(resource: u32, width: u32, height: u32) -> [u8; 56] {
+    // 后备内存已按资源的固定行距展开，从偏移零读起即可对齐每一行。
     TransferFlush { header: Header { kind: 0x105, flags: 0, fence: 0, context: 0, padding: 0 },
         rect: Rect { x: 0, y: 0, width, height }, offset: 0, resource, padding: 0 }
         .as_bytes().try_into().unwrap()
 }
 /// 编码 0x104 刷新命令，flags 第 0 位要求设备回显 fence。
+/// 刷新资源 `resource` 左上角的 `width` 列和 `height` 行，返回 48 字节请求。
+/// `fence` 是本帧的非零编号。设备返回相同编号，才能把完成结果交给调用者。
 fn flush_fenced(resource: u32, width: u32, height: u32, fence: u64) -> [u8; 48] {
+    // 只在这一条刷新请求上置 FENCE 位。响应的类型、标志和编号都要核对。
     ResourceFlush { header: Header { kind: 0x104, flags: 1, fence, context: 0, padding: 0 },
         rect: Rect { x: 0, y: 0, width, height }, resource, padding: 0 }
         .as_bytes().try_into().unwrap()
 }
 
 /// 用红绿蓝白四象限填满 width 乘 height 的测试缓冲。
+/// `frame` 是可独占写入的紧排 BGRA 切片，长度为 `width * height * 4` 字节。
+/// 两个尺寸按像素计，调用者先保证长度乘法不会溢出。这里只写像素，由调用者继续提交。
 fn paint_quadrants(frame: &mut [u8], width: u32, height: u32) {
     debug_assert_eq!(frame.len(), (width * height * 4) as usize);
     for y in 0..height {
@@ -734,24 +809,34 @@ fn paint_quadrants(frame: &mut [u8], width: u32, height: u32) {
 }
 
 /// 从已知长度的响应 bytes 中读取自 offset 开始的四个小端字节。
+/// 返回 `u32`。调用者已知 `bytes` 的固定布局，须保证 `offset` 起至少还有四个字节。
 fn read_u32(bytes: &[u8], offset: usize) -> u32 {
+    // 先复制成四字节数组。这样即使起点没有按 4 字节对齐，也能读出字段。
     u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap())
 }
 /// 从已知长度的响应 bytes 中读取自 offset 开始的八个小端字节。
+/// 返回 `u64` 完成编号。调用者须确保从 `bytes` 的字节偏移 `offset` 起仍有八个字节。
 fn read_u64(bytes: &[u8], offset: usize) -> u64 {
+    // 切片长度固定为 8，转成定长数组后按低字节在前的顺序组合。
     u64::from_le_bytes(bytes[offset..offset + 8].try_into().unwrap())
 }
 
 /// 从设备树的 offset 读取大端 32 位数，无法容纳完整四字节即报错。
+/// `bytes` 可为整个设备树或一个属性值，`offset` 以当前切片为起点。
+/// 成功返回四字节合成的数值，末端回绕或切片过短返回 `InvalidFdt`。
 fn be32(bytes: &[u8], offset: usize) -> Result<u32, Error> {
+    // 设备树里的整数采用大端序。先检查末端计算，再由 get 核对切片上界。
     let end = offset.checked_add(4).ok_or(Error::InvalidFdt)?;
     Ok(u32::from_be_bytes(bytes.get(offset..end).ok_or(Error::InvalidFdt)?
         .try_into().map_err(|_| Error::InvalidFdt)?))
 }
 
-/// 从 offset 起，把 cells 个大端 32 位 cell 按从高到低的顺序累积为 value。
+/// 按高位在前的顺序，把设备树中相邻的大端单元合成一个地址或长度。
+/// 从 `bytes` 的字节偏移 `offset` 开始解析。调用者把 `cells` 限制在 0 到 2。
+/// 成功返回合成的 64 位整数，零个单元返回 0。字段不完整或偏移相加溢出返回 `InvalidFdt`。
 fn be_cells(bytes: &[u8], offset: usize, cells: usize) -> Result<u64, Error> {
     let mut value = 0u64;
+    // 有两个单元时第一项是高 32 位，第二项是低 32 位。只有一项时它直接给出数值。
     for index in 0..cells {
         value = value.checked_shl(32).ok_or(Error::InvalidFdt)?
             | u64::from(be32(bytes, offset.checked_add(index * 4).ok_or(Error::InvalidFdt)?)?);
@@ -760,4 +845,8 @@ fn be_cells(bytes: &[u8], offset: usize, cells: usize) -> Result<u64, Error> {
 }
 
 /// 向上对齐到 FDT 所需的 4 字节边界，溢出返回 None。
-fn align4(value: usize) -> Option<usize> { value.checked_add(3).map(|n| n & !3) }
+/// `value` 是刚越过名称或属性内容的位置。成功时返回跳过填充后的字节偏移，已经对齐则保持原值。
+fn align4(value: usize) -> Option<usize> {
+    // 先加 3，再把最低两位清零。例如偏移 5 到 8 都落在 8。加法溢出时跳过 map。
+    value.checked_add(3).map(|n| n & !3)
+}

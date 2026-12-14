@@ -15,40 +15,66 @@ ENTRY(__kernel_entry_phys)
 DIRECT_MAP_OFFSET = 0xffffffbf80000000;
 
 /* 为内核镜像留出 [0x80200000, 0x82000000)。最后一页要让给临时栈。 */
+/* 固件交出控制权时取指的物理起点，前面是固件等保留内存。 */
 KERNEL_IMAGE_PHYS_START = 0x80200000;
+/* 镜像预留区的物理尾后地址。镜像本身不能挤占区间末尾的临时栈。 */
 KERNEL_IMAGE_PHYS_END = 0x82000000;
+/* 同一批入口指令的链接地址。开启分页并完成跳转后才按这个高地址执行。 */
 KERNEL_IMAGE_VMA_START = 0xffffffc000200000;
+/* 镜像区的高地址上界，也用作向低地址增长的临时栈顶。 */
 KERNEL_IMAGE_VMA_END = 0xffffffc002000000;
+/* 临时栈只占 4096 字节。还没有正式栈时用它完成早期准备。 */
 BOOT_TEMP_STACK_BYTES = 0x00001000;
+/* 临时栈在高地址镜像区中的下界，由区间末端向下量出一页。 */
 BOOT_TEMP_STACK_VMA = KERNEL_IMAGE_VMA_END - BOOT_TEMP_STACK_BYTES;
+/* 用高地址下界减去映射偏移，得到分页前可用的物理下界。 */
 BOOT_TEMP_STACK_PHYS = BOOT_TEMP_STACK_VMA - DIRECT_MAP_OFFSET;
+/* 入口符号换算量。把链接地址减去它，才能写入 ELF 里给固件使用的入口。 */
 BOOT_ENTRY_VMA_TO_PHYS = DIRECT_MAP_OFFSET;
 
 /* 跳到高半区后换用 64 KiB 的正式栈。栈的低地址端和前面的镜像之间空出一页。 */
+/* 正式内核栈占用的第一字节。下方的保护页留空以便发现越界。 */
 KERNEL_STACK_PHYS_START = 0x82001000;
+/* 栈容量按字节计。准备 sp 时取起点加容量，并保持 16 字节对齐。 */
 KERNEL_STACK_BYTES = 0x00010000;
+/* 高地址栈的低端，不能直接用作向下增长的初始 sp。 */
 KERNEL_STACK_VMA_START = 0xffffffc002001000;
 
 /* 正式栈之后再空出一页。这里的 16 MiB 固定堆在进入 oslab_main 前就能用了。 */
+/* 固定堆的物理下界，与栈上界相隔一页。 */
 KERNEL_HEAP_PHYS_START = 0x82012000;
+/* 堆的字节容量，按 16 MiB 保留。这些页面不会再进入普通页分配器。 */
 KERNEL_HEAP_BYTES = 0x01000000;
+/* 堆管理器使用的高地址起点，分配结果是内核指针。 */
 KERNEL_HEAP_VMA_START = 0xffffffc002012000;
 
 /* 启动页表区共 64 KiB。第一张是根表，其余的表由启动代码按需分配。 */
+/* 第一张根表的物理起点。写 satp 时取其物理页号。 */
 BOOT_TABLES_PHYS_START = 0x83013000;
+/* 按字节保留 16 张 4 KiB 表，包含根表本身。 */
 BOOT_TABLES_BYTES = 0x00010000;
+/* 高地址代码通过这里读启动表，查看表项不必切回分页前的环境。 */
 BOOT_TABLES_VMA_START = 0xffffffc003013000;
 
 /* 分别给 ramdisk、测试代码和测试输入留 36、4、8 MiB。
  * 每段内容实际占多少字节，等到链接完才知道。 */
+/* 初始镜像在内存中的装载位置，内核启动后的修改也留在内存中。 */
 RAMDISK_PHYS_START = 0x83023000;
+/* 可容纳的最大字节数。挂载时只统计到 __ramdisk_used_end 为止。 */
 RAMDISK_BYTES = 0x02400000;
+/* 内核以这个虚拟地址作为镜像开头。文件项里的偏移从这里量起。 */
 RAMDISK_VMA_START = 0xffffffc003023000;
+/* 公开测试代码和数据在物理内存里的预留起点。 */
 TESTCASE_API_PHYS_START = 0x85423000;
+/* 公开测试区域的字节上限，避免链接时覆盖后面的用户程序输入。 */
 TESTCASE_API_BYTES = 0x00400000;
+/* 内核调用测试入口时使用的高地址区域起点。 */
 TESTCASE_API_VMA_START = 0xffffffc005423000;
+/* 内嵌用户程序资源的物理起点，和内存盘分开存放。 */
 TESTCASE_ELF_PHYS_START = 0x85823000;
+/* 内嵌测试输入的字节容量。末端也是普通页池的物理起点。 */
 TESTCASE_ELF_BYTES = 0x00800000;
+/* 内核读取测试输入的虚拟起点。真正运行用户程序前还要装入它自己的地址空间。 */
 TESTCASE_ELF_VMA_START = 0xffffffc005823000;
 
 /* ELF 的权限位从低到高是 X、W、R。5 为读和执行，4 为只读，6 为读写。

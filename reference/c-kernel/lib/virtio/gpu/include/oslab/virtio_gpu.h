@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: MIT */
-/* 已提供的 Virtio-MMIO v2 GPU 驱动接口。学生接入设备发现、MMIO映射与
- * DMA 内存回调后，驱动负责协议协商、队列提交和连续显示；它不替学生
- * 实现页分配、地址翻译或 DMA 生命周期管理。 */
 /** @file
  * @brief 课程二维 GPU 驱动与内核 DMA 适配接口。
+ *
+ * 内核发现设备、映射寄存器并管理物理页。驱动负责协商、组装协议消息和更新画面。
+ * 一次 DMA 分配叫作一份租约。CPU 用高半区指针读写，设备用客体物理地址（GPA）访问。
+ * 一份租约可多次借给设备，每次成功的 pin 都要在设备结束访问后配对一次 unpin。
+ * 直到最终 release 之前，内核始终保留该分配。平台回调还要保证 CPU 与设备之间的数据可见性。
  */
 #ifndef OSLAB_VIRTIO_GPU_H
 #define OSLAB_VIRTIO_GPU_H
@@ -17,49 +19,73 @@
 /** @brief 课程显示 ABI 的最大帧高，720 行。 */
 #define OSLAB_VGPU_MAX_HEIGHT 720u
 
-/* DMA 租约把 CPU 指针与设备使用的 GPA 联系起来。owner/cookie 由
- * 内核适配层解释，bytes 界定可访问范围；不能把 cpu 直接强转成设备地址。 */
 /** @brief 同时标识 CPU 视图、设备地址及所有权的 DMA 租约。 */
 struct oslab_vgpu_lease {
     /** @brief 不透明的内核所有者标识，空表示尚未持有租约。 */
     void *owner;
-    /** @brief 用来查找本次实际分配记录的不透明标识。 */
+    /** @brief 本次分配的标识，只能由内核解释。即使新分配复用同一页，也不能沿用旧标识。 */
     void *cookie;
-    /** @brief 内核访问该租约的 CPU 虚拟地址。 */
+    /** @brief CPU 可用的内核虚拟起点。交给设备的地址须由 gpa 回调另行取得。 */
     void *cpu;
-    /** @brief 从起点算起允许访问的字节数。 */
+    /** @brief 从起点算起允许访问的字节数，不包括为了凑整页而多分配的尾部。 */
     size_t bytes;
-    /** @brief 设备使用的 guest 物理基址。 */
+    /** @brief 设备用的客体物理基址，与 cpu 指向同一段内存，数值可以不同。 */
     uint64_t gpa;
 };
 
-/* HAL 回调由内核提供：allocate/release 管理内存，pin/unpin 保护设备
- * 使用中的租约，gpa 验证并翻译租约内的子区间，yield 提供轮询等待提示。
- * 回调可作短暂停顿；任务切换由内核在锁与共享借用已结束的安全边界安排。
- * 当前驱动没有独立 cache-sync 回调，适配层应满足课程平台的 DMA 可见性约定。 */
 /** @brief 由内核提供、在会话使用期间保持有效的 GPU 内存与等待回调。 */
 struct oslab_vgpu_dma_ops {
-    /** @brief 在 context 对应分配器上按 alignment 对齐申请 bytes 字节，成功填写 out_lease。 */
+    /**
+     * @brief 申请一段设备可连续寻址的 DMA 内存，供队列、命令页或像素使用。
+     * @param context 与本组回调配套的内核分配器状态。
+     * @param bytes 实际需要的正字节数，不按整页扩大可用范围。
+     * @param alignment 起点的字节对齐要求，本驱动传入 4096。
+     * @param out_lease 成功时接收租约，负责保存到释放完毕。
+     * @return 成功返回 true。无法分配时返回 false，不能把无效地址交给设备。
+     */
     bool (*allocate)(void *context, size_t bytes, size_t alignment,
                      struct oslab_vgpu_lease *out_lease);
-    /** @brief 开始一次设备借用，在它结束之前保持页与映射有效。 */
+    /**
+     * @brief 开始一次设备借用，期间不得释放这段内存或挪动租约。
+     * @param context 分配这份租约时使用的内核状态。
+     * @param lease 尚未借出的有效租约。
+     * @return 设备可以使用该段内存时返回 true。失败返回 false，不得发布描述符。
+     */
     bool (*pin)(void *context, struct oslab_vgpu_lease *lease);
-    /** @brief 与成功的 pin 配对，设备停止访问后解除这次借用。 */
+    /**
+     * @brief 结束一次成功的 pin，让 CPU 能够重新使用设备已归还的内存。
+     * @param context 与 pin 相同的内核状态。
+     * @param lease 已经收到完成通知或确认设备复位的租约，结束借用后仍由驱动持有。
+     */
     void (*unpin)(void *context, struct oslab_vgpu_lease *lease);
-    /** @brief 验证从 offset 起的 bytes 字节均属于该租约，成功写入设备地址 out_gpa。 */
+    /**
+     * @brief 查询一个完整子区间的设备起点，不能用 CPU 指针代替。
+     * @param context 管理该租约的内核状态。
+     * @param lease 仍有效的租约，查询不改变归属。
+     * @param offset 从租约起点算起的字节偏移。
+     * @param bytes 子区间的正字节数，不能超过租约剩余长度。
+     * @param out_gpa 成功时接收该子区间第一个字节的客体物理地址。
+     * @return 租约和整个范围都有效时返回 true，否则返回 false。
+     */
     bool (*gpa)(void *context, const struct oslab_vgpu_lease *lease,
                 size_t offset, size_t bytes, uint64_t *out_gpa);
-    /** @brief 归还已结束设备访问的租约，返回是否成功。 */
+    /**
+     * @brief 把设备不再使用的一整份租约还给分配器。
+     * @param context 持有原始分配记录的内核状态。
+     * @param lease 已结束全部借用的租约，成功后不可沿用其中的地址。
+     * @return 归还成功返回 true。失败返回 false，驱动须保留尚未回收的记录。
+     */
     bool (*release)(void *context, struct oslab_vgpu_lease *lease);
-    /** @brief 等待设备进度时执行一次平台轮询提示。 */
+    /**
+     * @brief 轮询设备进度时提供一次短暂等待，返回后还要重新读取状态。
+     * @param context 会话对应的内核状态。回调期间不可重入显示操作或带着共享借用切换任务。
+     */
     void (*yield)(void *context);
 };
 
 /** @brief 分离环的内部布局，其具体字段由驱动管理。 */
 struct oslab_vgpu_queue;
 
-/* 每个设备的状态：队列/命令/帧各持有独立租约，*_pinned 标记设备
- * 仍可能访问的内存，failed 表示本次设备会话不可继续正常提交。 */
 /** @brief 一台 GPU 会话持有的寄存器、队列、帧和生命周期状态。 */
 struct oslab_vgpu {
     /** @brief 本会话已映射的 32 位 MMIO 寄存器窗口。 */
@@ -76,24 +102,23 @@ struct oslab_vgpu {
     struct oslab_vgpu_lease command_lease;
     /** @brief 当前设备资源绑定的像素后备存储。 */
     struct oslab_vgpu_lease frame_lease;
-    /* 尺寸变化时先准备候选；设备失败后两份租约均保留到复位。 */
-    /** @brief 首帧或更改尺寸时使用的候选后备存储。 */
+    /** @brief 首帧或变更尺寸时暂存新图。切换失败时保留新旧两份租约，等设备复位后回收。 */
     struct oslab_vgpu_lease pending_lease;
     /** @brief 控制队列的 CPU 视图，用于发布、回收命令。 */
     struct oslab_vgpu_queue *control_queue;
     /** @brief 光标队列的 CPU 视图。 */
     struct oslab_vgpu_queue *cursor_queue;
-    /** @brief 当前已提交帧的宽度，以像素计。 */
+    /** @brief 当前资源的实际显示宽度，按像素计，包含为满足最小宽度而补的列。 */
     uint32_t width;
-    /** @brief 当前已提交帧的高度，以像素计。 */
+    /** @brief 当前资源的实际显示高度，按行计，包含为满足最小高度而补的行。 */
     uint32_t height;
-    /** @brief 设备端当前二维资源的非零编号。 */
+    /** @brief 当前设备端二维资源编号。首帧前为 0，换图时在 1 和 2 之间轮换。 */
     uint32_t resource_id;
     /** @brief 下一条同步控制命令要求设备原样回显的序号。 */
     uint64_t next_fence;
-    /** @brief 控制队列是否尚有未配对的 pin。 */
+    /** @brief 控制队列是否已经 pin 且尚未 unpin，即使初始化中途失败也要记录。 */
     bool control_queue_pinned;
-    /** @brief 光标队列是否尚有未配对的 pin。 */
+    /** @brief 光标队列是否还需配对一次 unpin，复位前保持队列页有效。 */
     bool cursor_queue_pinned;
     /** @brief 命令/响应区是否仍处于设备借用中。 */
     bool command_pinned;
@@ -101,7 +126,7 @@ struct oslab_vgpu {
     bool frame_pinned;
     /** @brief 候选帧租约是否仍持有其设备借用。 */
     bool pending_pinned;
-    /** @brief 驱动协商成功、可以提交帧时为真。 */
+    /** @brief 设备已完成初始化。提交前还须确认 failed 为假。 */
     bool initialized;
     /** @brief 控制和光标两个队列均已成功建立时为真。 */
     bool queues_ready;
@@ -109,35 +134,31 @@ struct oslab_vgpu {
     bool failed;
 };
 
-/* 初次调用需传入全零实例。registers 来自设备树发现、正确映射并验证
- * DeviceID 的 Virtio-MMIO v2 端点；init 完成协商和队列准备。
- * 同一会话可以连续present；每次复制并等待设备完成，shutdown后可再初始化。 */
-/** @brief 协商并启动 GPU，会话初次使用须全零。
- * @param gpu 设备状态和本次会话拥有的队列、租约。
- * @param registers 已正确映射的 32 位 MMIO 设备窗口。
- * @param dma 该平台提供且在本次会话内有效的 DMA 回调表。
- * @param context 传给 DMA 回调的内核上下文。
- * @return 设备接受所选特性和两条队列后为真。
+/**
+ * @brief 协商设备特性并初始化显示队列。
+ * @param[in,out] gpu 本次会话独占的可写状态，首次使用前清零，成功停止前一直有效。
+ * @param[in,out] registers 已映射的 Virtio-MMIO v2 窗口，按 4 字节对齐。先核对 `DeviceID` 为 GPU，使用期间独占映射的 4096 字节。
+ * @param[in] dma 驱动需要的 DMA 回调表，整个会话期间一直有效。
+ * @param[in,out] context 交给各个回调的内核上下文，须与这张表配套。
+ * @return 设备接受特性并完成两条队列的设置时返回 `true`，可连续提交多帧。返回 `false` 时先确认设备不再访问内存，才能回收资源。
  */
 bool oslab_vgpu_init(struct oslab_vgpu *gpu, volatile uint32_t *registers,
                      const struct oslab_vgpu_dma_ops *dma, void *context);
-/* bgra 每像素四字节，byte_len 必须等于 width*height*4；驱动复制到
- * 私有DMA存储再上传刷新；同尺寸复用资源，调用者无需保留原像素缓冲。 */
-/** @brief 将紧密 BGRA 输入复制到私有 DMA 区，上传并等待完成。
- * @param gpu 设备状态和本次会话拥有的队列、租约。
- * @param bgra 调用期间可读的紧密 BGRA 像素缓冲。
- * @param byte_len 输入缓冲的总字节数。
- * @param width 原图的列数。少于 16 列时驱动在右边重复最后一列。
- * @param height 原图的行数。少于 16 行时驱动在下方重复最后一行。
- * @return 设备确认完成本帧更新时为真。
+/**
+ * @brief 把紧排的 BGRA 图像复制到私有 DMA 内存，上传并等待设备确认。
+ * @param[in,out] gpu 已成功初始化且未失败的会话。
+ * @param[in] bgra 调用期间可读的像素缓冲。返回后可以复用，驱动不会保留这个指针。同尺寸的帧复用驱动内的资源。
+ * @param[in] byte_len 严格等于 `width * height * 4`，不含行间填充。
+ * @param[in] width 原图每行 1 到 1280 个像素。少于 16 列时由驱动重复最后一列。
+ * @param[in] height 原图 1 到 720 行。少于 16 行时由驱动重复最后一行。
+ * @return 设备确认完成本帧更新时返回 `true`，参数无效、分配失败或设备出错时返回 `false`。
  */
 bool oslab_vgpu_present(struct oslab_vgpu *gpu, const uint8_t *bgra,
                         size_t byte_len, uint32_t width, uint32_t height);
-/* 关闭输出并请求设备复位，当前实现确认 Status 为零后回收租约。
- * 超时保留设备可能仍使用的内存；false 不能当作全部资源已安全回收。 */
-/** @brief 发起复位，确认设备停止后回收租约。
- * @param gpu 设备状态和本次会话拥有的队列、租约。
- * @return 设备确认复位且租约均收回时为真。
+/**
+ * @brief 请求复位，确认设备状态归零后回收租约。成功关闭后可重新初始化。
+ * @param[in,out] gpu 原会话状态，保留设备映射和回调上下文直到复位与回收结束。
+ * @return 设备确认复位且租约均已收回时返回 `true`。超时或仍有租约时返回 `false`，保留设备可能使用的内存。
  */
 bool oslab_vgpu_shutdown(struct oslab_vgpu *gpu);
 

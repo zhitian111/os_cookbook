@@ -41,13 +41,13 @@ pub const MAX_UPDATE_RECORDS: usize = 16;
 pub const MAX_READ_RECORDS: usize = 16;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-/// 内核内的事件值；用户线格式由 encode_le 明确编码，不直接复制 Rust 结构体内存。
+/// 内核使用的事件值。交给用户时由 `encode_le` 逐字段编码，从而让字节顺序和偏移独立于 Rust 内部布局。
 pub struct EventRecord {
     /// evdev 事件类型，或溢出标记类型。
     pub event_type: u16,
     /// 类型内的事件编号，例如键码。
     pub code: u16,
-    /// 设备事件值；溢出标记中表示丢弃的记录数量。
+    /// 设备上报的有符号值。对按键，1 和 0 分别表示按下和释放。溢出标记中表示丢弃的记录数。
     pub value: i32,
     /// 键盘/指针等来源，合成溢出事件使用 SYNTHETIC_SOURCE。
     pub source: u16,
@@ -58,8 +58,11 @@ pub struct EventRecord {
 }
 
 impl EventRecord {
-    /// 编码为固定 16 字节小端记录，避免 repr/对齐或宿主字节序影响用户线格式。
+    /// 把当前事件编码为用户接口规定的小端记录。
+    ///
+    /// - `out`（写出）  恰好 16 字节。依次写入类型、编号、值、来源、标志和序号，覆盖整个数组。
     pub fn encode_le(self, out: &mut [u8; 16]) {
+        // 前三个字段沿用设备的 8 字节布局，后 8 字节是内核补充的来源、标志和序号。
         out[0..2].copy_from_slice(&self.event_type.to_le_bytes());
         out[2..4].copy_from_slice(&self.code.to_le_bytes());
         out[4..8].copy_from_slice(&self.value.to_le_bytes());
@@ -74,14 +77,14 @@ impl EventRecord {
 pub enum InputError {
     /// 设备能力查询失败或不支持所需键码。
     UnsupportedKeyboard,
-    /// 读取缓冲不是允许的 1..=16 条记录容量。
+    /// 读取缓冲区长度不在 1 到 16 条之间。它以记录计数，每条编码后占 16 字节。
     InvalidCapacity,
     /// 消费数量超出快照或切断一次完整更新。
     InvalidCommit,
 }
 
-/// 固定容量事件队列：只在 SYN_REPORT 后公开完整更新，不向读取方暴露半组事件。
-/// 队列或单组更新溢出时以一个合成标记报告丢失，恢复后继续接收。
+/// 固定容量的事件队列。只有收到 SYN_REPORT 才公开一组更新，读取方不会看到半组事件。
+/// 单次更新过长或队列空间不足时，撤下旧记录并以一条合成标记报告损失，随后继续接收。
 pub struct EventQueue {
     /// 只保存已提交的完整更新与合成溢出标记的环形存储。
     records: [EventRecord; QUEUE_CAPACITY],
@@ -102,8 +105,9 @@ pub struct EventQueue {
 }
 
 impl EventQueue {
-    /// 创建空队列；记录区内嵌在对象中，不需要额外堆分配。
+    /// 创建并返回空队列。暂存区和可读区都内嵌在对象中，适用于静态初始化，无需堆分配。
     pub const fn new() -> Self {
+        // 两个数组的空位都先填零。是否存在有效记录只看各自的长度，不能用零值判断，同步记录也可能全为零。
         Self {
             records: [EventRecord {
                 event_type: 0,
@@ -116,6 +120,7 @@ impl EventQueue {
             head: 0,
             len: 0,
             sequence: 0,
+            // 将尚未结束的一组放在单独的暂存区。后续 poll 可以接着填，peek 仍只能读取已完成的组。
             update: [EventRecord {
                 event_type: 0,
                 code: 0,
@@ -130,8 +135,14 @@ impl EventQueue {
         }
     }
 
-    /// 接收一个真实设备事件；先暂存，遇到 SYN_REPORT 才提交整组更新。
-    /// event_type、code、value 依次是原始类别、类别内编号和有符号值，source 表示产生事件的设备。
+    /// 按原顺序接收一条真实设备事件，收到 SYN_REPORT 时发布整组更新。
+    ///
+    /// - `event_type`  设备事件类型，如 1 表示按键，0 表示同步。
+    /// - `code`  该类型内的 16 位编号，A 键编号为 30。类型和编号都为 0 表示本组结束。
+    /// - `value`  设备报告的 32 位有符号值，具体含义由类型和编号决定。
+    /// - `source`  键盘用 1，指针设备用 2。0 留给合成记录，此方法只记录传入的来源值。
+    ///
+    /// 一组含结束记录最多 16 条。超长时丢弃到本组末尾，用溢出记录报告损失。
     pub fn push_source(&mut self, event_type: u16, code: u16, value: i32, source: u16) {
         // record 保存设备原始类型、码和值，再附加来源与全局序号。
         let record = EventRecord {
@@ -176,8 +187,7 @@ impl EventQueue {
         }
     }
 
-    // 更新必须整体放入队列，空间不足时清除旧记录并报告溢出，不保留半组。
-    /// 将暂存的完整更新提交到环形队列。
+    /// 在收齐 SYN_REPORT 后，将暂存的更新一次性放到队尾。若剩余位置不够，旧记录和新组都计入损失。
     fn commit_update(&mut self) {
         // 剩余容量不够整组时，用一条溢出通知代替排队中的旧记录和新组。
         if self.len + self.update_len > QUEUE_CAPACITY {
@@ -198,8 +208,9 @@ impl EventQueue {
         self.update_len = 0;
     }
 
-    /// 用一条合成的溢出记录报告累积损失，再开始接收新更新。
+    /// 在被丢弃的更新结束时生成一条合成溢出记录。清空丢弃状态，允许下一组从头接收。
     fn finish_overflow(&mut self) {
+        // 旧记录和无法保留的更新一起作废。溢出记录独自成组，不需要在其后追加 SYN_REPORT。
         self.len = 0;
         self.head = 0;
         self.append(EventRecord {
@@ -210,21 +221,27 @@ impl EventQueue {
             flags: OVERFLOW_FLAG,
             sequence: self.sequence,
         });
+        // 丢弃的原始记录已经各自占用了序号，报告损失的合成记录也要再占用一个。
         self.sequence = self.sequence.wrapping_add(1);
         self.dropping_update = false;
         self.dropped_in_update = 0;
     }
 
-    /// 追加单条记录到队尾。调用者已确认容量足够。
+    /// 把 `record` 追加到环形队尾，保留原有来源和序号。调用者先确认尚有空间。
     fn append(&mut self, record: EventRecord) {
+        // 例如队首为 63 且已有一条记录，下一条要写到 0 号槽。用余数处理跨越数组末尾的情况。
         let index = (self.head + self.len) % QUEUE_CAPACITY;
         self.records[index] = record;
         self.len += 1;
     }
 
-    /// 非阻塞复制完整更新快照，不消费；out 只能容纳 1..=16 条记录。
-    /// 从 peek 到目的地复制结束，调用者必须阻止并发 commit/生产者 poll 改变快照。
-    /// out 容量以记录条数表示。成功返回写入条数，零表示没有可完整装入的更新。
+    /// 从队首复制完整的更新，不移除记录，不等待新事件。
+    ///
+    /// - `out`（写出）  可写切片，长度为 1 到 16 条记录。每条编码后 16 字节，最多 256 字节。
+    ///
+    /// 返回 `Ok(实际条数)`。队列为空或第一组装不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 复制给用户前先保留队列，成功后再调用 [`Self::commit`]。期间不要再次轮询、添加事件或修改队首。
     pub fn peek(&self, out: &mut [EventRecord]) -> Result<usize, InputError> {
         // 空缓冲或超出 16 条上限都无效。
         if out.is_empty() || out.len() > MAX_READ_RECORDS {
@@ -257,9 +274,11 @@ impl EventQueue {
         Ok(copied)
     }
 
-    /// 目的地复制成功后才消费 count 条记录；仅接受完整更新和完整溢出标记。
-    /// 先全部验证再改变索引，失败不会消费；用户复制可能失败时必须用 peek/commit 两步。
-    /// count 是已经交付的整条记录数，可以为零。越界或切断一组时返回 InvalidCommit。
+    /// 成功交付后，从同一队列移除完整更新和溢出标记。
+    ///
+    /// - `count`  传 [`Self::peek`] 返回并且实际交付的条数，允许为 0。两步之间不能修改队列。
+    ///
+    /// 成功返回 `Ok(())`。越过已有记录或拆开整组更新返回 [`InputError::InvalidCommit`]，队列不变。
     pub fn commit(&mut self, count: usize) -> Result<(), InputError> {
         // count 不能越过可见尾部，之后再验证它不会把完整更新切开。
         if count > self.len {
@@ -279,19 +298,27 @@ impl EventQueue {
             }
             offset += update_len;
         }
+        // 全部更新边界都核对完才移动队首，避免前几组已取走后才发现最后一组只有一半。
         self.consume(count);
         Ok(())
     }
 
-    /// 目的地复制不会失败时的便利接口：peek 后立即 commit。
-    // 使用可正常写入的内核切片时，复制与消费可在这一次调用内完成。
+    /// 直接把完整记录交给内核切片，写入后立即从队列移除。
+    ///
+    /// - `out`（写出）  可写切片，长度 1 到 16 条。只有写入成功的记录才可读取。
+    ///
+    /// 成功返回 `Ok(实际条数)`，队列为空或首组放不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 若后续写用户内存可能失败，改用 [`Self::peek`] 和 [`Self::commit`] 分两步操作。
     pub fn read(&mut self, out: &mut [EventRecord]) -> Result<usize, InputError> {
+        // out 是内核可写切片，peek 已经完成交付。两次调用之间没有加入事件，可以立即提交相同的条数。
         let count = self.peek(out)?;
         self.commit(count)?;
         Ok(count)
     }
 
-    /// 从队首相对偏移 offset 查找下一组的长度，没有终止标记时返回零。
+    /// 从相对队首的记录偏移 `offset` 开始查找一组普通事件，返回包含 SYN_REPORT 的长度。
+    /// 未找到结束记录时返回 0，合成溢出标记由调用者另行处理。
     fn update_len_from(&self, offset: usize) -> usize {
         for index in offset..self.len {
             // event 对应相对位置 index。遇终止项时加一将它也包含在长度内。
@@ -303,14 +330,16 @@ impl EventQueue {
         0
     }
 
-    /// 将队首按环容量向前推进 count 条，调用者已验证消费边界。
+    /// 移除队首 `count` 条记录，调用者已验证条数及完整组边界。传 0 时队列不变。
     fn consume(&mut self, count: usize) {
+        // 只推进队首并减少可读条数，被移除的槽随后可复用，无需搬动其余记录。
         self.head = (self.head + count) % QUEUE_CAPACITY;
         self.len -= count;
     }
 
-    /// 已提交可见的记录数，不包含未收到 SYN_REPORT 的暂存更新。
+    /// 返回已提交但未消费的记录数，包含合成溢出记录，未收到 SYN_REPORT 的暂存组不计入。
     pub const fn pending(&self) -> usize {
+        // 当前组的 update_len 可能非零，只有 len 对应可交付的完整记录。
         self.len
     }
 }
@@ -318,11 +347,13 @@ impl EventQueue {
 impl Default for EventQueue {
     /// 默认值与 new 相同，暂存和可见队列均为空。
     fn default() -> Self {
+        // 沿用开机时的空队列布局，序号也从零开始。
         Self::new()
     }
 }
 
-/// 上游 VirtIOInput 的轮询包装，持有设备和完整更新队列；Hal 的 DMA 条件由内核保证。
+/// 把上游驱动与本地事件队列放在同一适配器中。`H` 提供 DMA 操作，`T` 负责与设备传输。
+/// 内核须维持设备映射和 DMA 资源，使驱动在整个使用期间能访问队列。
 pub struct InputAdapter<H: Hal, T: Transport> {
     /// 持有上游设备，负责从 Virtio 队列取出原始事件。
     device: VirtIOInput<H, T>,
@@ -335,7 +366,12 @@ pub struct InputAdapter<H: Hal, T: Transport> {
 }
 
 impl<H: Hal, T: Transport> InputAdapter<H, T> {
-    /// 接收已初始化的上游设备并检查键盘能力；source 标记以后每条真实记录的来源。
+    /// 取得已初始化的输入驱动，并检查该设备能否作为键盘使用。
+    ///
+    /// - `device`  驱动的所有权转入此方法，设备映射和 DMA 资源必须仍然有效。
+    /// - `source`  此设备的真实事件来源标记。键盘传 [`KEYBOARD_SOURCE`]（1），0 留给合成记录。此方法会沿用传入的值。
+    ///
+    /// 成功返回适配器。无法查询按键或同步能力、或没有 A 键时返回 [`InputError::UnsupportedKeyboard`]。同步位图本身允许为空。
     pub fn attach(mut device: VirtIOInput<H, T>, source: u16) -> Result<Self, InputError> {
         // key_bits 是设备报告的键能力图，KEY_A 未设置时不能当作所需键盘。
         let key_bits = device
@@ -357,14 +393,18 @@ impl<H: Hal, T: Transport> InputAdapter<H, T> {
         })
     }
 
-    /// 每次最多读取 32 个已有设备事件，避免一次轮询无限占用 CPU；返回读取数量。
+    /// 从设备取出已有事件，交给内部队列，按完整更新发布。
+    ///
+    /// 返回本次收取的原始事件数，0 到 32。没有输入立即返回 0。可交付条数要另看 [`Self::peek`]。
     pub fn poll(&mut self) -> usize {
         // seen 累加实际取得数。设备已无待取 event 时提前结束。
         let mut seen = 0;
+        // 一轮最多处理 32 条，防止持续输入占满调用时间。若停在一组中间，下一轮沿用暂存区。
         while seen < 32 {
             let Some(event) = self.device.pop_pending_event() else {
                 break;
             };
+            // 把设备的 32 位值按有符号数解释，保留原始位模式，并为所有记录补上这台设备的来源。
             self.queue.push_source(
                 event.event_type,
                 event.code,
@@ -376,39 +416,66 @@ impl<H: Hal, T: Transport> InputAdapter<H, T> {
         seen
     }
 
-    /// 直接向可写内核切片 out 交付完整记录，并消费对应更新。
+    /// 直接把完整记录交给内核切片，写入后立即从队列移除。
+    ///
+    /// - `out`（写出）  可写切片，长度 1 到 16 条。只有写入成功的记录才可读取。
+    ///
+    /// 成功返回 `Ok(实际条数)`，队列为空或首组放不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 若后续写用户内存可能失败，改用 [`Self::peek`] 和 [`Self::commit`] 分两步操作。
     pub fn read(&mut self, out: &mut [EventRecord]) -> Result<usize, InputError> {
+        // 这里只读取本地队列。若要接收新到的事件，调用者需先 poll。
         self.queue.read(out)
     }
 
-    /// 不消费地获取完整记录；用户复制期间须与 commit/poll 串行，保持同一快照。
+    /// 从队首复制完整的更新，不移除记录，不等待新事件。
+    ///
+    /// - `out`（写出）  可写切片，长度为 1 到 16 条记录。每条编码后 16 字节，最多 256 字节。
+    ///
+    /// 返回 `Ok(实际条数)`。队列为空或第一组装不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+    ///
+    /// 复制给用户前先保留队列，成功后再调用 [`Self::commit`]。期间不要再次轮询、添加事件或修改队首。
     pub fn peek(&mut self, out: &mut [EventRecord]) -> Result<usize, InputError> {
+        // 保留队首，让上层先尝试复制给用户。若复制失败，仍能再次预览同一批记录。
         self.queue.peek(out)
     }
 
-    /// 只消费已成功复制的完整更新；非法或部分提交不改变普通记录及溢出标记。
+    /// 成功交付后，从同一队列移除完整更新和溢出标记。
+    ///
+    /// - `count`  传 [`Self::peek`] 返回并且实际交付的条数，允许为 0。两步之间不能修改队列。
+    ///
+    /// 成功返回 `Ok(())`。越过已有记录或拆开整组更新返回 [`InputError::InvalidCommit`]，队列不变。
     pub fn commit(&mut self, count: usize) -> Result<(), InputError> {
+        // 只移除已交付的完整组。条数和边界由内部事件队列检查。
         self.queue.commit(count)
     }
     /// 返回已提交且未消费的记录条数。
     pub fn pending(&self) -> usize {
+        // 这里只读取本地计数，不轮询设备，也不把半组更新算进去。
         self.queue.pending()
     }
-    /// 确认设备中断；内核仍需负责平台中断分派和任务唤醒。
+    /// 向这个输入设备确认中断，不取走事件。内核仍需分派平台中断并唤醒等待任务。
     pub fn ack_interrupt(&mut self) {
+        // 只确认设备中断，忽略上游返回值。真正取走事件要等 poll。
         let _ = self.device.ack_interrupt();
     }
-    /// 查询指定事件类型的能力位图，写入调用者缓冲。
-    /// event_type 选择 evdev 类别，out 接收能放下的位图字节。返回值是设备报告的原始长度。
+    /// 查询某一事件类型的能力位图。
+    ///
+    /// - `event_type`  设备事件类别，取值为一个无符号字节。0 表示同步，1 表示按键。
+    /// - `out`（写出）  可写的字节切片，最多复制切片能装下的部分。传空切片可只查长度。
+    ///
+    /// 成功返回设备报告的完整字节数，它可以大于切片长度。读取时取两者的较小值。查询失败返回 [`InputError::UnsupportedKeyboard`]。
     pub fn query_event_codes(&mut self, event_type: u8, out: &mut [u8]) -> Result<u8, InputError> {
+        // 选择事件能力位图，再指定事件类别。沿用上游报告的完整长度，让调用者能发现输出区是否过短。
         self.device
             .query_config_select(InputConfigSelect::EvBits, event_type, out)
             .map_err(|_| InputError::UnsupportedKeyboard)
     }
 }
 
-/// 查询 bitmap 中 bit 对应的能力，缺少该字节视为未设置。
+/// 检查 `bitmap` 中从 0 编号的第 `bit` 位。只有位图包含对应字节且目标位为 1 时才返回 `true`。
 fn bit_is_set(bitmap: &[u8], bit: usize) -> bool {
+    // 例如键码 30 位于下标 3 的字节中，从最低位起数是编号为 6 的位。get 避免位图过短时越界。
     bitmap
         .get(bit / 8)
         .is_some_and(|byte| byte & (1 << (bit % 8)) != 0)
@@ -422,9 +489,10 @@ mod tests {
     use super::*;
     use std::vec::Vec;
 
-    /// 向 q 注入一条值为 value 的 A 键事件及其 SYN_REPORT。
+    /// 向测试队列 `q` 依次放入值为 `value` 的 A 键事件和 SYN_REPORT，构成一组两条记录的完整更新。
     fn update(q: &mut EventQueue, value: i32) {
         q.push_source(EV_KEY, KEY_A, value, KEYBOARD_SOURCE);
+        // 收到同步标记后，前面的按键才会和它一起对读取方可见。
         q.push_source(EV_SYN, SYN_REPORT, 0, KEYBOARD_SOURCE);
     }
 
@@ -433,6 +501,7 @@ mod tests {
     fn empty_nonblocking_and_ordered_key_pair() {
         let mut q = EventQueue::new();
         let mut out = [EventRecord::default(); 16];
+        // 空队列应立即返回 0。随后一次读完按下、释放两组，检查同步记录仍紧跟它所属的按键。
         assert_eq!(q.read(&mut out), Ok(0));
         update(&mut q, 1);
         update(&mut q, 0);
@@ -453,6 +522,7 @@ mod tests {
     #[test]
     fn overflow_discards_pending_whole_updates_and_recovers() {
         let mut q = EventQueue::new();
+        // 每组两条，先恰好填满环。第 33 组不能拆开，交付时只剩一条报告 66 条损失的标记。
         for _ in 0..32 {
             update(&mut q, 1);
         }
@@ -462,31 +532,37 @@ mod tests {
         assert_eq!(out[0].event_type, OVERFLOW_TYPE);
         assert_eq!(out[0].flags, OVERFLOW_FLAG);
         assert_eq!(out[0].value, 66);
+        // 读走溢出标记后，新到的按键和同步事件应当能照常成组交付。
         update(&mut q, 1);
         assert_eq!(q.read(&mut out), Ok(2));
         assert_eq!(out[0].event_type, EV_KEY);
         assert_eq!(out[1].event_type, EV_SYN);
     }
 
-    /// 16 条记录后才到的终止符是第 17 条，应当丢弃整组并恢复。
+    /// 验证超长更新立即撤下旧记录，并在同步标记到达后一次报告整组损失。
+
     #[test]
     fn discard_previous_updates_as_soon_as_current_one_is_too_long() {
         let mut q = EventQueue::new();
         update(&mut q, 1);
+        // 先保留一组两条旧记录，再送入 17 个没有同步标记的按键。第 17 个按键会使暂存区溢出。
         for _ in 0..17 {
             q.push_source(EV_KEY, KEY_A, 1, KEYBOARD_SOURCE);
         }
         let mut out = [EventRecord::default(); 16];
         assert_eq!(q.peek(&mut out).unwrap(), 0);
+        // 到这里才收到新组的结束标记。2 条旧记录、17 条按键和 1 条同步记录共占用前 20 个序号。
         q.push_source(EV_SYN, SYN_REPORT, 0, KEYBOARD_SOURCE);
         assert_eq!(q.peek(&mut out).unwrap(), 1);
         assert_eq!(out[0].value, 20);
         assert_eq!(out[0].sequence, 20);
     }
 
+    /// 同步记录本身恰好是第 17 条时，也要丢弃整组，随后能正常接收下一组。
     #[test]
     fn overlong_source_update_is_discarded_until_terminator() {
         let mut q = EventQueue::new();
+        // 16 个按键已经用满暂存区，最后的同步记录既触发超长判定又结束本组丢弃。
         for _ in 0..16 {
             q.push_source(EV_KEY, KEY_A, 1, KEYBOARD_SOURCE);
         }
@@ -495,6 +571,7 @@ mod tests {
         assert_eq!(q.read(&mut out), Ok(1));
         assert_eq!(out[0].event_type, OVERFLOW_TYPE);
         assert_eq!(out[0].value, 17);
+        // 这里不应再等另一个同步标记来结束丢弃，下一组应能立即交付。
         update(&mut q, 0);
         assert_eq!(q.read(&mut out), Ok(2));
     }
@@ -512,6 +589,7 @@ mod tests {
         };
         let mut bytes = [0; 16];
         event.encode_le(&mut bytes);
+        // 逐字节比较，-1 的四个字节都为 255，序号的最低字节 0x78 应放在最后四字节的开头。
         assert_eq!(
             &bytes,
             &[
@@ -526,11 +604,13 @@ mod tests {
         let mut q = EventQueue::new();
         update(&mut q, 1);
         let mut out = [EventRecord::default(); 1];
+        // 一条的位置放不下两条组成的更新，应返回 0 并保留队首。空切片则直接报告容量错误。
         assert_eq!(q.read(&mut out), Ok(0));
         assert_eq!(q.pending(), 2);
         assert_eq!(q.read(&mut []), Err(InputError::InvalidCapacity));
         let mut records = Vec::new();
         let mut out = [EventRecord::default(); 16];
+        // 换成足够大的缓冲区后再读，只取返回条数对应的有效前缀。
         let count = q.read(&mut out).unwrap();
         records.extend_from_slice(&out[..count]);
         assert_eq!(records.len(), 2);
@@ -544,6 +624,7 @@ mod tests {
         update(&mut q, 0);
         let mut out = [EventRecord::default(); 16];
 
+        // 第一次预览后仍有四条待取。第二次可以原样重试，直到明确提交才释放队首。
         assert_eq!(q.peek(&mut out), Ok(4));
         assert_eq!(q.pending(), 4);
         assert_eq!(
@@ -556,12 +637,14 @@ mod tests {
         assert_eq!(q.peek(&mut out), Ok(0));
     }
 
-    /// 提交数只含两条更新中的首条时拒绝，随后应能完整读取。
+    /// 一组由按键和同步记录组成。只提交按键应失败，两条记录仍能完整取走。
+
     #[test]
     fn commit_rejects_a_partial_update_without_consuming_it() {
         let mut q = EventQueue::new();
         update(&mut q, 1);
 
+        // 先故意把更新拆开，再检查失败没有推进队首，最后一次性提交同一组。
         assert_eq!(q.commit(1), Err(InputError::InvalidCommit));
         assert_eq!(q.pending(), 2);
         let mut out = [EventRecord::default(); 16];
@@ -573,6 +656,7 @@ mod tests {
     #[test]
     fn overflow_marker_remains_one_shot_only_after_commit() {
         let mut q = EventQueue::new();
+        // 33 组共 66 条，前 32 组占满环，最后一组使它们全部变成一条损失报告。
         for _ in 0..33 {
             update(&mut q, 1);
         }
@@ -583,6 +667,7 @@ mod tests {
             (out[0].event_type, out[0].code, out[0].value, out[0].flags),
             (OVERFLOW_TYPE, OVERFLOW_CODE, 66, OVERFLOW_FLAG)
         );
+        // 预览损失报告不会消费它。提交后才能确认队列为空，并继续验证普通按键的交付。
         assert_eq!(q.pending(), 1);
         assert_eq!(q.peek(&mut out), Ok(1));
         assert_eq!(q.commit(1), Ok(()));

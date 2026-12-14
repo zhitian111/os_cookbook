@@ -275,7 +275,7 @@ def elf_digest(path):
 
 
 def running_kernel(kernel, build_dir):
-    """识别这次真正加载的 ELF。工程之间共用一个路径，换工程后只提醒，照常运行。"""
+    """共用的运行文件必须与当前工程成功构建的 ELF 相同。"""
     if not kernel.is_file():
         raise ValueError(f"找不到内核文件 {kernel}。请在当前工程先执行 make build。")
     elf = kernel.resolve(strict=True)
@@ -283,12 +283,10 @@ def running_kernel(kernel, build_dir):
     if kernel == DEFAULT_KERNEL:
         try:
             local = elf_digest(build_dir / "kernel.elf")
-        except OSError:
-            local = None
+        except OSError as error:
+            raise ValueError("没有可用的本地内核。请在当前工程先成功执行 make build。") from error
         if local != digest:
-            why = "共用内核与本工程上次构建的文件不同" if local else "找不到本工程上次构建的文件"
-            print(f"注意，{why}。本次仍运行共用的 {kernel}。", flush=True)
-            print("如果刚换过工程，先退出，再在当前目录执行 make build。", flush=True)
+            raise ValueError("共用内核与本工程上次构建的文件不同。请确认当前目录，再执行 make build。")
     return elf, digest
 
 
@@ -306,10 +304,9 @@ def launch(args, mode, *, project=PROJECT, observer_factory=None):
     judge = observer_factory(args, session, session.name) if observer_factory else None
     tokens = tomllib.loads((project / "config/qemu.toml").read_text())["argv"]
     base_argv = [executable, *[v.replace("@OPENSBI_FW_DYNAMIC@", str(firmware)).replace("@KERNEL_ELF@", str(elf)) for v in tokens]]
-    # 显示后端只跟随同一个宿主桌面会话；管道/TTY、评判范围及运行方式不参与选择。
-    # 配置中的none保留为无桌面基线，只替换显示值，RAM、设备与UART stdio保持不变。
-    base_argv[base_argv.index("-display") + 1] = (
-        "gtk" if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") else "none")
+    # 只换显示后端。即使不打开窗口，显卡、输入设备和评测截屏仍要可用。
+    if args.display == "1":
+        base_argv[base_argv.index("-display") + 1] = "gtk"
     record = {"mode": mode, "kernel": str(elf), "kernel_sha256": digest,
               "firmware": str(firmware), "platform_argv": base_argv,
               "raw": str(raw_path), "launcher_pid": os.getpid()}
@@ -460,6 +457,8 @@ def main(mode, *, project=PROJECT):
     parser.add_argument("--firmware", default=None)
     parser.add_argument("--qemu", default="qemu-system-riscv64")
     parser.add_argument("--gdb", default="gdb-multiarch")
+    parser.add_argument("--display", metavar="{0,1}", default=os.environ.get("OSLAB_DISPLAY", "0"),
+                        help="0 只用终端（默认），1 同时打开 QEMU 图形窗口")
     parser.add_argument("--timeout", type=float, default=0,
                         help="显式设置整体运行期限（秒）；默认run不限时，judge按用例期限等待")
     observer_factory = None
@@ -469,13 +468,25 @@ def main(mode, *, project=PROJECT):
         for name in ("lab", "group", "case", "phase"):
             parser.add_argument("--" + name, action="append", default=[], help="只过滤输出评判，不控制guest执行")
     args = parser.parse_args()
+    # 在打开评判菜单或创建运行记录之前检查设置。三个启动入口使用同一规则。
+    if args.display not in ("0", "1"):
+        parser.error("显示参数只接受 0（只用终端）或 1（同时打开图形窗口）")
+    if args.display == "1" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        parser.error("未找到桌面。请在 Ubuntu 桌面的终端中打开图形窗口，或去掉显示参数只用终端")
     if args.timeout < 0:
         parser.error("运行期限不能为负数；0表示不限时")
     if mode == "debug":
         args.timeout = None
     if mode == "judge":
+        interactive = not any((args.lab, args.group, args.case, args.phase))
+        # 先让学生看到构建错误。菜单可能停留很久，选择结束后 launch 还会重新核对。
+        if interactive and args.kernel in (DEFAULT_KERNEL, args.build_dir / "kernel.elf"):
+            try:
+                running_kernel(args.kernel, args.build_dir)
+            except (OSError, ValueError) as error:
+                parser.exit(2, f"启动失败：{error}\n")
         try:
-            if not any((args.lab, args.group, args.case, args.phase)):
+            if interactive:
                 from judge_selector import choose
                 selected = choose(args.tests)
                 if selected is None:

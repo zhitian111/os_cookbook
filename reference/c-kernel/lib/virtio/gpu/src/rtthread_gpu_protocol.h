@@ -12,7 +12,12 @@
 /* OSLab移植：保留2D命令布局；以标准固定宽度类型替代RT设备模型类型。
  * 固定上游提交与修改范围见本库README、NOTICE。 */
 /** @file
- * @brief RT-Thread 移植的 Virtio GPU 二维命令与响应的协议编号及线布局。
+ * @brief 从 RT-Thread 移植的 Virtio GPU 命令编号和消息布局。
+ *
+ * 可跟着第一帧的顺序读这些结构。CREATE_2D 在设备上创建资源，ATTACH_BACKING
+ * 告诉设备从哪些客体物理页读取数据，TRANSFER_TO_HOST_2D 把像素上传到资源。
+ * SET_SCANOUT 让指定输出选中它，RESOURCE_FLUSH 报告需要刷新的矩形。
+ * 下面还保留上游列出的三维和光标命令，课程显示路径只提交二维控制命令。
  */
 #ifndef OSLAB_RTTHREAD_VIRTIO_GPU_PROTOCOL_H
 #define OSLAB_RTTHREAD_VIRTIO_GPU_PROTOCOL_H
@@ -30,25 +35,25 @@ enum virtio_gpu_ctrl_type {
     /* 2d commands */
     /** @brief 读取可用扫描输出的信息。 */
     VIRTIO_GPU_CMD_GET_DISPLAY_INFO = 0x0100,
-    /** @brief 创建二维资源。 */
+    /** @brief 在设备上按资源号、尺寸和格式创建二维图像，此时还没有绑定客体内存。 */
     VIRTIO_GPU_CMD_RESOURCE_CREATE_2D,
-    /** @brief 释放设备对资源的引用。 */
+    /** @brief 释放设备端资源引用，客体页仍要由驱动另行归还。 */
     VIRTIO_GPU_CMD_RESOURCE_UNREF,
-    /** @brief 选择输出扫描的资源和矩形。 */
+    /** @brief 选择让哪个输出显示哪项资源的哪个矩形，资源号为 0 时关闭该输出。 */
     VIRTIO_GPU_CMD_SET_SCANOUT,
-    /** @brief 刷新资源矩形。 */
+    /** @brief 通知设备刷新所选矩形，调用前应已完成像素上传。 */
     VIRTIO_GPU_CMD_RESOURCE_FLUSH,
-    /** @brief 把二维 backing 上传至宿主资源。 */
+    /** @brief 将后备内存中的指定矩形上传到宿主的二维资源。 */
     VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D,
-    /** @brief 为资源绑定 guest 内存条目。 */
+    /** @brief 为资源登记设备可以访问的客体物理区间表，实际传输由另一条命令发起。 */
     VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING,
-    /** @brief 从资源分离 backing。 */
+    /** @brief 解除资源与后备内存的绑定，设备确认前仍要保留这些页。 */
     VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING,
     /** @brief 查询能力集大小和版本。 */
     VIRTIO_GPU_CMD_GET_CAPSET_INFO,
     /** @brief 按编号和版本取得能力集。 */
     VIRTIO_GPU_CMD_GET_CAPSET,
-    /** @brief 读取输出 EDID。 */
+    /** @brief 读取显示器的扩展显示识别数据（EDID）。 */
     VIRTIO_GPU_CMD_GET_EDID,
     /** @brief 为资源分配 UUID。 */
     VIRTIO_GPU_CMD_RESOURCE_ASSIGN_UUID,
@@ -86,7 +91,7 @@ enum virtio_gpu_ctrl_type {
     VIRTIO_GPU_CMD_MOVE_CURSOR,
 
     /* success responses */
-    /** @brief 请求成功且没有额外载荷。 */
+    /** @brief 请求成功且响应只包含控制头，仍要核对要求回显的完成编号。 */
     VIRTIO_GPU_RESP_OK_NODATA = 0x1100,
     /** @brief 返回可用输出的信息。 */
     VIRTIO_GPU_RESP_OK_DISPLAY_INFO,
@@ -127,7 +132,7 @@ struct virtio_gpu_ctrl_hdr {
     /*
      * request / response flags.
      */
-    /** @brief 请求与响应的标志位。 */
+    /** @brief 位 0 表示要求或确认同步完成，驱动要在响应中检查这一个标志。 */
     uint32_t flags;
     /*
      * If the driver sets the VIRTIO_GPU_FLAG_FENCE bit
@@ -136,7 +141,7 @@ struct virtio_gpu_ctrl_hdr {
      *  copy the content of the fence_id field from the request to the response,
      *  and send the response only after command processing is complete.
      */
-    /** @brief 调用方指定的完成标识，设备完成后回显。 */
+    /** @brief 调用方给出的 64 位完成编号。置位 FENCE 后，设备处理完本条命令才回显这个值。 */
     uint64_t fence_id;
     /*
      * Rendering context (used in 3D mode only).
@@ -156,7 +161,7 @@ struct virtio_gpu_ctrl_hdr {
      *      all outstanding commands with a sequence number less than or
      *      equal to fence_id on the same synchronization timeline.
      */
-    /** @brief 支持上下文时间线时选定其环编号。 */
+    /** @brief 支持上下文时间线时使用的环编号，范围为 0 到 63。本课二维命令始终填零。 */
     uint8_t ring_idx;
     /** @brief 保留的填充字节。请求初始化为零以保持协议布局。 */
     uint8_t padding[3];
@@ -177,9 +182,9 @@ struct virtio_gpu_rect {
 /* VIRTIO_GPU_CMD_RESOURCE_UNREF */
 /** @brief 删除指定资源引用的请求布局。 */
 struct virtio_gpu_resource_unref {
-    /** @brief 所有 GPU 命令共用的协议头。 */
+    /** @brief 带 RESOURCE_UNREF 类型的控制头，提交时补入完成编号。 */
     struct virtio_gpu_ctrl_hdr hdr;
-    /** @brief 本条命令所操作的设备端资源编号。 */
+    /** @brief 已从输出撤下且已解除内存绑定的旧资源号。 */
     uint32_t resource_id;
     /** @brief 保留的填充字节。请求初始化为零以保持协议布局。 */
     uint32_t padding;
@@ -188,54 +193,54 @@ struct virtio_gpu_resource_unref {
 /* VIRTIO_GPU_CMD_RESOURCE_CREATE_2D: create a 2d resource with a format */
 /** @brief 创建指定宽高与格式的二维资源。 */
 struct virtio_gpu_resource_create_2d {
-    /** @brief 所有 GPU 命令共用的协议头。 */
+    /** @brief 带 RESOURCE_CREATE_2D 类型的控制头。 */
     struct virtio_gpu_ctrl_hdr hdr;
-    /** @brief 本条命令所操作的设备端资源编号。 */
+    /** @brief 本次要分配给新图像的非零编号。更改尺寸时必须与旧资源号不同。 */
     uint32_t resource_id;
-    /** @brief 设备端资源采用的像素编码。 */
+    /** @brief 每个像素的编码，本课填 B8G8R8A8_UNORM，内存顺序为蓝、绿、红、透明度。 */
     uint32_t format;
-    /** @brief 像素宽度。 */
+    /** @brief 新资源的实际宽度，单位为像素，包含右侧补齐的列。 */
     uint32_t width;
-    /** @brief 像素高度。 */
+    /** @brief 新资源的实际高度，单位为行，包含底部补齐的行。 */
     uint32_t height;
 };
 
 /* VIRTIO_GPU_CMD_SET_SCANOUT */
 /** @brief 把给定资源的矩形区域接到指定输出。 */
 struct virtio_gpu_set_scanout {
-    /** @brief 所有 GPU 命令共用的协议头。 */
+    /** @brief 带 SET_SCANOUT 类型的控制头。 */
     struct virtio_gpu_ctrl_hdr hdr;
-    /** @brief 本次操作涉及的像素矩形。 */
+    /** @brief 要显示的资源区域，正常显示时从左上角开始覆盖完整画面。 */
     struct virtio_gpu_rect r;
     /** @brief 目标扫描输出编号，本驱动使用 0。 */
     uint32_t scanout_id;
-    /** @brief 本条命令所操作的设备端资源编号。 */
+    /** @brief 要显示的资源编号，关闭输出时传 0。 */
     uint32_t resource_id;
 };
 
 /* VIRTIO_GPU_CMD_RESOURCE_FLUSH */
 /** @brief 把给定资源上的矩形区域刷新到设备输出。 */
 struct virtio_gpu_resource_flush {
-    /** @brief 所有 GPU 命令共用的协议头。 */
+    /** @brief 带 RESOURCE_FLUSH 类型的控制头，驱动通过回显编号确认刷新完成。 */
     struct virtio_gpu_ctrl_hdr hdr;
-    /** @brief 本次操作涉及的像素矩形。 */
+    /** @brief 已经上传且需要刷新到输出的矩形，本课每次更新整帧。 */
     struct virtio_gpu_rect r;
-    /** @brief 本条命令所操作的设备端资源编号。 */
+    /** @brief 提供新画面的设备端图像编号。 */
     uint32_t resource_id;
     /** @brief 保留的填充字节。请求初始化为零以保持协议布局。 */
     uint32_t padding;
 };
 
 /* VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D: simple transfer to_host */
-/** @brief 把 backing 中指定偏移的像素上传至二维资源。 */
+/** @brief 把后备内存中指定偏移处的像素上传至二维资源。 */
 struct virtio_gpu_transfer_to_host_2d {
-    /** @brief 所有 GPU 命令共用的协议头。 */
+    /** @brief 带 TRANSFER_TO_HOST_2D 类型的控制头。 */
     struct virtio_gpu_ctrl_hdr hdr;
-    /** @brief 本次操作涉及的像素矩形。 */
+    /** @brief 接收本次像素传输的目标矩形，坐标原点在资源左上角。 */
     struct virtio_gpu_rect r;
-    /** @brief 从 backing 起点到传输数据的字节偏移。 */
+    /** @brief 后备内存中第一个源像素的字节偏移。本课从 0 开始整帧上传。 */
     uint64_t offset;
-    /** @brief 本条命令所操作的设备端资源编号。 */
+    /** @brief 已绑定客体内存、等待接收像素数据的设备端资源编号。 */
     uint32_t resource_id;
     /** @brief 保留的填充字节。请求初始化为零以保持协议布局。 */
     uint32_t padding;
@@ -243,9 +248,9 @@ struct virtio_gpu_transfer_to_host_2d {
 
 /** @brief 描述一段设备可访问的后备存储。 */
 struct virtio_gpu_mem_entry {
-    /** @brief 连续内存段在设备地址空间中的起点。 */
+    /** @brief 设备可连续读取的客体物理起点，从 GPA 回调获得。 */
     uint64_t addr;
-    /** @brief 该内存段的字节长度。 */
+    /** @brief 本段可读的字节数，按实际显示宽高计算，无需向上补到整页。 */
     uint32_t length;
     /** @brief 保留的填充字节。请求初始化为零以保持协议布局。 */
     uint32_t padding;
@@ -254,20 +259,20 @@ struct virtio_gpu_mem_entry {
 /* VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING */
 /** @brief 绑定内存的请求头，后接 nr_entries 条内存描述。 */
 struct virtio_gpu_resource_attach_backing {
-    /** @brief 所有 GPU 命令共用的协议头。 */
+    /** @brief 带 RESOURCE_ATTACH_BACKING 类型的控制头。 */
     struct virtio_gpu_ctrl_hdr hdr;
-    /** @brief 本条命令所操作的设备端资源编号。 */
+    /** @brief 先前由 CREATE_2D 建立的图像编号。 */
     uint32_t resource_id;
-    /** @brief 紧随请求头的内存段条目数。 */
+    /** @brief 紧随请求头的内存段条目数。本实现使用一段连续页，只跟一项。 */
     uint32_t nr_entries;
 };
 
 /* VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING */
 /** @brief 从指定资源解除其后备内存关联。 */
 struct virtio_gpu_resource_detach_backing {
-    /** @brief 所有 GPU 命令共用的协议头。 */
+    /** @brief 带 RESOURCE_DETACH_BACKING 类型的控制头。 */
     struct virtio_gpu_ctrl_hdr hdr;
-    /** @brief 本条命令所操作的设备端资源编号。 */
+    /** @brief 要与客体物理页解除关联的旧资源编号，随后还需单独释放资源引用。 */
     uint32_t resource_id;
     /** @brief 保留的填充字节。请求初始化为零以保持协议布局。 */
     uint32_t padding;

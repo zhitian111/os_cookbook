@@ -30,6 +30,9 @@
 .globl _start
 .globl __kernel_entry
 .type _start,@function
+/** @brief 固件从物理入口进入。_start 与 __kernel_entry 指向同一条指令。
+ * a0 为启动硬件线程号，a1 为设备树物理地址。栈还未就绪，不能直接调用普通函数。
+ */
 _start:
 __kernel_entry:
   OSLAB_BOOT_LOG .Lboot_log_entry
@@ -43,24 +46,24 @@ __boot_entry_stack_ready:
 .size _start, .-_start
 
 /* 每张表有 512 项，每项 8 字节。L0 叶子映射 4 KiB，L1 叶子映射 2 MiB。 */
-    .equ OSLAB_PAGE_SIZE,              4096
-    .equ OSLAB_PTE_V,                  0x001
-    .equ OSLAB_PTE_R,                  0x002
-    .equ OSLAB_PTE_W,                  0x004
-    .equ OSLAB_PTE_X,                  0x008
-    .equ OSLAB_PTE_A,                  0x040
-    .equ OSLAB_PTE_D,                  0x080
+    .equ OSLAB_PAGE_SIZE,              4096  /* 普通页长 4096 字节。分配下一级页表也按这个步长前进。 */
+    .equ OSLAB_PTE_V,                  0x001  /* 第 0 位，有效。只置这一位的表项指向下一级页表。 */
+    .equ OSLAB_PTE_R,                  0x002  /* 第 1 位，允许从映射的页面读数据。 */
+    .equ OSLAB_PTE_W,                  0x004  /* 第 2 位，允许写入。可写映射还要同时允许读取。 */
+    .equ OSLAB_PTE_X,                  0x008  /* 第 3 位，允许处理器从本页取指。 */
+    .equ OSLAB_PTE_A,                  0x040  /* 第 6 位，已访问。启动阶段直接置位，不依赖缺页处理程序。 */
+    .equ OSLAB_PTE_D,                  0x080  /* 第 7 位，脏页标志。对启动时允许写入的页预先置位。 */
 
     /* 启动页表提前置 A，可写页再置 D。此时还没有能处理缺页的内核。 */
-    .equ OSLAB_PTE_R_ONLY,             0x043
-    .equ OSLAB_PTE_RX,                 0x04b
-    .equ OSLAB_PTE_RW,                 0x0c7
+    .equ OSLAB_PTE_R_ONLY,             0x043  /* V、R、A。适合常量等只读数据，不允许写入或执行。 */
+    .equ OSLAB_PTE_RX,                 0x04b  /* V、R、X、A。内核代码可读可执行，不可写。 */
+    .equ OSLAB_PTE_RW,                 0x0c7  /* V、R、W、A、D。栈和可写数据不需要取指权限。 */
 
-    .equ OSLAB_SATP_MODE_SV39,         8
-    .equ OSLAB_DESCRIPTOR_BYTES,       40
-    .equ OSLAB_LEAF_SHIFT_4K,          12
-    .equ OSLAB_LEAF_SHIFT_2M,          21
-    .equ OSLAB_LARGE_PAGE_SIZE,        0x00200000
+    .equ OSLAB_SATP_MODE_SV39,         8  /* 写入 satp 的第 63 至 60 位，值 8 选择 Sv39 三级页表。 */
+    .equ OSLAB_DESCRIPTOR_BYTES,       40  /* 一条映射描述符有五个双字。下一项就在 40 字节之后。 */
+    .equ OSLAB_LEAF_SHIFT_4K,          12  /* 4 KiB 叶项保留 12 位页内偏移，从最下一级页表取得。 */
+    .equ OSLAB_LEAF_SHIFT_2M,          21  /* 2 MiB 叶项保留 21 位页内偏移，地址翻译在中间级结束。 */
+    .equ OSLAB_LARGE_PAGE_SIZE,        0x00200000  /* 一次大页映射覆盖的字节数。虚拟起点和物理起点都必须按它对齐。 */
 
     .section .text.physical_entry,"ax",@progbits
     .option push
@@ -69,6 +72,9 @@ __boot_entry_stack_ready:
     .balign 4
     .globl oslab_boot_after_entry
     .type oslab_boot_after_entry, @function
+/** @brief 临时栈已就绪。按链接脚本的描述符逐段建表，再写 satp。
+ * 成功后以高地址继续取指。描述符非法或表空间不够时打印失败消息并停留在这里。
+ */
 oslab_boot_after_entry:
 
     /* s0 指向根页表。此处的 lla 得到物理地址，无需再减 DIRECT_MAP_OFFSET。
@@ -261,6 +267,7 @@ oslab_boot_after_entry:
 .Loslab_boot_puts:
     mv s10, a0
     mv s11, a1
+    /* a7 选择 SBI 调试控制台扩展 DBCN，a6 选择逐字节输出。每次 ecall 从 a0 取一个字节。 */
     li a6, 2
     li a7, 0x4442434e
 .Loslab_boot_next_byte:
@@ -291,6 +298,9 @@ oslab_boot_after_entry:
     .balign 4
     .globl oslab_boot_after_paging
     .type oslab_boot_after_paging, @function
+/** @brief 在高地址准备正式栈、全局指针和堆，再把控制权交给内核。
+ * a1 仍是固件交来的设备树物理地址。切换地址空间不会自动转换寄存器里的地址。
+ */
 oslab_boot_after_paging:
     OSLAB_BOOT_LOG .Lboot_log_high
     lla   sp, __kernel_stack_top
@@ -340,6 +350,8 @@ oslab_kernel_returned:
     j     .Lreturned_park
 
     .globl oslab_heap_init_failed
+/** @brief 堆初始化失败，不能再调用可能分配内存的打印函数。沿用无栈的固件日志路径。
+ */
 oslab_heap_init_failed:
     OSLAB_BOOT_LOG .Lboot_log_heap_failed
 .Lheap_failed_park:
@@ -351,6 +363,8 @@ oslab_heap_init_failed:
     .balign 8
     .globl oslab_firmware_dtb_phys
     .type oslab_firmware_dtb_phys, @object
+/** @brief 保存固件传入的设备树物理地址，占一个双字。读取内容前还要核对对应映射。
+ */
 oslab_firmware_dtb_phys:
     .quad 0
     .size oslab_firmware_dtb_phys, 8
@@ -359,6 +373,8 @@ oslab_firmware_dtb_phys:
     .balign 4
     .globl oslab_early_trap
     .type oslab_early_trap, @function
+/** @brief 正式陷阱入口安装前的故障出口。此时尚不能假定栈和堆可靠，记录后停机等待。
+ */
 oslab_early_trap:
     /* 此时还没有正式异常处理程序。保留 sepc、scause、stval 供调试。
      * 如果在这里执行 ebreak，下一次异常就会覆盖它们，再回到同一个入口。 */

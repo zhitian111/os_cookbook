@@ -8,6 +8,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 from page_table import generate, generate_placeholder, mappings, read_elf
@@ -40,6 +41,11 @@ def load_course_resources(args, language: str) -> None:
         for value in args.public_test_objects
     ]
     args.ramdisk = (directory / data['ramdisk']).resolve(strict=True)
+    if os.environ.get("OSLAB_APP"):
+        # 只有本次明确选了自制程序才重打包，run 和 judge 都使用这次链接的内核。
+        sys.path.insert(0, str(paths.root))
+        from tools.minifs.student_app import with_app
+        args.ramdisk = with_app(args.ramdisk, args.build_dir, os.environ["OSLAB_APP"])
     args.testcase_elf = (directory / data['input_index']).resolve(strict=True)
     if args.ramdisk.stat().st_size > 36*1024*1024 or args.testcase_elf.stat().st_size > 8*1024*1024:
         raise ValueError('complete resources exceed fixed slots')
@@ -135,8 +141,8 @@ def build(args):
     with (out/'kernel.dis').open('w') as stream:
         run([args.riscv_prefix+'objdump', '-d', '-M', 'no-aliases,numeric', elf], stdout=stream)
     destination = args.kernel.resolve()
-    # 两次链接、映射一致性校验及反汇编全成功后才原子发布，构建失败保留旧 ELF。
-    for target in sorted({out/'kernel.elf', destination}):
+    # 先更新运行文件，最后原子发布本地产物。两者同路径时只写一次。
+    for target in dict.fromkeys((destination, out / 'kernel.elf')):
         target.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(prefix='.kernel-', suffix='.elf', dir=target.parent)
         os.close(descriptor)
@@ -160,6 +166,8 @@ def main():
     parser.add_argument('--cargo', default='cargo')
     args = parser.parse_args()
     try:
+        # 启动前要核对这份本地产物。先撤下它，构建报错或中断时就不能误用旧内核。
+        (args.build_dir / 'kernel.elf').unlink(missing_ok=True)
         load_course_resources(args, 'reference')
         return build(args)
     except (OSError, ValueError, subprocess.SubprocessError) as error:

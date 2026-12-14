@@ -7,10 +7,13 @@
 #include <stdint.h>
 #include "judge.h"
 
-/* 与 memory.h 中的四个权限位相同。填入 Sv39 页表时还要转换为硬件的位号。 */
+/** @brief 允许读取。接口用第 0 位，换成 Sv39 叶项时要移到第 1 位。 */
 #define OSLAB_USER_READ    UINT64_C(1)
+/** @brief 允许写入。Sv39 的可写页也要可读，单独请求写权限没有合法的叶项编码。 */
 #define OSLAB_USER_WRITE   UINT64_C(2)
+/** @brief 允许从映射中取指。装入程序后，入口必须落在允许执行的用户页上。 */
 #define OSLAB_USER_EXECUTE UINT64_C(4)
+/** @brief 允许用户态访问。它不自动授予读、写或取指权限，仍要检查相应的位。 */
 #define OSLAB_USER_ACCESS  UINT64_C(8)
 
 /** oslab_space_execute() 成功进入用户态后，由这两个字段报告结果。 */

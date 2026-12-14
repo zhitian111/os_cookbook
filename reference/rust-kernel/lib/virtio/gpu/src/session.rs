@@ -1,4 +1,4 @@
-//! 固定单GPU的会话接入。端点和DMA由内核提供，raw/display独占由框架负责。
+//! 单台 GPU 的独占会话。内核提供寄存器映射和 DMA 回调，原始驱动与显示服务共用同一份归属记录。
 use crate::{PollPlatform, VirtioGpu};
 use core::{
     cell::UnsafeCell,
@@ -15,7 +15,7 @@ const ENODEV: i32 = -19;
 /// 负 EINVAL，输出位置或原始会话句柄无效。
 const EINVAL: i32 = -22;
 
-/// 一组固定端点的生命周期；普通内核不需要再维护raw/display状态副本。
+/// 保存同一个端点的长期归属。原始调用者和显示服务只有一方能持有它，空闲时两者都没有。
 pub struct Session<H: PollPlatform> {
     /// 当前显示会话拥有的驱动。None 表示没有已启动的显示设备。
     gpu: Option<VirtioGpu<'static, H>>,
@@ -26,8 +26,10 @@ pub struct Session<H: PollPlatform> {
 }
 
 impl<H: PollPlatform> Session<H> {
-    /// 构造端点尚未借出且无显示会话的空状态。
+    /// 返回没有持有人的空闲会话。
+    /// 创建时不探测寄存器，也不申请 DMA 页。返回的会话可以先调用 `stop`，此时直接成功。
     pub const fn new() -> Self {
+        // 两个入口都从未占用状态开始，只有无法确认停止时才会锁定失败状态。
         Self {
             gpu: None,
             raw: None,
@@ -35,9 +37,14 @@ impl<H: PollPlatform> Session<H> {
         }
     }
 
-    /// 在端点空闲、硬件复位完成时将 mmio 借给原始驱动。
+    /// 独占已复位的 GPU 并借出它的原始寄存器地址。
+    ///
+    /// - `mmio`  已发现的设备窗口首地址。没有设备时传空指针。
+    ///
+    /// 成功返回 `Ok(原地址)`。未发现设备返回 `Err(-19)`，已占用或未完成复位返回 `Err(-16)`。
+    ///
     /// # Safety
-    /// 非空mmio须指向已发现的GPU完整S态映射，映射保持有效且不绕过会话再次占用。
+    /// 非空地址须按 4 字节对齐，指向整页 4096 字节的有效内核映射。保持映射并独占设备直到关闭成功。
     pub unsafe fn open_raw(&mut self, mmio: *mut u32) -> Result<*mut u32, i32> {
         // 原始会话和显示会话互斥，失败保留状态也算端点仍被占用。
         if self.raw.is_some() || self.gpu.is_some() || self.stop_failed {
@@ -52,7 +59,11 @@ impl<H: PollPlatform> Session<H> {
         Ok(mmio.as_ptr())
     }
 
-    /// 只读当前raw会话的端点；无效指针不用于访问寄存器。
+    /// 归还当前原始会话，不代替调用者复位设备。
+    ///
+    /// - `mmio`  本次 [`Self::open_raw`] 成功借出的同一窗口地址。
+    ///
+    /// 成功返回 0，地址不匹配返回 `-22`，复位未完成返回 `-16`。失败保留原借用。
     pub fn close_raw(&mut self, mmio: *mut u32) -> i32 {
         // current 仅能来自之前成功借出的相同地址，其余地址返回 EINVAL。
         let Some(current) = self.raw.filter(|p| p.as_ptr() == mmio) else {
@@ -66,9 +77,14 @@ impl<H: PollPlatform> Session<H> {
         0
     }
 
-    /// 以同一端点启动显示服务，成功后驱动归本 Session 持有。
+    /// 独占 GPU，启动显示服务。
+    ///
+    /// - `mmio`  设备的寄存器窗口地址。未发现设备时传空指针。
+    ///
+    /// 成功返回 `Ok(())`。未发现设备为 `Err(-19)`，已被占用或尚未复位为 `Err(-16)`，初始化失败为 `Err(-5)`。
+    ///
     /// # Safety
-    /// mmio遵守open_raw的映射条件；Hal回调也须满足驱动的DMA借用约定。
+    /// 非空地址按 4 字节对齐，对应整个 4096 字节的内核映射。在显示服务使用期间保留映射并独占设备。
     pub unsafe fn start(&mut self, mmio: *mut u32) -> Result<(), i32> {
         // 先拒绝会话冲突，再检查设备存在且当前空闲。
         if self.raw.is_some() || self.gpu.is_some() || self.stop_failed {
@@ -86,14 +102,16 @@ impl<H: PollPlatform> Session<H> {
                 Ok(())
             }
             Err(_) => {
-                // 初始化失败也必须确认设备已停；不能让后续start覆盖仍有DMA借用的端点。
+                // 初始化失败也要检查设备是否已停。不能让下一次启动覆盖仍可能被设备使用的内存。
                 self.stop_failed = !unsafe { reset_complete(mmio) };
                 Err(EIO)
             }
         }
     }
 
-    /// 停止本会话的显示驱动，先前已经空闲时也返回成功。
+    /// 停止显示服务，复位成功后归还设备内存。
+    ///
+    /// 已空闲或成功停止时返回 `Ok(())`。原始会话占用时为 `Err(-16)`，停止失败为 `Err(-5)`，保留设备可能仍在用的页。
     pub fn stop(&mut self) -> Result<(), i32> {
         // 原始占用不能通过显示停止释放，之前停止失败则报告 EIO。
         if self.raw.is_some() {
@@ -110,14 +128,16 @@ impl<H: PollPlatform> Session<H> {
             self.stop_failed = true;
             return Err(EIO);
         }
-        // shutdown已确认设备不再访问DMA；此时Drop只处理已停止对象。
+        // shutdown 已确认设备不再访问 DMA 内存。取走实例时，Drop 不必再操作活动设备。
         self.gpu = None;
         Ok(())
     }
 
-    /// 在同一次设备借用里准备、复制和提交帧，切片不能逃出闭包。
-    /// 与内核其他syscall实现一致，Err携带正errno。
-    /// work 只有在设备已启动且不在失败状态时才执行，成功值 R 由调用方选择。
+    /// 在一次独占借用中准备、复制并提交一帧。
+    ///
+    /// - `work`  已有驱动且没有停止失败记录时执行一次。返回 `Ok(结果)` 或 `Err(正错误号)`，不能带出帧切片。
+    ///
+    /// 返回闭包的结果。服务未就绪或停止失败时返回 `Err(5)`，不执行闭包。
     pub fn with_display<R>(
         &mut self,
         work: impl FnOnce(&mut VirtioGpu<'static, H>) -> Result<R, i64>,
@@ -133,11 +153,15 @@ impl<H: PollPlatform> Session<H> {
 impl<H: PollPlatform> Default for Session<H> {
     /// 返回与 new 相同的空闲端点状态。
     fn default() -> Self {
+        // 此时尚未选择原始访问或显示服务，两个入口都可申请这台设备。
         Self::new()
     }
 }
 
 /// 检查 mmio 的设备状态和两条队列是否均已复位。
+/// `mmio` 是窗口的 32 位寄存器起点。依次选中控制和光标队列检查就绪位。
+/// 设备状态及两个就绪位同时为零才返回 true，这里不会替持有者发起复位。
+///
 /// # Safety
 /// mmio 须持续指向本内核独占、可读写的完整设备寄存器页。
 unsafe fn reset_complete(mmio: NonNull<u32>) -> bool {
@@ -156,7 +180,7 @@ unsafe fn reset_complete(mmio: NonNull<u32>) -> bool {
     true
 }
 
-/// 宏持有的唯一会话。重复或回调重入直接返回EBUSY，避免形成两个可变借用。
+/// 宏持有的唯一会话。回调重入直接返回 EBUSY，避免同时构造两个可变引用。
 #[doc(hidden)]
 pub struct SessionSlot<H: PollPlatform> {
     /// 原子占用位，防止独占借用重叠或回调重入。
@@ -164,19 +188,30 @@ pub struct SessionSlot<H: PollPlatform> {
     /// 受 busy 保护的会话存储。
     session: UnsafeCell<Session<H>>,
 }
-// 固定平台的所有访问经下面的非阻塞独占入口，不跨闭包借出对象。
+
+/// 在课程单 hart 上，原始访问入口和显示入口可共同引用这一份会话槽。
+///
+/// # Safety
+/// 所有借用都经过 `with` 串行化，未获得 busy 的调用不能解引用 session，闭包返回后不留引用。
 unsafe impl<H: PollPlatform> Sync for SessionSlot<H> {}
+
 impl<H: PollPlatform> SessionSlot<H> {
     /// 创建可以静态初始化、尚未占用的单会话槽。
+    /// 创建时 `busy` 为假。它只表示当前是否有人执行闭包，长期设备归属另记在 `session` 里。
     pub const fn new() -> Self {
+        // 先把新会话放进 UnsafeCell。实际取得独占借用要等 with 原子地把 busy 置为真。
         Self {
             busy: AtomicBool::new(false),
             session: UnsafeCell::new(Session::new()),
         }
     }
-    /// 独占执行 work，已占用时立即返回 EBUSY。
-    /// 返回 Ok(R) 表示已实际执行闭包。竞争者或回调重入直接得到负 EBUSY。
+    /// 尝试独占使用设备会话，不等待其他调用结束。
+    ///
+    /// - `work`  借用成功后调用一次。可以更新会话状态，结果不能借用内部会话。
+    ///
+    /// 成功返回 `Ok(闭包结果)`。已有借用或回调重入时立即返回 `Err(-16)`，不执行闭包。
     pub fn with<R>(&self, work: impl FnOnce(&mut Session<H>) -> R) -> Result<R, i32> {
+        // 只有把 false 成功改成 true 的调用可以取得可变引用，失败时不读取会话内容。
         self.busy
             .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
             .map_err(|_| EBUSY)?;
@@ -185,6 +220,7 @@ impl<H: PollPlatform> SessionSlot<H> {
         impl Drop for Release<'_> {
             /// 结束本次闭包的独占访问，用 Release 与下一次成功的 Acquire 配对。
             fn drop(&mut self) {
+                // 闭包对会话的修改要先于占用位的清除，下一位借用者才能读到更新。
                 self.0.store(false, Ordering::Release);
             }
         }
@@ -194,8 +230,12 @@ impl<H: PollPlatform> SessionSlot<H> {
     }
 }
 
-/// 在内核根模块调用一次，接入自己的Hal并生成四个已提供的会话C ABI。
-/// 内核只需实现oslab_gpu_mmio，返回已发现映射的端点；无设备返回空指针。
+/// 在内核根模块展开一次，生成原始会话和显示服务的四个 C 入口以及 `with_display`。
+///
+/// - `module`  尚未使用的模块标识符，例如 `gpu_session`。同一工程只生成一套入口。
+/// - `hal`  实现 `PollPlatform` 的类型，例如工程提供的 `KernelHal`，负责设备内存和轮询支持。
+///
+/// 内核提供 `oslab_gpu_mmio`，没有设备时返回空指针，找到时返回整个已映射的寄存器窗口。
 #[macro_export]
 macro_rules! kernel_session {
     ($module:ident, $hal:ty) => {
@@ -206,12 +246,20 @@ macro_rules! kernel_session {
                 $crate::session::SessionSlot::new();
             unsafe extern "C" {
                 /// 从内核获取当前 GPU 的完整 MMIO 映射，无设备时返回空指针。
+                ///
+                /// # Safety
+                /// 内核须已完成设备发现。非空返回值应指向按 4 字节对齐的一整页寄存器，映射保留至会话关闭。
                 fn oslab_gpu_mmio() -> *mut u32;
             }
 
-            /// 成功时在 out 中写入原始端点，失败返回负 errno。
+            /// 独占已经复位的 GPU，取得原始寄存器窗口，和显示服务互斥。
+            ///
+            /// - `out`（写出）  非空、按 8 字节对齐的可写地址，用来存放一个寄存器窗口指针。仅成功后读取。
+            ///
+            /// 成功返回 0。空输出返回 `-22`，没有设备返回 `-19`，设备忙或尚未复位返回 `-16`。失败不改输出。
+            ///
             /// # Safety
-            /// 非空 out 须可写入一个指针。设备映射必须满足本会话的约定。
+            /// 保证输出位置可写。窗口必须在整个借用期间保持映射，不能另行占用同一设备。
             #[unsafe(no_mangle)]
             pub unsafe extern "C" fn oslab_gpu_open(out: *mut *mut u32) -> i32 {
                 // 空的输出位置返回 EINVAL，只有取得 mmio 后才写输出。
@@ -230,33 +278,50 @@ macro_rules! kernel_session {
                     )
                     .unwrap_or_else(|error| error)
             }
-            /// 归还先前取得的 mmio，未停止或句柄不匹配时报告错误。
+            /// 归还借用的原始 GPU 端点。
+            ///
+            /// - `mmio`  当前会话打开成功时取得的同一个寄存器首地址。先复位设备，再检查归还结果。
+            ///
+            /// 设备状态和两条队列的 QueueReady 都为 0 时成功，返回 0。地址不符返回 `-22`，尚未复位返回 `-16`，原借用仍有效。
             #[unsafe(no_mangle)]
             pub extern "C" fn oslab_gpu_close(mmio: *mut u32) -> i32 {
+                // 指针比对和状态更新在同一次独占访问中完成。槽已占用时直接返回占用错误。
                 SESSION
                     .with(|session| session.close_raw(mmio))
                     .unwrap_or_else(|error| error)
             }
-            /// 通过内核 HAL 启动显示会话，成功返回零。
+            /// 独占 GPU 并启动显示服务。不能同时持有原始会话。
+            ///
+            /// 成功返回 0。重复启动或设备被占用返回 `-16`，无设备返回 `-19`，准备失败返回 `-5`。
             #[unsafe(no_mangle)]
             pub extern "C" fn oslab_display_start() -> i32 {
+                // 在闭包内取得设备窗口，借用期间不能让另一入口接管设备。
                 SESSION
                     .with(|session| {
                         unsafe { session.start(oslab_gpu_mmio()) }.map_or_else(|error| error, |_| 0)
                     })
                     .unwrap_or_else(|error| error)
             }
-            /// 同步停止当前显示会话，不能释放其他调用者的原始端点。
+            /// 停止显示，确认设备复位以后才归还 DMA 资源。
+            ///
+            /// 成功或原本未启动时返回 0。原始会话占用设备返回 `-16`，停止失败返回 `-5`，保留设备可能还在使用的内存。
             #[unsafe(no_mangle)]
             pub extern "C" fn oslab_display_stop() -> i32 {
+                // 即使尚未启动显示也先取得槽，避免重入干扰正在进行的复位操作。
                 SESSION
                     .with(|session| session.stop().map_or_else(|error| error, |_| 0))
                     .unwrap_or_else(|error| error)
             }
-            /// 把单次显示操作 work 限制在独占借用内，向调用者返回正 errno。
+            /// 在一次独占借用中准备、复制并提交一帧。
+            ///
+            /// - `work`  显示服务就绪时执行一次，结果为 `Ok(结果)` 或 `Err(正错误号)`。驱动和帧切片都不能逃出闭包。
+            ///
+            /// 返回闭包的结果。会话冲突时返回 `Err(16)`，服务未就绪时返回 `Err(5)`，这两种情况都不执行闭包。
             pub fn with_display<R>(
                 work: impl FnOnce(&mut $crate::VirtioGpu<'static, $hal>) -> Result<R, i64>,
             ) -> Result<R, i64> {
+                // with 的外层错误是负的会话错误码，向显示调用者返回前转成正数。
+                // 闭包本身使用正错误号，因此问号只展开最外层 Result。
                 SESSION
                     .with(|session| session.with_display(work))
                     .map_err(|error| i64::from(-error))?
@@ -265,37 +330,71 @@ macro_rules! kernel_session {
     };
 }
 
+/// 用一页数组模拟寄存器，检查端点互斥、复位和回调重入。以下测试不建立真正的 GPU 队列。
 #[cfg(test)]
 mod tests {
     use super::*;
     use virtio_drivers::{BufferDirection, Hal};
     /// 原始端点借用测试专用的 HAL，若意外发生 DMA 操作就使测试失败。
     struct NoDma;
+    /// 只为原始端点测试满足平台接口。各个 DMA 入口一旦执行就使测试失败。
+    ///
+    /// # Safety
+    /// 这些方法在产生设备地址、解引用指针或转移所有权前就停止，不能把这个实现用于实际设备。
     unsafe impl Hal for NoDma {
+        /// 真实分配器接收页数及设备访问方向，返回设备地址和 CPU 指针。
+        /// 原始会话不应分配内存，这两个形参用 `_` 忽略，误调立即触发 panic。
         fn dma_alloc(_: usize, _: BufferDirection) -> (u64, NonNull<u8>) {
+            // 走到这里说明原始寄存器测试意外启动了请求队列或申请了缓冲区。
             panic!("raw不分配DMA")
         }
+        /// 真实回收需要设备地址、CPU 原指针和原页数。测试中三项都用 `_` 忽略，误调触发 panic。
+        ///
+        /// # Safety
+        /// 只有确认设备停止访问后，才能用同一次成功分配给出的三项信息归还内存。本替身不产生分配。
         unsafe fn dma_dealloc(_: u64, _: NonNull<u8>, _: usize) -> i32 {
+            // 测试没有分配过页，不能把传入的地址交给真实分配器。
             panic!("raw不释放DMA")
         }
+        /// 接口接收 MMIO 物理地址和字节数，返回 CPU 可访问的指针。
+        /// 测试已经用数组提供寄存器，两个参数均用 `_` 忽略，误调触发 panic。
+        ///
+        /// # Safety
+        /// 真实调用应提供已识别设备的完整区间并保证映射有效，不能把任意地址当作寄存器。
         unsafe fn mmio_phys_to_virt(_: u64, _: usize) -> NonNull<u8> {
+            // 模拟寄存器已有可用的数组指针，无需建立新的地址映射。
             panic!("不转换MMIO")
         }
+        /// 共享缓冲区时需传入切片指针和设备访问方向，得到设备地址。
+        /// 原始会话不会提交描述符，这两个参数均用 `_` 忽略，误调触发 panic。
+        ///
+        /// # Safety
+        /// 共享期间应保证原缓冲区存活，并按指定的方向约束读写。这个替身不发起共享。
         unsafe fn share(_: NonNull<[u8]>, _: BufferDirection) -> u64 {
+            // 原始访问只操作寄存器，不该把内存地址写入设备队列。
             panic!("raw不共享buffer")
         }
+        /// 结束共享需要原设备地址、切片指针和方向。三项均用 `_` 忽略，误调触发 panic。
+        ///
+        /// # Safety
+        /// 只有设备已交回缓冲区，且三项与一次成功的共享相符时才能调用，不能重复解除。
         unsafe fn unshare(_: u64, _: NonNull<[u8]>, _: BufferDirection) {
+            // 本测试没有任何已交给设备的缓冲区，回收请求本身就说明流程有误。
             panic!("raw不回收buffer")
         }
     }
     impl PollPlatform for NoDma {
-        fn poll_yield() {}
+        /// 测试直接改写模拟寄存器，无须等待宿主处理请求，此回调立即返回。
+        fn poll_yield() {
+            // 数组写入立即可见，此处无需切换到其他任务。
+        }
     }
 
     /// 初始空闲可重复停止，空设备地址不能启动原始或显示会话。
     #[test]
     fn idle_stop_and_missing_device() {
         let mut session = Session::<NoDma>::new();
+        // 连续停止两次验证空闲操作可重复，再用空指针模拟内核没有发现 GPU。
         assert_eq!(session.stop(), Ok(()));
         assert_eq!(session.stop(), Ok(()));
         assert_eq!(unsafe { session.open_raw(ptr::null_mut()) }, Err(ENODEV));
@@ -309,25 +408,29 @@ mod tests {
         let mmio = regs.as_mut_ptr();
         let mut session = Session::<NoDma>::new();
         assert_eq!(unsafe { session.open_raw(mmio) }, Ok(mmio));
+        // 显示启动、显示停止和第二次原始打开都不能夺走 mmio。传错地址也不能关闭它。
         assert_eq!(session.stop(), Err(EBUSY));
         assert_eq!(unsafe { session.start(mmio) }, Err(EBUSY));
         assert_eq!(unsafe { session.open_raw(mmio) }, Err(EBUSY));
         assert_eq!(session.close_raw(ptr::null_mut()), EINVAL);
+        // 只有原窗口可以归还一次。成功后会话应回到空闲，第二次归还同一地址无效。
         assert_eq!(session.close_raw(mmio), 0);
         assert_eq!(session.stop(), Ok(()));
         assert_eq!(session.close_raw(mmio), EINVAL);
     }
 
-    /// Status 的 DRIVER_OK 位为 4，未清零时原始持有人无法交还设备。
+    /// Status 中 DRIVER_OK 的掩码为 4。状态未清零时，原始持有人无法交还设备。
     #[test]
     fn unfinished_reset_keeps_raw_ownership() {
         let mut regs = [0_u32; 1024];
         let mmio = regs.as_mut_ptr();
         let mut session = Session::<NoDma>::new();
         assert_eq!(unsafe { session.open_raw(mmio) }, Ok(mmio));
+        // 用 0x70 字节偏移写入 DRIVER_OK，模拟设备仍在处理前一会话的工作。
         unsafe { ptr::write_volatile(mmio.add(0x70 / 4), 4) };
         assert_eq!(session.close_raw(mmio), EBUSY);
         assert_eq!(session.stop(), Err(EBUSY));
+        // 先前的关闭失败没有撤销原借用。将 Status 清零，才可以用同一地址成功归还。
         unsafe { ptr::write_volatile(mmio.add(0x70 / 4), 0) };
         assert_eq!(session.close_raw(mmio), 0);
     }
@@ -336,6 +439,7 @@ mod tests {
     #[test]
     fn reentrant_call_returns_busy() {
         let slot = SessionSlot::<NoDma>::new();
+        // 外层拿到槽，内层立刻收到 EBUSY。外层返回后 Drop 清除标记，下一次调用能成功。
         assert_eq!(slot.with(|_| slot.with(|_| ())), Ok(Err(EBUSY)));
         assert_eq!(slot.with(|session| session.stop()), Ok(Ok(())));
     }

@@ -33,8 +33,7 @@ let child = alloc_table()?;
 
 ```sh
 cd ~/oslab/reference/rust-kernel/stages/lab5
-make build
-make run
+make build && make run
 ```
 
 先找 `Hello, world! 来自 Rust 用户程序`。[这份 hello](../../labs/support/teaching/rust/main.rs) 用 `write` 送出问候语，核对返回的字节数，再调用 `exit`。要看这一章的判定，执行 `make judge` 选实验五。阶段代码和运行记录分别在本目录的 `src/`、`build/` 里。
@@ -52,11 +51,12 @@ make run
 
 ```sh
 cd ~/oslab/reference/rust-kernel
-make build
-make judge
+make build && make judge
 ```
 
-选全部。[course_run.rs](src/course_run.rs) 列出了开机顺序。在实验四检查空闲页数以前，键盘还没有占用普通页。实验十二的测试也返回后，[resources.rs](src/resources.rs) 才挂载交互用的 MiniFS 镜像。等 `OSLAB_INITIAL_TASK_READY` 之后的 `oslab> ` 出现，可以输入 `editor notes`，按 `i` 打几个字，按 Esc，输入 `:wq` 并回车。再试 `cat notes`。最后输入 `exit` 关机。
+选全部。[course_run.rs](src/course_run.rs) 列出了开机顺序。在实验四检查空闲页数以前，键盘还没有占用普通页。实验十二的测试也返回后，[resources.rs](src/resources.rs) 才挂载交互用的 MiniFS 镜像。默认只用终端。想看实验十二的画面，可以在 Ubuntu 桌面用 `make judge display=1` 代替 `make judge`，或用 `make run display=1` 直接运行。调试同样可以用 `make debug display=1`。自动测试期间的命令由工具输入。
+
+等 `OSLAB_INITIAL_TASK_READY` 之后的 `oslab> ` 出现，可以输入 `editor notes`，按 `i` 打几个字，按 Esc，输入 `:wq` 并回车。再试 `cat notes`。最后输入 `exit` 关机。
 
 还可以在提示符后输入 `play`。实验十一、十二和完整参考内核会在测试结束后安装它。用 `play note hello kernel` 写张便签，再让 `cat play-note` 读回来。接通图形以后，试试 `play move`。按四次向右键走到金色格子，或按 Esc 回到 shell。
 

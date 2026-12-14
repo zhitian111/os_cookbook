@@ -306,7 +306,7 @@ void oslab_judge_lab_8_case_mq_owner_exit_rust_testcase(void);
 
 /** @name 实验九　MiniFS 文件系统
  * @{ */
-/** @brief 建议在实验五之后做。先卸载自己试用的镜像，各项测试会挂载自己的 MiniFS。 */
+/** @brief 先卸载自己试用的镜像。这个入口只运行实验九的 35 项基础用例，选做另有入口。 */
 void oslab_judge_lab_9_testcase(void);
 
 /** @brief 用八个无参用户程序检查创建、读写和删除文件。 */
@@ -386,6 +386,31 @@ void oslab_judge_lab_9_case_trailing_image_testcase(void);
 void oslab_judge_lab_9_group_minifs_interop_testcase(void);
 /** @brief FILE-09 · Rust-wrapper-roundtrip　写入四字节的 RUST，读回后把文件清空，再删除并确认找不到它。 */
 void oslab_judge_lab_9_case_Rust_wrapper_roundtrip_testcase(void);
+
+/** @brief 选做。准备好实验七的参数栈并卸载自己的镜像，单独调用本入口运行 11 项。 */
+void oslab_judge_lab_9_group_extensions_testcase(void);
+/** @brief STAT-01 · stat.info　查询 seed 和长名空文件，检查实际长度、完整名称和未用字节。 */
+void oslab_judge_lab_9_case_stat_info_testcase(void);
+/** @brief STAT-02 · stat.errors　依次试大小写不同的名称、非法名称和不可用的地址，失败时输出区不变。 */
+void oslab_judge_lab_9_case_stat_errors_testcase(void);
+/** @brief DIR-01 · dir.first　从游标 0 取得 seed，返回 1，文件长度为 3。 */
+void oslab_judge_lab_9_case_dir_first_testcase(void);
+/** @brief DIR-02 · dir.holes　从游标 1 跳过空槽，读到长名空文件，再用返回值继续找到 Notes。 */
+void oslab_judge_lab_9_case_dir_holes_testcase(void);
+/** @brief DIR-03 · dir.end　5 个槽中最后一槽为空。游标 4 和 5 返回 0，6 和 UINT64_MAX 返回 -22。 */
+void oslab_judge_lab_9_case_dir_end_testcase(void);
+/** @brief DIR-04 · dir.empty　从游标 0 读空目录返回 0，卸载后再读返回 -2，两次均不写输出。 */
+void oslab_judge_lab_9_case_dir_empty_testcase(void);
+/** @brief DIR-05 · dir.output　给空地址和仅剩 8 字节的输出区，均返回 -14，前 8 字节不变。 */
+void oslab_judge_lab_9_case_dir_output_testcase(void);
+/** @brief RENAME-01 · rename.in-place　把 seed 改为 x，旧名失效，新名读到 abc，槽号、容量及内容不变。 */
+void oslab_judge_lab_9_case_rename_in_place_testcase(void);
+/** @brief RENAME-02 · rename.same　把已有文件改为原名成功。不存在的文件即使两名相同也返回 -2。 */
+void oslab_judge_lab_9_case_rename_same_testcase(void);
+/** @brief RENAME-03 · rename.conflict　试着把 seed 改成已有的 Notes，再试缺失的源文件，原目录和内容不变。 */
+void oslab_judge_lab_9_case_rename_conflict_testcase(void);
+/** @brief RENAME-04 · rename.names　分别给原名和新名传入非法长度、字符和地址。源文件不存在时也先检查新名。 */
+void oslab_judge_lab_9_case_rename_names_testcase(void);
 /** @} */
 
 /** @name 实验十　从 shell 启动前台程序

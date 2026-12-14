@@ -17,8 +17,7 @@
 
 ```sh
 cd ~/oslab/reference/c-kernel/stages/lab5
-make build
-make run
+make build && make run
 ```
 
 这个版本在测试前先跑 `hello` 和不带参数的 `cat`。[实验五导读](stages/lab5/README.md)解释了为什么它们的退出值不一样。要看判定，用 `make judge` 选实验五。产物和每次启动的日志都在本阶段的 `build/` 下。
@@ -27,11 +26,12 @@ make run
 
 ```sh
 cd ~/oslab/reference/c-kernel
-make build
-make judge
+make build && make judge
 ```
 
 选全部。先看 [main.c](src/main.c) 中的 `oslab_main`。开头已经映射了设备寄存器，为什么等前十一个实验的测试都回来了才初始化键盘？键盘要占用普通页，而实验四开头要数清页池里所有的空闲页。等实验十二的测试也返回，内核才启动显示服务，挂载供 shell 使用的 MiniFS 镜像。
+
+默认只用终端。想看实验十二的画面，可以在 Ubuntu 桌面用 `make judge display=1` 代替 `make judge`，或用 `make run display=1` 直接运行。调试同样可以用 `make debug display=1`。自动测试期间的命令由工具输入。
 
 等 `OSLAB_INITIAL_TASK_READY` 后面的 `oslab> ` 出现。输入 `editor notes`，按 `i`，打几个字，按 Esc，再输入 `:wq` 并回车。接着试 `cat notes` 和 `rm notes`。选做实验还可以运行 `mgba pokemon.gba --frames 50`。最后输入 `exit` 关机。重启后，课程镜像会恢复到初始内容。
 

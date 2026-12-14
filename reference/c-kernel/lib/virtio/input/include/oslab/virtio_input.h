@@ -31,28 +31,71 @@ struct oslab_vinput_lease {
  * 内核按平台实现，驱动不会绕过 HAL 假定虚拟地址就是物理地址。 */
 /** @brief 内核提供的设备页分配、借用、同步与等待操作。 */
 struct oslab_vinput_dma_ops {
-    /** @brief 通过 context 按 alignment 分配 bytes 字节，成功填入 out。 */
+    /**
+     * @brief 为一条队列取得 CPU 和设备都能访问的连续内存。
+     * @param context 绑定此会话的内核分配器上下文。
+     * @param bytes 请求的字节数，本驱动每条队列申请 4096 字节。
+     * @param alignment 起点的字节对齐要求，本驱动传入 4096。
+     * @param out 成功时填入实际范围、两种地址和归还时要用的凭据。
+     * @return 分配成功返回 true，失败返回 false。取得内存后另调用 pin 开始设备借用。
+     */
     bool (*allocate)(void *context, size_t bytes, size_t alignment,
                      struct oslab_vinput_lease *out);
-    /** @brief 固定 lease 并建立一次设备使用期，成功后需配对 unpin。 */
+    /**
+     * @brief 开始一次设备借用，防止队列页在设备使用时被收回或移动。
+     * @param context 与分配时配套的内核上下文。
+     * @param lease 本次要固定的有效租约。
+     * @return 成功返回 true，设备停止后需配对一次 unpin。失败返回 false，已分配的租约仍要归还。
+     */
     bool (*pin)(void *context, struct oslab_vinput_lease *lease);
-    /** @brief 结束先前成功开始的设备借用。 */
+    /**
+     * @brief 结束一次成功的固定。只有确认设备不再访问时才能调用。
+     * @param context 与固定时配套的内核上下文。
+     * @param lease 曾成功固定的租约，解除固定后仍需 release 归还内存。
+     */
     void (*unpin)(void *context, struct oslab_vinput_lease *lease);
-    /** @brief 检查从 offset 开始的 bytes 字节，成功将设备地址写入 out_gpa。 */
+    /**
+     * @brief 验证设备将访问的整个子区间，并转换成 guest 物理地址。
+     * @param context 管理这份分配的内核上下文。
+     * @param lease 当前队列已固定的内存。
+     * @param offset 相对租约起点的字节偏移。
+     * @param bytes 子区间字节数。
+     * @param out_gpa 成功时接收设备地址，驱动另行检查对齐。
+     * @return 区间合法且能转换返回 true，否则返回 false，调用者停止本轮配置。
+     */
     bool (*gpa)(void *context, const struct oslab_vinput_lease *lease,
                 size_t offset, size_t bytes, uint64_t *out_gpa);
-    /** @brief 在设备读取前同步指定租约子区间，使 CPU 的写入可见。 */
+    /**
+     * @brief 向设备交接队列页，保证先前准备的描述符、环和缓冲对设备可见。
+     * @param context 会话的内核上下文。
+     * @param lease 当前队列的有效租约。
+     * @param offset 相对租约起点的字节偏移。
+     * @param bytes 要同步的字节数，可覆盖整个队列页。
+     */
     void (*sync_for_device)(void *context,
                             const struct oslab_vinput_lease *lease,
                             size_t offset, size_t bytes);
-    /** @brief 在 CPU 读取前同步指定租约子区间，使设备的写入可见。 */
+    /**
+     * @brief 向 CPU 交接设备已写入的部分，驱动分别同步已用环和事件数据。
+     * @param context 会话的内核上下文。
+     * @param lease 当前事件队列的有效租约。
+     * @param offset 相对租约起点的字节偏移。
+     * @param bytes 准备让 CPU 读取的字节数。
+     */
     void (*sync_for_cpu)(void *context,
                          const struct oslab_vinput_lease *lease,
                          size_t offset, size_t bytes);
-    /** @brief 在设备结束访问后归还 lease，返回是否成功。 */
+    /**
+     * @brief 在设备停止访问且已解除固定后，向分配器归还内存。
+     * @param context 管理该租约的内核上下文。
+     * @param lease 待归还的原租约。
+     * @return 归还成功返回 true，失败返回 false，保留可供再次尝试的凭据。
+     */
     bool (*release)(void *context, struct oslab_vinput_lease *lease);
-    /* 轮询等待提示，可作短暂停顿；安全调度边界由内核安排。 */
-    /** @brief 设备轮询等待期间运行一次平台提示。 */
+    /**
+     * @brief 轮询复位状态时给出一次平台等待提示，可作短暂停顿。任务切换须由内核选择安全时机。
+     * @param context 传给该会话的内核上下文，调用者随后仍会继续读设备状态。
+     */
     void (*yield)(void *context);
 };
 
@@ -85,7 +128,7 @@ struct oslab_vinput {
     bool initialized;
     /** @brief 收到非法完成记录后停止消费时为真。 */
     bool failed;
-    /** 每条队列的 pin 成功后置位，解除借用时清除。 */
+    /** @brief 下标 0 对应事件队列，1 对应状态队列。每次 pin 成功后置位，unpin 后立即清除，便于重试清理。 */
     bool pinned[2];
 };
 
@@ -101,39 +144,38 @@ struct oslab_vinput_event {
     int32_t value;
 };
 
-/** @brief 查询一个已经映射的 Virtio 窗口是否支持指定的 EV_KEY 代码。
- * @param registers 已映射、当前由调用者独占配置访问的寄存器窗口。
- * @param code 键码。课程用 30（KEY_A）区分键盘和 tablet。
- * @return 不是输入设备或不支持该键时返回 false。不会启动或复位队列。
+/**
+ * @brief 查询 Virtio 输入设备的按键位图，不启动或复位队列。
+ * @param[in,out] registers 由调用者独占配置访问的寄存器窗口，按 4 字节对齐，完整映射 4096 字节。
+ * @param[in] code 按键编号。课程用 30（A 键）区分键盘与指针设备。位图上限为 128 字节，最多覆盖键码 0 到 1023。
+ * @return 对应位为 1 时返回 `true`。设备不符、查询失败、越过实际位图或该位为零时返回 `false`。
  */
 bool oslab_vinput_has_key(volatile uint32_t *registers, uint16_t code);
 
-/** @brief 复位输入设备、协商特性、配置两个队列并发布接收缓冲。
- * @param input 与该设备绑定的输入会话状态。
- * @param registers 已正确映射的 32 位 MMIO 设备窗口。
- * @param dma 该平台提供且在本次会话内有效的 DMA 回调表。
- * @param context 传给 DMA 回调的内核上下文。
- * @return 完成协商并向设备发布事件缓冲时为真。
- * 初始化失败后若 registers 已记入实例，调用 oslab_vinput_shutdown 回收部分建好的队列。
+/**
+ * @brief 复位输入设备，协商特性，配置两个队列并发布接收缓冲。
+ * @param[in,out] input 专属于本次会话的可写实例，不能同时用于其他设备。
+ * @param[in,out] registers 独占的 4096 字节输入设备窗口，按 4 字节对齐，保持映射直到停止。
+ * @param[in] dma 完整的 DMA 回调表，使用期间一直有效。
+ * @param[in,out] context 传给每个回调的上下文。遵守这张回调表的类型和生命周期要求。
+ * @return 完成协商并发布事件缓冲时返回 `true`。若失败且实例已记录窗口地址，调用 oslab_vinput_shutdown() 处理部分建好的队列。
  */
 bool oslab_vinput_init(struct oslab_vinput *input,
                        volatile uint32_t *registers,
                        const struct oslab_vinput_dma_ops *dma,
                        void *context);
-/* 非阻塞读取一个已完成事件；暂无事件或状态/参数无效时返回 false。
- * 成功后对应缓冲重新加入可用队列，供设备填入后续事件。 */
-/** @brief 非阻塞读取并重用一个已完成事件的缓冲。
- * @param input 与该设备绑定的输入会话状态。
- * @param out_event 成功时写入解码后的一个原始事件。
- * @return 读到一条完整有效事件时为真。暂无事件或会话无效时为假。
+/**
+ * @brief 非阻塞地取一个设备已完成的事件，成功后把对应缓冲重新交给设备。
+ * @param[in,out] input 已成功启动且仍在原地址的会话。
+ * @param[out] out_event 非空可写地址，接收一个解码后的原始事件，成功后才能读取。
+ * @return 读到一条完整有效的事件返回 `true`。无新事件、会话或参数无效时返回 `false`。
  */
 bool oslab_vinput_next(struct oslab_vinput *input,
                        struct oslab_vinput_event *out_event);
-/* 请求复位，并确认 Status 及两个队列的 QueueReady 都归零后回收租约。
- * 超时或回收失败返回 false，此时不能假定 DMA 内存已全部释放。 */
-/** @brief 确认设备和队列复位后回收设备持有的内存。
- * @param input 与该设备绑定的输入会话状态。
- * @return 确认设备和两个队列停止并回收租约时为真。
+/**
+ * @brief 复位输入设备，确认状态和两条队列的 QueueReady 都归零后回收租约。
+ * @param[in,out] input 与设备绑定的原会话，保持窗口和 DMA 上下文仍然可用。
+ * @return 完成复位和回收时返回 `true`。超时或回收失败返回 `false`，不能假定所有 DMA 内存都已释放。
  */
 bool oslab_vinput_shutdown(struct oslab_vinput *input);
 

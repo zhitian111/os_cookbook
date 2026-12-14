@@ -4,7 +4,9 @@ use crate::RawResult;
 #[cfg(not(target_arch = "riscv64"))]
 compile_error!("the production SBI backend requires an RV64 target");
 
-/// 在 S 态执行一次 SBI 调用。a0 到 a5 传参数，a6 选功能，a7 选扩展。
+/// 在 S 态执行一次 SBI 调用。`arg0`、`arg1`、`arg2`、`arg3`、`arg4`、`arg5`
+/// 分别放入 a0 到 a5，未使用的位置传零。a6 用 `fid` 选功能，a7 用 `eid` 选扩展。
+/// 固件若返回，原样带回 a0 中的有符号状态和 a1 中的机器字。先判断状态再解释结果。
 ///
 /// # Safety
 /// 参数须符合该扩展的约定。如果传递地址，调用方要保证整段内存在固件使用期间可访问。
@@ -39,6 +41,7 @@ pub(crate) unsafe fn call(
             options(nostack),
         );
     }
+    // 按有符号机器字解释 a0，以保留负错误码。a1 仍是原始位值。
     RawResult {
         error: a0 as isize,
         value: a1,
