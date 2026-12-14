@@ -1,6 +1,6 @@
 # 实验七　A 没有让出处理器，B 能开始算吗
 
-先跑两个主动 `yield` 的任务。等它们能轮流运行，再让两个任务都只做计算。用 `oslab_judge_lab_7_case_sched_preempt_testcase()` 观察时钟能否把正在计算的 A 换下来。若 A 退出后 B 才开始，最终看到两个计数都非零，也还没有证明发生过抢占。
+跟着[指导书的实验七](../../docs/lab-manual.pdf) 先跑两个主动 `yield` 的任务。等它们能轮流运行，再让两个任务都只做计算。用 `oslab_judge_lab_7_case_sched_preempt_testcase()` 观察时钟能否把正在计算的 A 换下来。若 A 退出后 B 才开始，最终看到两个计数都非零，也还没有证明发生过抢占。
 
 有了抢占以后，调用 `oslab_judge_lab_7_testcase()` 或 `oslab_judge_lab_7_group_scheduler_testcase()`。7 个用例各跑一轮 C、一轮 Rust，共 14 条记录。时间片多少会随运行变化，我们看的是几个事件的先后关系。
 

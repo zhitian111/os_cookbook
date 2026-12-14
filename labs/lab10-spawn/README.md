@@ -6,6 +6,6 @@
 2. [接收子任务的退出通知](completion/README.md)。在内核里分别创建父任务和子任务，指定完成队列。即使子任务先结束，父任务仍能读到它的退出值。
 3. [按文件名启动](spawn/README.md)。让父任务自己传入程序名、参数和空队列。再回到第一组，试试含空格的参数能否原样传到子任务。
 
-在 `oslab_main` 里完成初始化，调用 `oslab_judge_lab_10_testcase()` 跑全部 10 项。每项都用 C 和 Rust 用户程序各跑一次，共 20 条记录。若还想在同一次开机里用 shell，等测试返回后再挂载课程镜像，运行 `files` 建立 `notes`。具体代码见[指导书](../../docs/lab-manual.pdf)的实验十。
+在 `oslab_main` 里完成初始化，调用 `oslab_judge_lab_10_testcase()` 跑全部 10 项。每项都用 C 和 Rust 用户程序各跑一次，共 20 条记录。若还想在同一次开机里用 shell，等测试返回后再挂载课程镜像，运行 `files` 建立 `notes`。具体代码见[指导书的实验十](../../docs/lab-manual.pdf)。
 
 可以给 `cat notes` 故意少写一个字母。`ca notes` 会让 shell 报找不到程序，`cat note` 则会让 `cat` 报找不到文件。第二次才需要一条完成通知。

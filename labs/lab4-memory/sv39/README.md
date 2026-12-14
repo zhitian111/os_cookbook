@@ -18,4 +18,4 @@
 
 `vm.bad-pointer` 的 `main` 阶段把 `ABCD` 写到两页之间。第二页缺失时应返回 `-14`，第一页末尾原有的 `XY` 必须还在。读失败时，内核缓冲区的四个 `0xcc` 也要保留。
 
-[实验七](../../lab7-scheduler/README.md)做完后，调用 `oslab_judge_lab_4_group_sv39_abi_testcase()` 可以单看用户读写。测试送入 `PQ`，合法读取先取到 P。一次向只读页写入的失败读取，不能吃掉后面的 Q。若要看完整成绩，按[实验四首页](../README.md)的顺序重新运行整章。
+[实验七](../../lab7-scheduler/README.md)做完后，调用 `oslab_judge_lab_4_group_sv39_abi_testcase()` 可以单看用户读写。测试送入 `PQ`，合法读取先取到 P。一次向只读页写入的失败读取，不能吃掉后面的 Q。若要看完整结果，按[实验四首页](../README.md)的顺序重新运行整个实验四。

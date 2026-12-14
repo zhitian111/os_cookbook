@@ -9,4 +9,4 @@
 
 用 `oslab_judge_lab_10_group_completion_testcase()` 一次跑完两项。每项分别运行一对 C 和一对 Rust 用户程序。要单独看其中一种，可调用 `oslab_judge_lab_10_group_completion_c_testcase()` 或 `oslab_judge_lab_10_group_completion_rust_testcase()`。
 
-内核从 `join` 得到子任务的退出值，父任务用 `mq_recv` 领取完成记录。只要前台关联还在，取走记录以前不能向该队列发送普通消息。检查先后次序的例子见[实验任务书](../../../docs/lab-requirements.pdf)实验十。
+内核从 `join` 得到子任务的退出值，父任务用 `mq_recv` 领取完成记录。只要前台关联还在，取走记录以前不能向该队列发送普通消息。检查先后次序的例子见[任务书的实验十](../../../docs/lab-requirements.pdf)。

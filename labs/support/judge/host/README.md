@@ -22,9 +22,11 @@
 | `passed` | 选中至少一项，且各项都通过 |
 | `status` | `PASS`、`NOT_RUN`、`INCOMPLETE`、`FAIL` 或 `NOT_SELECTED` |
 
-只选实验十二时，`basis` 为 `optional`。选了任何基础项则为 `base`。
+只选实验九的选做组或实验十二时，`basis` 为 `optional`。选了任何基础项则为 `base`。
 `completion.passed` 取对应部分的结果。最外层的 `passed` 还要求进程、输入处理和评判过程正常。
-得分按所有选中项汇总，只有满足整个用例的全部要求才能取得分值。
+查分请看 `results` 中每个用例的 `earned_points`。最外层的 `earned_points` 是它们的和，独立于 `passed` 和进程退出码。每个用例的必要阶段与变体都通过，该项就取得全部分值。同组其他项失败、缺记录或超时，都不清除这项的得分。
+
+例如实验一只在 `uart.tx.long` 失败。前两项各得 `2/3`，后三项各得 1，汇总为 `13/3` 分，满分 5。此时 `make judge` 以非零状态退出，运行记录仍在。
 
 回车选中组时，范围是组内所有用例的全部阶段。只有一个用例的组直接列出该用例。只看某个阶段时，`selected_phases` 写出阶段名，`selected_seen` 和 `selected_required` 只数这一部分。比如 `vm.bad-pointer` 只选 `main`，可以是 `1/1`、`PASS`，同时 `coverage_missing` 仍有 `C/abi` 和 `Rust/abi`，`earned_points` 仍为 0。
 
@@ -32,6 +34,6 @@
 
 ## 等待时间
 
-`StreamJudge.timeout_reason()` 用单调时钟计时。正在运行的所选用例从 `begin` 算起，按登记的组时限等待。打印日志和新增检查不会重新计时。等第一条记录或上一条结束后等下一条，默认上限为 180 秒。所选基础项都有记录之后，普通 shell 可以持续交互。只选实验十二时，同样等所选项都有记录。
+`StreamJudge.timeout_reason()` 用单调时钟计时。正在运行的所选用例从 `begin` 算起，按登记的组时限等待。打印日志和新增检查不会重新计时。等第一条记录或上一条结束后等下一条，默认上限为 180 秒。所选基础项都有记录之后，普通 shell 可以持续交互。只选实验九的选做组或实验十二时，同样等所选项都有记录。
 
 超时原因写入 `process.timeout_detail`，`stop_reason` 为 `timeout`。负责启动 QEMU 的脚本处理停止和清理，判定程序只读结果。

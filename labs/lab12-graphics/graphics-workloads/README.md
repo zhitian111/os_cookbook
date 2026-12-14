@@ -16,4 +16,4 @@
 | `oslab_judge_lab_12_case_graphics_input_keyboard_a_press_release_testcase()` | 按下和松开 A 各带一个 SYN。容量为 1 不拆组，容量为 3 先取走两条 |
 | `oslab_judge_lab_12_case_graphics_input_overflow_recover_testcase()` | 64 条记录后再来一组，先报告丢弃 66 条，再收取后续三组 |
 
-显示和输入一起跑用 `oslab_judge_lab_12_group_graphics_workloads_testcase()`。要核对每条事件的字段和顺序，见[实验任务书](../../../docs/lab-requirements.pdf)实验十二。
+显示和输入一起跑用 `oslab_judge_lab_12_group_graphics_workloads_testcase()`。要核对每条事件的字段和顺序，见[任务书的实验十二](../../../docs/lab-requirements.pdf)。

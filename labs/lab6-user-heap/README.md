@@ -1,6 +1,6 @@
 # 实验六　堆尾移动一个字节，要分配几张页
 
-先跑[指导书](../../docs/lab-manual.pdf)里的 `heap`，看用户程序能不能申请、写入和归还内存。本组的短程序还会让出处理器。能让 `pause` 在 `run_once` 后停下、再用 `join` 等它退出，就可以在内核里调用 `oslab_judge_lab_6_testcase()`。组入口 `oslab_judge_lab_6_group_brk_testcase()` 运行相同的 5 项。
+先跑[指导书的实验六](../../docs/lab-manual.pdf)里的 `heap`，看用户程序能不能申请、写入和归还内存。本组的短程序还会让出处理器。能让 `pause` 在 `run_once` 后停下、再用 `join` 等它退出，就可以在内核里调用 `oslab_judge_lab_6_testcase()`。组入口 `oslab_judge_lab_6_group_brk_testcase()` 运行相同的 5 项。
 
 ## 从 0x13000 画起
 

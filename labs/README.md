@@ -1,6 +1,6 @@
 # 运行公开用例
 
-第一次运行测试在实验一。先完成串口的三个函数，把调用写进自己的 `oslab_main`。
+第一次运行测试在[指导书的实验一](../docs/lab-manual.pdf)，菜单里选实验一。先完成串口的三个函数，把调用写进自己的 `oslab_main`。
 例如要测六项串口行为，C 用 `oslab_judge_lab_1_testcase();`，Rust 用
 `unsafe { lab_api::oslab_judge_lab_1_testcase() };`。后面可以继续执行自己的代码，
 也可以按指导书调用固件关机。其他实验的前置条件和调用方式见[任务书](../docs/lab-requirements.pdf)。
@@ -8,8 +8,7 @@
 在 `kernel/c-kernel` 或 `kernel/rust-kernel` 里执行
 
 ```sh
-make build
-make judge
+make build && make judge
 ```
 
 1. 按 → 展开 `all`，再按 ↓ 移到实验一。回车选择整个实验。
@@ -22,7 +21,7 @@ make judge
 这一项还要等到实验七才有两条 `abi` 记录。只选 `main` 时，先看这一条是否通过。
 
 测试由内核调用。选中了用例却没有调用它，会看到 `NOT_RUN`。有些用例要分别跑 C、Rust 用户程序，
-都通过才得分。写内核时选的语言不影响这条规则。检查记录由课程库写出，自己的内核照常提供任务书里的接口。
+两个版本都符合预期，这个用例才算通过。无论内核用哪种语言，检查方法相同。检查记录由课程库写出，自己的内核照常提供任务书里的接口。
 
 ## 运行记录
 
@@ -36,34 +35,32 @@ make judge
 `records.jsonl` 逐条保存判定，`summary.json` 记录本次选择、实际执行和最终结果。
 同一项反复调用，早先的失败也保留。看见阶段汇总后如果进入 shell，仍可操作，输入 `exit` 正常结束。
 
-课程共有 26 组、149 个用例。基础部分包括 120 个计分用例和 11 个组件自检，
-另有实验十二的 18 个选做用例。完整运行需 201 条记录，阶段和语言变体不重复计分。
-选 `all` 时，选做项缺失或失败会单独列出，不影响基础部分。只选实验十二时，结果按所选项目计算。
+课程共有 27 组、160 个用例。基础部分包括 120 个基础功能用例和 11 个组件自检，
+另有实验九的 11 个和实验十二的 18 个选做用例。完整运行需 212 条记录，不同阶段和语言变体仍属于同一个用例。
+选 `all` 时，选做项缺失或失败会单独列出，不影响基础部分。只选实验九的选做组或只选实验十二时，结果按所选项目计算。
 
 `make run` 没有自动结束期限。判题时，默认等待下一项 180 秒，已开始的项目按组内时限判断。
 所选基础项都有了结果，普通 shell 可以一直等待命令。维护者可用 `--timeout N` 另设整次运行秒数，0 表示不另设期限。
 
 ## 做到哪一步，可以先试什么
 
-菜单按实验编号排列，下面按指导书的动手顺序排列。实验三和四有几步要穿插着做。
-先在 S 态等到定时中断，再做私有页表。能够从 U 态回来以后，两章都能往下做。
-实验五结束就可以先做九，让一个用户程序读写文件。
+指导书和任务书的实验号与菜单一致。实验零启动和实验三的时钟练习只需 `make run`。
+能在 S 态数到 3，就可以做实验四，给第一个用户程序准备页表，随后再验实验三的六个用例。
 
-| 实验 | 可以先试什么 | 各组有几项 |
+| 实验与菜单 | 可以先试什么 | 各组有几项 |
 | --- | --- | --- |
-| [一　串口](lab1-uart/README.md) | 发一个 A | 收发 6 |
-| [二　工程基础](lab2-foundations/README.md) | 传 7 和 9 给同一个函数 | [调用和内核堆](lab2-foundations/interfaces/README.md) 8、[平台](lab2-foundations/platform/README.md) 3 |
-| [三　陷阱](lab3-traps/README.md) | 从 S 态回到 S 态，再试用户程序 | 用户异常与中断 6 |
-| [四　内存](lab4-memory/README.md) | 数一遍还没用过的普通页 | [物理页](lab4-memory/physical-pages/README.md) 4、[Sv39](lab4-memory/sv39/README.md) 6 |
-| [五　ELF](lab5-elf/README.md) | 不给 `cat` 传文件名，看它以 2 退出 | [装载](lab5-elf/loader/README.md) 15、[回收](lab5-elf/recovery/README.md) 4 |
-| [九　MiniFS](lab9-minifs/README.md) | 从镜像里找到 `cat` | [挂载](lab9-minifs/mount/README.md) 26、[文件操作](lab9-minifs/minifs/README.md) 8、[Rust 文件库](lab9-minifs/minifs-interop/README.md) 1 |
-| [六　用户堆](lab6-user-heap/README.md) | 让堆尾越过页边界一个字节 | `brk` 5 |
-| [七　调度](lab7-scheduler/README.md) | 让两个任务交替输出，再让其中一个睡一会儿 | 轮转、等待与回收 7 |
-| [再做一次四](lab4-memory/README.md) | 补上 `vm.bad-pointer` 的两条用户记录 | 属于原来的一项 |
-| [八　消息队列](lab8-message-queue/README.md) | 先试同一个任务发两条、收两条 | 收发与阻塞唤醒 6 |
-| [十　应用启动](lab10-spawn/README.md) | 输入 `cat notes` | [应用入口](lab10-spawn/app-abi/README.md) 2、[完成通知](lab10-spawn/completion/README.md) 2、[创建](lab10-spawn/spawn/README.md) 6 |
-| [十一　综合应用](lab11-integration/README.md) | 编辑一个文件，再把文件名当成程序名 | [出错后重试](lab11-integration/shell-recovery/README.md) 4、[编辑](lab11-integration/shell-file/README.md) 1、[并发](lab11-integration/concurrency/README.md) 1、[回收](lab11-integration/lifecycle/README.md) 5、[重复启动](lab11-integration/soak/README.md) 5 |
-| [十二　图形与输入](lab12-graphics/README.md)（选做） | 只交一个像素 | [DMA](lab12-graphics/dma/README.md) 2、[参数](lab12-graphics/frame-boundaries/README.md) 8、[图像和按键](lab12-graphics/graphics-workloads/README.md) 7、[mGBA](lab12-graphics/mgba/README.md) 1 |
+| [实验一　串口](lab1-uart/README.md) | 发一个 A | 收发 6 |
+| [实验二　工程基础](lab2-foundations/README.md) | 传 7 和 9 给同一个函数 | [调用和内核堆](lab2-foundations/interfaces/README.md) 8、[平台](lab2-foundations/platform/README.md) 3 |
+| [实验三　陷阱](lab3-traps/README.md) | 执行用户程序，分别观察退出和异常 | 用户异常与中断 6 |
+| [实验四　内存](lab4-memory/README.md) | 先验物理页与复制。用户程序能返回后验 Sv39，到实验七补齐两条输入记录 | [物理页](lab4-memory/physical-pages/README.md) 4、[Sv39](lab4-memory/sv39/README.md) 6 |
+| [实验五　ELF](lab5-elf/README.md) | 不给 `cat` 传文件名，看它以 2 退出 | [装载](lab5-elf/loader/README.md) 15、[回收](lab5-elf/recovery/README.md) 4 |
+| [实验六　用户堆](lab6-user-heap/README.md) | 让堆尾越过页边界一个字节 | `brk` 5 |
+| [实验七　调度](lab7-scheduler/README.md) | 让两个任务交替输出，再让其中一个睡一会儿 | 轮转、等待与回收 7 |
+| [实验八　消息队列](lab8-message-queue/README.md) | 先试同一个任务发两条、收两条 | 收发与阻塞唤醒 6 |
+| [实验九　MiniFS](lab9-minifs/README.md) | 从镜像里找到 `cat` | [挂载](lab9-minifs/mount/README.md) 26、[文件操作](lab9-minifs/minifs/README.md) 8、[Rust 文件库](lab9-minifs/minifs-interop/README.md) 1、[选做](lab9-minifs/extensions/README.md) 11 |
+| [实验十　应用启动](lab10-spawn/README.md) | 输入 `cat notes` | [应用入口](lab10-spawn/app-abi/README.md) 2、[完成通知](lab10-spawn/completion/README.md) 2、[创建](lab10-spawn/spawn/README.md) 6 |
+| [实验十一　综合应用](lab11-integration/README.md) | 编辑一个文件，再把文件名当成程序名 | [出错后重试](lab11-integration/shell-recovery/README.md) 4、[编辑](lab11-integration/shell-file/README.md) 1、[并发](lab11-integration/concurrency/README.md) 1、[回收](lab11-integration/lifecycle/README.md) 5、[重复启动](lab11-integration/soak/README.md) 5 |
+| [实验十二　图形与输入](lab12-graphics/README.md)（选做） | 只交一个像素 | [DMA](lab12-graphics/dma/README.md) 2、[参数](lab12-graphics/frame-boundaries/README.md) 8、[图像和按键](lab12-graphics/graphics-workloads/README.md) 7、[mGBA](lab12-graphics/mgba/README.md) 1 |
 
 想自己运行表里的小程序，见[教学示例](support/teaching/README.md)。
 每项验收如何准备输入、怎样调用、检查哪些结果，见[任务书](../docs/lab-requirements.pdf)。
@@ -88,7 +85,7 @@ Rust 看 [lab_api.rs](../kernel/rust-kernel/lib/lab_api.rs)。
 [link.json](support/course-resources/artifacts/link.json) 列出两套框架要装入的全部资源。
 [宿主判定程序](support/judge/host/) 从 [catalog.toml](catalog.toml) 读出预期结果和精确分值。
 
-在维护仓库根目录执行 `make assets`，可以重新构建各组对象、用户 ELF、MiniFS 镜像、ROM 和声明。
+在课程工程根目录执行 `make assets`，可以重新构建各组对象、用户 ELF、MiniFS 镜像、ROM 和声明。
 它会重建所有固定输入。课程包里的 `labs/build.py` 也能从现有源码重新构建，无需 Git。
 
 增加用例时，把调用和断言放在相应模块，把用例编号、入口、阶段、变体、检查、预期结果和分值写进

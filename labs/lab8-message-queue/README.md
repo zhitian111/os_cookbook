@@ -12,6 +12,6 @@
 
 本实验只有消息队列这一组，`oslab_judge_lab_8_group_message_queue_testcase()` 也会执行上述六项。想先看一份较短的日志，可调用 `oslab_judge_lab_8_group_message_queue_c_testcase()` 或 `oslab_judge_lab_8_group_message_queue_rust_testcase()`，分别只跑 C 或 Rust 用户程序。换语言时不必重写内核。
 
-收到的记录长 96 字节。偏移 8 开始是发送者编号，32 开始才是内容。失败时日志里的 `record_index` 和 `record_offset` 从 0 开始数。各项操作、预期结果和单语言入口见[实验任务书](../../docs/lab-requirements.pdf)的实验八。
+收到的记录长 96 字节。偏移 8 开始是发送者编号，32 开始才是内容。失败时日志里的 `record_index` 和 `record_offset` 从 0 开始数。各项操作、预期结果和单语言入口见[任务书的实验八](../../docs/lab-requirements.pdf)。
 
-实验十使用的完成通知可以等本章做完以后再接。普通消息的种类由内核填 1，用户不能自行构造退出通知。
+完成通知留到实验十启动前台程序时再接。普通消息的种类由内核填 1，用户不能自行构造退出通知。

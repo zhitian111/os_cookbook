@@ -11,4 +11,4 @@
 | `argv[2]` | `two words`，中间的空格保留 |
 | `argv[3]` | 空指针 |
 
-这里由父程序直接填写参数表。C 子程序以 37 退出，Rust 子程序以 41 退出。用 `oslab_judge_lab_10_group_app_abi_testcase()` 一起检查这两项。每个错误参数对应的返回值见[实验任务书](../../../docs/lab-requirements.pdf)的实验十。
+这里由父程序直接填写参数表。C 子程序以 37 退出，Rust 子程序以 41 退出。用 `oslab_judge_lab_10_group_app_abi_testcase()` 一起检查这两项。每个错误参数对应的返回值见[任务书的实验十](../../../docs/lab-requirements.pdf)。
