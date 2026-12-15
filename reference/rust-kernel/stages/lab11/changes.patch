@@ -3,7 +3,7 @@
 @@ -1,5 +1,5 @@
  #![no_std]
 -//! 让 files 留下 notes。接下来可以在 shell 中启动 cat 来读这个文件。
-+//! 综合测试结束后，挂载另一份供键盘交互的课程镜像。
++//! 综合测试结束后，挂载另一份供串口交互的课程镜像。
  
  extern crate alloc;
  
@@ -23,19 +23,23 @@
  mod user_brk;
  mod user_copy;
  mod user_entry;
-@@ -65,18 +65,22 @@
+@@ -68,21 +68,25 @@
      runtime::oslab_kernel_panic()
  }
  
--/// 测试用的镜像卸载后，再准备我们要交给 shell 的文件。
-+/// 用例结束后还有一个交互用的 shell。输入 exit 才会关机。
+-/// 检查按名启动和子任务完成通知，随后进入能运行 cat 的交互环境。
++/// 检查一连串应用的运行和资源回收，再启动可交互的 shell。
  #[unsafe(no_mangle)]
  pub extern "C" fn oslab_main() -> ! {
+-    // 前台任务等待输入或子任务时要交出处理器，先启用调度再启动程序。
++    // 从同一内核连续启动多个程序，才能发现上一个任务遗留的页、消息或输入归属。
      trap::install();
      assert_eq!(unsafe { crate::pages::map_pool() }, 0);
      sleep::start_production_preemption();
 -    unsafe { lab_api::oslab_judge_lab_10_testcase() };
 +    unsafe { lab_api::oslab_judge_lab_11_testcase() };
+     // 单独调用文件扩展组。实验九的基础入口只检查挂载和整文件操作。
+     unsafe { lab_api::oslab_judge_lab_9_group_extensions_testcase() };
      resources::mount_course();
 -    // 这次创建的 notes 要留给 shell 中的 cat。
 -    unsafe { teaching::run("files") }.expect("创建 notes");
