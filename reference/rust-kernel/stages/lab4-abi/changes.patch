@@ -2,12 +2,12 @@
 +++ lab4-abi/src/main.rs
 @@ -1,5 +1,5 @@
  #![no_std]
--//! 先让任务主动让出处理器，再让时钟打断计算，最后让两个程序接力读写文件。
+-//! 先让任务主动让出处理器，再让时钟打断计算，最后观察一个任务睡眠时另一个怎样继续。
 +//! 能等待串口输入以后，重新运行实验四，包括两次用户态的坏地址检查。
  
  extern crate alloc;
  
-@@ -30,9 +30,6 @@
+@@ -28,9 +28,6 @@
  mod time;
  mod trap;
  mod uart;
@@ -17,34 +17,22 @@
  mod user_brk;
  mod user_copy;
  mod user_entry;
-@@ -62,30 +59,13 @@
+@@ -63,17 +60,14 @@
      runtime::oslab_kernel_panic()
  }
  
--/// 主动让出时还没设定时间片。是哪一行让抢占开始生效的？
-+/// 保持时钟抢占，给跨页输入检查提供与实验七相同的运行条件。
+-/// 依次观察主动让出、时钟抢占和定时唤醒，最后运行调度测试。
++/// 有了实验七的等待与唤醒后，重新运行实验四的完整入口。
  #[unsafe(no_mangle)]
  pub extern "C" fn oslab_main() -> ! {
+-    // 第一对任务主动让出，随后才启用定时抢占。这样能分辨是谁把处理器交给下一个任务。
++    // 启用正常调度后，读输入的任务才能等到数据，再经系统调用返回用户态。
      trap::install();
      assert_eq!(unsafe { crate::pages::map_pool() }, 0);
 -    unsafe { teaching::run("yield") }.expect("两个任务分别让出处理器");
      sleep::start_production_preemption();
 -    unsafe { teaching::run("timer") }.expect("时钟打断计算");
 -    unsafe { teaching::run("sleep") }.expect("等候 200 毫秒");
--    unsafe extern "C" {
--        static mut __ramdisk_start: u8;
--        static __ramdisk_used_end: u8;
--    }
--    let start = &raw mut __ramdisk_start;
--    let bytes = (&raw const __ramdisk_used_end as usize) - start as usize;
--    unsafe {
--        assert_eq!(lab_api::oslab_minifs_mount(start.cast(), bytes as u64), 0);
--        // cat 要读的是前一个程序写下的文件。两次运行共用这次挂载。
--        let result = teaching::run("files-rw").and_then(|_| teaching::run("cat-notes"));
--        // 用例会挂载各自的小镜像，先卸载这份。
--        assert_eq!(lab_api::oslab_minifs_unmount(), 0);
--        result.expect("检查文件内容和任务退出值");
--    }
 -    unsafe { lab_api::oslab_judge_lab_7_testcase() };
 +    unsafe { lab_api::oslab_judge_lab_4_testcase() };
      shutdown()

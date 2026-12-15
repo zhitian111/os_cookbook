@@ -10,6 +10,10 @@
     .type oslab_trap_entry,@function
     /* 32 个寄存器加 5 个双字，再补 8 字节让栈按 16 字节对齐。 */
     .equ FRAME_SIZE, 304
+/** @brief 处理器已写入陷阱原因和返回地址，还没有替我们换栈、保存通用寄存器。
+ * sscratch 为零表示从 S 态陷入，否则是为用户程序预留的内核栈顶。
+ * 分派函数通过修改帧决定下一条指令在哪里执行，最终由 sret 恢复。
+ */
 oslab_trap_entry:
     csrrw sp, sscratch, sp
     beqz sp, .Lsupervisor_origin
@@ -42,6 +46,7 @@ oslab_trap_entry:
     .irp n,18,19,20,21,22,23,24,25,26,27,28,29,30,31
         sd x\n, (\n * 8)(sp)
     .endr
+    /* 按帧的字段顺序保存状态、返回地址、原因和附加信息。出错时可以用 sepc 定位指令。 */
     csrr t0, sstatus
     sd t0, 256(sp)
     csrr t0, sepc
@@ -71,6 +76,7 @@ oslab_trap_entry:
         ld x\n, (\n * 8)(sp)
     .endr
     ld t0, 40(sp)
+    /* sp 一直是帧的基址。要等最后一个临时寄存器读完，才能把它换回目标栈。 */
     ld sp, 16(sp)
     sret
     .size oslab_trap_entry, .-oslab_trap_entry

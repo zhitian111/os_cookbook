@@ -6,7 +6,11 @@
     .balign 4
     .globl oslab_trap_entry
     .type oslab_trap_entry,@function
+    /* 32 个寄存器和 5 个双字共 296 字节，补 8 字节保持调用边界 16 字节对齐。 */
     .equ FRAME_SIZE, 304
+/** @brief 本阶段只在 S 态处理中断，直接沿用当前内核栈。
+ * 把保存现场的首地址放入 a0 交给分派函数，恢复后从 sepc 继续执行。
+ */
 oslab_trap_entry:
     addi sp, sp, -FRAME_SIZE
     /* x5 是 t0，先保存它，才能借来算出被打断时的 x2。 */
@@ -20,6 +24,7 @@ oslab_trap_entry:
     .irp n,1,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
         sd x\n, (\n * 8)(sp)
     .endr
+    /* 按帧的字段顺序保存状态、返回地址、原因和附加信息。出错时可以用 sepc 定位指令。 */
     csrr t0, sstatus
     sd t0, 256(sp)
     csrr t0, sepc

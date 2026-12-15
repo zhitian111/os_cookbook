@@ -10,9 +10,9 @@
 2. `timer` 中，两边都在计算。先找到 B 的进度，再看 A 后来有没有继续。在 [task.c](src/task.c) 查一次时钟到期后，下一次中断设在什么时候。
 3. `sleep` 中，A 要等满 200 毫秒，B 仍能运行。等 B 先算完，内核如何知道还要等多久？
 
-## 再跑一次 cat
+## A 和 B 从哪儿知道自己的名字
 
-[这次加上了参数](changes.patch)。在 [argv_stack.c](src/argv_stack.c) 里，`stack_layout` 先算出各项在用户栈上的地址。等 [elf.c](src/elf.c) 建好栈页，`stack_write` 才把字符串写进去。`files-rw` 和 `cat-notes` 用同一份挂载的镜像，前者写入 `notes`，后者把那一行读了出来。若在两次调用之间换成初始镜像，文件还在吗？
+[对照这个阶段的改动](changes.patch)。在 [argv_stack.c](src/argv_stack.c) 里，`stack_layout` 先算出各项在用户栈上的地址，`stack_write` 再把字符串写进去。选 `yield` 时，两个任务运行同一个 `services.elf`。A 的参数是 `services`、`yield`、`A`。B 只有最后一项改成了 `B`。如果两个任务都打印 A，先比较两次传入的最后一项，再去各自的栈上找 `argv[2]` 指向的字节。
 
 ## 自己按一次键
 

@@ -23,4 +23,4 @@
 
 打开 [task.c](src/task.c)，把 `oslab_task_run_once` 和 `return_to_caller` 里调用 `oslab_task_switch` 的两行抄在一起。顺着 [task_switch.S](src/task_switch.S) 的 `sd ra` 和 `ld ra` 看，哪一次 `ret` 让内核打印了第二行？哪一次让用户程序继续？
 
-[对照实验九](changes.patch)可以看到，内核仍然只需要一个任务槽。用 `make judge` 选实验六，留意 `brk.oom-rollback`。程序让出处理器后，内核才有机会把空闲页取到只剩一张，再让程序申请两张。
+[对照实验五](changes.patch)可以看到，内核仍然只需要一个任务槽。用 `make judge` 选实验六，留意 `brk.oom-rollback`。程序让出处理器后，内核才有机会把空闲页取到只剩一张，再让程序申请两张。

@@ -7,14 +7,16 @@
  
  extern crate alloc;
  
-@@ -48,14 +48,16 @@
+@@ -51,15 +51,17 @@
      runtime::oslab_kernel_panic()
  }
  
--/// 启动汇编已准备好页表、内核栈和堆。现在由内核决定运行哪些代码。
-+/// 这次只跑两组。等能处理输入等待，再用 lab4-abi 跑整章。
+-/// 在能创建用户页表后验证第一次从用户态陷入、处理并返回内核。
++/// 检查物理页和 Sv39 的内核操作。依赖输入等待的用户程序留到 lab4-abi。
  #[unsafe(no_mangle)]
  pub extern "C" fn oslab_main() -> ! {
+-    // 准备陷阱入口与物理页映射。用户代码发出 exit 后，内核要沿保存的调用链返回。
++    // 这次只调用两组内核检查，尚未接入阻塞输入，报告里的用户态记录要到后续阶段才有。
      trap::install();
      assert_eq!(unsafe { crate::pages::map_pool() }, 0);
      unsafe {

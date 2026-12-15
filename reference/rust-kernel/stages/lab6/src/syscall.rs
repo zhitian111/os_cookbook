@@ -2,21 +2,23 @@
 
 use crate::{abi, task, trap::TrapFrame};
 
-/// 陷阱入口已经确认这是 U 态 ecall。参数和返回值都在这次保存的帧里。
+/// 处理已确认来自 U 态的 ecall。`frame` 保存调用号 a7、参数寄存器和返回地址。
+/// 能返回用户态的调用都会越过 ecall，将成功值或负错误码写回 a0，未知调用号返回 `-ENOSYS`。
+/// 主动退出的任务不会返回。主动让出时，先写好返回值再让调度器切换任务。
 pub fn dispatch(frame: &mut TrapFrame) {
+    // x[17] 对应 a7，x[10] 起依次为 a0、a1 等。先读参数，最后才用结果覆盖原来的 a0。
     let number = frame.x[17];
     let [a0, a1, a2]: [usize; 3] = frame.x[10..13].try_into().unwrap();
     // ecall 占 4 字节。即使调用号未知，返回时也要越过它。
     frame.sepc += 4;
     let result = match number {
+        // brk 直接返回实际堆尾。请求地址不合法或分配失败时保留原堆尾，不能改成负错误码。
         abi::SYS_BRK => Ok(task::with_current_program(|p| p.space.brk(a0))),
         // 任务只保留低八位。实验三直接进入用户态的退出值在 user_entry.rs 里处理。
         abi::SYS_EXIT => task::exit_current_with_status(a0 as u8 as i32),
+        // 这里只准备 yield 的成功值。要等它写入陷阱帧，才能真正切换任务。
         abi::SYS_YIELD => Ok(0),
         abi::SYS_WRITE => task::write(a0, a1, a2),
-        abi::SYS_FILE_CREATE..=abi::SYS_FILE_WRITE => {
-            crate::minifs_user::dispatch(number, [a0, a1, a2, frame.x[13]])
-        }
         _ => Err(abi::ENOSYS),
     };
 
