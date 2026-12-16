@@ -12,16 +12,25 @@
     const clear = document.querySelector("#clear");
     const rows = Array.from(document.querySelectorAll(".chapters li"), row => ({
       row,
-      text: (row.dataset.title + " " + row.textContent).toLowerCase(),
+      text: row.textContent.toLowerCase(),
+      labName: row.querySelector("h3").textContent.split("　")[0],
       files: JSON.parse(row.dataset.index),
       matches: row.querySelector(".matches"),
     }));
 
     function filter() {
-      const query = box.value.trim().toLowerCase();
+      const query = box.value.normalize("NFKC").trim().toLowerCase();
+      // 按实验号筛选整行，避免把实验十一或函数名里的数字也算到实验一。
+      const number = query.match(/^(?:实验|lab)?\s*(\d+)$/);
+      const byName = /^实验[零一二三四五六七八九十]+$/.test(query);
       let count = 0;
-      for (const { row, text, files, matches } of rows) {
+      for (const { row, labName, text, files, matches } of rows) {
         matches.replaceChildren();
+        if (number || byName) {
+          row.hidden = number ? row.dataset.lab !== number[1] : labName !== query;
+          if (!row.hidden) count++;
+          continue;
+        }
         if (query) {
           const hits = [];
           for (const [file, symbols] of Object.entries(files)) {
@@ -50,8 +59,8 @@
       }
       clear.hidden = !query;
       notice.textContent = !query ? help : count
-        ? "找到 " + count + " 个版本。点击文件名或函数名查看源码。"
-        : "没有找到。可以试试 lab3-s、trap.S 或 oslab_main。";
+        ? "找到 " + count + " 个版本。点击文件名或符号名查看源码。"
+        : "没有找到。可以试试实验四、lab3-s、trap.S 或 oslab_main。";
     }
 
     function reset() {
@@ -71,6 +80,11 @@
   if (!listing) return;
 
   const wrap = document.querySelector("#wrap");
+  // 窄屏初次打开时就能读全函数签名。读者仍可关掉换行来对齐多行代码。
+  if (window.matchMedia("(max-width: 39rem)").matches) {
+    listing.classList.add("wrap");
+    wrap.setAttribute("aria-pressed", "true");
+  }
   wrap.addEventListener("click", () => {
     const enabled = listing.classList.toggle("wrap");
     wrap.setAttribute("aria-pressed", String(enabled));

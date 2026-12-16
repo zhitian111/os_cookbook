@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import shutil
 from pathlib import Path
@@ -11,8 +12,10 @@ import tomllib
 
 if __package__:
     from . import kernel_guide
+    from .kernel_guide import doxygen_filter
 else:
     import kernel_guide
+    from kernel_guide import doxygen_filter
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = "riscv64imac-unknown-none-elf"
@@ -23,28 +26,42 @@ def doxygen(project: Path, inputs: list[Path], output: Path, title: str) -> None
     config = (ROOT / "tools/docs/kernel-api.doxy").read_text()
     config += (f'\nPROJECT_NAME = "{title}"\nOUTPUT_DIRECTORY = "{output.parent}"\nHTML_OUTPUT = "{output.name}"\n'
                f'STRIP_FROM_PATH = "{ROOT}"\n')
+    names = doxygen_filter.implementations(inputs)
+    env = dict(os.environ, OSLAB_DOXYGEN_DEFINITIONS=" ".join(sorted(names)))
+    reader = shlex.join(["python3", "-B", doxygen_filter.__file__])
+    config += f'FILTER_PATTERNS = *.h="{reader}"\nFILTER_SOURCE_FILES = NO\n'
     config += "INPUT = " + " ".join(f'"{path}"' for path in inputs)
-    subprocess.run(["doxygen", "-"], input=config + "\n", text=True, cwd=project, check=True)
-    fix_doxygen_underscore_links(output)
+    subprocess.run(["doxygen", "-"], input=config + "\n", text=True, cwd=project, env=env, check=True)
+    fix_doxygen_indexes(output)
 
 
-def fix_doxygen_underscore_links(folder: Path) -> None:
-    """Doxygen 1.18 links the '_' tab to a nonexistent page instead of its own section."""
-    for category in ("globals", "globals_vars", "globals_func", "globals_defs",
-                     "globals_enum", "globals_eval", "globals_type"):
-        broken = f'{category}__.html'
-        if (folder / broken).exists():
-            continue
-        pages = sorted(folder.glob(f"{category}*.html"))
-        section = next((p for p in pages if (p.stem == category or
-                        p.stem.startswith(category + "__")) and
-                        'id="index__5F"' in p.read_text()), None)
-        if section:
-            for page in pages:
-                original = page.read_text()
-                fixed = original.replace(f'{broken}#index__"', f'{section.name}#index__5F"')
-                if fixed != original:
-                    page.write_text(fixed)
+def fix_doxygen_indexes(folder: Path) -> None:
+    """Doxygen 1.18 的小索引缺字母锚点，大索引把 A 和下划线指到了错误的页。"""
+    # 同一个索引可能分布在 globals.html、globals_a.html 等多个文件中。
+    # 函数、类型、成员变量有各自的字母表，不能跨表跳转。
+    indexes = {}
+    for pattern in ("globals*.html", "functions*.html"):
+        for path in folder.glob(pattern):
+            family = re.sub(r"_(?:[a-z0-9]|_|_5F)$", "", path.stem)
+            indexes.setdefault(family, {})[path] = path.read_text()
+    for pages in indexes.values():
+        sections = {anchor.removeprefix("index_"): f"{path.name}#{anchor}"
+                    for path, text in pages.items()
+                    for anchor in re.findall(r'id="(index_\w+)"', text)}
+        if "_5F" in sections:
+            sections["_"] = sections["_5F"]
+        for page, original in pages.items():
+            text = original
+            for target, key in re.findall(r'href="([^"#]*#index_(\w+))"', original):
+                if key in sections:
+                    dest = sections[key].removeprefix(page.name) if target.startswith("#") else sections[key]
+                    text = text.replace(f'href="{target}"', f'href="{dest}"')
+                elif target.startswith("#") and len(key) == 1:
+                    # 短列表没有分组标题，把锚点放在第一个以该字母开头的条目上。
+                    text = re.sub(rf"<li>(?={re.escape(key)})", f'<li id="index_{key}">',
+                                  text, count=1, flags=re.I)
+            if text != original:
+                page.write_text(text)
 
 
 def stage_manifest(project: Path, overlay: Path, crate_name: str) -> Path:

@@ -10,10 +10,10 @@ from pathlib import Path
 import re
 import shutil
 
-# 只决定参考源码的阅读顺序。完整内核接在选做阶段之后。
+# 上一步、下一步和 changes.patch 跟着源码演进，首页按实验号查找。
 STAGES = ("lab0", "lab1", "lab2", "lab3-s", "lab4-pages", "lab4-map",
-          "lab3", "lab4", "lab5", "lab9-mount", "lab9",
-          "lab6", "lab7", "lab4-abi", "lab8", "lab10", "lab11", "lab12")
+          "lab3", "lab4", "lab5", "lab6", "lab7", "lab4-abi",
+          "lab8", "lab9-mount", "lab9", "lab10", "lab11", "lab12")
 
 
 @dataclass
@@ -28,6 +28,13 @@ class Stage:
     def intro(self) -> str:
         return self.body.split("\n\n", 1)[0]
 
+    @property
+    def lab(self) -> int | None:
+        """lab4-pages、lab4-map 和 lab4-abi 都在实验四下面。"""
+        if self.key == "complete":
+            return None
+        return int(self.key.removeprefix("lab").partition("-")[0])
+
 
 def stage_info(project: Path, key: str, api: str) -> Stage:
     folder = project if key == "complete" else project / "stages" / key
@@ -38,6 +45,8 @@ def stage_info(project: Path, key: str, api: str) -> Stage:
 ## 怎样运行
 
 在参考工程的根目录执行 `make build`，再执行 `make run`。要看判定结果，用 `make judge`。和自己的内核共用 `/tmp/oslab/kernel.elf`，换工程后先重新构建。
+
+实验十二要看画面或试按键，在 Ubuntu 桌面用 `make run display=1` 启动。命令在串口终端输入，游戏按键交给图形窗口。默认的 `make judge` 无须开窗也会检查图形和输入。
 
 ## 从哪里读起
 
@@ -117,7 +126,7 @@ def reading(stage: Stage) -> str:
 
 
 def definitions(files: dict[str, str]) -> dict[str, dict[str, int]]:
-    """找常见函数、类型和汇编标号的首行。精确签名仍在 Doxygen 和 rustdoc 中。"""
+    """索引定义所在的源码行。完整签名和字段仍可从 Doxygen 与 rustdoc 查阅。"""
     result = {}
     for name, text in files.items():
         symbols = {}
@@ -125,12 +134,20 @@ def definitions(files: dict[str, str]) -> dict[str, dict[str, int]]:
             if name.endswith(".rs"):
                 hit = re.search(r"^\s*(?:(?:pub(?:\(\w+\))?|unsafe|extern \"C\"|const|async)\s+)*"
                                 r"(?:fn|struct|enum|trait|type|union)\s+(\w+)", line)
+                if not hit:
+                    hit = re.match(r"^\s*(?:pub(?:\(\w+\))?\s+)?(?:const|static(?: mut)?)\s+"
+                                   r"([a-zA-Z_]\w+)\s*:", line)
             elif name.endswith(".S"):
-                hit = re.match(r"^([a-zA-Z_]\w*):", line)
+                hit = re.match(r"^\s*(?:\.equ\s+)?([a-zA-Z_]\w*)\s*[:,]", line)
             else:
                 hit = re.match(r"^(?:[\w]+\s+)+\**([a-zA-Z_]\w*)\s*\(", line)
                 if not hit:
                     hit = re.match(r"^(?:typedef )?(?:struct|enum|union)\s+(\w+)\s*\{", line)
+                if not hit:
+                    # 仅收录带值的宏，跳过头文件的防重入标记。
+                    hit = re.match(r"^#define\s+(\w+)(?=\(|\s+\S)", line)
+                if not hit:
+                    hit = re.match(r"^\s+([A-Z][A-Z0-9_]*)\s*(?:=(?!=)|,\s*/\*\*<)", line)
             if hit:
                 symbols.setdefault(hit[1], line_no)
         result[name] = symbols
@@ -141,14 +158,14 @@ def home(site: Path, language: str, stages: list[Stage], libraries: list[tuple[s
          extras: list[tuple[str, str]]) -> None:
     full, *labs = stages
     rows = []
-    for stage in [*labs, full]:
+    # 同一个实验的各个阶段之间保留程序实际演进的顺序。
+    for stage in [*sorted(labs, key=lambda item: item.lab), full]:
         path = f"read/{stage.key}/"
-        chapter, sep, topic = stage.title.partition("　")
-        title = topic if sep else chapter
         entries = json.dumps(definitions(stage.files), separators=(",", ":"))
-        rows.append(f'''<li data-index="{escape(entries)}" data-path="{path}" data-title="{escape(stage.title)}">
+        lab = stage.lab if stage.lab is not None else ""
+        rows.append(f'''<li data-index="{escape(entries)}" data-path="{path}" data-lab="{lab}">
   <div class="number">{escape(stage.key)}</div>
-  <div class="topic"><h3>{link(path + 'index.html', title)}</h3>
+  <div class="topic"><h3>{link(path + 'index.html', stage.title)}</h3>
     <p>{inline(stage.intro)}</p><div class="matches"></div></div>
   {link(stage.api, "函数索引", "api")}
 </li>''')
@@ -157,7 +174,7 @@ def home(site: Path, language: str, stages: list[Stage], libraries: list[tuple[s
     content = f'''<section class="intro">
   <div><div class="eyebrow">操作系统课程实验　/　参考实现</div>
   <h1>{language} 内核导读</h1>
-  <p>选一个实验，看看它运行时会发生什么。对照前后两份源码，可以只看这一阶段改动的行。</p></div>
+  <p>按实验号找一份能运行的代码。打开修改过的文件，点“只看改动”就能对照前一个阶段。</p></div>
   <div class="jump">{link("read/complete/index.html", "阅读完整内核", "primary")}
   {link(full.api, "完整函数索引")}</div>
 </section>
@@ -165,11 +182,11 @@ def home(site: Path, language: str, stages: list[Stage], libraries: list[tuple[s
   <div class="tools"><h2>按实验查阅</h2>
     <div class="search enhanced" hidden>
       <label for="lookup">查找</label>
-      <input id="lookup" type="search" placeholder="实验、文件或函数名" autocomplete="off" spellcheck="false">
+      <input id="lookup" type="search" placeholder="实验号、文件、函数、类型或常量" autocomplete="off" spellcheck="false">
       <button type="button" id="clear" hidden>清除</button>
     </div>
   </div>
-  <p class="muted" id="notice" role="status">按指导书的顺序排列。实验五之后先试文件读写，实验七之后再回到实验四检查用户地址。</p>
+  <p class="muted" id="notice" role="status">搜“实验四”或“4”看物理页、页表和两次验收。源码里的“上一步”按代码编写顺序走，例如做完页表才能让实验三的程序进入用户态。</p>
   <ol class="chapters">{"".join(rows)}</ol>
 </section>
 <section id="libraries">
