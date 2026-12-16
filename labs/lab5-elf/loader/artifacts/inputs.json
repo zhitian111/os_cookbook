@@ -1,0 +1,38 @@
+{
+  "images": {
+    "elf.load-c": "elf.load-c.elf",
+    "elf.load-rust": "elf.load-rust.elf",
+    "elf.sectionless": "elf.sectionless.elf",
+    "elf.section-poisoned": "elf.section-poisoned.elf",
+    "elf.reject.truncated-header": "elf.reject.truncated-header.elf",
+    "elf.reject.truncated-phdr": "elf.reject.truncated-phdr.elf",
+    "elf.reject.truncated-segment": "elf.reject.truncated-segment.elf",
+    "elf.reject.range-overflow": "elf.reject.range-overflow.elf",
+    "elf.reject.overlapping-loads": "elf.reject.overlapping-loads.elf",
+    "reserved.rtc": "reserved.rtc.elf",
+    "reserved.uart": "reserved.uart.elf",
+    "elf.reject.entry-nonexec": "elf.reject.entry-nonexec.elf",
+    "entry.odd": "entry.odd.elf",
+    "entry.zero": "entry.zero.elf",
+    "entry.padding": "entry.padding.elf",
+    "elf.reject.wrong-machine": "elf.reject.wrong-machine.elf",
+    "elf.reject.unsupported-interp": "elf.reject.unsupported-interp.elf",
+    "elf.reject.unsupported-dynamic": "elf.reject.unsupported-dynamic.elf",
+    "elf.reject.unsupported-tls": "elf.reject.unsupported-tls.elf",
+    "elf.reject.unsupported-unknown": "elf.reject.unsupported-unknown.elf"
+  },
+  "support_objects": [
+    "elf-loader.o",
+    "elf-judge.o"
+  ],
+  "probes": {
+    "text-write": "probes/probe-text-write.elf",
+    "rodata-write": "probes/probe-rodata-write.elf",
+    "data-exec": "probes/probe-data-exec.elf",
+    "guard": "probes/probe-guard.elf",
+    "stack-exec": "probes/probe-stack-exec.elf"
+  },
+  "entry_symbols": [
+    "oslab_judge_lab_5_group_loader_testcase"
+  ]
+}

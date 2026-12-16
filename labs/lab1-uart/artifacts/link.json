@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "group": "lab1-uart/uart",
+  "objects": {
+    "c": [
+      "uart-workload.o"
+    ],
+    "rust": [
+      "uart-workload.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [
+    "include"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_1_case_uart_rx_empty_testcase",
+    "oslab_judge_lab_1_case_uart_rx_once_testcase",
+    "oslab_judge_lab_1_case_uart_rx_ordered_testcase",
+    "oslab_judge_lab_1_case_uart_tx_long_testcase",
+    "oslab_judge_lab_1_case_uart_tx_ordered_testcase",
+    "oslab_judge_lab_1_case_uart_tx_single_testcase",
+    "oslab_judge_lab_1_group_uart_testcase"
+  ],
+  "required_symbols": [
+    "oslab_uart_put",
+    "oslab_uart_try_get",
+    "oslab_uart_flush"
+  ]
+}

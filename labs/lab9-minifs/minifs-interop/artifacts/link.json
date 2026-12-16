@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "group": "lab9-minifs/minifs-interop",
+  "objects": {
+    "c": [
+      "../../minifs/artifacts/minifs-driver.o"
+    ],
+    "rust": [
+      "../../minifs/artifacts/minifs-driver.o"
+    ]
+  },
+  "resources": {
+    "ramdisk": {
+      "path": "rust-workload.img",
+      "load_address": 2197958656,
+      "bytes": 823296,
+      "used_end": "__ramdisk_used_end"
+    }
+  },
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_9_case_Rust_wrapper_roundtrip_testcase",
+    "oslab_judge_lab_9_group_minifs_interop_testcase"
+  ],
+  "required_symbols": [
+    "oslab_minifs_mount",
+    "oslab_minifs_unmount",
+    "oslab_minifs_lookup",
+    "oslab_task_create",
+    "oslab_task_join"
+  ]
+}

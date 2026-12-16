@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "group": "lab4-memory/sv39",
+  "objects": {
+    "c": [
+      "sv39-testcase.o"
+    ],
+    "rust": [
+      "sv39-testcase.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [
+    "include"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_4_case_vm_bad_pointer_abi_testcase",
+    "oslab_judge_lab_4_case_vm_bad_pointer_testcase",
+    "oslab_judge_lab_4_case_vm_destroy_testcase",
+    "oslab_judge_lab_4_case_vm_isolation_testcase",
+    "oslab_judge_lab_4_case_vm_permissions_testcase",
+    "oslab_judge_lab_4_case_vm_revoke_testcase",
+    "oslab_judge_lab_4_case_vm_rollback_testcase",
+    "oslab_judge_lab_4_group_sv39_abi_testcase",
+    "oslab_judge_lab_4_group_sv39_testcase"
+  ],
+  "required_symbols": []
+}

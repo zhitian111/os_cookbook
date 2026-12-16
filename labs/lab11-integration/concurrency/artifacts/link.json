@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "group": "lab11-integration/concurrency",
+  "objects": {
+    "c": [
+      "concurrency-driver.o"
+    ],
+    "rust": [
+      "concurrency-driver.o"
+    ]
+  },
+  "resources": {
+    "ramdisk": {
+      "path": "ramdisk.img",
+      "load_address": 2197958656,
+      "bytes": 823296,
+      "used_end": "__ramdisk_used_end"
+    }
+  },
+  "include_dirs": [
+    "include"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_11_case_scheduler_concurrent_isolation_testcase",
+    "oslab_judge_lab_11_group_concurrency_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create_args",
+    "oslab_task_address_space",
+    "oslab_task_run",
+    "oslab_task_join",
+    "oslab_task_set_stdin_owner",
+    "oslab_minifs_mount",
+    "oslab_minifs_lookup",
+    "oslab_minifs_unmount",
+    "oslab_page_alloc",
+    "oslab_page_free",
+    "oslab_space_map",
+    "oslab_space_copy_in",
+    "oslab_space_copy_out",
+    "oslab_task_run_once",
+    "oslab_mq_create",
+    "oslab_mq_destroy",
+    "oslab_mq_send"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "group": "lab6-user-heap/brk",
+  "objects": {
+    "c": [
+      "brk-driver.o"
+    ],
+    "rust": [
+      "brk-driver.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_6_case_brk_bounds_testcase",
+    "oslab_judge_lab_6_case_brk_byte_page_testcase",
+    "oslab_judge_lab_6_case_brk_exit_hygiene_testcase",
+    "oslab_judge_lab_6_case_brk_oom_rollback_testcase",
+    "oslab_judge_lab_6_case_brk_user_buffer_testcase",
+    "oslab_judge_lab_6_group_brk_testcase",
+    "oslab_judge_lab_6_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create",
+    "oslab_task_run",
+    "oslab_task_run_once",
+    "oslab_task_join",
+    "oslab_task_address_space",
+    "oslab_space_copy_in",
+    "oslab_page_alloc",
+    "oslab_page_free"
+  ]
+}

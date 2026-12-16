@@ -1,0 +1,17 @@
+{
+  "images": {
+    "brk.byte-page": "brk.byte-page.elf",
+    "brk.bounds": "brk.bounds.elf",
+    "brk.oom-rollback": "brk.oom-rollback.elf",
+    "brk.user-buffer": "brk.user-buffer.elf",
+    "brk.exit-hygiene": "brk.exit-hygiene.elf",
+    "brk.exit-hygiene-b": "brk.exit-hygiene-b.elf"
+  },
+  "support_objects": [
+    "brk-driver.o"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_6_testcase",
+    "oslab_judge_lab_6_group_brk_testcase"
+  ]
+}

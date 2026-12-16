@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "group": "lab5-elf/loader",
+  "objects": {
+    "c": [
+      "elf-loader.o",
+      "elf-judge.o"
+    ],
+    "rust": [
+      "elf-loader.o",
+      "elf-judge.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_5_case_elf_load_c_testcase",
+    "oslab_judge_lab_5_case_elf_load_rust_testcase",
+    "oslab_judge_lab_5_case_elf_reject_entry_nonexec_testcase",
+    "oslab_judge_lab_5_case_elf_reject_overlapping_loads_testcase",
+    "oslab_judge_lab_5_case_elf_reject_range_overflow_testcase",
+    "oslab_judge_lab_5_case_elf_reject_truncated_header_testcase",
+    "oslab_judge_lab_5_case_elf_reject_truncated_phdr_testcase",
+    "oslab_judge_lab_5_case_elf_reject_truncated_segment_testcase",
+    "oslab_judge_lab_5_case_elf_reject_unsupported_dynamic_testcase",
+    "oslab_judge_lab_5_case_elf_reject_unsupported_interp_testcase",
+    "oslab_judge_lab_5_case_elf_reject_unsupported_tls_testcase",
+    "oslab_judge_lab_5_case_elf_reject_unsupported_unknown_testcase",
+    "oslab_judge_lab_5_case_elf_reject_wrong_machine_testcase",
+    "oslab_judge_lab_5_case_elf_section_poisoned_testcase",
+    "oslab_judge_lab_5_case_elf_sectionless_testcase",
+    "oslab_judge_lab_5_group_loader_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create",
+    "oslab_task_run",
+    "oslab_task_join",
+    "oslab_task_address_space",
+    "oslab_space_lookup",
+    "oslab_page_alloc",
+    "oslab_page_free"
+  ]
+}

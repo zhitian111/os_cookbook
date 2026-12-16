@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "objects": {
+    "C": "physical-c.o",
+    "Rust": "physical-rust.o",
+    "entry": "lab4-entry.o"
+  },
+  "image": "request.img",
+  "inventory_pages": 40925,
+  "reservation_source": "labs/catalog.toml#platform",
+  "case_ids": [
+    "phys.unique",
+    "phys.exhaustion",
+    "phys.reuse",
+    "phys.reservations"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_4_testcase",
+    "oslab_judge_lab_4_group_physical_pages_testcase",
+    "oslab_judge_lab_4_case_phys_unique_testcase",
+    "oslab_judge_lab_4_case_phys_exhaustion_testcase",
+    "oslab_judge_lab_4_case_phys_reuse_testcase",
+    "oslab_judge_lab_4_case_phys_reservations_testcase"
+  ],
+  "required_symbols": [
+    "oslab_page_alloc",
+    "oslab_page_free"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "group": "lab5-elf/recovery",
+  "objects": {
+    "c": [
+      "elf-recovery.o",
+      "elf-recycle-rust.o"
+    ],
+    "rust": [
+      "elf-recovery.o",
+      "elf-recycle-rust.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_5_case_elf_load_repeat_testcase",
+    "oslab_judge_lab_5_case_elf_new_code_visible_C_testcase",
+    "oslab_judge_lab_5_case_elf_new_code_visible_Rust_testcase",
+    "oslab_judge_lab_5_case_elf_new_code_visible_testcase",
+    "oslab_judge_lab_5_case_elf_oom_rollback_C_testcase",
+    "oslab_judge_lab_5_case_elf_oom_rollback_Rust_testcase",
+    "oslab_judge_lab_5_case_elf_oom_rollback_testcase",
+    "oslab_judge_lab_5_case_elf_physical_reuse_C_testcase",
+    "oslab_judge_lab_5_case_elf_physical_reuse_Rust_testcase",
+    "oslab_judge_lab_5_case_elf_physical_reuse_testcase",
+    "oslab_judge_lab_5_group_recovery_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create",
+    "oslab_task_run",
+    "oslab_task_join",
+    "oslab_task_address_space",
+    "oslab_space_lookup",
+    "oslab_page_alloc",
+    "oslab_page_free"
+  ]
+}

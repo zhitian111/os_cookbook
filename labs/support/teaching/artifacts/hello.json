@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "normal-teaching-inputs",
+  "elves": {
+    "hello-c.elf": "hello-c.elf",
+    "hello-rust.elf": "hello-rust.elf",
+    "files.elf": "files.elf",
+    "services.elf": "services.elf",
+    "pause.elf": "pause.elf",
+    "graphics.elf": "graphics.elf",
+    "ls.elf": "ls.elf",
+    "stat.elf": "stat.elf",
+    "mv.elf": "mv.elf",
+    "play.elf": "play.elf",
+    "install-play.elf": "install-play.elf"
+  },
+  "output": {
+    "hello-c.elf": "Hello, world! 来自 C 用户程序\n",
+    "hello-rust.elf": "Hello, world! 来自 Rust 用户程序\n"
+  },
+  "services_modes": [
+    "heap",
+    "yield",
+    "timer",
+    "sleep",
+    "read",
+    "mq-fifo",
+    "mq-recv",
+    "mq-send"
+  ],
+  "files_created": {
+    "notes": "Hello from MiniFS!\n"
+  },
+  "exit_status": 0
+}

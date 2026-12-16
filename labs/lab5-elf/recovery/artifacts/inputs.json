@@ -1,0 +1,17 @@
+{
+  "files": {
+    "c": "positive/c/oslab-c-user.elf",
+    "rust": "positive/rust/oslab-rust-user.elf"
+  },
+  "elves": {
+    "a": "variants/variant-a.elf",
+    "b": "variants/variant-b.elf"
+  },
+  "support_objects": [
+    "elf-recovery.o",
+    "elf-recycle-rust.o"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_5_group_recovery_testcase"
+  ]
+}

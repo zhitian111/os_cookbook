@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "group": "lab10-spawn/spawn",
+  "objects": {
+    "c": [
+      "spawn-driver.o"
+    ],
+    "rust": [
+      "spawn-driver.o"
+    ]
+  },
+  "resources": {
+    "ramdisk": {
+      "path": "ramdisk.img",
+      "load_address": 2197958656,
+      "bytes": 823296,
+      "used_end": "__ramdisk_used_end"
+    }
+  },
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_10_case_spawn_multi_argv_testcase",
+    "oslab_judge_lab_10_case_spawn_queue_empty_testcase",
+    "oslab_judge_lab_10_case_spawn_queue_owner_testcase",
+    "oslab_judge_lab_10_case_spawn_queue_unbound_testcase",
+    "oslab_judge_lab_10_case_spawn_repeated_foreground_testcase",
+    "oslab_judge_lab_10_case_spawn_reserved_send_testcase",
+    "oslab_judge_lab_10_group_spawn_testcase",
+    "oslab_judge_lab_10_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create_args",
+    "oslab_task_address_space",
+    "oslab_task_run",
+    "oslab_task_join",
+    "oslab_task_set_stdin_owner",
+    "oslab_minifs_mount",
+    "oslab_minifs_lookup",
+    "oslab_minifs_unmount",
+    "oslab_page_alloc",
+    "oslab_page_free",
+    "oslab_space_map",
+    "oslab_space_copy_in",
+    "oslab_space_copy_out"
+  ]
+}

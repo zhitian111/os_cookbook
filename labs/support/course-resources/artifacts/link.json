@@ -1,0 +1,1126 @@
+{
+  "schema_version": 1,
+  "kind": "complete-course-resources",
+  "groups": [
+    "lab1-uart/uart",
+    "lab2-foundations/platform",
+    "lab2-foundations/practice",
+    "lab3-traps/trap",
+    "lab4-memory/physical-pages",
+    "lab4-memory/sv39",
+    "lab5-elf/loader",
+    "lab5-elf/recovery",
+    "lab6-user-heap/brk",
+    "lab7-scheduler/scheduler",
+    "lab8-message-queue/message-queue",
+    "lab9-minifs/extensions",
+    "lab9-minifs/minifs",
+    "lab9-minifs/minifs-interop",
+    "lab9-minifs/mount",
+    "lab10-spawn/app-abi",
+    "lab10-spawn/completion",
+    "lab10-spawn/spawn",
+    "lab11-integration/concurrency",
+    "lab11-integration/lifecycle",
+    "lab11-integration/shell-file",
+    "lab11-integration/shell-recovery",
+    "lab11-integration/soak",
+    "lab12-graphics/dma",
+    "lab12-graphics/frame-boundaries",
+    "lab12-graphics/graphics-workloads",
+    "lab12-graphics/mgba"
+  ],
+  "objects": {
+    "c": [
+      "c/00-uart-workload.o",
+      "c/01-platform-practice.o",
+      "c/02-platform-c.o",
+      "c/03-platform-rust.o",
+      "c/04-external.o",
+      "c/05-practice.o",
+      "c/06-foundations-judge.o",
+      "c/07-course-trap.o",
+      "c/08-physical-c.o",
+      "c/09-physical-rust.o",
+      "c/10-lab4-entry.o",
+      "c/11-sv39-testcase.o",
+      "c/12-elf-loader.o",
+      "c/13-elf-judge.o",
+      "c/14-elf-recovery.o",
+      "c/15-elf-recycle-rust.o",
+      "c/16-brk-driver.o",
+      "c/17-scheduler-driver.o",
+      "c/18-mq-driver.o",
+      "c/19-extensions-driver.o",
+      "c/20-minifs-driver.o",
+      "c/21-core-judge.o",
+      "c/22-mount-driver.o",
+      "c/23-app-abi-driver.o",
+      "c/24-mq-driver.o",
+      "c/25-spawn-driver.o",
+      "c/26-concurrency-driver.o",
+      "c/27-lifecycle-driver.o",
+      "c/28-shell-file-driver.o",
+      "c/29-shell-recovery-driver.o",
+      "c/30-soak-driver.o",
+      "c/31-course-lab11.o",
+      "c/32-graphics-direct.o",
+      "c/33-dma-direct.o",
+      "c/34-virtio-gpu-direct.o",
+      "c/35-course-resources-original.o",
+      "c/36-missing-hooks-original.o",
+      "c/37-judge.o",
+      "c/38-stream.o",
+      "c/39-resources.o",
+      "c/40-diagnostic-uart.o"
+    ],
+    "rust": [
+      "rust/00-uart-workload.o",
+      "rust/01-platform-practice.o",
+      "rust/02-platform-c.o",
+      "rust/03-platform-rust.o",
+      "rust/04-external.o",
+      "rust/05-practice.o",
+      "rust/06-foundations-judge.o",
+      "rust/07-course-trap.o",
+      "rust/08-physical-c.o",
+      "rust/09-physical-rust.o",
+      "rust/10-lab4-entry.o",
+      "rust/11-sv39-testcase.o",
+      "rust/12-elf-loader.o",
+      "rust/13-elf-judge.o",
+      "rust/14-elf-recovery.o",
+      "rust/15-elf-recycle-rust.o",
+      "rust/16-brk-driver.o",
+      "rust/17-scheduler-driver.o",
+      "rust/18-mq-driver.o",
+      "rust/19-extensions-driver.o",
+      "rust/20-minifs-driver.o",
+      "rust/21-core-judge.o",
+      "rust/22-mount-driver.o",
+      "rust/23-app-abi-driver.o",
+      "rust/24-mq-driver.o",
+      "rust/25-spawn-driver.o",
+      "rust/26-concurrency-driver.o",
+      "rust/27-lifecycle-driver.o",
+      "rust/28-shell-file-driver.o",
+      "rust/29-shell-recovery-driver.o",
+      "rust/30-soak-driver.o",
+      "rust/31-course-lab11.o",
+      "rust/32-graphics-direct.o",
+      "rust/33-dma-direct.o",
+      "rust/34-virtio-gpu-direct.o",
+      "rust/35-course-resources-original.o",
+      "rust/36-missing-hooks-original.o",
+      "rust/37-judge.o",
+      "rust/38-stream.o",
+      "rust/39-resources.o",
+      "rust/40-diagnostic-uart.o"
+    ],
+    "reference": [
+      "reference/00-uart-workload.o",
+      "reference/01-platform-practice.o",
+      "reference/02-platform-c.o",
+      "reference/03-platform-rust.o",
+      "reference/04-external.o",
+      "reference/05-practice.o",
+      "reference/06-foundations-judge.o",
+      "reference/07-course-trap.o",
+      "reference/08-physical-c.o",
+      "reference/09-physical-rust.o",
+      "reference/10-lab4-entry.o",
+      "reference/11-sv39-testcase.o",
+      "reference/12-elf-loader.o",
+      "reference/13-elf-judge.o",
+      "reference/14-elf-recovery.o",
+      "reference/15-elf-recycle-rust.o",
+      "reference/16-brk-driver.o",
+      "reference/17-scheduler-driver.o",
+      "reference/18-mq-driver.o",
+      "reference/19-extensions-driver.o",
+      "reference/20-minifs-driver.o",
+      "reference/21-core-judge.o",
+      "reference/22-mount-driver.o",
+      "reference/23-app-abi-driver.o",
+      "reference/24-mq-driver.o",
+      "reference/25-spawn-driver.o",
+      "reference/26-concurrency-driver.o",
+      "reference/27-lifecycle-driver.o",
+      "reference/28-shell-file-driver.o",
+      "reference/29-shell-recovery-driver.o",
+      "reference/30-soak-driver.o",
+      "reference/31-course-lab11.o",
+      "reference/32-graphics-direct.o",
+      "reference/33-dma-direct.o",
+      "reference/34-virtio-gpu-direct.o",
+      "reference/35-course-resources-original.o",
+      "reference/36-missing-hooks-original.o",
+      "reference/37-judge.o",
+      "reference/38-stream.o",
+      "reference/39-resources.o",
+      "reference/40-diagnostic-uart.o"
+    ]
+  },
+  "ramdisk": "ramdisk.img",
+  "input_index": "inputs.bin",
+  "input_count": 191,
+  "unique_pages": 719,
+  "input_index_bytes": 3026944,
+  "inventory": [
+    {
+      "name": "lab10-spawn/app-abi/inputs/app-abi-c-parent.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab10-spawn/app-abi/inputs/app-abi-rust-parent.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab10-spawn/app-abi/inputs/c/app-abi-c-child.elf",
+      "bytes": 13872,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/app-abi/inputs/c/app-abi-c-parent.elf",
+      "bytes": 14488,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/app-abi/inputs/c/app-abi-c-stdio.elf",
+      "bytes": 13776,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/app-abi/inputs/rust/app-abi-rust-child.elf",
+      "bytes": 13160,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/app-abi/inputs/rust/app-abi-rust-parent.elf",
+      "bytes": 15528,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/app-abi/inputs/rust/app-abi-rust-stdio.elf",
+      "bytes": 7896,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/completion/inputs/c/actor-c.elf",
+      "bytes": 14240,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/completion/inputs/rust/actor-rust.elf",
+      "bytes": 14560,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/spawn/inputs/c/spawn-c-child.elf",
+      "bytes": 13720,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/spawn/inputs/c/spawn-c-cycle.elf",
+      "bytes": 14512,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/spawn/inputs/c/spawn-c-owner.elf",
+      "bytes": 13656,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/spawn/inputs/ramdisk.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab10-spawn/spawn/inputs/rust/spawn-rust-child.elf",
+      "bytes": 17504,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/spawn/inputs/rust/spawn-rust-cycle.elf",
+      "bytes": 21440,
+      "kind": 2
+    },
+    {
+      "name": "lab10-spawn/spawn/inputs/rust/spawn-rust-owner.elf",
+      "bytes": 16912,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/concurrency/inputs/c/concurrent-run.elf",
+      "bytes": 14144,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/concurrency/inputs/ramdisk.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab11-integration/concurrency/inputs/rust/concurrent-actor.elf",
+      "bytes": 17208,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/concurrency/inputs/shell/shell.elf",
+      "bytes": 12200,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/lifecycle/inputs/c/lifecycle-c-child.elf",
+      "bytes": 9704,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/lifecycle/inputs/c/lifecycle-c-owner.elf",
+      "bytes": 10088,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/lifecycle/inputs/capacity/lifecycle-capacity.elf",
+      "bytes": 13432,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/lifecycle/inputs/ramdisk.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab11-integration/lifecycle/inputs/rust/lifecycle-rust-child.elf",
+      "bytes": 12504,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/lifecycle/inputs/rust/lifecycle-rust-owner.elf",
+      "bytes": 19120,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/lifecycle/inputs/trap/lifecycle-trap.elf",
+      "bytes": 13208,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/shell-file/inputs/ramdisk.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab11-integration/shell-recovery/inputs/ramdisk.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab11-integration/shell-recovery/inputs/shell/shell.elf",
+      "bytes": 12200,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/shell-recovery/inputs/trap/trapprobe.elf",
+      "bytes": 13304,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/soak/inputs/c/soak-c-child.elf",
+      "bytes": 13568,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/soak/inputs/c/soak-c.elf",
+      "bytes": 16544,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/soak/inputs/capacity/capacity.elf",
+      "bytes": 13416,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/soak/inputs/ramdisk.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab11-integration/soak/inputs/rust/soak-r-child.elf",
+      "bytes": 16688,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/soak/inputs/rust/soak-r.elf",
+      "bytes": 98800,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/soak/inputs/shell/shell.elf",
+      "bytes": 12200,
+      "kind": 2
+    },
+    {
+      "name": "lab12-graphics/graphics-workloads/inputs/images/direct.elf",
+      "bytes": 9992,
+      "kind": 2
+    },
+    {
+      "name": "lab12-graphics/graphics-workloads/inputs/mgba/mgba.elf",
+      "bytes": 597232,
+      "kind": 2
+    },
+    {
+      "name": "lab12-graphics/graphics-workloads/inputs/mgba-course.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab12-graphics/graphics-workloads/inputs/rom/course-test.gba",
+      "bytes": 256,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/continuous.bin",
+      "bytes": 120,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/continuous.elf",
+      "bytes": 4904,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/fault.bin",
+      "bytes": 56,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/fault.elf",
+      "bytes": 4832,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/next.bin",
+      "bytes": 68,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/next.elf",
+      "bytes": 4840,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/registers.bin",
+      "bytes": 408,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/registers.elf",
+      "bytes": 5192,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/sdk-c.bin",
+      "bytes": 117,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/sdk-c.elf",
+      "bytes": 5272,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/sdk-rust.bin",
+      "bytes": 119,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/sdk-rust.elf",
+      "bytes": 5432,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/timer.bin",
+      "bytes": 108,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/timer.elf",
+      "bytes": 4888,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/unknown.bin",
+      "bytes": 52,
+      "kind": 2
+    },
+    {
+      "name": "lab3-traps/inputs/unknown.elf",
+      "bytes": 4832,
+      "kind": 2
+    },
+    {
+      "name": "lab4-memory/physical-pages/inputs/request.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab4-memory/sv39/inputs/abi/sv39-abi-c.elf",
+      "bytes": 21712,
+      "kind": 2
+    },
+    {
+      "name": "lab4-memory/sv39/inputs/abi/sv39-abi-rust.elf",
+      "bytes": 22144,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.load-c.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.load-rust.elf",
+      "bytes": 14328,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.entry-nonexec.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.overlapping-loads.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.range-overflow.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.truncated-header.elf",
+      "bytes": 63,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.truncated-phdr.elf",
+      "bytes": 119,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.truncated-segment.elf",
+      "bytes": 12295,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.unsupported-dynamic.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.unsupported-interp.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.unsupported-tls.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.unsupported-unknown.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.reject.wrong-machine.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.section-poisoned.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/elf.sectionless.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/entry.odd.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/entry.padding.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/entry.zero.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/positive/c/oslab-c-user.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/positive/rust/oslab-rust-user.elf",
+      "bytes": 14328,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/probes/probe-data-exec.elf",
+      "bytes": 13272,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/probes/probe-guard.elf",
+      "bytes": 13272,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/probes/probe-rodata-write.elf",
+      "bytes": 13280,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/probes/probe-stack-exec.elf",
+      "bytes": 13272,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/probes/probe-text-write.elf",
+      "bytes": 13272,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/reserved.rtc.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/loader/inputs/reserved.uart.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/recovery/inputs/positive/c/oslab-c-user.elf",
+      "bytes": 13624,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/recovery/inputs/positive/rust/oslab-rust-user.elf",
+      "bytes": 14328,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/recovery/inputs/variants/variant-a.elf",
+      "bytes": 13264,
+      "kind": 2
+    },
+    {
+      "name": "lab5-elf/recovery/inputs/variants/variant-b.elf",
+      "bytes": 13264,
+      "kind": 2
+    },
+    {
+      "name": "lab6-user-heap/inputs/brk.bounds.elf",
+      "bytes": 13560,
+      "kind": 2
+    },
+    {
+      "name": "lab6-user-heap/inputs/brk.byte-page.elf",
+      "bytes": 13560,
+      "kind": 2
+    },
+    {
+      "name": "lab6-user-heap/inputs/brk.exit-hygiene-b.elf",
+      "bytes": 13568,
+      "kind": 2
+    },
+    {
+      "name": "lab6-user-heap/inputs/brk.exit-hygiene.elf",
+      "bytes": 13568,
+      "kind": 2
+    },
+    {
+      "name": "lab6-user-heap/inputs/brk.oom-rollback.elf",
+      "bytes": 13568,
+      "kind": 2
+    },
+    {
+      "name": "lab6-user-heap/inputs/brk.user-buffer.elf",
+      "bytes": 13568,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.idle-0/sched.idle-0.elf",
+      "bytes": 13912,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.input-wait-0/sched.input-wait-0.elf",
+      "bytes": 13888,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.input-wait-1/sched.input-wait-1.elf",
+      "bytes": 13888,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.isolation-0/sched.isolation-0.elf",
+      "bytes": 13824,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.isolation-1/sched.isolation-1.elf",
+      "bytes": 13824,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.preempt-0/sched.preempt-0.elf",
+      "bytes": 13816,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.preempt-1/sched.preempt-1.elf",
+      "bytes": 13816,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.reclaim-0/sched.reclaim-0.elf",
+      "bytes": 13880,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.reclaim-1/sched.reclaim-1.elf",
+      "bytes": 13880,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.rr-0/sched.rr-0.elf",
+      "bytes": 13816,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.rr-1/sched.rr-1.elf",
+      "bytes": 13816,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.sleep-0/sched.sleep-0.elf",
+      "bytes": 13912,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/c/sched.sleep-1/sched.sleep-1.elf",
+      "bytes": 13880,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.idle-0/sched.idle-0.elf",
+      "bytes": 14152,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.input-wait-0/sched.input-wait-0.elf",
+      "bytes": 14152,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.input-wait-1/sched.input-wait-1.elf",
+      "bytes": 14152,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.isolation-0/sched.isolation-0.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.isolation-1/sched.isolation-1.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.preempt-0/sched.preempt-0.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.preempt-1/sched.preempt-1.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.reclaim-0/sched.reclaim-0.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.reclaim-1/sched.reclaim-1.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.rr-0/sched.rr-0.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.rr-1/sched.rr-1.elf",
+      "bytes": 14080,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.sleep-0/sched.sleep-0.elf",
+      "bytes": 14152,
+      "kind": 2
+    },
+    {
+      "name": "lab7-scheduler/inputs/rust/sched.sleep-1/sched.sleep-1.elf",
+      "bytes": 14152,
+      "kind": 2
+    },
+    {
+      "name": "lab8-message-queue/inputs/c/actor-c.elf",
+      "bytes": 14240,
+      "kind": 2
+    },
+    {
+      "name": "lab8-message-queue/inputs/rust/actor-rust.elf",
+      "bytes": 14560,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/extensions/inputs/empty.img",
+      "bytes": 28672,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/extensions/inputs/extensions.elf",
+      "bytes": 14176,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/extensions/inputs/sparse.img",
+      "bytes": 28672,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/bad-names/workload-bad-names.elf",
+      "bytes": 14752,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/bad-names.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/bad-read-pointer/workload-bad-read-pointer.elf",
+      "bytes": 14760,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/bad-read-pointer.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/bad-write-pointer/workload-bad-write-pointer.elf",
+      "bytes": 14760,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/bad-write-pointer.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/capacity/workload-capacity.elf",
+      "bytes": 14752,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/capacity.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/create-delete/workload-create-delete.elf",
+      "bytes": 14752,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/create-delete.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/oversized-write/workload-oversized-write.elf",
+      "bytes": 14752,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/oversized-write.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/overwrite/workload-overwrite.elf",
+      "bytes": 14752,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/overwrite.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/short-read/workload-short-read.elf",
+      "bytes": 14752,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs/inputs/short-read.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/minifs-interop/inputs/minifs-rust-workload.elf",
+      "bytes": 14432,
+      "kind": 2
+    },
+    {
+      "name": "lab9-minifs/minifs-interop/inputs/rust-workload.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/alignment-padding.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-data-offset.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-entry-count.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-entry-size.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-flags.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-header-size.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-image-size.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-magic.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-name-width.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-slot-size.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-table-offset.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/bad-version.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/duplicate-name.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/entry-name-length.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/entry-reserved.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/entry-reserved1.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/entry-state.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/file-too-large.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/free-entry-nonzero.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/header-reserved.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/header-reserved1.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/invalid-name-byte.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/name-tail.img",
+      "bytes": 823296,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/replace-root.img",
+      "bytes": 28672,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/trailing-image.img",
+      "bytes": 823297,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/truncated-image.img",
+      "bytes": 823295,
+      "kind": 1
+    },
+    {
+      "name": "lab9-minifs/mount/inputs/workload.elf",
+      "bytes": 14736,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/assets/cat.elf",
+      "bytes": 9912,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/assets/editor.elf",
+      "bytes": 37832,
+      "kind": 2
+    },
+    {
+      "name": "teaching/files.elf",
+      "bytes": 10640,
+      "kind": 2
+    },
+    {
+      "name": "teaching/graphics.elf",
+      "bytes": 10496,
+      "kind": 2
+    },
+    {
+      "name": "teaching/hello-c.elf",
+      "bytes": 9424,
+      "kind": 2
+    },
+    {
+      "name": "teaching/hello-rust.elf",
+      "bytes": 13800,
+      "kind": 2
+    },
+    {
+      "name": "teaching/install-play.elf",
+      "bytes": 26208,
+      "kind": 2
+    },
+    {
+      "name": "teaching/ls.elf",
+      "bytes": 10328,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/assets/mgba.elf",
+      "bytes": 597024,
+      "kind": 2
+    },
+    {
+      "name": "teaching/mv.elf",
+      "bytes": 10144,
+      "kind": 2
+    },
+    {
+      "name": "teaching/pause.elf",
+      "bytes": 9712,
+      "kind": 2
+    },
+    {
+      "name": "teaching/play.elf",
+      "bytes": 12112,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/assets/rm.elf",
+      "bytes": 11664,
+      "kind": 2
+    },
+    {
+      "name": "teaching/services.elf",
+      "bytes": 11864,
+      "kind": 2
+    },
+    {
+      "name": "lab11-integration/assets/shell.elf",
+      "bytes": 11720,
+      "kind": 2
+    },
+    {
+      "name": "teaching/stat.elf",
+      "bytes": 10272,
+      "kind": 2
+    }
+  ]
+}

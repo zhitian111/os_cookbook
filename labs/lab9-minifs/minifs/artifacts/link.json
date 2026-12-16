@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "group": "lab9-minifs/minifs",
+  "objects": {
+    "c": [
+      "minifs-driver.o",
+      "core-judge.o"
+    ],
+    "rust": [
+      "minifs-driver.o",
+      "core-judge.o"
+    ]
+  },
+  "resources": {
+    "ramdisk": {
+      "path": "bad-names.img",
+      "load_address": 2197958656,
+      "bytes": 823296,
+      "used_end": "__ramdisk_used_end"
+    }
+  },
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_9_case_bad_names_testcase",
+    "oslab_judge_lab_9_case_bad_read_pointer_testcase",
+    "oslab_judge_lab_9_case_bad_write_pointer_testcase",
+    "oslab_judge_lab_9_case_capacity_testcase",
+    "oslab_judge_lab_9_case_create_delete_testcase",
+    "oslab_judge_lab_9_case_oversized_write_testcase",
+    "oslab_judge_lab_9_case_overwrite_testcase",
+    "oslab_judge_lab_9_case_short_read_testcase",
+    "oslab_judge_lab_9_group_minifs_testcase"
+  ],
+  "required_symbols": [
+    "oslab_minifs_mount",
+    "oslab_minifs_unmount",
+    "oslab_minifs_lookup",
+    "oslab_task_create",
+    "oslab_task_join"
+  ]
+}

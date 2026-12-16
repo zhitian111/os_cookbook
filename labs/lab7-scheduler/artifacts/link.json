@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "group": "lab7-scheduler/scheduler",
+  "objects": {
+    "c": [
+      "scheduler-driver.o"
+    ],
+    "rust": [
+      "scheduler-driver.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_7_case_sched_idle_C_testcase",
+    "oslab_judge_lab_7_case_sched_idle_Rust_testcase",
+    "oslab_judge_lab_7_case_sched_idle_testcase",
+    "oslab_judge_lab_7_case_sched_input_wait_C_testcase",
+    "oslab_judge_lab_7_case_sched_input_wait_Rust_testcase",
+    "oslab_judge_lab_7_case_sched_input_wait_testcase",
+    "oslab_judge_lab_7_case_sched_isolation_C_testcase",
+    "oslab_judge_lab_7_case_sched_isolation_Rust_testcase",
+    "oslab_judge_lab_7_case_sched_isolation_testcase",
+    "oslab_judge_lab_7_case_sched_preempt_C_testcase",
+    "oslab_judge_lab_7_case_sched_preempt_Rust_testcase",
+    "oslab_judge_lab_7_case_sched_preempt_testcase",
+    "oslab_judge_lab_7_case_sched_reclaim_C_testcase",
+    "oslab_judge_lab_7_case_sched_reclaim_Rust_testcase",
+    "oslab_judge_lab_7_case_sched_reclaim_testcase",
+    "oslab_judge_lab_7_case_sched_rr_C_testcase",
+    "oslab_judge_lab_7_case_sched_rr_Rust_testcase",
+    "oslab_judge_lab_7_case_sched_rr_testcase",
+    "oslab_judge_lab_7_case_sched_sleep_C_testcase",
+    "oslab_judge_lab_7_case_sched_sleep_Rust_testcase",
+    "oslab_judge_lab_7_case_sched_sleep_testcase",
+    "oslab_judge_lab_7_group_scheduler_testcase",
+    "oslab_judge_lab_7_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create",
+    "oslab_task_run",
+    "oslab_task_run_once",
+    "oslab_task_join",
+    "oslab_task_address_space",
+    "oslab_space_copy_in",
+    "oslab_page_alloc",
+    "oslab_page_free"
+  ]
+}

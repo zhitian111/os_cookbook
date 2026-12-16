@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "group": "lab4-memory/physical-pages",
+  "objects": {
+    "c": [
+      "physical-c.o",
+      "physical-rust.o",
+      "lab4-entry.o"
+    ],
+    "rust": [
+      "physical-c.o",
+      "physical-rust.o",
+      "lab4-entry.o"
+    ],
+    "reference": [
+      "physical-c.o",
+      "physical-rust.o",
+      "lab4-entry.o"
+    ]
+  },
+  "resources": {
+    "ramdisk": {
+      "path": "request.img",
+      "load_address": 2197958656,
+      "bytes": 823296,
+      "used_end": "__ramdisk_used_end"
+    }
+  },
+  "include_dirs": [
+    "include"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_4_case_phys_exhaustion_testcase",
+    "oslab_judge_lab_4_case_phys_reservations_testcase",
+    "oslab_judge_lab_4_case_phys_reuse_testcase",
+    "oslab_judge_lab_4_case_phys_unique_testcase",
+    "oslab_judge_lab_4_group_physical_pages_testcase",
+    "oslab_judge_lab_4_testcase"
+  ],
+  "required_symbols": []
+}

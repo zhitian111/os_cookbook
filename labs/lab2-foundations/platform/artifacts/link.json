@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "group": "lab2-foundations/platform",
+  "objects": {
+    "c": [
+      "platform-practice.o",
+      "platform-c.o",
+      "platform-rust.o"
+    ],
+    "rust": [
+      "platform-practice.o",
+      "platform-c.o",
+      "platform-rust.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [
+    "include"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_2_case_platform_boundaries_testcase",
+    "oslab_judge_lab_2_case_platform_constants_testcase",
+    "oslab_judge_lab_2_case_platform_reservations_testcase",
+    "oslab_judge_lab_2_group_platform_testcase"
+  ],
+  "required_symbols": []
+}

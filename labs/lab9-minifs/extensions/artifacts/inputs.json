@@ -1,0 +1,10 @@
+{
+  "image": "sparse.img",
+  "files": [
+    "empty.img",
+    "extensions.elf"
+  ],
+  "support_objects": [
+    "extensions-driver.o"
+  ]
+}

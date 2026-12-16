@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "group": "lab12-graphics/frame-boundaries",
+  "objects": {
+    "c": [
+      "../../graphics-workloads/artifacts/objects/graphics-direct.o",
+      "../../graphics-workloads/artifacts/objects/dma-direct.o",
+      "../../graphics-workloads/artifacts/objects/virtio-gpu-direct.o"
+    ],
+    "rust": [
+      "../../graphics-workloads/artifacts/objects/graphics-direct.o",
+      "../../graphics-workloads/artifacts/objects/dma-direct.o",
+      "../../graphics-workloads/artifacts/objects/virtio-gpu-direct.o"
+    ]
+  },
+  "resources": {
+    "testcase_elf": {
+      "path": "../../graphics-workloads/artifacts/images/direct.elf",
+      "load_address": 2239901696,
+      "bytes": 9992,
+      "used_end": "__testcase_elf_used_end"
+    }
+  },
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_12_case_graphics_frame_height_over_max_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_invalid_format_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_long_length_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_short_length_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_unmapped_range_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_width_over_max_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_zero_height_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_zero_width_testcase",
+    "oslab_judge_lab_12_group_frame_boundaries_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create_args",
+    "oslab_task_address_space",
+    "oslab_task_run",
+    "oslab_task_run_once",
+    "oslab_task_join",
+    "oslab_space_copy_in",
+    "oslab_space_copy_out",
+    "oslab_page_alloc",
+    "oslab_page_free",
+    "oslab_dma_ops",
+    "oslab_gpu_open",
+    "oslab_gpu_close",
+    "oslab_display_start",
+    "oslab_display_stop",
+    "oslab_uart_try_get"
+  ]
+}

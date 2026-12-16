@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "group": "lab9-minifs/extensions",
+  "objects": {
+    "c": [
+      "extensions-driver.o"
+    ],
+    "rust": [
+      "extensions-driver.o"
+    ]
+  },
+  "resources": {
+    "ramdisk": {
+      "path": "sparse.img",
+      "load_address": 2197958656,
+      "bytes": 28672,
+      "used_end": "__ramdisk_used_end"
+    }
+  },
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_9_case_dir_empty_testcase",
+    "oslab_judge_lab_9_case_dir_end_testcase",
+    "oslab_judge_lab_9_case_dir_first_testcase",
+    "oslab_judge_lab_9_case_dir_holes_testcase",
+    "oslab_judge_lab_9_case_dir_output_testcase",
+    "oslab_judge_lab_9_case_rename_conflict_testcase",
+    "oslab_judge_lab_9_case_rename_in_place_testcase",
+    "oslab_judge_lab_9_case_rename_names_testcase",
+    "oslab_judge_lab_9_case_rename_same_testcase",
+    "oslab_judge_lab_9_case_stat_errors_testcase",
+    "oslab_judge_lab_9_case_stat_info_testcase",
+    "oslab_judge_lab_9_group_extensions_testcase"
+  ],
+  "required_symbols": [
+    "oslab_minifs_mount",
+    "oslab_minifs_unmount",
+    "oslab_task_create_args",
+    "oslab_task_run",
+    "oslab_task_join",
+    "oslab_task_address_space",
+    "oslab_space_copy_in"
+  ]
+}

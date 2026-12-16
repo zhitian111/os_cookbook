@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "input_source": "original trap assembly and C/Rust syscall SDK fragments",
+  "fragments": {
+    "registers": {
+      "elf": "registers.elf",
+      "blob": "registers.bin",
+      "bytes": 408,
+      "symbols": {
+        "oslab_trap_registers": 65556,
+        "_start": 65536
+      },
+      "role": "registers"
+    },
+    "next": {
+      "elf": "next.elf",
+      "blob": "next.bin",
+      "bytes": 68,
+      "symbols": {
+        "oslab_trap_next": 65556,
+        "_start": 65536
+      },
+      "role": "next"
+    },
+    "fault": {
+      "elf": "fault.elf",
+      "blob": "fault.bin",
+      "bytes": 56,
+      "symbols": {
+        "oslab_trap_fault": 65556,
+        "_start": 65536
+      },
+      "role": "fault"
+    },
+    "unknown": {
+      "elf": "unknown.elf",
+      "blob": "unknown.bin",
+      "bytes": 52,
+      "symbols": {
+        "oslab_trap_unknown": 65556,
+        "_start": 65536
+      },
+      "role": "unknown"
+    },
+    "continuous": {
+      "elf": "continuous.elf",
+      "blob": "continuous.bin",
+      "bytes": 120,
+      "symbols": {
+        "oslab_trap_continuous": 65556,
+        "_start": 65536
+      },
+      "role": "continuous"
+    },
+    "timer": {
+      "elf": "timer.elf",
+      "blob": "timer.bin",
+      "bytes": 108,
+      "symbols": {
+        "oslab_trap_timer_spin": 65556,
+        "_start": 65536
+      },
+      "role": "timer"
+    },
+    "sdk-c": {
+      "elf": "sdk-c.elf",
+      "blob": "sdk-c.bin",
+      "bytes": 117,
+      "symbols": {
+        "message.0": 65632,
+        "oslab_sys_exit": 65604,
+        "oslab_sys_write": 65586,
+        "oslab_trap_syscall_user": 65548,
+        "_start": 65536
+      },
+      "role": "sdk-c"
+    },
+    "sdk-rust": {
+      "elf": "sdk-rust.elf",
+      "blob": "sdk-rust.bin",
+      "bytes": 119,
+      "symbols": {
+        "oslab_rust_sys_exit": 65586,
+        "oslab_rust_sys_write": 65612,
+        "oslab_rust_trap_syscall_user": 65548,
+        "_start": 65536
+      },
+      "role": "sdk-rust"
+    }
+  },
+  "native_alternatives": {
+    "c": "course-trap.o",
+    "rust": "course-trap.o"
+  },
+  "case_ids": [
+    "trap.registers",
+    "trap.sepc",
+    "trap.scause",
+    "trap.bad-syscall",
+    "trap.continuous",
+    "trap.s-timer"
+  ],
+  "native_link_rule": "course-owned C ABI controller in either language kernel",
+  "entry_symbols": [
+    "oslab_judge_lab_3_testcase",
+    "oslab_judge_lab_3_group_trap_testcase",
+    "oslab_judge_lab_3_case_trap_registers_testcase",
+    "oslab_judge_lab_3_case_trap_sepc_testcase",
+    "oslab_judge_lab_3_case_trap_scause_testcase",
+    "oslab_judge_lab_3_case_trap_bad_syscall_testcase",
+    "oslab_judge_lab_3_case_trap_continuous_testcase",
+    "oslab_judge_lab_3_case_trap_s_timer_testcase"
+  ],
+  "required_symbols": [
+    "oslab_space_create",
+    "oslab_space_map_zeroed_range",
+    "oslab_space_copy_out",
+    "oslab_space_unmap",
+    "oslab_space_map",
+    "oslab_page_free",
+    "oslab_space_execute",
+    "oslab_space_copy_in",
+    "oslab_space_destroy"
+  ]
+}

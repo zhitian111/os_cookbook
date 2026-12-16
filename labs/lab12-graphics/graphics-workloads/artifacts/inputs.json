@@ -1,0 +1,16 @@
+{
+  "schema": "oslab.graphics.inputs.v1",
+  "images": {
+    "direct": "images/direct.elf",
+    "mgba": "mgba/mgba.elf"
+  },
+  "objects": {
+    "graphics-direct": "objects/graphics-direct.o",
+    "dma-direct": "objects/dma-direct.o",
+    "virtio-gpu-direct": "objects/virtio-gpu-direct.o"
+  },
+  "files": {
+    "mgba-course": "mgba-course.img"
+  },
+  "rom": "rom/course-test.gba"
+}

@@ -1,0 +1,11 @@
+{
+  "image": "ramdisk.img",
+  "probe_va": "0x40000",
+  "support_objects": [
+    "concurrency-driver.o"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_11_group_concurrency_testcase",
+    "oslab_judge_lab_11_case_scheduler_concurrent_isolation_testcase"
+  ]
+}

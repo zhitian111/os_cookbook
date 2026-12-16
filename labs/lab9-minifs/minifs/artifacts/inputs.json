@@ -1,0 +1,16 @@
+{
+  "images": {
+    "create-delete": "create-delete.img",
+    "capacity": "capacity.img",
+    "overwrite": "overwrite.img",
+    "short-read": "short-read.img",
+    "bad-read-pointer": "bad-read-pointer.img",
+    "bad-write-pointer": "bad-write-pointer.img",
+    "oversized-write": "oversized-write.img",
+    "bad-names": "bad-names.img"
+  },
+  "support_objects": [
+    "minifs-driver.o",
+    "core-judge.o"
+  ]
+}

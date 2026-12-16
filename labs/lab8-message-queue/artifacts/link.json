@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "group": "lab8-message-queue/message-queue",
+  "objects": {
+    "c": [
+      "mq-driver.o"
+    ],
+    "rust": [
+      "mq-driver.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_8_case_mq_bad_pointer_c_testcase",
+    "oslab_judge_lab_8_case_mq_bad_pointer_rust_testcase",
+    "oslab_judge_lab_8_case_mq_bad_pointer_testcase",
+    "oslab_judge_lab_8_case_mq_capacity_c_testcase",
+    "oslab_judge_lab_8_case_mq_capacity_rust_testcase",
+    "oslab_judge_lab_8_case_mq_capacity_testcase",
+    "oslab_judge_lab_8_case_mq_competing_receivers_c_testcase",
+    "oslab_judge_lab_8_case_mq_competing_receivers_rust_testcase",
+    "oslab_judge_lab_8_case_mq_competing_receivers_testcase",
+    "oslab_judge_lab_8_case_mq_delete_waiters_c_testcase",
+    "oslab_judge_lab_8_case_mq_delete_waiters_rust_testcase",
+    "oslab_judge_lab_8_case_mq_delete_waiters_testcase",
+    "oslab_judge_lab_8_case_mq_fifo_c_testcase",
+    "oslab_judge_lab_8_case_mq_fifo_rust_testcase",
+    "oslab_judge_lab_8_case_mq_fifo_testcase",
+    "oslab_judge_lab_8_case_mq_owner_exit_c_testcase",
+    "oslab_judge_lab_8_case_mq_owner_exit_rust_testcase",
+    "oslab_judge_lab_8_case_mq_owner_exit_testcase",
+    "oslab_judge_lab_8_group_message_queue_c_testcase",
+    "oslab_judge_lab_8_group_message_queue_rust_testcase",
+    "oslab_judge_lab_8_group_message_queue_testcase",
+    "oslab_judge_lab_8_testcase"
+  ],
+  "required_symbols": [
+    "oslab_mq_create",
+    "oslab_mq_destroy",
+    "oslab_mq_send",
+    "oslab_task_create",
+    "oslab_task_run",
+    "oslab_task_run_once",
+    "oslab_task_join",
+    "oslab_task_address_space",
+    "oslab_space_copy_in",
+    "oslab_space_copy_out"
+  ]
+}

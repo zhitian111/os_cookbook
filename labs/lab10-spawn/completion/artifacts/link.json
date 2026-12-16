@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "group": "lab10-spawn/completion",
+  "objects": {
+    "c": [
+      "mq-driver.o"
+    ],
+    "rust": [
+      "mq-driver.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_10_case_mq_completion_cancel_c_testcase",
+    "oslab_judge_lab_10_case_mq_completion_cancel_rust_testcase",
+    "oslab_judge_lab_10_case_mq_completion_cancel_testcase",
+    "oslab_judge_lab_10_case_mq_completion_reservation_c_testcase",
+    "oslab_judge_lab_10_case_mq_completion_reservation_rust_testcase",
+    "oslab_judge_lab_10_case_mq_completion_reservation_testcase",
+    "oslab_judge_lab_10_group_completion_c_testcase",
+    "oslab_judge_lab_10_group_completion_rust_testcase",
+    "oslab_judge_lab_10_group_completion_testcase"
+  ],
+  "required_symbols": [
+    "oslab_mq_create",
+    "oslab_mq_destroy",
+    "oslab_mq_send",
+    "oslab_task_create",
+    "oslab_task_run",
+    "oslab_task_run_once",
+    "oslab_task_join",
+    "oslab_task_address_space",
+    "oslab_space_copy_in",
+    "oslab_space_copy_out",
+    "oslab_task_bind_completion"
+  ]
+}

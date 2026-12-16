@@ -1,0 +1,37 @@
+{
+  "files": {
+    "sched.preempt::C::0": "c/sched.preempt-0/sched.preempt-0.elf",
+    "sched.preempt::C::1": "c/sched.preempt-1/sched.preempt-1.elf",
+    "sched.preempt::Rust::0": "rust/sched.preempt-0/sched.preempt-0.elf",
+    "sched.preempt::Rust::1": "rust/sched.preempt-1/sched.preempt-1.elf",
+    "sched.rr::C::0": "c/sched.rr-0/sched.rr-0.elf",
+    "sched.rr::C::1": "c/sched.rr-1/sched.rr-1.elf",
+    "sched.rr::Rust::0": "rust/sched.rr-0/sched.rr-0.elf",
+    "sched.rr::Rust::1": "rust/sched.rr-1/sched.rr-1.elf",
+    "sched.sleep::C::0": "c/sched.sleep-0/sched.sleep-0.elf",
+    "sched.sleep::C::1": "c/sched.sleep-1/sched.sleep-1.elf",
+    "sched.sleep::Rust::0": "rust/sched.sleep-0/sched.sleep-0.elf",
+    "sched.sleep::Rust::1": "rust/sched.sleep-1/sched.sleep-1.elf",
+    "sched.idle::C::0": "c/sched.idle-0/sched.idle-0.elf",
+    "sched.idle::Rust::0": "rust/sched.idle-0/sched.idle-0.elf",
+    "sched.input-wait::C::0": "c/sched.input-wait-0/sched.input-wait-0.elf",
+    "sched.input-wait::C::1": "c/sched.input-wait-1/sched.input-wait-1.elf",
+    "sched.input-wait::Rust::0": "rust/sched.input-wait-0/sched.input-wait-0.elf",
+    "sched.input-wait::Rust::1": "rust/sched.input-wait-1/sched.input-wait-1.elf",
+    "sched.isolation::C::0": "c/sched.isolation-0/sched.isolation-0.elf",
+    "sched.isolation::C::1": "c/sched.isolation-1/sched.isolation-1.elf",
+    "sched.isolation::Rust::0": "rust/sched.isolation-0/sched.isolation-0.elf",
+    "sched.isolation::Rust::1": "rust/sched.isolation-1/sched.isolation-1.elf",
+    "sched.reclaim::C::0": "c/sched.reclaim-0/sched.reclaim-0.elf",
+    "sched.reclaim::C::1": "c/sched.reclaim-1/sched.reclaim-1.elf",
+    "sched.reclaim::Rust::0": "rust/sched.reclaim-0/sched.reclaim-0.elf",
+    "sched.reclaim::Rust::1": "rust/sched.reclaim-1/sched.reclaim-1.elf"
+  },
+  "support_objects": [
+    "scheduler-driver.o"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_7_testcase",
+    "oslab_judge_lab_7_group_scheduler_testcase"
+  ]
+}

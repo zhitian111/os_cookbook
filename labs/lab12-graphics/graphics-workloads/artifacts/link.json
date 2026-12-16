@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "group": "lab12-graphics/graphics-workloads",
+  "objects": {
+    "c": [
+      "objects/graphics-direct.o",
+      "objects/dma-direct.o",
+      "objects/virtio-gpu-direct.o"
+    ],
+    "rust": [
+      "objects/graphics-direct.o",
+      "objects/dma-direct.o",
+      "objects/virtio-gpu-direct.o"
+    ]
+  },
+  "resources": {
+    "testcase_elf": {
+      "path": "images/direct.elf",
+      "load_address": 2239901696,
+      "bytes": 9992,
+      "used_end": "__testcase_elf_used_end"
+    }
+  },
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_12_case_graphics_frame_checkerboard_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_maximum_border_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_minimum_testcase",
+    "oslab_judge_lab_12_case_graphics_frame_solid_copy_testcase",
+    "oslab_judge_lab_12_case_graphics_input_empty_testcase",
+    "oslab_judge_lab_12_case_graphics_input_keyboard_a_press_release_testcase",
+    "oslab_judge_lab_12_case_graphics_input_overflow_recover_testcase",
+    "oslab_judge_lab_12_group_graphics_workloads_testcase"
+  ],
+  "required_symbols": [
+    "oslab_task_create_args",
+    "oslab_task_address_space",
+    "oslab_task_run",
+    "oslab_task_run_once",
+    "oslab_task_join",
+    "oslab_space_copy_in",
+    "oslab_space_copy_out",
+    "oslab_page_alloc",
+    "oslab_page_free",
+    "oslab_dma_ops",
+    "oslab_gpu_open",
+    "oslab_gpu_close",
+    "oslab_display_start",
+    "oslab_display_stop",
+    "oslab_uart_try_get"
+  ]
+}

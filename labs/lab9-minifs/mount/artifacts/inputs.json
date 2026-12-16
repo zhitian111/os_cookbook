@@ -1,0 +1,33 @@
+{
+  "images": {
+    "replace-root": "replace-root.img",
+    "bad-magic": "bad-magic.img",
+    "bad-version": "bad-version.img",
+    "bad-header-size": "bad-header-size.img",
+    "bad-entry-size": "bad-entry-size.img",
+    "bad-name-width": "bad-name-width.img",
+    "bad-entry-count": "bad-entry-count.img",
+    "bad-slot-size": "bad-slot-size.img",
+    "bad-table-offset": "bad-table-offset.img",
+    "bad-data-offset": "bad-data-offset.img",
+    "bad-image-size": "bad-image-size.img",
+    "bad-flags": "bad-flags.img",
+    "header-reserved": "header-reserved.img",
+    "header-reserved1": "header-reserved1.img",
+    "entry-state": "entry-state.img",
+    "entry-name-length": "entry-name-length.img",
+    "entry-reserved": "entry-reserved.img",
+    "file-too-large": "file-too-large.img",
+    "invalid-name-byte": "invalid-name-byte.img",
+    "name-tail": "name-tail.img",
+    "entry-reserved1": "entry-reserved1.img",
+    "free-entry-nonzero": "free-entry-nonzero.img",
+    "alignment-padding": "alignment-padding.img",
+    "duplicate-name": "duplicate-name.img",
+    "truncated-image": "truncated-image.img",
+    "trailing-image": "trailing-image.img"
+  },
+  "support_objects": [
+    "mount-driver.o"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "group": "lab3-traps/trap",
+  "objects": {
+    "c": [
+      "course-trap.o"
+    ],
+    "rust": [
+      "course-trap.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [
+    "include"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_3_case_trap_bad_syscall_testcase",
+    "oslab_judge_lab_3_case_trap_continuous_testcase",
+    "oslab_judge_lab_3_case_trap_registers_testcase",
+    "oslab_judge_lab_3_case_trap_s_timer_testcase",
+    "oslab_judge_lab_3_case_trap_scause_testcase",
+    "oslab_judge_lab_3_case_trap_sepc_testcase",
+    "oslab_judge_lab_3_group_trap_testcase",
+    "oslab_judge_lab_3_testcase"
+  ],
+  "required_symbols": [
+    "oslab_space_create",
+    "oslab_space_map_zeroed_range",
+    "oslab_space_copy_out",
+    "oslab_space_unmap",
+    "oslab_space_map",
+    "oslab_page_free",
+    "oslab_space_execute",
+    "oslab_space_copy_in",
+    "oslab_space_destroy"
+  ]
+}

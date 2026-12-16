@@ -1,0 +1,24 @@
+{
+  "image": "ramdisk.img",
+  "cycles_per_owner": 256,
+  "owners": 8,
+  "child_completions": 2048,
+  "elves": {
+    "soak-c": "c/soak-c.elf",
+    "soak-c-child": "c/soak-c-child.elf",
+    "soak-r": "rust/soak-r.elf",
+    "soak-r-child": "rust/soak-r-child.elf",
+    "capacity": "capacity/capacity.elf"
+  },
+  "support_objects": [
+    "soak-driver.o"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_11_group_soak_testcase",
+    "oslab_judge_lab_11_case_soak_exhaustion_rollback_and_recovery_testcase",
+    "oslab_judge_lab_11_case_soak_repeated_c_testcase",
+    "oslab_judge_lab_11_case_soak_repeated_rust_testcase",
+    "oslab_judge_lab_11_case_soak_missing_entry_recovery_testcase",
+    "oslab_judge_lab_11_case_soak_same_run_resource_baseline_testcase"
+  ]
+}

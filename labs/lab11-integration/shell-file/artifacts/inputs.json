@@ -1,0 +1,10 @@
+{
+  "image": "ramdisk.img",
+  "support_objects": [
+    "shell-file-driver.o"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_11_group_shell_file_testcase",
+    "oslab_judge_lab_11_case_shell_file_roundtrip_testcase"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "group": "lab9-minifs/mount",
+  "objects": {
+    "c": [
+      "mount-driver.o"
+    ],
+    "rust": [
+      "mount-driver.o"
+    ]
+  },
+  "resources": {
+    "ramdisk": {
+      "path": "alignment-padding.img",
+      "load_address": 2197958656,
+      "bytes": 823296,
+      "used_end": "__ramdisk_used_end"
+    }
+  },
+  "include_dirs": [],
+  "entry_symbols": [
+    "oslab_judge_lab_9_case_alignment_padding_testcase",
+    "oslab_judge_lab_9_case_bad_data_offset_testcase",
+    "oslab_judge_lab_9_case_bad_entry_count_testcase",
+    "oslab_judge_lab_9_case_bad_entry_size_testcase",
+    "oslab_judge_lab_9_case_bad_flags_testcase",
+    "oslab_judge_lab_9_case_bad_header_size_testcase",
+    "oslab_judge_lab_9_case_bad_image_size_testcase",
+    "oslab_judge_lab_9_case_bad_magic_testcase",
+    "oslab_judge_lab_9_case_bad_name_width_testcase",
+    "oslab_judge_lab_9_case_bad_slot_size_testcase",
+    "oslab_judge_lab_9_case_bad_table_offset_testcase",
+    "oslab_judge_lab_9_case_bad_version_testcase",
+    "oslab_judge_lab_9_case_duplicate_name_testcase",
+    "oslab_judge_lab_9_case_entry_name_length_testcase",
+    "oslab_judge_lab_9_case_entry_reserved1_testcase",
+    "oslab_judge_lab_9_case_entry_reserved_testcase",
+    "oslab_judge_lab_9_case_entry_state_testcase",
+    "oslab_judge_lab_9_case_file_too_large_testcase",
+    "oslab_judge_lab_9_case_free_entry_nonzero_testcase",
+    "oslab_judge_lab_9_case_header_reserved1_testcase",
+    "oslab_judge_lab_9_case_header_reserved_testcase",
+    "oslab_judge_lab_9_case_invalid_name_byte_testcase",
+    "oslab_judge_lab_9_case_name_tail_testcase",
+    "oslab_judge_lab_9_case_replace_root_testcase",
+    "oslab_judge_lab_9_case_trailing_image_testcase",
+    "oslab_judge_lab_9_case_truncated_image_testcase",
+    "oslab_judge_lab_9_group_mount_testcase"
+  ],
+  "required_symbols": [
+    "oslab_minifs_mount",
+    "oslab_minifs_unmount",
+    "oslab_minifs_lookup"
+  ]
+}

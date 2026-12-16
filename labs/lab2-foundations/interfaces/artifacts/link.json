@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "group": "lab2-foundations/practice",
+  "objects": {
+    "c": [
+      "external.o",
+      "practice.o",
+      "foundations-judge.o"
+    ],
+    "rust": [
+      "external.o",
+      "practice.o",
+      "foundations-judge.o"
+    ]
+  },
+  "resources": {},
+  "include_dirs": [
+    "include"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_2_case_heap_allocate_read_testcase",
+    "oslab_judge_lab_2_case_heap_exhaust_preserve_testcase",
+    "oslab_judge_lab_2_case_heap_invalid_preserve_testcase",
+    "oslab_judge_lab_2_case_heap_release_reuse_testcase",
+    "oslab_judge_lab_2_case_heap_restore_sie_testcase",
+    "oslab_judge_lab_2_case_interfaces_callback_testcase",
+    "oslab_judge_lab_2_case_interfaces_direct_testcase",
+    "oslab_judge_lab_2_case_interfaces_resource_boundaries_testcase",
+    "oslab_judge_lab_2_group_practice_testcase",
+    "oslab_judge_lab_2_testcase"
+  ],
+  "required_symbols": [
+    "oslab_heap_alloc",
+    "oslab_heap_free",
+    "oslab_heap_usable_bytes",
+    "oslab_sbi_base_get_spec_version",
+    "oslab_sbi_base_probe_extension",
+    "oslab_sbi_time_set_timer",
+    "oslab_sbi_system_reset",
+    "oslab_uart_flush"
+  ]
+}

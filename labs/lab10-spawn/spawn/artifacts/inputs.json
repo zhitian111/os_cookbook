@@ -1,0 +1,24 @@
+{
+  "support_objects": [
+    "spawn-driver.o"
+  ],
+  "entry_symbols": [
+    "oslab_judge_lab_10_group_spawn_testcase",
+    "oslab_judge_lab_10_testcase",
+    "oslab_judge_lab_10_case_spawn_multi_argv_testcase",
+    "oslab_judge_lab_10_case_spawn_queue_owner_testcase",
+    "oslab_judge_lab_10_case_spawn_queue_empty_testcase",
+    "oslab_judge_lab_10_case_spawn_queue_unbound_testcase",
+    "oslab_judge_lab_10_case_spawn_reserved_send_testcase",
+    "oslab_judge_lab_10_case_spawn_repeated_foreground_testcase"
+  ],
+  "image": "ramdisk.img",
+  "elves": {
+    "spawn-c": "c/spawn-c-cycle.elf",
+    "spawn-rust": "rust/spawn-rust-cycle.elf",
+    "spawn-c-child": "c/spawn-c-child.elf",
+    "spawn-c-owner": "c/spawn-c-owner.elf",
+    "spawn-rust-child": "rust/spawn-rust-child.elf",
+    "spawn-rust-owner": "rust/spawn-rust-owner.elf"
+  }
+}
