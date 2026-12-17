@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["COUNT","FIRST","OFFSET","ROOT_SLOT","WINDOW"],"fn":["discover","matching","pointer"],"static":["L0","L1","READY","__boot_page_tables_start"],"struct":["Table"]};

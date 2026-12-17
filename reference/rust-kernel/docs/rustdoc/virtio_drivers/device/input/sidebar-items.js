@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CONFIG_DATA_MAX_LENGTH","QUEUE_EVENT","QUEUE_SIZE","QUEUE_STATUS","SUPPORTED_FEATURES"],"enum":["InputConfigSelect"],"struct":["AbsInfo","Config","DevIDs","InputEvent","VirtIOInput"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["deallocate","fallible_allocate","handle_infallible_oom","oslab_alloc_error_handler","usable_bytes"],"mod":["contract"],"static":["OSLAB_GLOBAL_ALLOCATOR"],"struct":["KernelAllocError","OslabGlobalAllocator"]};

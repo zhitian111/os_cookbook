@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["count","install","now","oslab_trap_dispatch","oslab_trap_entry"],"static":["TICKS"],"struct":["TrapFrame"]};

@@ -1,0 +1,1007 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/../../../lib/lab_api.rs`."><title>lab_api.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="oslab_lab8" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_lab8/lib/</div>lab_api.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! 在 `oslab_main` 里接入课程提供的测试。
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! 以串口为例，`unsafe { lab_api::oslab_judge_lab_1_testcase() }` 跑整章。
+<a href=#4 id=4 data-nosnippet>4</a>//! 只想发一个 A 时，用 `oslab_judge_lab_1_case_uart_tx_single_testcase`。
+<a href=#5 id=5 data-nosnippet>5</a>//! 调用前要准备好相应功能。测试返回后可以继续运行自己的程序。
+<a href=#6 id=6 data-nosnippet>6</a>//! `make judge` 菜单只决定给哪些用例判分。
+<a href=#7 id=7 data-nosnippet>7</a>//!
+<a href=#8 id=8 data-nosnippet>8</a>//! 在本文件里搜用例名即可找到对应入口。有两种调用语言时，
+<a href=#9 id=9 data-nosnippet>9</a>//! 不带语言后缀的入口一次跑完 C 和 Rust，带后缀的入口用于分步调试。
+<a href=#10 id=10 data-nosnippet>10</a>//!
+<a href=#11 id=11 data-nosnippet>11</a>//! `extern "C"` 说明调用约定。内存、任务、文件系统、消息队列等函数
+<a href=#12 id=12 data-nosnippet>12</a>//! 由我们在 `src` 中实现。课程同时提供只读输入目录、设备驱动和测试入口。
+<a href=#13 id=13 data-nosnippet>13</a>//! 调用带指针的函数时，确保内核对象在借用期间有效，可写输出满足对齐和容量要求。
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a>/// 用户程序从 `oslab_space_execute` 返回时留下的 16 字节结果。
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="attr">#[repr(C)]
+<a href=#17 id=17 data-nosnippet>17</a>#[derive(Clone, Copy)]
+<a href=#18 id=18 data-nosnippet>18</a></span><span class="kw">pub struct </span>OslabUserResult {
+<a href=#19 id=19 data-nosnippet>19</a>    <span class="doccomment">/// 正常退出时保留完整参数。出错时为负错误码。
+<a href=#20 id=20 data-nosnippet>20</a>    </span><span class="kw">pub </span>status: i64,
+<a href=#21 id=21 data-nosnippet>21</a>    <span class="doccomment">/// 1 表示退出，2 表示同步异常。
+<a href=#22 id=22 data-nosnippet>22</a>    </span><span class="kw">pub </span>reason: u64,
+<a href=#23 id=23 data-nosnippet>23</a>}
+<a href=#24 id=24 data-nosnippet>24</a>
+<a href=#25 id=25 data-nosnippet>25</a><span class="doccomment">/// 查询一个用户虚拟地址所得的映射。权限在这里使用课程定义的四个位。
+<a href=#26 id=26 data-nosnippet>26</a></span><span class="attr">#[repr(C)]
+<a href=#27 id=27 data-nosnippet>27</a>#[derive(Clone, Copy)]
+<a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">pub struct </span>OslabMapping {
+<a href=#29 id=29 data-nosnippet>29</a>    <span class="doccomment">/// 对应字节的物理地址，包含页内偏移。
+<a href=#30 id=30 data-nosnippet>30</a>    </span><span class="kw">pub </span>physical: u64,
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="doccomment">/// R、W、X、U 的组合。写入硬件页表前还要换算。
+<a href=#32 id=32 data-nosnippet>32</a>    </span><span class="kw">pub </span>permissions: u64,
+<a href=#33 id=33 data-nosnippet>33</a>    <span class="doccomment">/// 该叶项映射的字节数。普通用户页为 4096。
+<a href=#34 id=34 data-nosnippet>34</a>    </span><span class="kw">pub </span>page_bytes: u64,
+<a href=#35 id=35 data-nosnippet>35</a>}
+<a href=#36 id=36 data-nosnippet>36</a><span class="comment">// 编译时检查与 C 共用的三个 64 位字段正好占 24 字节，避免写回结果时跨过调用方的数组边界。
+<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">const _</span>: () = <span class="macro">assert!</span>(core::mem::size_of::&lt;OslabMapping&gt;() == <span class="number">24</span>);
+<a href=#38 id=38 data-nosnippet>38</a>
+<a href=#39 id=39 data-nosnippet>39</a><span class="doccomment">/// 允许读。
+<a href=#40 id=40 data-nosnippet>40</a></span><span class="kw">pub const </span>OSLAB_MEM_READ: u64 = <span class="number">1</span>;
+<a href=#41 id=41 data-nosnippet>41</a><span class="doccomment">/// 允许写。Sv39 中可写页也必须可读。
+<a href=#42 id=42 data-nosnippet>42</a></span><span class="kw">pub const </span>OSLAB_MEM_WRITE: u64 = <span class="number">2</span>;
+<a href=#43 id=43 data-nosnippet>43</a><span class="doccomment">/// 允许取指。
+<a href=#44 id=44 data-nosnippet>44</a></span><span class="kw">pub const </span>OSLAB_MEM_EXEC: u64 = <span class="number">4</span>;
+<a href=#45 id=45 data-nosnippet>45</a><span class="doccomment">/// 允许用户态访问。
+<a href=#46 id=46 data-nosnippet>46</a></span><span class="kw">pub const </span>OSLAB_MEM_USER: u64 = <span class="number">8</span>;
+<a href=#47 id=47 data-nosnippet>47</a>
+<a href=#48 id=48 data-nosnippet>48</a><span class="doccomment">/// 创建带参数的任务时借给内核的一段 UTF-8 字节。
+<a href=#49 id=49 data-nosnippet>49</a></span><span class="attr">#[repr(C)]
+<a href=#50 id=50 data-nosnippet>50</a>#[derive(Clone, Copy)]
+<a href=#51 id=51 data-nosnippet>51</a></span><span class="kw">pub struct </span>OslabArgument {
+<a href=#52 id=52 data-nosnippet>52</a>    <span class="doccomment">/// 内容不含 NUL。只在 `length` 非零时读取。
+<a href=#53 id=53 data-nosnippet>53</a>    </span><span class="kw">pub </span>bytes: <span class="kw-2">*const </span>u8,
+<a href=#54 id=54 data-nosnippet>54</a>    <span class="doccomment">/// 按字节计。复制到用户栈时，内核另补一个 NUL。
+<a href=#55 id=55 data-nosnippet>55</a>    </span><span class="kw">pub </span>length: u64,
+<a href=#56 id=56 data-nosnippet>56</a>}
+<a href=#57 id=57 data-nosnippet>57</a>
+<a href=#58 id=58 data-nosnippet>58</a><span class="comment">// 物理页和用户地址空间
+<a href=#59 id=59 data-nosnippet>59</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#60 id=60 data-nosnippet>60</a>    <span class="doccomment">/// 从普通页池分配一张 4096 字节的页。
+<a href=#61 id=61 data-nosnippet>61</a>    ///
+<a href=#62 id=62 data-nosnippet>62</a>    /// - `physical`（写出）  内核中可写的 64 位整数地址，非空且按 8 字节对齐。成功时写入按页对齐的物理地址。
+<a href=#63 id=63 data-nosnippet>63</a>    ///
+<a href=#64 id=64 data-nosnippet>64</a>    /// 成功返回 0。空指针返回 `-22`，页池耗尽返回 `-12`，失败时不改输出。
+<a href=#65 id=65 data-nosnippet>65</a>    ///
+<a href=#66 id=66 data-nosnippet>66</a>    /// 返回的整数指向物理页首。通过内核映射读写页内数据，不能把输出参数本身当成新页。
+<a href=#67 id=67 data-nosnippet>67</a>    </span><span class="kw">pub fn </span>oslab_page_alloc(physical: <span class="kw-2">*mut </span>u64) -&gt; i32;
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="doccomment">/// 把仍归调用者的一张普通页交回页池。
+<a href=#69 id=69 data-nosnippet>69</a>    ///
+<a href=#70 id=70 data-nosnippet>70</a>    /// - `physical`  页首物理地址，取值从 `0x86023000` 到 `0x8ffff000`，含两端，按 4096 字节对齐。
+<a href=#71 id=71 data-nosnippet>71</a>    ///
+<a href=#72 id=72 data-nosnippet>72</a>    /// 成功返回 0。未对齐、落在保留区、已归还或已交给地址空间等情况返回 `-22`。
+<a href=#73 id=73 data-nosnippet>73</a>    ///
+<a href=#74 id=74 data-nosnippet>74</a>    /// 已交给地址空间的页要先撤销映射，取回所有权。成功释放后不能再用旧指针访问。
+<a href=#75 id=75 data-nosnippet>75</a>    </span><span class="kw">pub fn </span>oslab_page_free(physical: u64) -&gt; i32;
+<a href=#76 id=76 data-nosnippet>76</a>    <span class="doccomment">/// 创建私有用户地址空间。内核代码、栈和设备仍须可达。
+<a href=#77 id=77 data-nosnippet>77</a>    ///
+<a href=#78 id=78 data-nosnippet>78</a>    /// - `space`（写出）  用于接收新句柄的非空可写地址，能存放一个指针，按 8 字节对齐。
+<a href=#79 id=79 data-nosnippet>79</a>    ///
+<a href=#80 id=80 data-nosnippet>80</a>    /// 成功返回 0。输出地址为空返回 `-22`，内存不足返回 `-12`。失败时不改输出。
+<a href=#81 id=81 data-nosnippet>81</a>    </span><span class="kw">pub fn </span>oslab_space_create(space: <span class="kw-2">*mut *mut </span>core::ffi::c_void) -&gt; i32;
+<a href=#82 id=82 data-nosnippet>82</a>    <span class="doccomment">/// 回收本空间的私有页表和数据页，保留共享的内核映射。
+<a href=#83 id=83 data-nosnippet>83</a>    ///
+<a href=#84 id=84 data-nosnippet>84</a>    /// - `space`  调用者持有的有效句柄。先切走当前页表和栈。不能销毁借自任务的空间。
+<a href=#85 id=85 data-nosnippet>85</a>    ///
+<a href=#86 id=86 data-nosnippet>86</a>    /// 成功返回 0，句柄失效。空指针返回 `-22`，活动空间返回 `-16`，借自任务的空间返回 `-1`。
+<a href=#87 id=87 data-nosnippet>87</a>    ///
+<a href=#88 id=88 data-nosnippet>88</a>    /// 任务的空间由 `oslab_task_join` 在回收任务时释放。
+<a href=#89 id=89 data-nosnippet>89</a>    </span><span class="kw">pub fn </span>oslab_space_destroy(space: <span class="kw-2">*mut </span>core::ffi::c_void) -&gt; i32;
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="doccomment">/// 把调用者持有的一张页交给用户空间，保留页中原有内容。
+<a href=#91 id=91 data-nosnippet>91</a>    ///
+<a href=#92 id=92 data-nosnippet>92</a>    /// - `space`  非空的有效地址空间句柄。
+<a href=#93 id=93 data-nosnippet>93</a>    /// - `va`  目标页首虚拟地址，按 4096 字节对齐，位于 `[0x10000, 0x3fffff0000)`。
+<a href=#94 id=94 data-nosnippet>94</a>    /// - `pa`  调用者仍持有的普通页首物理地址，按 4096 字节对齐。
+<a href=#95 id=95 data-nosnippet>95</a>    /// - `permissions`  仅组合 R=1、W=2、X=4、U=8。必须有 U，至少有一种访问权限，有 W 就必须有 R。
+<a href=#96 id=96 data-nosnippet>96</a>    ///
+<a href=#97 id=97 data-nosnippet>97</a>    /// 成功返回 0。已有映射或碰到 RTC、UART 保留页时返回 `-17`，非法参数返回 `-22`。失败时页仍归调用者。
+<a href=#98 id=98 data-nosnippet>98</a>    </span><span class="kw">pub fn </span>oslab_space_map(
+<a href=#99 id=99 data-nosnippet>99</a>        space: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#100 id=100 data-nosnippet>100</a>        va: u64,
+<a href=#101 id=101 data-nosnippet>101</a>        pa: u64,
+<a href=#102 id=102 data-nosnippet>102</a>        permissions: u64,
+<a href=#103 id=103 data-nosnippet>103</a>    ) -&gt; i32;
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="doccomment">/// 撤销用户映射，使旧翻译失效，再把物理页交还调用者。
+<a href=#105 id=105 data-nosnippet>105</a>    ///
+<a href=#106 id=106 data-nosnippet>106</a>    /// - `space`  拥有该映射的有效非空句柄。
+<a href=#107 id=107 data-nosnippet>107</a>    /// - `va`  要撤销的用户页首地址，按 4096 字节对齐，位于 `[0x10000, 0x3fffff0000)`。
+<a href=#108 id=108 data-nosnippet>108</a>    /// - `physical`（写出）  非空、按 8 字节对齐的可写地址。写出页首物理地址，调用者可以再次映射或释放。
+<a href=#109 id=109 data-nosnippet>109</a>    ///
+<a href=#110 id=110 data-nosnippet>110</a>    /// 成功返回 0。找不到对应的用户映射返回 `-2`。失败时保留原输出。
+<a href=#111 id=111 data-nosnippet>111</a>    </span><span class="kw">pub fn </span>oslab_space_unmap(space: <span class="kw-2">*mut </span>core::ffi::c_void, va: u64, physical: <span class="kw-2">*mut </span>u64) -&gt; i32;
+<a href=#112 id=112 data-nosnippet>112</a>    <span class="doccomment">/// 查询用户虚拟地址所指的一个字节，不改变页的归属。
+<a href=#113 id=113 data-nosnippet>113</a>    ///
+<a href=#114 id=114 data-nosnippet>114</a>    /// - `space`  要查询的有效非空句柄。
+<a href=#115 id=115 data-nosnippet>115</a>    /// - `va`  用户虚拟地址，位于 `[0x10000, 0x3fffff0000)`。可以指向页内任意字节。
+<a href=#116 id=116 data-nosnippet>116</a>    /// - `mapping`（写出）  非空、按 8 字节对齐的可写结果。接收含页内偏移的物理地址、课程权限位和叶项覆盖的字节数。
+<a href=#117 id=117 data-nosnippet>117</a>    ///
+<a href=#118 id=118 data-nosnippet>118</a>    /// 成功返回 0。没有对应的用户映射返回 `-2`。失败时保留原输出。
+<a href=#119 id=119 data-nosnippet>119</a>    </span><span class="kw">pub fn </span>oslab_space_lookup(
+<a href=#120 id=120 data-nosnippet>120</a>        space: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#121 id=121 data-nosnippet>121</a>        va: u64,
+<a href=#122 id=122 data-nosnippet>122</a>        mapping: <span class="kw-2">*mut </span>OslabMapping,
+<a href=#123 id=123 data-nosnippet>123</a>    ) -&gt; i32;
+<a href=#124 id=124 data-nosnippet>124</a>    <span class="doccomment">/// 一次为连续的虚拟页分配已清零的物理页。
+<a href=#125 id=125 data-nosnippet>125</a>    ///
+<a href=#126 id=126 data-nosnippet>126</a>    /// - `space`  目标地址空间的有效非空句柄。
+<a href=#127 id=127 data-nosnippet>127</a>    /// - `va`  非空区间的首地址按 4096 字节对齐，整个区间须位于 `[0x10000, 0x3fffff0000)`，不占用设备页。
+<a href=#128 id=128 data-nosnippet>128</a>    /// - `pages`  页数，按每页 4096 字节计算。传 0 时只需句柄和权限有效，不增加映射。
+<a href=#129 id=129 data-nosnippet>129</a>    /// - `permissions`  只用 R=1、W=2、X=4、U=8。必须有 U 和至少一种访问权限，有 W 就必须有 R。
+<a href=#130 id=130 data-nosnippet>130</a>    ///
+<a href=#131 id=131 data-nosnippet>131</a>    /// 成功返回 0。非空区间越界或未对齐返回 `-22`。失败时撤销本次新增的映射，归还新分配的页，保留已有内容。
+<a href=#132 id=132 data-nosnippet>132</a>    </span><span class="kw">pub fn </span>oslab_space_map_zeroed_range(
+<a href=#133 id=133 data-nosnippet>133</a>        space: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#134 id=134 data-nosnippet>134</a>        va: u64,
+<a href=#135 id=135 data-nosnippet>135</a>        pages: u64,
+<a href=#136 id=136 data-nosnippet>136</a>        permissions: u64,
+<a href=#137 id=137 data-nosnippet>137</a>    ) -&gt; i32;
+<a href=#138 id=138 data-nosnippet>138</a>    <span class="doccomment">/// 从指定用户空间读入内核，先检查整段再开始复制。
+<a href=#139 id=139 data-nosnippet>139</a>    ///
+<a href=#140 id=140 data-nosnippet>140</a>    /// - `space`  源空间的有效非空句柄。长度为 0 时仍要提供。
+<a href=#141 id=141 data-nosnippet>141</a>    /// - `destination`（写出）  内核可写缓冲区，至少容纳 `length` 字节。长度为 0 时可传空指针。
+<a href=#142 id=142 data-nosnippet>142</a>    /// - `user_va`  起始用户虚拟地址。非空区间必须全部在用户区内，每页都有 U 和 R 权限，允许跨页。
+<a href=#143 id=143 data-nosnippet>143</a>    /// - `length`  字节数，范围从 0 到有符号 64 位整数的最大值。传 0 不访问两端数据。
+<a href=#144 id=144 data-nosnippet>144</a>    ///
+<a href=#145 id=145 data-nosnippet>145</a>    /// 成功返回复制的字节数。长度或地址计算溢出返回 `-75`，缺页、权限不足或越界返回 `-14`。失败时整个目的区不变。
+<a href=#146 id=146 data-nosnippet>146</a>    </span><span class="kw">pub fn </span>oslab_space_copy_in(
+<a href=#147 id=147 data-nosnippet>147</a>        space: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#148 id=148 data-nosnippet>148</a>        destination: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#149 id=149 data-nosnippet>149</a>        user_va: u64,
+<a href=#150 id=150 data-nosnippet>150</a>        length: u64,
+<a href=#151 id=151 data-nosnippet>151</a>    ) -&gt; i64;
+<a href=#152 id=152 data-nosnippet>152</a>    <span class="doccomment">/// 把内核数据写入指定用户空间，先检查整段再开始复制。
+<a href=#153 id=153 data-nosnippet>153</a>    ///
+<a href=#154 id=154 data-nosnippet>154</a>    /// - `space`  目的空间的有效非空句柄。长度为 0 时仍要提供。
+<a href=#155 id=155 data-nosnippet>155</a>    /// - `user_va`  起始用户虚拟地址。非空区间必须全部在用户区内，每页都有 U 和 W 权限，允许跨页。
+<a href=#156 id=156 data-nosnippet>156</a>    /// - `source`  内核可读缓冲区，至少有 `length` 字节。长度为 0 时可传空指针。
+<a href=#157 id=157 data-nosnippet>157</a>    /// - `length`  字节数，范围从 0 到有符号 64 位整数的最大值。传 0 不访问两端数据。
+<a href=#158 id=158 data-nosnippet>158</a>    ///
+<a href=#159 id=159 data-nosnippet>159</a>    /// 成功返回复制的字节数。长度或地址计算溢出返回 `-75`，缺页、权限不足或越界返回 `-14`。失败时整个用户目的区不变。
+<a href=#160 id=160 data-nosnippet>160</a>    </span><span class="kw">pub fn </span>oslab_space_copy_out(
+<a href=#161 id=161 data-nosnippet>161</a>        space: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#162 id=162 data-nosnippet>162</a>        user_va: u64,
+<a href=#163 id=163 data-nosnippet>163</a>        source: <span class="kw-2">*const </span>core::ffi::c_void,
+<a href=#164 id=164 data-nosnippet>164</a>        length: u64,
+<a href=#165 id=165 data-nosnippet>165</a>    ) -&gt; i64;
+<a href=#166 id=166 data-nosnippet>166</a>    <span class="doccomment">/// 切换当前页表根。
+<a href=#167 id=167 data-nosnippet>167</a>    ///
+<a href=#168 id=168 data-nosnippet>168</a>    /// - `space`  要切入的有效句柄。传空指针切回启动页表。
+<a href=#169 id=169 data-nosnippet>169</a>    ///
+<a href=#170 id=170 data-nosnippet>170</a>    /// 成功返回 0。根没有变化时保留已有的地址翻译。
+<a href=#171 id=171 data-nosnippet>171</a>    </span><span class="kw">pub fn </span>oslab_space_activate(space: <span class="kw-2">*mut </span>core::ffi::c_void) -&gt; i32;
+<a href=#172 id=172 data-nosnippet>172</a>    <span class="doccomment">/// 借用指定空间运行一段用户代码，直到退出或发生同步异常，再恢复内核原有现场。
+<a href=#173 id=173 data-nosnippet>173</a>    ///
+<a href=#174 id=174 data-nosnippet>174</a>    /// - `space`  本次调用期间一直有效的非空句柄。不能嵌套执行。
+<a href=#175 id=175 data-nosnippet>175</a>    /// - `entry`  第一条用户指令的虚拟地址，位于 `[0x10000, 0x3fffff0000)`，按 2 字节对齐。调用者准备可执行页。
+<a href=#176 id=176 data-nosnippet>176</a>    /// - `sp`  初始栈顶，按 16 字节对齐，范围从 `0x10000` 到 `0x3fffff0000`，含上界。实际使用的栈页要能写。
+<a href=#177 id=177 data-nosnippet>177</a>    /// - `out`（写出）  内核独占的 16 字节结果区，非空且按 8 字节对齐。用户程序不能访问它。
+<a href=#178 id=178 data-nosnippet>178</a>    ///
+<a href=#179 id=179 data-nosnippet>179</a>    /// 进入过用户态就返回 0。`reason` 为 1 时 `status` 是完整的正常退出值，为 2 时是故障的负错误码。
+<a href=#180 id=180 data-nosnippet>180</a>    /// 进入前参数错误返回 `-22`，嵌套执行返回 `-16`，均保持输出原值。返回后用户内存中的修改仍在。
+<a href=#181 id=181 data-nosnippet>181</a>    </span><span class="kw">pub fn </span>oslab_space_execute(
+<a href=#182 id=182 data-nosnippet>182</a>        space: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#183 id=183 data-nosnippet>183</a>        entry: u64,
+<a href=#184 id=184 data-nosnippet>184</a>        sp: u64,
+<a href=#185 id=185 data-nosnippet>185</a>        out: <span class="kw-2">*mut </span>OslabUserResult,
+<a href=#186 id=186 data-nosnippet>186</a>    ) -&gt; i32;
+<a href=#187 id=187 data-nosnippet>187</a>}
+<a href=#188 id=188 data-nosnippet>188</a>
+<a href=#189 id=189 data-nosnippet>189</a><span class="comment">// 创建任务、调度和回收
+<a href=#190 id=190 data-nosnippet>190</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#191 id=191 data-nosnippet>191</a>    <span class="doccomment">/// 创建无参数的用户任务，按 `argc = 0` 布置初始栈。
+<a href=#192 id=192 data-nosnippet>192</a>    ///
+<a href=#193 id=193 data-nosnippet>193</a>    /// - `elf`  内核中非空、连续可读的静态 RV64 ELF。只在调用期间借用，返回后可释放。
+<a href=#194 id=194 data-nosnippet>194</a>    /// - `bytes`  文件实际字节数，不超过有符号 64 位整数的最大值。少于 64 字节连 ELF 文件头也放不下。
+<a href=#195 id=195 data-nosnippet>195</a>    /// - `task`（写出）  非空、按 8 字节对齐的可写地址，接收本次开机尚未用过的 64 位正任务号。
+<a href=#196 id=196 data-nosnippet>196</a>    ///
+<a href=#197 id=197 data-nosnippet>197</a>    /// 成功返回 0。参数无效返回 `-22`，ELF 格式不符或碰到 RTC、UART 保留页返回 `-8`。
+<a href=#198 id=198 data-nosnippet>198</a>    /// 创建失败返回负错误码，释放本次新分配的资源，有效的任务号输出清零。
+<a href=#199 id=199 data-nosnippet>199</a>    </span><span class="kw">pub fn </span>oslab_task_create(elf: <span class="kw-2">*const </span>u8, bytes: u64, task: <span class="kw-2">*mut </span>u64) -&gt; i32;
+<a href=#200 id=200 data-nosnippet>200</a>    <span class="doccomment">/// 创建带参数的用户任务。返回前复制完文件和参数，不再借用原缓冲区。
+<a href=#201 id=201 data-nosnippet>201</a>    ///
+<a href=#202 id=202 data-nosnippet>202</a>    /// - `elf`  内核中非空、连续可读的静态 RV64 ELF。
+<a href=#203 id=203 data-nosnippet>203</a>    /// - `bytes`  文件实际字节数，不超过有符号 64 位整数的最大值。至少 64 字节才能读取文件头。
+<a href=#204 id=204 data-nosnippet>204</a>    /// - `argc`  参数项数，1 到 32，包含调用者提供的 `argv[0]`。无参数时用 `oslab_task_create`。
+<a href=#205 id=205 data-nosnippet>205</a>    /// - `argv`  连续可读的 `argc` 个参数描述符。每项为 0 到 255 字节的 UTF-8，不含 NUL，空项不读内容指针。
+<a href=#206 id=206 data-nosnippet>206</a>    ///   内核为每项补一个 NUL，补齐后所有字符串合计最多 4096 字节。
+<a href=#207 id=207 data-nosnippet>207</a>    /// - `out_task`（写出）  非空、按 8 字节对齐的可写地址，接收 64 位正任务号。
+<a href=#208 id=208 data-nosnippet>208</a>    ///
+<a href=#209 id=209 data-nosnippet>209</a>    /// 成功返回 0。参数非法返回 `-22`。失败返回负错误码，释放本次新分配的资源，有效的任务号输出清零。
+<a href=#210 id=210 data-nosnippet>210</a>    </span><span class="kw">pub fn </span>oslab_task_create_args(
+<a href=#211 id=211 data-nosnippet>211</a>        elf: <span class="kw-2">*const </span>u8,
+<a href=#212 id=212 data-nosnippet>212</a>        bytes: u64,
+<a href=#213 id=213 data-nosnippet>213</a>        argc: u64,
+<a href=#214 id=214 data-nosnippet>214</a>        argv: <span class="kw-2">*const </span>OslabArgument,
+<a href=#215 id=215 data-nosnippet>215</a>        out_task: <span class="kw-2">*mut </span>u64,
+<a href=#216 id=216 data-nosnippet>216</a>    ) -&gt; i32;
+<a href=#217 id=217 data-nosnippet>217</a>    <span class="doccomment">/// 在调度回合之间借用任务的地址空间，不能自行销毁。
+<a href=#218 id=218 data-nosnippet>218</a>    ///
+<a href=#219 id=219 data-nosnippet>219</a>    /// - `task`  已创建、尚未回收的正任务号。任务运行期间不能改动它的代码、栈或数据。
+<a href=#220 id=220 data-nosnippet>220</a>    /// - `out_space`（写出）  非空、按 8 字节对齐的可写地址，接收一个借用的指针。任务回收时失效，调度回来后重新查询。
+<a href=#221 id=221 data-nosnippet>221</a>    ///
+<a href=#222 id=222 data-nosnippet>222</a>    /// 成功返回 0。任务不存在或已回收返回 `-2`，输出为空返回 `-22`。失败时保留原值。
+<a href=#223 id=223 data-nosnippet>223</a>    </span><span class="kw">pub fn </span>oslab_task_address_space(task: u64, out_space: <span class="kw-2">*mut *mut </span>core::ffi::c_void) -&gt; i32;
+<a href=#224 id=224 data-nosnippet>224</a>    <span class="doccomment">/// 从就绪队列取一个任务执行一轮。任务让出、等待、被抢占或结束时回到调用处。
+<a href=#225 id=225 data-nosnippet>225</a>    ///
+<a href=#226 id=226 data-nosnippet>226</a>    /// 成功返回 0，调度状态冲突返回 `-16`。返回时任务可能仍然存活。
+<a href=#227 id=227 data-nosnippet>227</a>    </span><span class="kw">pub fn </span>oslab_task_run_once() -&gt; i32;
+<a href=#228 id=228 data-nosnippet>228</a>    <span class="doccomment">/// 调度到所有任务终止。就绪队列暂时为空时，仍要处理睡眠和输入等待。
+<a href=#229 id=229 data-nosnippet>229</a>    ///
+<a href=#230 id=230 data-nosnippet>230</a>    /// 成功返回 0，调度状态冲突返回 `-16`。直接由内核创建的任务随后还要分别调用 `oslab_task_join` 回收。
+<a href=#231 id=231 data-nosnippet>231</a>    </span><span class="kw">pub fn </span>oslab_task_run() -&gt; i32;
+<a href=#232 id=232 data-nosnippet>232</a>    <span class="doccomment">/// 等待指定任务结束并回收它。期间可以运行其他任务，不必等它们全部结束。
+<a href=#233 id=233 data-nosnippet>233</a>    ///
+<a href=#234 id=234 data-nosnippet>234</a>    /// - `task`  仍存在的正任务号。同一任务只能成功回收一次。
+<a href=#235 id=235 data-nosnippet>235</a>    /// - `status`（写出）  非空可写的 32 位整数地址。正常退出时接收退出值低 8 位，范围 0 到 255。
+<a href=#236 id=236 data-nosnippet>236</a>    /// - `reason`（写出）  另一个非空可写的 32 位整数地址。1 表示退出，2 表示用户异常。先看原因，再解释状态。
+<a href=#237 id=237 data-nosnippet>237</a>    ///
+<a href=#238 id=238 data-nosnippet>238</a>    /// 成功返回 0，任务号和借用的地址空间均失效。任务不存在或已回收返回 `-2`，缺少任一输出指针返回 `-22`。
+<a href=#239 id=239 data-nosnippet>239</a>    /// 失败时两个输出保持原值。
+<a href=#240 id=240 data-nosnippet>240</a>    </span><span class="kw">pub fn </span>oslab_task_join(task: u64, status: <span class="kw-2">*mut </span>i32, reason: <span class="kw-2">*mut </span>u32) -&gt; i32;
+<a href=#241 id=241 data-nosnippet>241</a>    <span class="doccomment">/// 指定标准输入的持有者。这一步本身不读写串口。
+<a href=#242 id=242 data-nosnippet>242</a>    ///
+<a href=#243 id=243 data-nosnippet>243</a>    /// - `task`  已创建且尚未结束的正任务号，或传 0 撤销归属。
+<a href=#244 id=244 data-nosnippet>244</a>    ///
+<a href=#245 id=245 data-nosnippet>245</a>    /// 成功返回 0。指定的任务不存在或已结束时返回 `-2`，原归属不变。
+<a href=#246 id=246 data-nosnippet>246</a>    </span><span class="kw">pub fn </span>oslab_task_set_stdin_owner(task: u64) -&gt; i32;
+<a href=#247 id=247 data-nosnippet>247</a>}
+<a href=#248 id=248 data-nosnippet>248</a>
+<a href=#249 id=249 data-nosnippet>249</a><span class="comment">// MiniFS 和用户堆
+<a href=#250 id=250 data-nosnippet>250</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="doccomment">/// 校验完整 MiniFS 镜像，所有文件项和数据槽通过检查后再替换当前根。
+<a href=#252 id=252 data-nosnippet>252</a>    ///
+<a href=#253 id=253 data-nosnippet>253</a>    /// - `image`（读写）  一段非空、连续可读写的内核内存。起始地址不要求按结构体对齐。挂载本身不写镜像，后续文件操作可能改写。
+<a href=#254 id=254 data-nosnippet>254</a>    /// - `bytes`  镜像实际字节数，须与镜像头的 `image_size` 一致。至少要有 64 字节才能读头，不能把剩余数组容量算进去。
+<a href=#255 id=255 data-nosnippet>255</a>    ///
+<a href=#256 id=256 data-nosnippet>256</a>    /// 成功返回 0。参数或镜像格式非法返回 `-22`，仍可使用原来的根。
+<a href=#257 id=257 data-nosnippet>257</a>    ///
+<a href=#258 id=258 data-nosnippet>258</a>    /// # Safety
+<a href=#259 id=259 data-nosnippet>259</a>    /// 直到卸载或成功换根前，保证这段内存一直有效，不在文件系统之外改写它。
+<a href=#260 id=260 data-nosnippet>260</a>    </span><span class="kw">pub fn </span>oslab_minifs_mount(image: <span class="kw-2">*mut </span>core::ffi::c_void, bytes: u64) -&gt; i32;
+<a href=#261 id=261 data-nosnippet>261</a>    <span class="doccomment">/// 解除对当前镜像的借用，不释放调用者的内存。
+<a href=#262 id=262 data-nosnippet>262</a>    ///
+<a href=#263 id=263 data-nosnippet>263</a>    /// 成功返回 0。卸载后，先前查到的文件内容指针都不能再使用。
+<a href=#264 id=264 data-nosnippet>264</a>    </span><span class="kw">pub fn </span>oslab_minifs_unmount() -&gt; i32;
+<a href=#265 id=265 data-nosnippet>265</a>    <span class="doccomment">/// 按名称借用文件内容，不分配副本。
+<a href=#266 id=266 data-nosnippet>266</a>    ///
+<a href=#267 id=267 data-nosnippet>267</a>    /// - `name`  从首字节起可读。首字节只能是 ASCII 字母或数字，其余还允许点、下划线和短横线。区分大小写。
+<a href=#268 id=268 data-nosnippet>268</a>    /// - `name_bytes`  名称长度，1 到 48 字节，不含 NUL。无需在名称后另放一个 NUL。
+<a href=#269 id=269 data-nosnippet>269</a>    /// - `file`（写出）  非空可写的指针地址，接收只读内容的起点。文件被修改、换根或卸载后，原指针失效。
+<a href=#270 id=270 data-nosnippet>270</a>    /// - `bytes`（写出）  非空可写的 64 位整数地址，接收实际文件字节数，允许为 0。
+<a href=#271 id=271 data-nosnippet>271</a>    ///
+<a href=#272 id=272 data-nosnippet>272</a>    /// 成功返回 0。名称或参数无效返回 `-22`，名称合法但尚未挂载或找不到文件返回 `-2`。
+<a href=#273 id=273 data-nosnippet>273</a>    /// 两个输出地址都有效时，失败分别写入空指针和 0。
+<a href=#274 id=274 data-nosnippet>274</a>    </span><span class="kw">pub fn </span>oslab_minifs_lookup(
+<a href=#275 id=275 data-nosnippet>275</a>        name: <span class="kw-2">*const </span>u8,
+<a href=#276 id=276 data-nosnippet>276</a>        name_bytes: u64,
+<a href=#277 id=277 data-nosnippet>277</a>        file: <span class="kw-2">*mut *const </span>u8,
+<a href=#278 id=278 data-nosnippet>278</a>        bytes: <span class="kw-2">*mut </span>u64,
+<a href=#279 id=279 data-nosnippet>279</a>    ) -&gt; i32;
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="doccomment">/// 记下用户堆的初始地址和当前堆尾，不分配堆页。
+<a href=#281 id=281 data-nosnippet>281</a>    ///
+<a href=#282 id=282 data-nosnippet>282</a>    /// - `space`  有效非空句柄，每个空间只初始化一次。
+<a href=#283 id=283 data-nosnippet>283</a>    /// - `initial`  按 4096 字节对齐的用户虚拟地址，范围从 `0x10000` 到 `0x3ffffdf000`，含两端。
+<a href=#284 id=284 data-nosnippet>284</a>    ///
+<a href=#285 id=285 data-nosnippet>285</a>    /// 成功返回 0，起点非法或句柄为空返回 `-22`，重复初始化返回 `-17`。失败不改变原堆。
+<a href=#286 id=286 data-nosnippet>286</a>    </span><span class="kw">pub fn </span>oslab_space_brk_init(space: <span class="kw-2">*mut </span>core::ffi::c_void, initial: u64) -&gt; i32;
+<a href=#287 id=287 data-nosnippet>287</a>    <span class="doccomment">/// 查询或调整一个空间的堆尾。堆不包括堆尾指向的字节。
+<a href=#288 id=288 data-nosnippet>288</a>    ///
+<a href=#289 id=289 data-nosnippet>289</a>    /// - `space`  已初始化用户堆的非空地址空间句柄。
+<a href=#290 id=290 data-nosnippet>290</a>    /// - `requested`  传 0 查询。否则给出目标地址，范围从初始堆尾到 `0x3ffffdf000`，含两端，按字节移动。
+<a href=#291 id=291 data-nosnippet>291</a>    ///   增长不能覆盖已有的其他映射。收缩只释放整张不再需要的页。
+<a href=#292 id=292 data-nosnippet>292</a>    ///
+<a href=#293 id=293 data-nosnippet>293</a>    /// 成功返回实际堆尾，越界、冲突或内存不足返回原值。句柄为空或堆未初始化返回 0。
+<a href=#294 id=294 data-nosnippet>294</a>    </span><span class="kw">pub fn </span>oslab_space_brk(space: <span class="kw-2">*mut </span>core::ffi::c_void, requested: u64) -&gt; u64;
+<a href=#295 id=295 data-nosnippet>295</a>}
+<a href=#296 id=296 data-nosnippet>296</a>
+<a href=#297 id=297 data-nosnippet>297</a><span class="comment">// 消息与子任务完成通知
+<a href=#298 id=298 data-nosnippet>298</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#299 id=299 data-nosnippet>299</a>    <span class="doccomment">/// 为指定所有者创建一个空队列。
+<a href=#300 id=300 data-nosnippet>300</a>    ///
+<a href=#301 id=301 data-nosnippet>301</a>    /// - `owner`  传 0 表示内核，其他值须为存活任务的正编号。
+<a href=#302 id=302 data-nosnippet>302</a>    /// - `queue`（写出）  内核中非空且按 8 字节对齐的可写地址。接收包含代次和槽号的完整 64 位队列号。
+<a href=#303 id=303 data-nosnippet>303</a>    ///
+<a href=#304 id=304 data-nosnippet>304</a>    /// 成功返回 0。参数非法返回 `-22`，16 个槽都不可用时返回 `-28`。失败把有效输出清零。
+<a href=#305 id=305 data-nosnippet>305</a>    </span><span class="kw">pub fn </span>oslab_mq_create(owner: u64, queue: <span class="kw-2">*mut </span>u64) -&gt; i32;
+<a href=#306 id=306 data-nosnippet>306</a>    <span class="doccomment">/// 删除自己的队列，取消预约的完成通知，唤醒等待者。关联的子任务继续运行。
+<a href=#307 id=307 data-nosnippet>307</a>    ///
+<a href=#308 id=308 data-nosnippet>308</a>    /// - `owner`  队列创建者。传 0 表示内核，其他值须为存活任务的正编号。
+<a href=#309 id=309 data-nosnippet>309</a>    /// - `queue`  创建时得到的完整 64 位队列号，保留高位的代次。
+<a href=#310 id=310 data-nosnippet>310</a>    ///
+<a href=#311 id=311 data-nosnippet>311</a>    /// 成功返回 0，旧编号立即失效。非所有者返回 `-1`，过期编号返回 `-43`，编码非法返回 `-22`。
+<a href=#312 id=312 data-nosnippet>312</a>    </span><span class="kw">pub fn </span>oslab_mq_destroy(owner: u64, queue: u64) -&gt; i32;
+<a href=#313 id=313 data-nosnippet>313</a>    <span class="doccomment">/// 把一条普通消息送入队尾，不等待空位。
+<a href=#314 id=314 data-nosnippet>314</a>    ///
+<a href=#315 id=315 data-nosnippet>315</a>    /// - `source`  实际发送者的正任务号，任务须存活。传 0 表示内核发送。
+<a href=#316 id=316 data-nosnippet>316</a>    /// - `queue`  目标队列的完整编号，须含代次，不能用已预约完成通知的队列。
+<a href=#317 id=317 data-nosnippet>317</a>    /// - `message`  可读的 72 字节请求。`requested_kind` 为 0，正文为 0 到 64 字节，未用字节全部填零。
+<a href=#318 id=318 data-nosnippet>318</a>    ///
+<a href=#319 id=319 data-nosnippet>319</a>    /// 成功返回 0，原缓冲区可以复用。非法消息返回 `-22`，队列已预约返回 `-16`，队满返回 `-11`。
+<a href=#320 id=320 data-nosnippet>320</a>    </span><span class="kw">pub fn </span>oslab_mq_send(
+<a href=#321 id=321 data-nosnippet>321</a>        source: u64,
+<a href=#322 id=322 data-nosnippet>322</a>        queue: u64,
+<a href=#323 id=323 data-nosnippet>323</a>        message: <span class="kw-2">*const </span>oslab_abi::oslab_mq_message,
+<a href=#324 id=324 data-nosnippet>324</a>    ) -&gt; i32;
+<a href=#325 id=325 data-nosnippet>325</a>    <span class="doccomment">/// 预约一条子任务完成通知，直到取走记录或取消关联。
+<a href=#326 id=326 data-nosnippet>326</a>    ///
+<a href=#327 id=327 data-nosnippet>327</a>    /// - `owner`  存活的所有者任务号，大于 0，不能已有未解除的前台关联。
+<a href=#328 id=328 data-nosnippet>328</a>    /// - `queue`  归所有者持有、为空且未预约的完整队列号。
+<a href=#329 id=329 data-nosnippet>329</a>    /// - `child`  尚可运行的子任务正编号。同一子任务只能向一个队列报告结果。
+<a href=#330 id=330 data-nosnippet>330</a>    ///
+<a href=#331 id=331 data-nosnippet>331</a>    /// 成功返回 0。任务参数非法返回 `-22`，队列非空或已有预约返回 `-16`。
+<a href=#332 id=332 data-nosnippet>332</a>    ///
+<a href=#333 id=333 data-nosnippet>333</a>    /// 提前删除队列会取消通知，子任务仍可运行。
+<a href=#334 id=334 data-nosnippet>334</a>    </span><span class="kw">pub fn </span>oslab_task_bind_completion(owner: u64, queue: u64, child: u64) -&gt; i32;
+<a href=#335 id=335 data-nosnippet>335</a>}
+<a href=#336 id=336 data-nosnippet>336</a>
+<a href=#337 id=337 data-nosnippet>337</a><span class="comment">// 课程对象提供的只读输入目录
+<a href=#338 id=338 data-nosnippet>338</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#339 id=339 data-nosnippet>339</a>    <span class="doccomment">/// 查询只读输入目录的项数。目录包含教学程序，也包含为验收准备的有意损坏的文件。
+<a href=#340 id=340 data-nosnippet>340</a>    ///
+<a href=#341 id=341 data-nosnippet>341</a>    /// 当前文件数 n。目录下标从 0 开始，只有小于 n 的下标有效。
+<a href=#342 id=342 data-nosnippet>342</a>    </span><span class="kw">pub fn </span>oslab_course_input_count() -&gt; usize;
+<a href=#343 id=343 data-nosnippet>343</a>    <span class="doccomment">/// 借用目录项名称。名称从 labs 下一级开始，不随宿主机的存放位置改变。
+<a href=#344 id=344 data-nosnippet>344</a>    ///
+<a href=#345 id=345 data-nosnippet>345</a>    /// - `index`  从 0 开始的下标，须小于 `oslab_course_input_count()`。
+<a href=#346 id=346 data-nosnippet>346</a>    ///
+<a href=#347 id=347 data-nosnippet>347</a>    /// 指向以 NUL 结尾的只读名称，内核运行期间有效，不能改写或释放。越界返回空指针。
+<a href=#348 id=348 data-nosnippet>348</a>    </span><span class="kw">pub fn </span>oslab_course_input_name(index: usize) -&gt; <span class="kw-2">*const </span>core::ffi::c_char;
+<a href=#349 id=349 data-nosnippet>349</a>    <span class="doccomment">/// 查询目录项的文件长度。
+<a href=#350 id=350 data-nosnippet>350</a>    ///
+<a href=#351 id=351 data-nosnippet>351</a>    /// - `index`  从 0 开始的下标，须小于 `oslab_course_input_count()`。
+<a href=#352 id=352 data-nosnippet>352</a>    ///
+<a href=#353 id=353 data-nosnippet>353</a>    /// 文件的字节数。下标越界也返回 0，判断空文件前先检查下标。
+<a href=#354 id=354 data-nosnippet>354</a>    </span><span class="kw">pub fn </span>oslab_course_input_size(index: usize) -&gt; usize;
+<a href=#355 id=355 data-nosnippet>355</a>    <span class="doccomment">/// 按目录名复制一个完整文件。原始字节可能来自有意损坏的测试文件，加载前仍要校验。
+<a href=#356 id=356 data-nosnippet>356</a>    ///
+<a href=#357 id=357 data-nosnippet>357</a>    /// - `name`  以 NUL 结尾的完整逻辑名，按字节精确匹配，可直接用 `oslab_course_input_name` 的非空返回值。
+<a href=#358 id=358 data-nosnippet>358</a>    /// - `destination`（写出）  内核中的非空可写缓冲区，不能与只读输入重叠。复制时不附加 NUL。
+<a href=#359 id=359 data-nosnippet>359</a>    /// - `capacity`  实际可写的字节数，至少为文件长度。传 0 只能容纳空文件。
+<a href=#360 id=360 data-nosnippet>360</a>    ///
+<a href=#361 id=361 data-nosnippet>361</a>    /// 成功返回文件字节数。指针为空、找不到名称或容量不足时返回 -1，不写入任何字节。
+<a href=#362 id=362 data-nosnippet>362</a>    ///
+<a href=#363 id=363 data-nosnippet>363</a>    /// # Safety
+<a href=#364 id=364 data-nosnippet>364</a>    /// 保证名称可读到结尾，目标在本次调用期间可以独占写入。库不能从裸指针判断实际容量。
+<a href=#365 id=365 data-nosnippet>365</a>    </span><span class="kw">pub fn </span>oslab_course_input_copy(
+<a href=#366 id=366 data-nosnippet>366</a>        name: <span class="kw-2">*const </span>core::ffi::c_char,
+<a href=#367 id=367 data-nosnippet>367</a>        destination: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#368 id=368 data-nosnippet>368</a>        capacity: usize,
+<a href=#369 id=369 data-nosnippet>369</a>    ) -&gt; i64;
+<a href=#370 id=370 data-nosnippet>370</a>}
+<a href=#371 id=371 data-nosnippet>371</a>
+<a href=#372 id=372 data-nosnippet>372</a><span class="doccomment">/// 一段可供设备访问的连续内存。归还后，先前的租约及其副本都失效。
+<a href=#373 id=373 data-nosnippet>373</a></span><span class="attr">#[repr(C)]
+<a href=#374 id=374 data-nosnippet>374</a></span><span class="kw">pub struct </span>OslabVgpuLease {
+<a href=#375 id=375 data-nosnippet>375</a>    <span class="doccomment">/// 识别租约的所有者。
+<a href=#376 id=376 data-nosnippet>376</a>    </span><span class="kw">pub </span>owner: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#377 id=377 data-nosnippet>377</a>    <span class="doccomment">/// 与 owner 一起区分同一张页先后两次分配得到的租约。
+<a href=#378 id=378 data-nosnippet>378</a>    </span><span class="kw">pub </span>cookie: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#379 id=379 data-nosnippet>379</a>    <span class="doccomment">/// CPU 访问缓冲区时使用的内核虚拟地址。
+<a href=#380 id=380 data-nosnippet>380</a>    </span><span class="kw">pub </span>cpu: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#381 id=381 data-nosnippet>381</a>    <span class="doccomment">/// 申请时的字节数，不包含取整到页边界时多出的部分。
+<a href=#382 id=382 data-nosnippet>382</a>    </span><span class="kw">pub </span>bytes: usize,
+<a href=#383 id=383 data-nosnippet>383</a>    <span class="doccomment">/// 供设备使用的起始物理地址。
+<a href=#384 id=384 data-nosnippet>384</a>    </span><span class="kw">pub </span>gpa: u64,
+<a href=#385 id=385 data-nosnippet>385</a>}
+<a href=#386 id=386 data-nosnippet>386</a>
+<a href=#387 id=387 data-nosnippet>387</a><span class="doccomment">/// `lib/virtio/kernel_hal.rs` 通过这张表向内核申请 DMA 内存。
+<a href=#388 id=388 data-nosnippet>388</a>/// 每个回调的第一个参数都是 `oslab_dma_ops` 一同借出的上下文。
+<a href=#389 id=389 data-nosnippet>389</a></span><span class="attr">#[repr(C)]
+<a href=#390 id=390 data-nosnippet>390</a></span><span class="kw">pub struct </span>OslabVgpuDmaOps {
+<a href=#391 id=391 data-nosnippet>391</a>    <span class="doccomment">/// 按字节数和对齐要求申请连续页。成功交付指向已清零内存的租约，失败保留输出。
+<a href=#392 id=392 data-nosnippet>392</a>    </span><span class="kw">pub </span>allocate:
+<a href=#393 id=393 data-nosnippet>393</a>        <span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn</span>(<span class="kw-2">*mut </span>core::ffi::c_void, usize, usize, <span class="kw-2">*mut </span>OslabVgpuLease) -&gt; bool,
+<a href=#394 id=394 data-nosnippet>394</a>    <span class="doccomment">/// 在通知设备之前固定这些页。
+<a href=#395 id=395 data-nosnippet>395</a>    </span><span class="kw">pub </span>pin: <span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn</span>(<span class="kw-2">*mut </span>core::ffi::c_void, <span class="kw-2">*mut </span>OslabVgpuLease) -&gt; bool,
+<a href=#396 id=396 data-nosnippet>396</a>    <span class="doccomment">/// 确认设备不再访问后，解除固定。
+<a href=#397 id=397 data-nosnippet>397</a>    </span><span class="kw">pub </span>unpin: <span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn</span>(<span class="kw-2">*mut </span>core::ffi::c_void, <span class="kw-2">*mut </span>OslabVgpuLease),
+<a href=#398 id=398 data-nosnippet>398</a>    <span class="doccomment">/// 按偏移和长度查询设备地址。检查租约、非空区间、加法和边界，失败保留输出。
+<a href=#399 id=399 data-nosnippet>399</a>    </span><span class="kw">pub </span>gpa: <span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn</span>(
+<a href=#400 id=400 data-nosnippet>400</a>        <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#401 id=401 data-nosnippet>401</a>        <span class="kw-2">*const </span>OslabVgpuLease,
+<a href=#402 id=402 data-nosnippet>402</a>        usize,
+<a href=#403 id=403 data-nosnippet>403</a>        usize,
+<a href=#404 id=404 data-nosnippet>404</a>        <span class="kw-2">*mut </span>u64,
+<a href=#405 id=405 data-nosnippet>405</a>    ) -&gt; bool,
+<a href=#406 id=406 data-nosnippet>406</a>    <span class="doccomment">/// 归还租约。已失效、属于别人或设备仍在用时返回 false。
+<a href=#407 id=407 data-nosnippet>407</a>    </span><span class="kw">pub </span>release: <span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn</span>(<span class="kw-2">*mut </span>core::ffi::c_void, <span class="kw-2">*mut </span>OslabVgpuLease) -&gt; bool,
+<a href=#408 id=408 data-nosnippet>408</a>    <span class="doccomment">/// 驱动轮询时短暂停顿。调用处不一定能切换任务。
+<a href=#409 id=409 data-nosnippet>409</a>    </span><span class="kw">pub </span>yield_now: <span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn</span>(<span class="kw-2">*mut </span>core::ffi::c_void),
+<a href=#410 id=410 data-nosnippet>410</a>}
+<a href=#411 id=411 data-nosnippet>411</a>
+<a href=#412 id=412 data-nosnippet>412</a><span class="comment">// 设备映射和 DMA。前两项由内核实现，后四项由 kernel_session! 宏生成。
+<a href=#413 id=413 data-nosnippet>413</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#414 id=414 data-nosnippet>414</a>    <span class="doccomment">/// 查询已发现的 GPU 寄存器窗口。查询本身不独占设备，也不初始化队列。
+<a href=#415 id=415 data-nosnippet>415</a>    ///
+<a href=#416 id=416 data-nosnippet>416</a>    /// 返回按 4 字节对齐的内核地址，没有设备时返回空指针。整个 4096 字节窗口在会话期间保持映射。
+<a href=#417 id=417 data-nosnippet>417</a>    </span><span class="kw">pub fn </span>oslab_gpu_mmio() -&gt; <span class="kw-2">*mut </span>u32;
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="doccomment">/// 借出 DMA 回调表和配套的上下文。
+<a href=#419 id=419 data-nosnippet>419</a>    ///
+<a href=#420 id=420 data-nosnippet>420</a>    /// - `out_context`（写出）  非空可写的指针地址，接收传给各个回调的同一个上下文。该值由实现决定，使用者不解释其内部结构。
+<a href=#421 id=421 data-nosnippet>421</a>    ///
+<a href=#422 id=422 data-nosnippet>422</a>    /// 成功返回只读回调表。尚未接入时返回空指针，输出保留原值。
+<a href=#423 id=423 data-nosnippet>423</a>    ///
+<a href=#424 id=424 data-nosnippet>424</a>    /// # Safety
+<a href=#425 id=425 data-nosnippet>425</a>    /// 调用者保留输出位置直到返回。提供者在整个设备使用期间保证表和上下文有效，不能返回栈上临时对象。
+<a href=#426 id=426 data-nosnippet>426</a>    </span><span class="kw">pub fn </span>oslab_dma_ops(out_context: <span class="kw-2">*mut *mut </span>core::ffi::c_void) -&gt; <span class="kw-2">*const </span>OslabVgpuDmaOps;
+<a href=#427 id=427 data-nosnippet>427</a>    <span class="doccomment">/// 独占已经复位的 GPU，取得原始寄存器窗口，和显示服务互斥。
+<a href=#428 id=428 data-nosnippet>428</a>    ///
+<a href=#429 id=429 data-nosnippet>429</a>    /// - `out_mmio`（写出）  非空、按 8 字节对齐的可写地址，用来存放一个寄存器窗口指针。仅成功后读取。
+<a href=#430 id=430 data-nosnippet>430</a>    ///
+<a href=#431 id=431 data-nosnippet>431</a>    /// 成功返回 0。输出地址为空返回 `-22`，没有设备返回 `-19`，设备被占用或未复位返回 `-16`，准备失败返回 `-5`。失败不改输出。
+<a href=#432 id=432 data-nosnippet>432</a>    ///
+<a href=#433 id=433 data-nosnippet>433</a>    /// # Safety
+<a href=#434 id=434 data-nosnippet>434</a>    /// 保证输出位置可写。窗口必须在整个借用期间保持映射，不能另行占用同一设备。
+<a href=#435 id=435 data-nosnippet>435</a>    </span><span class="kw">pub fn </span>oslab_gpu_open(out_mmio: <span class="kw-2">*mut *mut </span>u32) -&gt; i32;
+<a href=#436 id=436 data-nosnippet>436</a>    <span class="doccomment">/// 归还借用的原始 GPU 端点。
+<a href=#437 id=437 data-nosnippet>437</a>    ///
+<a href=#438 id=438 data-nosnippet>438</a>    /// - `mmio`  当前会话打开成功时取得的同一个寄存器首地址。先复位设备，再检查归还结果。
+<a href=#439 id=439 data-nosnippet>439</a>    ///
+<a href=#440 id=440 data-nosnippet>440</a>    /// 设备状态和两条队列的 QueueReady 都为 0 时成功，返回 0。地址不符返回 `-22`，尚未复位返回 `-16`，原借用仍有效。
+<a href=#441 id=441 data-nosnippet>441</a>    </span><span class="kw">pub fn </span>oslab_gpu_close(mmio: <span class="kw-2">*mut </span>u32) -&gt; i32;
+<a href=#442 id=442 data-nosnippet>442</a>    <span class="doccomment">/// 独占 GPU 并启动显示服务。不能同时持有原始会话。
+<a href=#443 id=443 data-nosnippet>443</a>    ///
+<a href=#444 id=444 data-nosnippet>444</a>    /// 成功返回 0。重复启动或设备被占用返回 `-16`，无设备返回 `-19`，准备失败返回 `-5`。
+<a href=#445 id=445 data-nosnippet>445</a>    </span><span class="kw">pub fn </span>oslab_display_start() -&gt; i32;
+<a href=#446 id=446 data-nosnippet>446</a>    <span class="doccomment">/// 停止显示，确认设备复位以后才归还 DMA 资源。
+<a href=#447 id=447 data-nosnippet>447</a>    ///
+<a href=#448 id=448 data-nosnippet>448</a>    /// 成功或原本未启动时返回 0。原始会话占用设备返回 `-16`，停止失败返回 `-5`，保留设备可能还在使用的内存。
+<a href=#449 id=449 data-nosnippet>449</a>    </span><span class="kw">pub fn </span>oslab_display_stop() -&gt; i32;
+<a href=#450 id=450 data-nosnippet>450</a>}
+<a href=#451 id=451 data-nosnippet>451</a>
+<a href=#452 id=452 data-nosnippet>452</a><span class="comment">// 实验一　串口收发
+<a href=#453 id=453 data-nosnippet>453</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#454 id=454 data-nosnippet>454</a>    <span class="doccomment">/// 先接好 put、try_get 和 flush。发送结束后，接收端也要能分清空闲和字节 0。
+<a href=#455 id=455 data-nosnippet>455</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_testcase();
+<a href=#456 id=456 data-nosnippet>456</a>
+<a href=#457 id=457 data-nosnippet>457</a>    <span class="doccomment">/// 依次发一个字节、短文和长文，再试空轮询、单个字符和连续输入。
+<a href=#458 id=458 data-nosnippet>458</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_group_uart_testcase();
+<a href=#459 id=459 data-nosnippet>459</a>    <span class="doccomment">/// UART-01 · uart.tx.single　发送 65 并排空串口，只应收到一个字节 0x41。
+<a href=#460 id=460 data-nosnippet>460</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_case_uart_tx_single_testcase();
+<a href=#461 id=461 data-nosnippet>461</a>    <span class="doccomment">/// UART-02 · uart.tx.ordered　发送一行大小写字母和数字，末尾只有一个 LF。
+<a href=#462 id=462 data-nosnippet>462</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_case_uart_tx_ordered_testcase();
+<a href=#463 id=463 data-nosnippet>463</a>    <span class="doccomment">/// UART-03 · uart.tx.long　逐字节比较 10496 字节，检查最后一次 flush 能否返回。
+<a href=#464 id=464 data-nosnippet>464</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_case_uart_tx_long_testcase();
+<a href=#465 id=465 data-nosnippet>465</a>    <span class="doccomment">/// UART-04 · uart.rx.empty　没有按键时连续读八次，每次都应立即返回 -1。
+<a href=#466 id=466 data-nosnippet>466</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_case_uart_rx_empty_testcase();
+<a href=#467 id=467 data-nosnippet>467</a>    <span class="doccomment">/// UART-05 · uart.rx.once　送入 R，第一次读得 82，下一次读得 -1。
+<a href=#468 id=468 data-nosnippet>468</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_case_uart_rx_once_testcase();
+<a href=#469 id=469 data-nosnippet>469</a>    <span class="doccomment">/// UART-06 · uart.rx.ordered　依次送入四个字母，每次取走以后再读都应得到 -1。
+<a href=#470 id=470 data-nosnippet>470</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_1_case_uart_rx_ordered_testcase();
+<a href=#471 id=471 data-nosnippet>471</a>}
+<a href=#472 id=472 data-nosnippet>472</a>
+<a href=#473 id=473 data-nosnippet>473</a><span class="comment">// 实验二　外部函数、固件、内核堆和平台
+<a href=#474 id=474 data-nosnippet>474</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#475 id=475 data-nosnippet>475</a>    <span class="doccomment">/// 从外部函数到平台边界，一共 11 项自测。完成回调练习后可换一组数自己验算。
+<a href=#476 id=476 data-nosnippet>476</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_testcase();
+<a href=#477 id=477 data-nosnippet>477</a>
+<a href=#478 id=478 data-nosnippet>478</a>    <span class="doccomment">/// 练习外部调用、回调和资源访问。分配内核堆对象后，还会检查中断开关的状态。
+<a href=#479 id=479 data-nosnippet>479</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_group_practice_testcase();
+<a href=#480 id=480 data-nosnippet>480</a>    <span class="doccomment">/// interfaces.direct　调用另一个目标文件里的加法函数，7 加 5 得 12。
+<a href=#481 id=481 data-nosnippet>481</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_interfaces_direct_testcase();
+<a href=#482 id=482 data-nosnippet>482</a>    <span class="doccomment">/// interfaces.callback　外部函数把 8 交给回调，收到 24 后返回 26。回调只执行一次。
+<a href=#483 id=483 data-nosnippet>483</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_interfaces_callback_testcase();
+<a href=#484 id=484 data-nosnippet>484</a>    <span class="doccomment">/// interfaces.resource-boundaries　从链接符号读出各资源区的起点、已用长度和预留容量。
+<a href=#485 id=485 data-nosnippet>485</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_interfaces_resource_boundaries_testcase();
+<a href=#486 id=486 data-nosnippet>486</a>    <span class="doccomment">/// heap.allocate-read　在 16 MiB 堆上分配 97、193、4097 字节，核对对齐和写入的字节。
+<a href=#487 id=487 data-nosnippet>487</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_heap_allocate_read_testcase();
+<a href=#488 id=488 data-nosnippet>488</a>    <span class="doccomment">/// heap.invalid-preserve　拒绝不合法的请求，检查先前分配的三个对象是否完好。
+<a href=#489 id=489 data-nosnippet>489</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_heap_invalid_preserve_testcase();
+<a href=#490 id=490 data-nosnippet>490</a>    <span class="doccomment">/// heap.exhaust-preserve　逐块申请并写满 1 MiB，直到再也分不出来，再读回已有对象。
+<a href=#491 id=491 data-nosnippet>491</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_heap_exhaust_preserve_testcase();
+<a href=#492 id=492 data-nosnippet>492</a>    <span class="doccomment">/// heap.release-reuse　先归还一块 1 MiB 的内存再申请。最后归还所有对象，照原来的大小和数量再试一次。
+<a href=#493 id=493 data-nosnippet>493</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_heap_release_reuse_testcase();
+<a href=#494 id=494 data-nosnippet>494</a>    <span class="doccomment">/// heap.restore-sie　分别打开和关闭 SIE，查询、分配和释放后都应保留原值。
+<a href=#495 id=495 data-nosnippet>495</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_heap_restore_sie_testcase();
+<a href=#496 id=496 data-nosnippet>496</a>
+<a href=#497 id=497 data-nosnippet>497</a>    <span class="doccomment">/// 对照平台常量和链接地址，判断一整页能否分配。这里还用不到页分配器。
+<a href=#498 id=498 data-nosnippet>498</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_group_platform_testcase();
+<a href=#499 id=499 data-nosnippet>499</a>    <span class="doccomment">/// platform.constants　对照 C、Rust 中的 13 个平台常量。
+<a href=#500 id=500 data-nosnippet>500</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_platform_constants_testcase();
+<a href=#501 id=501 data-nosnippet>501</a>    <span class="doccomment">/// platform.boundaries　按整页判断七个地址在保留区、普通页池还是 RAM 之外。
+<a href=#502 id=502 data-nosnippet>502</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_platform_boundaries_testcase();
+<a href=#503 id=503 data-nosnippet>503</a>    <span class="doccomment">/// platform.reservations　核对 11 段保留区的顺序和边界，算出剩余的普通页数。
+<a href=#504 id=504 data-nosnippet>504</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_2_case_platform_reservations_testcase();
+<a href=#505 id=505 data-nosnippet>505</a>}
+<a href=#506 id=506 data-nosnippet>506</a>
+<a href=#507 id=507 data-nosnippet>507</a><span class="comment">// 实验三　陷阱、时钟与用户态
+<a href=#508 id=508 data-nosnippet>508</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#509 id=509 data-nosnippet>509</a>    <span class="doccomment">/// 先做实验三的时钟练习和实验四的私有页表，再运行这六个用户程序。
+<a href=#510 id=510 data-nosnippet>510</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_testcase();
+<a href=#511 id=511 data-nosnippet>511</a>
+<a href=#512 id=512 data-nosnippet>512</a>    <span class="doccomment">/// 分别观察寄存器、返回地址、异常原因、未知系统调用、连续调用和时钟中断。
+<a href=#513 id=513 data-nosnippet>513</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_group_trap_testcase();
+<a href=#514 id=514 data-nosnippet>514</a>    <span class="doccomment">/// TRAP-01 · trap.registers　未知系统调用返回后，只有 a0 改为 -38，其余寄存器原样保留。
+<a href=#515 id=515 data-nosnippet>515</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_case_trap_registers_testcase();
+<a href=#516 id=516 data-nosnippet>516</a>    <span class="doccomment">/// TRAP-02 · trap.sepc　紧跟 ecall 的加法执行一次，t0 从 290 加到 291。
+<a href=#517 id=517 data-nosnippet>517</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_case_trap_sepc_testcase();
+<a href=#518 id=518 data-nosnippet>518</a>    <span class="doccomment">/// TRAP-03 · trap.scause　程序读地址 0 时终止，后面的指令没有改写第二个数。
+<a href=#519 id=519 data-nosnippet>519</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_case_trap_scause_testcase();
+<a href=#520 id=520 data-nosnippet>520</a>    <span class="doccomment">/// TRAP-04 · trap.bad-syscall　用户程序收到 -38 后加 45，以 7 退出。
+<a href=#521 id=521 data-nosnippet>521</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_case_trap_bad_syscall_testcase();
+<a href=#522 id=522 data-nosnippet>522</a>    <span class="doccomment">/// TRAP-05 · trap.continuous　连续三次 ecall，每次返回都留下标记，最后以 0x1234 退出。
+<a href=#523 id=523 data-nosnippet>523</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_case_trap_continuous_testcase();
+<a href=#524 id=524 data-nosnippet>524</a>    <span class="doccomment">/// TRAP-06 · trap.s-timer　时钟打断用户程序，返回后仍要算完两千万次循环。
+<a href=#525 id=525 data-nosnippet>525</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_3_case_trap_s_timer_testcase();
+<a href=#526 id=526 data-nosnippet>526</a>}
+<a href=#527 id=527 data-nosnippet>527</a>
+<a href=#528 id=528 data-nosnippet>528</a><span class="comment">// 实验四　物理页、Sv39 和地址空间隔离
+<a href=#529 id=529 data-nosnippet>529</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#530 id=530 data-nosnippet>530</a>    <span class="doccomment">/// 先让 40925 张普通页全部空闲。整章还要用到实验七的输入等待，分步练习时请选下面的分组入口。
+<a href=#531 id=531 data-nosnippet>531</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_testcase();
+<a href=#532 id=532 data-nosnippet>532</a>
+<a href=#533 id=533 data-nosnippet>533</a>    <span class="doccomment">/// 用 C 和 Rust 依次分完并归还普通页。请在第一次创建地址空间之前调用。
+<a href=#534 id=534 data-nosnippet>534</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_group_physical_pages_testcase();
+<a href=#535 id=535 data-nosnippet>535</a>    <span class="doccomment">/// PHYS01 · phys.unique　取走全部普通页，检查页首地址不重复、按 4096 字节对齐。
+<a href=#536 id=536 data-nosnippet>536</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_phys_unique_testcase();
+<a href=#537 id=537 data-nosnippet>537</a>    <span class="doccomment">/// PHYS02 · phys.exhaustion　最后一次申请应返回 -12。事先写入地址变量的 123 应保持不变。
+<a href=#538 id=538 data-nosnippet>538</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_phys_exhaustion_testcase();
+<a href=#539 id=539 data-nosnippet>539</a>    <span class="doccomment">/// PHYS03 · phys.reuse　拿完普通页再还一张，下一次申请只能取到这一张。
+<a href=#540 id=540 data-nosnippet>540</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_phys_reuse_testcase();
+<a href=#541 id=541 data-nosnippet>541</a>    <span class="doccomment">/// PHYS04 · phys.reservations　分出的页不能落入保留区。归还未对齐的地址、保留页或已经归还的页，应返回 -22。
+<a href=#542 id=542 data-nosnippet>542</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_phys_reservations_testcase();
+<a href=#543 id=543 data-nosnippet>543</a>
+<a href=#544 id=544 data-nosnippet>544</a>    <span class="doccomment">/// 实验四的六项内核检查。先做完实验三的用户态往返，读写系统调用可以稍后补。
+<a href=#545 id=545 data-nosnippet>545</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_group_sv39_testcase();
+<a href=#546 id=546 data-nosnippet>546</a>    <span class="doccomment">/// 实验七后单独运行 vm.bad-pointer 的两种用户程序，核对 read、write 经过的地址和字节。
+<a href=#547 id=547 data-nosnippet>547</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_group_sv39_abi_testcase();
+<a href=#548 id=548 data-nosnippet>548</a>    <span class="doccomment">/// SV39-01 · vm.permissions　用户先把 65 改成 66。改映为只读以后仍能读到 66，写入和取指都应异常结束。
+<a href=#549 id=549 data-nosnippet>549</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_vm_permissions_testcase();
+<a href=#550 id=550 data-nosnippet>550</a>    <span class="doccomment">/// SV39-02 · vm.isolation　两个空间各自读到 65 和 66，不能读另一空间独有的页或内核专用页。
+<a href=#551 id=551 data-nosnippet>551</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_vm_isolation_testcase();
+<a href=#552 id=552 data-nosnippet>552</a>    <span class="doccomment">/// SV39-03 · vm.revoke　让用户读到 65，撤销映射后应读不到，重新映射后读到 66。
+<a href=#553 id=553 data-nosnippet>553</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_vm_revoke_testcase();
+<a href=#554 id=554 data-nosnippet>554</a>    <span class="doccomment">/// SV39-04 · vm.destroy　销毁 A 后页数恢复，新建的 B 查不到 A 原来的映射。
+<a href=#555 id=555 data-nosnippet>555</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_vm_destroy_testcase();
+<a href=#556 id=556 data-nosnippet>556</a>    <span class="doccomment">/// SV39-05 · vm.rollback　两次多页映射都应返回 -12。检查旧数据、新地址和剩余页数。
+<a href=#557 id=557 data-nosnippet>557</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_vm_rollback_testcase();
+<a href=#558 id=558 data-nosnippet>558</a>    <span class="doccomment">/// SV39-06 · vm.bad-pointer　内核部分。跨页读写 ABCD，检查缺页、只读、地址溢出时哪些字节必须保持不变。
+<a href=#559 id=559 data-nosnippet>559</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_vm_bad_pointer_testcase();
+<a href=#560 id=560 data-nosnippet>560</a>    <span class="doccomment">/// SV39-06 · vm.bad-pointer　输入 PQ。把 Q 读入只读页会失败。换成可写缓冲区，应该还能读到 Q。
+<a href=#561 id=561 data-nosnippet>561</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_4_case_vm_bad_pointer_abi_testcase();
+<a href=#562 id=562 data-nosnippet>562</a>}
+<a href=#563 id=563 data-nosnippet>563</a>
+<a href=#564 id=564 data-nosnippet>564</a><span class="comment">// 实验五　装入和运行 ELF
+<a href=#565 id=565 data-nosnippet>565</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#566 id=566 data-nosnippet>566</a>    <span class="doccomment">/// 准备好用户地址空间、exit 和 write。测试会创建任务、运行用户程序并回收任务。
+<a href=#567 id=567 data-nosnippet>567</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_testcase();
+<a href=#568 id=568 data-nosnippet>568</a>
+<a href=#569 id=569 data-nosnippet>569</a>    <span class="doccomment">/// 先运行正确的 C、Rust 程序，接着试各种不符合要求的 ELF。
+<a href=#570 id=570 data-nosnippet>570</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_group_loader_testcase();
+<a href=#571 id=571 data-nosnippet>571</a>    <span class="doccomment">/// ELF-LOAD-01 · elf.load-c　运行 C 程序，再试写代码、写只读数据和从数据页取指。
+<a href=#572 id=572 data-nosnippet>572</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_load_c_testcase();
+<a href=#573 id=573 data-nosnippet>573</a>    <span class="doccomment">/// ELF-LOAD-02 · elf.load-rust　在 Rust 程序入口检查初始栈和参数，再试读保护页和从栈取指。
+<a href=#574 id=574 data-nosnippet>574</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_load_rust_testcase();
+<a href=#575 id=575 data-nosnippet>575</a>    <span class="doccomment">/// ELF-LOAD-03 · elf.sectionless　删除节表信息后，仍能按程序头装入并运行同一个 C 程序。
+<a href=#576 id=576 data-nosnippet>576</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_sectionless_testcase();
+<a href=#577 id=577 data-nosnippet>577</a>    <span class="doccomment">/// ELF-LOAD-04 · elf.section-poisoned　只改坏节表位置，装入和运行不应受影响。
+<a href=#578 id=578 data-nosnippet>578</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_section_poisoned_testcase();
+<a href=#579 id=579 data-nosnippet>579</a>    <span class="doccomment">/// ELF-LOAD-05 · elf.reject.truncated-header　文件头没写完，应在读取头字段前拒绝。
+<a href=#580 id=580 data-nosnippet>580</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_truncated_header_testcase();
+<a href=#581 id=581 data-nosnippet>581</a>    <span class="doccomment">/// ELF-LOAD-06 · elf.reject.truncated-phdr　即使第一项能读，也要检查表中最后一项是否在文件里。
+<a href=#582 id=582 data-nosnippet>582</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_truncated_phdr_testcase();
+<a href=#583 id=583 data-nosnippet>583</a>    <span class="doccomment">/// ELF-LOAD-07 · elf.reject.truncated-segment　拒绝缺少文件字节的装载段，不能拿零填充代替。
+<a href=#584 id=584 data-nosnippet>584</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_truncated_segment_testcase();
+<a href=#585 id=585 data-nosnippet>585</a>    <span class="doccomment">/// ELF-LOAD-08 · elf.reject.range-overflow　计算虚拟地址加内存长度时发生溢出，应拒绝装入。
+<a href=#586 id=586 data-nosnippet>586</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_range_overflow_testcase();
+<a href=#587 id=587 data-nosnippet>587</a>    <span class="doccomment">/// ELF-LOAD-09 · elf.reject.overlapping-loads　段边界按页取整后重叠，应拒绝装入。
+<a href=#588 id=588 data-nosnippet>588</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_overlapping_loads_testcase();
+<a href=#589 id=589 data-nosnippet>589</a>    <span class="doccomment">/// ELF-LOAD-10 · elf.reject.entry-nonexec　入口地址可以读，但不能取指，应拒绝装入。
+<a href=#590 id=590 data-nosnippet>590</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_entry_nonexec_testcase();
+<a href=#591 id=591 data-nosnippet>591</a>    <span class="doccomment">/// ELF-LOAD-11 · elf.reject.wrong-machine　文件头指定 x86-64，应拒绝装入。
+<a href=#592 id=592 data-nosnippet>592</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_wrong_machine_testcase();
+<a href=#593 id=593 data-nosnippet>593</a>    <span class="doccomment">/// ELF-LOAD-12 · elf.reject.unsupported-interp　拒绝含 PT_INTERP 的文件。
+<a href=#594 id=594 data-nosnippet>594</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_unsupported_interp_testcase();
+<a href=#595 id=595 data-nosnippet>595</a>    <span class="doccomment">/// ELF-LOAD-13 · elf.reject.unsupported-dynamic　拒绝含 PT_DYNAMIC 的文件。
+<a href=#596 id=596 data-nosnippet>596</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_unsupported_dynamic_testcase();
+<a href=#597 id=597 data-nosnippet>597</a>    <span class="doccomment">/// ELF-LOAD-14 · elf.reject.unsupported-tls　拒绝含 PT_TLS 的文件。
+<a href=#598 id=598 data-nosnippet>598</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_unsupported_tls_testcase();
+<a href=#599 id=599 data-nosnippet>599</a>    <span class="doccomment">/// ELF-LOAD-15 · elf.reject.unsupported-unknown　遇到不在允许集合内的程序头类型，拒绝装入。
+<a href=#600 id=600 data-nosnippet>600</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_reject_unsupported_unknown_testcase();
+<a href=#601 id=601 data-nosnippet>601</a>
+<a href=#602 id=602 data-nosnippet>602</a>    <span class="doccomment">/// 在装入失败、连续运行和重用代码页之后核对资源与指令。
+<a href=#603 id=603 data-nosnippet>603</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_group_recovery_testcase();
+<a href=#604 id=604 data-nosnippet>604</a>    <span class="doccomment">/// ELF-RECOVERY-01 · elf.oom-rollback　装载失败后任务号清零、原文件不变、页数恢复。归还物理页，用同一文件重试。
+<a href=#605 id=605 data-nosnippet>605</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_oom_rollback_testcase();
+<a href=#606 id=606 data-nosnippet>606</a>    <span class="doccomment">/// ELF-RECOVERY-01 · C　只剩一页或零页时装入 ELF。
+<a href=#607 id=607 data-nosnippet>607</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_oom_rollback_C_testcase();
+<a href=#608 id=608 data-nosnippet>608</a>    <span class="doccomment">/// ELF-RECOVERY-01 · Rust　只剩一页或零页时装入 ELF。
+<a href=#609 id=609 data-nosnippet>609</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_oom_rollback_Rust_testcase();
+<a href=#610 id=610 data-nosnippet>610</a>    <span class="doccomment">/// ELF-RECOVERY-02 · elf.load-repeat　把同一个 C 程序装入三次，核对三个任务号和回收后的页数。
+<a href=#611 id=611 data-nosnippet>611</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_load_repeat_testcase();
+<a href=#612 id=612 data-nosnippet>612</a>    <span class="doccomment">/// ELF-RECOVERY-03 · elf.physical-reuse　A 退出后从页池再次取到它的入口物理页，归还后清点剩余页数。
+<a href=#613 id=613 data-nosnippet>613</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_physical_reuse_testcase();
+<a href=#614 id=614 data-nosnippet>614</a>    <span class="doccomment">/// ELF-RECOVERY-03 · C　回收 A 的代码页。
+<a href=#615 id=615 data-nosnippet>615</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_physical_reuse_C_testcase();
+<a href=#616 id=616 data-nosnippet>616</a>    <span class="doccomment">/// ELF-RECOVERY-03 · Rust　回收 A 的代码页。
+<a href=#617 id=617 data-nosnippet>617</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_physical_reuse_Rust_testcase();
+<a href=#618 id=618 data-nosnippet>618</a>    <span class="doccomment">/// ELF-RECOVERY-04 · elf.new-code-visible　把 B 的代码放到 A 用过的物理页，A 以 33 退出，B 应以 66 退出。
+<a href=#619 id=619 data-nosnippet>619</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_new_code_visible_testcase();
+<a href=#620 id=620 data-nosnippet>620</a>    <span class="doccomment">/// ELF-RECOVERY-04 · C　同一页上的新指令。
+<a href=#621 id=621 data-nosnippet>621</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_new_code_visible_C_testcase();
+<a href=#622 id=622 data-nosnippet>622</a>    <span class="doccomment">/// ELF-RECOVERY-04 · Rust　同一页上的新指令。
+<a href=#623 id=623 data-nosnippet>623</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_5_case_elf_new_code_visible_Rust_testcase();
+<a href=#624 id=624 data-nosnippet>624</a>}
+<a href=#625 id=625 data-nosnippet>625</a>
+<a href=#626 id=626 data-nosnippet>626</a><span class="comment">// 实验六　用户堆与 brk
+<a href=#627 id=627 data-nosnippet>627</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#628 id=628 data-nosnippet>628</a>    <span class="doccomment">/// 为每个空间单独记录用户堆的下界和当前末尾。运行前先接好 ELF 装入和 brk。
+<a href=#629 id=629 data-nosnippet>629</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_6_testcase();
+<a href=#630 id=630 data-nosnippet>630</a>
+<a href=#631 id=631 data-nosnippet>631</a>    <span class="doccomment">/// 把用户堆放大再缩小，让另一个任务继续使用自己的堆。也要试试内存不足时的返回值。
+<a href=#632 id=632 data-nosnippet>632</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_6_group_brk_testcase();
+<a href=#633 id=633 data-nosnippet>633</a>    <span class="doccomment">/// BRK-01 · brk.byte-page　让堆尾跨过一页，缩回页内，再次增长时检查新页是否清零。
+<a href=#634 id=634 data-nosnippet>634</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_6_case_brk_byte_page_testcase();
+<a href=#635 id=635 data-nosnippet>635</a>    <span class="doccomment">/// BRK-02 · brk.bounds　映射冲突时堆尾不变。撤销冲突后能长到保护页起点，超过一个字节也要拒绝。
+<a href=#636 id=636 data-nosnippet>636</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_6_case_brk_bounds_testcase();
+<a href=#637 id=637 data-nosnippet>637</a>    <span class="doccomment">/// BRK-03 · brk.oom-rollback　暂停任务，只留一张空闲页。再次增长失败后核对堆尾、旧数据和剩余页数。
+<a href=#638 id=638 data-nosnippet>638</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_6_case_brk_oom_rollback_testcase();
+<a href=#639 id=639 data-nosnippet>639</a>    <span class="doccomment">/// BRK-04 · brk.user-buffer　缩堆前能输出 ABCD，缩堆后同一范围应返回 -14，一个字节也不输出。
+<a href=#640 id=640 data-nosnippet>640</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_6_case_brk_user_buffer_testcase();
+<a href=#641 id=641 data-nosnippet>641</a>    <span class="doccomment">/// BRK-05 · brk.exit-hygiene　回收写满 0xa5 的堆页，下一任务拿到这页时应读到全零。
+<a href=#642 id=642 data-nosnippet>642</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_6_case_brk_exit_hygiene_testcase();
+<a href=#643 id=643 data-nosnippet>643</a>}
+<a href=#644 id=644 data-nosnippet>644</a>
+<a href=#645 id=645 data-nosnippet>645</a><span class="comment">// 实验七　轮转、抢占和等待
+<a href=#646 id=646 data-nosnippet>646</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#647 id=647 data-nosnippet>647</a>    <span class="doccomment">/// 先完成时钟抢占、睡眠和键盘等待。调度器要能在没有就绪任务时等到下一次唤醒。
+<a href=#648 id=648 data-nosnippet>648</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_testcase();
+<a href=#649 id=649 data-nosnippet>649</a>
+<a href=#650 id=650 data-nosnippet>650</a>    <span class="doccomment">/// 用两种语言编写的任务检查抢占、让出、睡眠和输入等待。
+<a href=#651 id=651 data-nosnippet>651</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_group_scheduler_testcase();
+<a href=#652 id=652 data-nosnippet>652</a>    <span class="doccomment">/// SCHED-01 · sched.preempt　两个任务只计算，不主动让出。先运行的任务尚未结束，另一方也能开始计数。
+<a href=#653 id=653 data-nosnippet>653</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_preempt_testcase();
+<a href=#654 id=654 data-nosnippet>654</a>    <span class="doccomment">/// SCHED-01 · C　两个计算任务都能被抢占。
+<a href=#655 id=655 data-nosnippet>655</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_preempt_C_testcase();
+<a href=#656 id=656 data-nosnippet>656</a>    <span class="doccomment">/// SCHED-01 · Rust　两个计算任务都能被抢占。
+<a href=#657 id=657 data-nosnippet>657</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_preempt_Rust_testcase();
+<a href=#658 id=658 data-nosnippet>658</a>    <span class="doccomment">/// SCHED-02 · sched.rr　记下两个任务的计数，核对两边的值都能再往前走。
+<a href=#659 id=659 data-nosnippet>659</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_rr_testcase();
+<a href=#660 id=660 data-nosnippet>660</a>    <span class="doccomment">/// SCHED-02 · C　两个计数都能继续增长。
+<a href=#661 id=661 data-nosnippet>661</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_rr_C_testcase();
+<a href=#662 id=662 data-nosnippet>662</a>    <span class="doccomment">/// SCHED-02 · Rust　两个计数都能继续增长。
+<a href=#663 id=663 data-nosnippet>663</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_rr_Rust_testcase();
+<a href=#664 id=664 data-nosnippet>664</a>    <span class="doccomment">/// SCHED-03 · sched.sleep　A 记录起始时间再睡眠，B 在 A 睡着时继续计算。
+<a href=#665 id=665 data-nosnippet>665</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_sleep_testcase();
+<a href=#666 id=666 data-nosnippet>666</a>    <span class="doccomment">/// SCHED-03 · C　A 睡眠时 B 开始计算。
+<a href=#667 id=667 data-nosnippet>667</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_sleep_C_testcase();
+<a href=#668 id=668 data-nosnippet>668</a>    <span class="doccomment">/// SCHED-03 · Rust　A 睡眠时 B 开始计算。
+<a href=#669 id=669 data-nosnippet>669</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_sleep_Rust_testcase();
+<a href=#670 id=670 data-nosnippet>670</a>    <span class="doccomment">/// SCHED-04 · sched.idle　只留下一个睡眠任务，等满 200 毫秒才能醒来。
+<a href=#671 id=671 data-nosnippet>671</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_idle_testcase();
+<a href=#672 id=672 data-nosnippet>672</a>    <span class="doccomment">/// SCHED-04 · C　最后一个睡眠任务到期。
+<a href=#673 id=673 data-nosnippet>673</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_idle_C_testcase();
+<a href=#674 id=674 data-nosnippet>674</a>    <span class="doccomment">/// SCHED-04 · Rust　最后一个睡眠任务到期。
+<a href=#675 id=675 data-nosnippet>675</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_idle_Rust_testcase();
+<a href=#676 id=676 data-nosnippet>676</a>    <span class="doccomment">/// SCHED-05 · sched.input-wait　A 等输入时先等到 B 退出，再送入 q。A 的四字节读取只返回一个字节。
+<a href=#677 id=677 data-nosnippet>677</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_input_wait_testcase();
+<a href=#678 id=678 data-nosnippet>678</a>    <span class="doccomment">/// SCHED-05 · C　先等 B 退出，再给 A 一个 q。
+<a href=#679 id=679 data-nosnippet>679</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_input_wait_C_testcase();
+<a href=#680 id=680 data-nosnippet>680</a>    <span class="doccomment">/// SCHED-05 · Rust　先等 B 退出，再给 A 一个 q。
+<a href=#681 id=681 data-nosnippet>681</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_input_wait_Rust_testcase();
+<a href=#682 id=682 data-nosnippet>682</a>    <span class="doccomment">/// SCHED-06 · sched.isolation　A、B 的计数放在同一虚拟地址，查表时应找到两张不同的物理页。
+<a href=#683 id=683 data-nosnippet>683</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_isolation_testcase();
+<a href=#684 id=684 data-nosnippet>684</a>    <span class="doccomment">/// SCHED-06 · C　相同地址里的两份计数。
+<a href=#685 id=685 data-nosnippet>685</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_isolation_C_testcase();
+<a href=#686 id=686 data-nosnippet>686</a>    <span class="doccomment">/// SCHED-06 · Rust　相同地址里的两份计数。
+<a href=#687 id=687 data-nosnippet>687</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_isolation_Rust_testcase();
+<a href=#688 id=688 data-nosnippet>688</a>    <span class="doccomment">/// SCHED-07 · sched.reclaim　改写原参数缓冲区，两任务仍拿到各自的四个参数。退出值低八位都是 23，回收后用旧任务号再查应得 -2。
+<a href=#689 id=689 data-nosnippet>689</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_reclaim_testcase();
+<a href=#690 id=690 data-nosnippet>690</a>    <span class="doccomment">/// SCHED-07 · C　启动参数、退出值和回收后的任务号。
+<a href=#691 id=691 data-nosnippet>691</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_reclaim_C_testcase();
+<a href=#692 id=692 data-nosnippet>692</a>    <span class="doccomment">/// SCHED-07 · Rust　启动参数、退出值和回收后的任务号。
+<a href=#693 id=693 data-nosnippet>693</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_7_case_sched_reclaim_Rust_testcase();
+<a href=#694 id=694 data-nosnippet>694</a>}
+<a href=#695 id=695 data-nosnippet>695</a>
+<a href=#696 id=696 data-nosnippet>696</a><span class="comment">// 实验八　消息队列
+<a href=#697 id=697 data-nosnippet>697</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#698 id=698 data-nosnippet>698</a>    <span class="doccomment">/// 先实现普通队列。涉及子任务的完成通知留到实验十。
+<a href=#699 id=699 data-nosnippet>699</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_testcase();
+<a href=#700 id=700 data-nosnippet>700</a>
+<a href=#701 id=701 data-nosnippet>701</a>    <span class="doccomment">/// 收发普通消息。队列满、接收地址无效和接收者睡眠时都要保持消息顺序。
+<a href=#702 id=702 data-nosnippet>702</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_group_message_queue_testcase();
+<a href=#703 id=703 data-nosnippet>703</a>    <span class="doccomment">/// 只跑本组的 C 用户程序。
+<a href=#704 id=704 data-nosnippet>704</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_group_message_queue_c_testcase();
+<a href=#705 id=705 data-nosnippet>705</a>    <span class="doccomment">/// 只跑本组的 Rust 用户程序。
+<a href=#706 id=706 data-nosnippet>706</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_group_message_queue_rust_testcase();
+<a href=#707 id=707 data-nosnippet>707</a>    <span class="doccomment">/// MQ-01 · mq.fifo　先后接收 A、B、C 和内核的 64 字节，逐条核对来源和载荷。
+<a href=#708 id=708 data-nosnippet>708</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_fifo_testcase();
+<a href=#709 id=709 data-nosnippet>709</a>    <span class="doccomment">/// MQ-01 · C　三个发送者和一条内核消息。
+<a href=#710 id=710 data-nosnippet>710</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_fifo_c_testcase();
+<a href=#711 id=711 data-nosnippet>711</a>    <span class="doccomment">/// MQ-01 · Rust　三个发送者和一条内核消息。
+<a href=#712 id=712 data-nosnippet>712</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_fifo_rust_testcase();
+<a href=#713 id=713 data-nosnippet>713</a>    <span class="doccomment">/// MQ-02 · mq.capacity　第 17 次创建返回 -28。满队列发送返回 -11。取走一部分，再发消息检查顺序。
+<a href=#714 id=714 data-nosnippet>714</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_capacity_testcase();
+<a href=#715 id=715 data-nosnippet>715</a>    <span class="doccomment">/// MQ-02 · C　用完队列槽，再让队尾绕回开头。
+<a href=#716 id=716 data-nosnippet>716</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_capacity_c_testcase();
+<a href=#717 id=717 data-nosnippet>717</a>    <span class="doccomment">/// MQ-02 · Rust　用完队列槽，再让队尾绕回开头。
+<a href=#718 id=718 data-nosnippet>718</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_capacity_rust_testcase();
+<a href=#719 id=719 data-nosnippet>719</a>    <span class="doccomment">/// MQ-03 · mq.competing-receivers　让两个任务先等待，再发 A 和 B。两人各收一条，谁先收到 A 都可以。
+<a href=#720 id=720 data-nosnippet>720</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_competing_receivers_testcase();
+<a href=#721 id=721 data-nosnippet>721</a>    <span class="doccomment">/// MQ-03 · C　两个接收者竞争 A 和 B。
+<a href=#722 id=722 data-nosnippet>722</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_competing_receivers_c_testcase();
+<a href=#723 id=723 data-nosnippet>723</a>    <span class="doccomment">/// MQ-03 · Rust　两个接收者竞争 A 和 B。
+<a href=#724 id=724 data-nosnippet>724</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_competing_receivers_rust_testcase();
+<a href=#725 id=725 data-nosnippet>725</a>    <span class="doccomment">/// MQ-04 · mq.bad-pointer　坏地址不能改写栈顶的八个字节。换用完整的缓冲区，仍能先后读到 A 和 B。
+<a href=#726 id=726 data-nosnippet>726</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_bad_pointer_testcase();
+<a href=#727 id=727 data-nosnippet>727</a>    <span class="doccomment">/// MQ-04 · C　接收区只有前 8 字节可写。
+<a href=#728 id=728 data-nosnippet>728</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_bad_pointer_c_testcase();
+<a href=#729 id=729 data-nosnippet>729</a>    <span class="doccomment">/// MQ-04 · Rust　接收区只有前 8 字节可写。
+<a href=#730 id=730 data-nosnippet>730</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_bad_pointer_rust_testcase();
+<a href=#731 id=731 data-nosnippet>731</a>    <span class="doccomment">/// MQ-05 · mq.delete-waiters　删队列后两个等待者都应得 -43。新队列里的 X 留给新读者。
+<a href=#732 id=732 data-nosnippet>732</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_delete_waiters_testcase();
+<a href=#733 id=733 data-nosnippet>733</a>    <span class="doccomment">/// MQ-05 · C　删除空队列，立即复用同一个槽。
+<a href=#734 id=734 data-nosnippet>734</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_delete_waiters_c_testcase();
+<a href=#735 id=735 data-nosnippet>735</a>    <span class="doccomment">/// MQ-05 · Rust　删除空队列，立即复用同一个槽。
+<a href=#736 id=736 data-nosnippet>736</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_delete_waiters_rust_testcase();
+<a href=#737 id=737 data-nosnippet>737</a>    <span class="doccomment">/// MQ-06 · mq.owner-exit　所有者已经退出，等待者得 -43。用退出者的编号建队、发消息或删队都应得 -22。
+<a href=#738 id=738 data-nosnippet>738</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_owner_exit_testcase();
+<a href=#739 id=739 data-nosnippet>739</a>    <span class="doccomment">/// MQ-06 · C　退出后暂时不回收任务。
+<a href=#740 id=740 data-nosnippet>740</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_owner_exit_c_testcase();
+<a href=#741 id=741 data-nosnippet>741</a>    <span class="doccomment">/// MQ-06 · Rust　退出后暂时不回收任务。
+<a href=#742 id=742 data-nosnippet>742</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_8_case_mq_owner_exit_rust_testcase();
+<a href=#743 id=743 data-nosnippet>743</a>}
+<a href=#744 id=744 data-nosnippet>744</a>
+<a href=#745 id=745 data-nosnippet>745</a><span class="comment">// 实验九　MiniFS 文件系统
+<a href=#746 id=746 data-nosnippet>746</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#747 id=747 data-nosnippet>747</a>    <span class="doccomment">/// 先卸载自己试用的镜像。这个入口只运行实验九的 35 项基础用例，选做另有入口。
+<a href=#748 id=748 data-nosnippet>748</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_testcase();
+<a href=#749 id=749 data-nosnippet>749</a>
+<a href=#750 id=750 data-nosnippet>750</a>    <span class="doccomment">/// 用八个无参用户程序检查创建、读写和删除文件。
+<a href=#751 id=751 data-nosnippet>751</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_group_minifs_testcase();
+<a href=#752 id=752 data-nosnippet>752</a>    <span class="doccomment">/// FILE-01 · create-delete　创建 new，试重名、读空文件、删除和再次读取，最后重建同名文件。
+<a href=#753 id=753 data-nosnippet>753</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_create_delete_testcase();
+<a href=#754 id=754 data-nosnippet>754</a>    <span class="doccomment">/// FILE-02 · capacity　用完普通槽以后再创建，即使还有大槽空着也要返回 -28。
+<a href=#755 id=755 data-nosnippet>755</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_capacity_testcase();
+<a href=#756 id=756 data-nosnippet>756</a>    <span class="doccomment">/// FILE-03 · overwrite　把 seed 从 abc 覆盖为 xyz，再覆盖为空，三次读取的长度分别为 3、3、0。
+<a href=#757 id=757 data-nosnippet>757</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_overwrite_testcase();
+<a href=#758 id=758 data-nosnippet>758</a>    <span class="doccomment">/// FILE-04 · short-read　读三字节文件，先给两字节的缓冲区，应返回 -90，目的区不变。
+<a href=#759 id=759 data-nosnippet>759</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_short_read_testcase();
+<a href=#760 id=760 data-nosnippet>760</a>    <span class="doccomment">/// FILE-05 · bad-read-pointer　只检查实际文件长度。最后一个字节写不到时，整个目的区都应保持原样。
+<a href=#761 id=761 data-nosnippet>761</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_read_pointer_testcase();
+<a href=#762 id=762 data-nosnippet>762</a>    <span class="doccomment">/// FILE-06 · bad-write-pointer　第三个源字节读不到，写入失败后仍能读回 abc。
+<a href=#763 id=763 data-nosnippet>763</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_write_pointer_testcase();
+<a href=#764 id=764 data-nosnippet>764</a>    <span class="doccomment">/// FILE-07 · oversized-write　同时超过槽容量和使用无效地址，先报 -27，原内容保持不变。
+<a href=#765 id=765 data-nosnippet>765</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_oversized_write_testcase();
+<a href=#766 id=766 data-nosnippet>766</a>    <span class="doccomment">/// FILE-08 · bad-names　试空名、斜杠、49 字节名称，再区分前 47 字节相同的两个文件。
+<a href=#767 id=767 data-nosnippet>767</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_names_testcase();
+<a href=#768 id=768 data-nosnippet>768</a>    <span class="doccomment">/// 只调用挂载、查找和卸载。先换到合法镜像，再逐一尝试 25 张损坏的镜像。
+<a href=#769 id=769 data-nosnippet>769</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_group_mount_testcase();
+<a href=#770 id=770 data-nosnippet>770</a>    <span class="doccomment">/// MINIFS-ROOT-01 · replace-root　不卸载就挂上从奇数地址开始的新镜像。槽大小不同，seed 从 abc 换成 xyz。卸载后应查不到 seed。
+<a href=#771 id=771 data-nosnippet>771</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_replace_root_testcase();
+<a href=#772 id=772 data-nosnippet>772</a>    <span class="doccomment">/// MINIFS-IMAGE-01 · bad-magic　改掉偏移 0 的第一个字节，拒绝这张镜像。
+<a href=#773 id=773 data-nosnippet>773</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_magic_testcase();
+<a href=#774 id=774 data-nosnippet>774</a>    <span class="doccomment">/// MINIFS-IMAGE-02 · bad-version　版本改为 3，应保留原先挂载的镜像。
+<a href=#775 id=775 data-nosnippet>775</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_version_testcase();
+<a href=#776 id=776 data-nosnippet>776</a>    <span class="doccomment">/// MINIFS-IMAGE-03 · bad-header-size　偏移 10 处的头长度不再是 64 字节，挂载应失败。
+<a href=#777 id=777 data-nosnippet>777</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_header_size_testcase();
+<a href=#778 id=778 data-nosnippet>778</a>    <span class="doccomment">/// MINIFS-IMAGE-04 · bad-entry-size　偏移 12 处的目录项长度不再是 64 字节，挂载应失败。
+<a href=#779 id=779 data-nosnippet>779</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_entry_size_testcase();
+<a href=#780 id=780 data-nosnippet>780</a>    <span class="doccomment">/// MINIFS-IMAGE-05 · bad-name-width　名字字段的宽度不再是 48 字节，挂载应失败。
+<a href=#781 id=781 data-nosnippet>781</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_name_width_testcase();
+<a href=#782 id=782 data-nosnippet>782</a>    <span class="doccomment">/// MINIFS-IMAGE-06 · bad-entry-count　目录项数改为 0，挂载应失败。
+<a href=#783 id=783 data-nosnippet>783</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_entry_count_testcase();
+<a href=#784 id=784 data-nosnippet>784</a>    <span class="doccomment">/// MINIFS-IMAGE-07 · bad-slot-size　普通槽容量改为 4097 字节，挂载应失败。
+<a href=#785 id=785 data-nosnippet>785</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_slot_size_testcase();
+<a href=#786 id=786 data-nosnippet>786</a>    <span class="doccomment">/// MINIFS-IMAGE-08 · bad-table-offset　目录表没有紧跟镜像头，挂载应失败。
+<a href=#787 id=787 data-nosnippet>787</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_table_offset_testcase();
+<a href=#788 id=788 data-nosnippet>788</a>    <span class="doccomment">/// MINIFS-IMAGE-09 · bad-data-offset　数据区起点与对齐后的目录表末端不符，挂载应失败。
+<a href=#789 id=789 data-nosnippet>789</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_data_offset_testcase();
+<a href=#790 id=790 data-nosnippet>790</a>    <span class="doccomment">/// MINIFS-IMAGE-10 · bad-image-size　声明的总长度与实际字节数不符，挂载应失败。
+<a href=#791 id=791 data-nosnippet>791</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_image_size_testcase();
+<a href=#792 id=792 data-nosnippet>792</a>    <span class="doccomment">/// MINIFS-IMAGE-11 · bad-flags　偏移 48 处出现未定义的标志，挂载应失败。
+<a href=#793 id=793 data-nosnippet>793</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_bad_flags_testcase();
+<a href=#794 id=794 data-nosnippet>794</a>    <span class="doccomment">/// MINIFS-IMAGE-12 · header-reserved　第一处保留字段的首字节改成 1，挂载应失败。
+<a href=#795 id=795 data-nosnippet>795</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_header_reserved_testcase();
+<a href=#796 id=796 data-nosnippet>796</a>    <span class="doccomment">/// MINIFS-IMAGE-13 · header-reserved1　第二处保留字段的首字节改成 1，挂载应失败。
+<a href=#797 id=797 data-nosnippet>797</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_header_reserved1_testcase();
+<a href=#798 id=798 data-nosnippet>798</a>    <span class="doccomment">/// MINIFS-IMAGE-14 · entry-state　只允许空闲和已用两种状态。将状态改为 2，挂载应失败。
+<a href=#799 id=799 data-nosnippet>799</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_entry_state_testcase();
+<a href=#800 id=800 data-nosnippet>800</a>    <span class="doccomment">/// MINIFS-IMAGE-15 · entry-name-length　已占用目录项的名字长度为零，挂载应失败。
+<a href=#801 id=801 data-nosnippet>801</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_entry_name_length_testcase();
+<a href=#802 id=802 data-nosnippet>802</a>    <span class="doccomment">/// MINIFS-IMAGE-16 · entry-reserved　目录项的保留字节改为 1，挂载应失败。
+<a href=#803 id=803 data-nosnippet>803</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_entry_reserved_testcase();
+<a href=#804 id=804 data-nosnippet>804</a>    <span class="doccomment">/// MINIFS-IMAGE-17 · file-too-large　文件长度比所在槽的容量大 1，挂载应失败。
+<a href=#805 id=805 data-nosnippet>805</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_file_too_large_testcase();
+<a href=#806 id=806 data-nosnippet>806</a>    <span class="doccomment">/// MINIFS-IMAGE-18 · invalid-name-byte　文件名的第一个字节改成斜杠，挂载应失败。
+<a href=#807 id=807 data-nosnippet>807</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_invalid_name_byte_testcase();
+<a href=#808 id=808 data-nosnippet>808</a>    <span class="doccomment">/// MINIFS-IMAGE-19 · name-tail　名字 seed 后面还有非零字节，挂载应失败。
+<a href=#809 id=809 data-nosnippet>809</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_name_tail_testcase();
+<a href=#810 id=810 data-nosnippet>810</a>    <span class="doccomment">/// MINIFS-IMAGE-20 · entry-reserved1　修改偏移 120 处的字节，使槽起点不再按页对齐，挂载应失败。
+<a href=#811 id=811 data-nosnippet>811</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_entry_reserved1_testcase();
+<a href=#812 id=812 data-nosnippet>812</a>    <span class="doccomment">/// MINIFS-IMAGE-21 · free-entry-nonzero　空闲目录项的前 56 字节没有清零，挂载应失败。
+<a href=#813 id=813 data-nosnippet>813</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_free_entry_nonzero_testcase();
+<a href=#814 id=814 data-nosnippet>814</a>    <span class="doccomment">/// MINIFS-IMAGE-22 · alignment-padding　目录和数据区之间的第一个填充字节改成 1，挂载应失败。
+<a href=#815 id=815 data-nosnippet>815</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_alignment_padding_testcase();
+<a href=#816 id=816 data-nosnippet>816</a>    <span class="doccomment">/// MINIFS-IMAGE-23 · duplicate-name　保留两个不同的数据槽，把第二个文件改成与第一个同名，挂载应失败。
+<a href=#817 id=817 data-nosnippet>817</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_duplicate_name_testcase();
+<a href=#818 id=818 data-nosnippet>818</a>    <span class="doccomment">/// MINIFS-IMAGE-24 · truncated-image　截去镜像最后一个字节，最后一个槽不再完整，挂载应失败。
+<a href=#819 id=819 data-nosnippet>819</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_truncated_image_testcase();
+<a href=#820 id=820 data-nosnippet>820</a>    <span class="doccomment">/// MINIFS-IMAGE-25 · trailing-image　在最后一个槽后补一个零，挂载仍应失败。
+<a href=#821 id=821 data-nosnippet>821</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_trailing_image_testcase();
+<a href=#822 id=822 data-nosnippet>822</a>
+<a href=#823 id=823 data-nosnippet>823</a>    <span class="doccomment">/// 运行 Rust 文件程序，写入、读取、清空并删除同一个文件。
+<a href=#824 id=824 data-nosnippet>824</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_group_minifs_interop_testcase();
+<a href=#825 id=825 data-nosnippet>825</a>    <span class="doccomment">/// FILE-09 · Rust-wrapper-roundtrip　写入四字节的 RUST，读回后把文件清空，再删除并确认找不到它。
+<a href=#826 id=826 data-nosnippet>826</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_Rust_wrapper_roundtrip_testcase();
+<a href=#827 id=827 data-nosnippet>827</a>
+<a href=#828 id=828 data-nosnippet>828</a>    <span class="doccomment">/// 选做。准备好实验七的参数栈并卸载自己的镜像，单独调用本入口运行 11 项。
+<a href=#829 id=829 data-nosnippet>829</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_group_extensions_testcase();
+<a href=#830 id=830 data-nosnippet>830</a>    <span class="doccomment">/// STAT-01 · stat.info　查询 seed 和长名空文件，检查实际长度、完整名称和未用字节。
+<a href=#831 id=831 data-nosnippet>831</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_stat_info_testcase();
+<a href=#832 id=832 data-nosnippet>832</a>    <span class="doccomment">/// STAT-02 · stat.errors　依次试大小写不同的名称、非法名称和不可用的地址，失败时输出区不变。
+<a href=#833 id=833 data-nosnippet>833</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_stat_errors_testcase();
+<a href=#834 id=834 data-nosnippet>834</a>    <span class="doccomment">/// DIR-01 · dir.first　从游标 0 取得 seed，返回 1，文件长度为 3。
+<a href=#835 id=835 data-nosnippet>835</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_dir_first_testcase();
+<a href=#836 id=836 data-nosnippet>836</a>    <span class="doccomment">/// DIR-02 · dir.holes　从游标 1 跳过空槽，读到长名空文件，再用返回值继续找到 Notes。
+<a href=#837 id=837 data-nosnippet>837</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_dir_holes_testcase();
+<a href=#838 id=838 data-nosnippet>838</a>    <span class="doccomment">/// DIR-03 · dir.end　5 个槽中最后一槽为空。游标 4 和 5 返回 0，6 和 UINT64_MAX 返回 -22。
+<a href=#839 id=839 data-nosnippet>839</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_dir_end_testcase();
+<a href=#840 id=840 data-nosnippet>840</a>    <span class="doccomment">/// DIR-04 · dir.empty　从游标 0 读空目录返回 0，卸载后再读返回 -2，两次均不写输出。
+<a href=#841 id=841 data-nosnippet>841</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_dir_empty_testcase();
+<a href=#842 id=842 data-nosnippet>842</a>    <span class="doccomment">/// DIR-05 · dir.output　给空地址和仅剩 8 字节的输出区，均返回 -14，前 8 字节不变。
+<a href=#843 id=843 data-nosnippet>843</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_dir_output_testcase();
+<a href=#844 id=844 data-nosnippet>844</a>    <span class="doccomment">/// RENAME-01 · rename.in-place　把 seed 改为 x，旧名失效，新名读到 abc，槽号、容量及内容不变。
+<a href=#845 id=845 data-nosnippet>845</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_rename_in_place_testcase();
+<a href=#846 id=846 data-nosnippet>846</a>    <span class="doccomment">/// RENAME-02 · rename.same　把已有文件改为原名成功。不存在的文件即使两名相同也返回 -2。
+<a href=#847 id=847 data-nosnippet>847</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_rename_same_testcase();
+<a href=#848 id=848 data-nosnippet>848</a>    <span class="doccomment">/// RENAME-03 · rename.conflict　试着把 seed 改成已有的 Notes，再试缺失的源文件，原目录和内容不变。
+<a href=#849 id=849 data-nosnippet>849</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_rename_conflict_testcase();
+<a href=#850 id=850 data-nosnippet>850</a>    <span class="doccomment">/// RENAME-04 · rename.names　分别给原名和新名传入非法长度、字符和地址。源文件不存在时也先检查新名。
+<a href=#851 id=851 data-nosnippet>851</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_9_case_rename_names_testcase();
+<a href=#852 id=852 data-nosnippet>852</a>}
+<a href=#853 id=853 data-nosnippet>853</a>
+<a href=#854 id=854 data-nosnippet>854</a><span class="comment">// 实验十　从 shell 启动前台程序
+<a href=#855 id=855 data-nosnippet>855</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#856 id=856 data-nosnippet>856</a>    <span class="doccomment">/// 需要参数栈、spawn 和子任务完成通知。先运行测试，等它返回后再挂载课程盘启动 shell。
+<a href=#857 id=857 data-nosnippet>857</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_testcase();
+<a href=#858 id=858 data-nosnippet>858</a>
+<a href=#859 id=859 data-nosnippet>859</a>    <span class="doccomment">/// 检查参数个数、编码和地址。参数传错以后，父任务还要能再次启动程序。
+<a href=#860 id=860 data-nosnippet>860</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_group_app_abi_testcase();
+<a href=#861 id=861 data-nosnippet>861</a>    <span class="doccomment">/// APP-ABI-02 · app-abi.argv-completion　依次试参数个数、格式、UTF-8 和地址错误。改用合法参数，原队列仍能等到子任务退出。
+<a href=#862 id=862 data-nosnippet>862</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_app_abi_argv_completion_testcase();
+<a href=#863 id=863 data-nosnippet>863</a>    <span class="doccomment">/// APP-ABI-03 · app-abi.foreground-byte　读错描述符得 -9。从标准输入读一个 X 再输出，末尾不能多出换行。
+<a href=#864 id=864 data-nosnippet>864</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_app_abi_foreground_byte_testcase();
+<a href=#865 id=865 data-nosnippet>865</a>
+<a href=#866 id=866 data-nosnippet>866</a>    <span class="doccomment">/// 把参数复制到子任务的新栈上，再从父任务检查退出结果。
+<a href=#867 id=867 data-nosnippet>867</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_group_spawn_testcase();
+<a href=#868 id=868 data-nosnippet>868</a>    <span class="doccomment">/// SPAWN-01 · spawn.multi-argv　启动程序时保留空串和空格，检查第 32 项及第 4096 个字节。
+<a href=#869 id=869 data-nosnippet>869</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_spawn_multi_argv_testcase();
+<a href=#870 id=870 data-nosnippet>870</a>    <span class="doccomment">/// SPAWN-02 · spawn.queue-owner　子任务借用父任务的另一条队列启动程序，应得 -1。两条队列之后仍能收发消息。
+<a href=#871 id=871 data-nosnippet>871</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_spawn_queue_owner_testcase();
+<a href=#872 id=872 data-nosnippet>872</a>    <span class="doccomment">/// SPAWN-03 · spawn.queue-empty　队列里还留着 n，启动应返回 -16，并保留这条消息。
+<a href=#873 id=873 data-nosnippet>873</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_spawn_queue_empty_testcase();
+<a href=#874 id=874 data-nosnippet>874</a>    <span class="doccomment">/// SPAWN-04 · spawn.queue-unbound　第一次启动的关联还在。用原队列和备用队列再次启动，都应得 -16。
+<a href=#875 id=875 data-nosnippet>875</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_spawn_queue_unbound_testcase();
+<a href=#876 id=876 data-nosnippet>876</a>    <span class="doccomment">/// SPAWN-05 · spawn.reserved-send　完成队列还在等通知，普通发送应返回 -16，不能占用通知的位置。
+<a href=#877 id=877 data-nosnippet>877</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_spawn_reserved_send_testcase();
+<a href=#878 id=878 data-nosnippet>878</a>    <span class="doccomment">/// SPAWN-06 · spawn.repeated-foreground　依次等到两个不同的子任务退出，再收发 n，不能多出一条旧通知。
+<a href=#879 id=879 data-nosnippet>879</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_spawn_repeated_foreground_testcase();
+<a href=#880 id=880 data-nosnippet>880</a>
+<a href=#881 id=881 data-nosnippet>881</a>    <span class="doccomment">/// 用普通队列接收完成通知。试一次接收失败，再试提前删除队列。
+<a href=#882 id=882 data-nosnippet>882</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_group_completion_testcase();
+<a href=#883 id=883 data-nosnippet>883</a>    <span class="doccomment">/// 只跑本组的 C 用户程序。
+<a href=#884 id=884 data-nosnippet>884</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_group_completion_c_testcase();
+<a href=#885 id=885 data-nosnippet>885</a>    <span class="doccomment">/// 只跑本组的 Rust 用户程序。
+<a href=#886 id=886 data-nosnippet>886</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_group_completion_rust_testcase();
+<a href=#887 id=887 data-nosnippet>887</a>    <span class="doccomment">/// MQ-07 · mq.completion-reservation　先用坏地址接收，再读出已回收子任务的唯一一条通知，状态为 23。领完才能发送普通消息。
+<a href=#888 id=888 data-nosnippet>888</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_mq_completion_reservation_testcase();
+<a href=#889 id=889 data-nosnippet>889</a>    <span class="doccomment">/// MQ-07 · C　回收子任务后再领取通知。
+<a href=#890 id=890 data-nosnippet>890</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_mq_completion_reservation_c_testcase();
+<a href=#891 id=891 data-nosnippet>891</a>    <span class="doccomment">/// MQ-07 · Rust　回收子任务后再领取通知。
+<a href=#892 id=892 data-nosnippet>892</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_mq_completion_reservation_rust_testcase();
+<a href=#893 id=893 data-nosnippet>893</a>    <span class="doccomment">/// MQ-08 · mq.completion-cancel　子任务运行时删掉完成队列。重建后仍能装下 16 条普通消息，没有混进旧通知。
+<a href=#894 id=894 data-nosnippet>894</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_mq_completion_cancel_testcase();
+<a href=#895 id=895 data-nosnippet>895</a>    <span class="doccomment">/// MQ-08 · C　父任务删除队列，子任务继续执行。
+<a href=#896 id=896 data-nosnippet>896</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_mq_completion_cancel_c_testcase();
+<a href=#897 id=897 data-nosnippet>897</a>    <span class="doccomment">/// MQ-08 · Rust　父任务删除队列，子任务继续执行。
+<a href=#898 id=898 data-nosnippet>898</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_10_case_mq_completion_cancel_rust_testcase();
+<a href=#899 id=899 data-nosnippet>899</a>}
+<a href=#900 id=900 data-nosnippet>900</a>
+<a href=#901 id=901 data-nosnippet>901</a><span class="comment">// 实验十一　运行应用、出错恢复和资源回收
+<a href=#902 id=902 data-nosnippet>902</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#903 id=903 data-nosnippet>903</a>    <span class="doccomment">/// 先让 shell 能退出并回收前台任务。随后会在同一次开机中反复启动应用。
+<a href=#904 id=904 data-nosnippet>904</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_testcase();
+<a href=#905 id=905 data-nosnippet>905</a>
+<a href=#906 id=906 data-nosnippet>906</a>    <span class="doccomment">/// 让 C 任务计数、Rust 任务定时输出，检查抢占和同址隔离。
+<a href=#907 id=907 data-nosnippet>907</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_group_concurrency_testcase();
+<a href=#908 id=908 data-nosnippet>908</a>    <span class="doccomment">/// CONCURRENT-01 · scheduler.concurrent-isolation　C 一直计数，Rust 在两次睡眠之间输出。两边都要有进展，写入同一虚拟地址互不影响。
+<a href=#909 id=909 data-nosnippet>909</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_scheduler_concurrent_isolation_testcase();
+<a href=#910 id=910 data-nosnippet>910</a>
+<a href=#911 id=911 data-nosnippet>911</a>    <span class="doccomment">/// 交错执行创建、退出、删除队列和接收通知，检查回收时机。
+<a href=#912 id=912 data-nosnippet>912</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_group_lifecycle_testcase();
+<a href=#913 id=913 data-nosnippet>913</a>    <span class="doccomment">/// LIFECYCLE-01 · lifecycle.repeated-spawn　第八个子任务先退出再接收。九个任务号各不相同，每次恰好收到一条通知。
+<a href=#914 id=914 data-nosnippet>914</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_lifecycle_repeated_spawn_testcase();
+<a href=#915 id=915 data-nosnippet>915</a>    <span class="doccomment">/// LIFECYCLE-02 · lifecycle.early-exit　先后改变正常退出和异常终止的顺序，分别核对通知里的任务号、状态和原因。
+<a href=#916 id=916 data-nosnippet>916</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_lifecycle_early_exit_testcase();
+<a href=#917 id=917 data-nosnippet>917</a>    <span class="doccomment">/// LIFECYCLE-03 · lifecycle.delete-cancel　原读取返回 -9，父任务读到 x，子任务仍能继续到退出。
+<a href=#918 id=918 data-nosnippet>918</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_lifecycle_delete_cancel_testcase();
+<a href=#919 id=919 data-nosnippet>919</a>    <span class="doccomment">/// LIFECYCLE-04 · lifecycle.owner-exit　父任务退出后，子任务仍能等到 k。新建的队列不收到旧通知。
+<a href=#920 id=920 data-nosnippet>920</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_lifecycle_owner_exit_testcase();
+<a href=#921 id=921 data-nosnippet>921</a>    <span class="doccomment">/// LIFECYCLE-05 · lifecycle.resource-baseline　反复启动、删队列和所有者退出后，比较可分配的页、任务和队列数量。
+<a href=#922 id=922 data-nosnippet>922</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_lifecycle_resource_baseline_testcase();
+<a href=#923 id=923 data-nosnippet>923</a>
+<a href=#924 id=924 data-nosnippet>924</a>    <span class="doccomment">/// 通过 shell 在编辑器里改文件，再用 cat 读回来。
+<a href=#925 id=925 data-nosnippet>925</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_group_shell_file_testcase();
+<a href=#926 id=926 data-nosnippet>926</a>    <span class="doccomment">/// SHELL-FILE-01 · shell.file-roundtrip　在同一内核上检查三次编辑会话，核对终端重绘和 cat 读回的每个字节。
+<a href=#927 id=927 data-nosnippet>927</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_shell_file_roundtrip_testcase();
+<a href=#928 id=928 data-nosnippet>928</a>
+<a href=#929 id=929 data-nosnippet>929</a>    <span class="doccomment">/// 输入不存在的命令，或让装入和运行失败，观察 shell 还能否继续接收命令。
+<a href=#930 id=930 data-nosnippet>930</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_group_shell_recovery_testcase();
+<a href=#931 id=931 data-nosnippet>931</a>    <span class="doccomment">/// SHELL-RECOVERY-01 · shell.recovery.missing-file　输入 missing，启动返回 -2，shell 接着读命令。
+<a href=#932 id=932 data-nosnippet>932</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_shell_recovery_missing_file_testcase();
+<a href=#933 id=933 data-nosnippet>933</a>    <span class="doccomment">/// SHELL-RECOVERY-02 · shell.recovery.bad-elf　输入 badelf，装载返回 -8，不能创建子任务。下一次提示符仍应出现。
+<a href=#934 id=934 data-nosnippet>934</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_shell_recovery_bad_elf_testcase();
+<a href=#935 id=935 data-nosnippet>935</a>    <span class="doccomment">/// SHELL-RECOVERY-03 · shell.recovery.memory-exhaustion　取走所有普通页后启动返回 -12。归还页后能用原来的完成队列再次启动。
+<a href=#936 id=936 data-nosnippet>936</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_shell_recovery_memory_exhaustion_testcase();
+<a href=#937 id=937 data-nosnippet>937</a>    <span class="doccomment">/// SHELL-RECOVERY-04 · shell.recovery.task-trap　等到状态 -1、原因 2 的通知，shell 重新取得输入。
+<a href=#938 id=938 data-nosnippet>938</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_shell_recovery_task_trap_testcase();
+<a href=#939 id=939 data-nosnippet>939</a>
+<a href=#940 id=940 data-nosnippet>940</a>    <span class="doccomment">/// 让同一个 shell 连续启动程序，再检查任务号、队列和可用页数。
+<a href=#941 id=941 data-nosnippet>941</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_group_soak_testcase();
+<a href=#942 id=942 data-nosnippet>942</a>    <span class="doccomment">/// SOAK-01 · soak.exhaustion-rollback-and-recovery　创建失败不留下通知。归还页后应能完成八轮，收齐 2048 条记录。
+<a href=#943 id=943 data-nosnippet>943</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_soak_exhaustion_rollback_and_recovery_testcase();
+<a href=#944 id=944 data-nosnippet>944</a>    <span class="doccomment">/// SOAK-02 · soak.repeated-c　每轮启动 256 个子任务。核对四轮的退出值、通知数和 1024 个不同的任务号。
+<a href=#945 id=945 data-nosnippet>945</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_soak_repeated_c_testcase();
+<a href=#946 id=946 data-nosnippet>946</a>    <span class="doccomment">/// SOAK-03 · soak.repeated-rust　用 Rust 连跑四轮，核对完成通知、任务号和队列删除，四个父任务都以 0 退出。
+<a href=#947 id=947 data-nosnippet>947</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_soak_repeated_rust_testcase();
+<a href=#948 id=948 data-nosnippet>948</a>    <span class="doccomment">/// SOAK-04 · soak.missing-entry-recovery　找不到程序时没有子任务。cat 找不到文件时已有子任务，并以 1 退出。
+<a href=#949 id=949 data-nosnippet>949</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_soak_missing_entry_recovery_testcase();
+<a href=#950 id=950 data-nosnippet>950</a>    <span class="doccomment">/// SOAK-05 · soak.same-run-resource-baseline　保持同一个 shell 和队列，比较 2048 次启动前后的资源数。最后回收 shell，再核对所有普通页。
+<a href=#951 id=951 data-nosnippet>951</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_11_case_soak_same_run_resource_baseline_testcase();
+<a href=#952 id=952 data-nosnippet>952</a>}
+<a href=#953 id=953 data-nosnippet>953</a>
+<a href=#954 id=954 data-nosnippet>954</a><span class="comment">// 实验十二　图形、按键与 mGBA
+<a href=#955 id=955 data-nosnippet>955</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#956 id=956 data-nosnippet>956</a>    <span class="doccomment">/// 选做。准备好 DMA、显示、按键和前台应用，给测试留下空闲的 GPU。
+<a href=#957 id=957 data-nosnippet>957</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_testcase();
+<a href=#958 id=958 data-nosnippet>958</a>
+<a href=#959 id=959 data-nosnippet>959</a>    <span class="doccomment">/// 申请、固定、解除固定和释放缓冲区。检查设备能看到的字节范围。
+<a href=#960 id=960 data-nosnippet>960</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_group_dma_testcase();
+<a href=#961 id=961 data-nosnippet>961</a>    <span class="doccomment">/// DMA-01 · graphics.dma.alignment-translation-oom　申请 4097 字节，查询跨页地址，耗尽后重试。归还再申请，旧租约不能继续用。
+<a href=#962 id=962 data-nosnippet>962</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_dma_alignment_translation_oom_testcase();
+<a href=#963 id=963 data-nosnippet>963</a>    <span class="doccomment">/// DMA-02 · graphics.dma.device-completion-reuse　显示蓝帧期间不能归还设备还在访问的页。再试页耗尽时提交图像，归还页后重试。
+<a href=#964 id=964 data-nosnippet>964</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_dma_device_completion_reuse_testcase();
+<a href=#965 id=965 data-nosnippet>965</a>
+<a href=#966 id=966 data-nosnippet>966</a>    <span class="doccomment">/// 试无效帧、很窄的画面和边界像素，观察哪一帧留在屏幕上。
+<a href=#967 id=967 data-nosnippet>967</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_group_frame_boundaries_testcase();
+<a href=#968 id=968 data-nosnippet>968</a>    <span class="doccomment">/// FRAME-05 · graphics.frame.invalid-format　宽、高和长度不变，仅将 BGRA8888 改成不支持的格式 2，应报参数错误。
+<a href=#969 id=969 data-nosnippet>969</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_invalid_format_testcase();
+<a href=#970 id=970 data-nosnippet>970</a>    <span class="doccomment">/// FRAME-06 · graphics.frame.short-length　64 行 64 列只给 16383 字节，不能自行补齐。
+<a href=#971 id=971 data-nosnippet>971</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_short_length_testcase();
+<a href=#972 id=972 data-nosnippet>972</a>    <span class="doccomment">/// FRAME-07 · graphics.frame.long-length　64 行 64 列给 16385 字节，应先拒绝错误长度，不读多余的字节。
+<a href=#973 id=973 data-nosnippet>973</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_long_length_testcase();
+<a href=#974 id=974 data-nosnippet>974</a>    <span class="doccomment">/// FRAME-08 · graphics.frame.zero-width　提交宽 0、高 1 的图像，应报参数错误，不能当作清屏。
+<a href=#975 id=975 data-nosnippet>975</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_zero_width_testcase();
+<a href=#976 id=976 data-nosnippet>976</a>    <span class="doccomment">/// FRAME-09 · graphics.frame.zero-height　提交宽 1、高 0 的图像，即使字节数也为零，仍应报参数错误。
+<a href=#977 id=977 data-nosnippet>977</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_zero_height_testcase();
+<a href=#978 id=978 data-nosnippet>978</a>    <span class="doccomment">/// FRAME-10 · graphics.frame.width-over-max　长度符合宽高，宽度却比上限 1280 多一列，应报参数错误。
+<a href=#979 id=979 data-nosnippet>979</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_width_over_max_testcase();
+<a href=#980 id=980 data-nosnippet>980</a>    <span class="doccomment">/// FRAME-11 · graphics.frame.height-over-max　长度符合宽高，高度却比上限 720 多一行，应报参数错误。
+<a href=#981 id=981 data-nosnippet>981</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_height_over_max_testcase();
+<a href=#982 id=982 data-nosnippet>982</a>    <span class="doccomment">/// FRAME-12 · graphics.frame.unmapped-range　先显示蓝帧，再试整帧越界、最后一个像素越界和地址溢出。原画面不变。
+<a href=#983 id=983 data-nosnippet>983</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_unmapped_range_testcase();
+<a href=#984 id=984 data-nosnippet>984</a>
+<a href=#985 id=985 data-nosnippet>985</a>    <span class="doccomment">/// 让用户程序画图、读取按键并检查输入溢出。
+<a href=#986 id=986 data-nosnippet>986</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_group_graphics_workloads_testcase();
+<a href=#987 id=987 data-nosnippet>987</a>    <span class="doccomment">/// FRAME-01 · graphics.frame.solid-copy　提交成功立刻把数组涂红，屏幕的 4096 个像素仍应全蓝。
+<a href=#988 id=988 data-nosnippet>988</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_solid_copy_testcase();
+<a href=#989 id=989 data-nosnippet>989</a>    <span class="doccomment">/// FRAME-02 · graphics.frame.checkerboard　左上角是黑色，每隔八个像素换色。逐个检查位置和颜色。
+<a href=#990 id=990 data-nosnippet>990</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_checkerboard_testcase();
+<a href=#991 id=991 data-nosnippet>991</a>    <span class="doccomment">/// FRAME-03 · graphics.frame.minimum　先显示一个紫色像素，再看驱动怎样用最后一列和最后一行补足 16 个像素。
+<a href=#992 id=992 data-nosnippet>992</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_minimum_testcase();
+<a href=#993 id=993 data-nosnippet>993</a>    <span class="doccomment">/// FRAME-04 · graphics.frame.maximum-border　上下两边红蓝，左右两边绿白。角点按上下边取色，并检查内部全部像素。
+<a href=#994 id=994 data-nosnippet>994</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_frame_maximum_border_testcase();
+<a href=#995 id=995 data-nosnippet>995</a>    <span class="doccomment">/// INPUT-01 · graphics.input.empty　空读应立即返回。反复读取时，同伴仍能做完 32 次睡眠。
+<a href=#996 id=996 data-nosnippet>996</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_input_empty_testcase();
+<a href=#997 id=997 data-nosnippet>997</a>    <span class="doccomment">/// INPUT-02 · graphics.input.keyboard-a-press-release　写入失败保留按键。请求一条不拆组，换足够大的缓冲区能读到按下和松开。
+<a href=#998 id=998 data-nosnippet>998</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_input_keyboard_a_press_release_testcase();
+<a href=#999 id=999 data-nosnippet>999</a>    <span class="doccomment">/// INPUT-03 · graphics.input.overflow-recover　满队列再来一组，先读到丢弃 66 条的标记，随后仍能收取三组更新。
+<a href=#1000 id=1000 data-nosnippet>1000</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_input_overflow_recover_testcase();
+<a href=#1001 id=1001 data-nosnippet>1001</a>
+<a href=#1002 id=1002 data-nosnippet>1002</a>    <span class="doccomment">/// 用测试 ROM 运行 50 帧，核对画面并检查退出后归还的资源。
+<a href=#1003 id=1003 data-nosnippet>1003</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_group_mgba_testcase();
+<a href=#1004 id=1004 data-nosnippet>1004</a>    <span class="doccomment">/// MGBA-01 · graphics.mgba.rom-load-display-input　运行测试 ROM，确认第 16、32、48 帧依次为蓝、红、蓝。第 50 帧结束后检查回收。
+<a href=#1005 id=1005 data-nosnippet>1005</a>    </span><span class="kw">pub fn </span>oslab_judge_lab_12_case_graphics_mgba_rom_load_display_input_testcase();
+<a href=#1006 id=1006 data-nosnippet>1006</a>}
+</code></pre></div></section></main></body></html>

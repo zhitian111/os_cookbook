@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["PAGE_SIZE","PAGE_SIZE_PHYS"],"enum":["Error"],"fn":["align_up","align_up_phys","pages"],"macro":[["read_config",1],["write_config",1]],"mod":["config","device","hal","queue","transport"],"struct":["UniqueMmioPointer"],"type":["Result"]};

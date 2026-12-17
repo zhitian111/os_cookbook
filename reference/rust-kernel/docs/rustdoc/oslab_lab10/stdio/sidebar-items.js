@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["change_stdin_owner","completion_cancelled","on_task_exit","owns_stdin","poll_stdin","read_stdin","set_stdin_owner","write"],"static":["INPUT"],"struct":["Input"]};

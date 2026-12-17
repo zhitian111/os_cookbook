@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/graphics_api.rs`."><title>graphics_api.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_lab12" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_lab12/</div>graphics_api.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! GPU 和键盘通过同一张回调表向本内核申请 DMA 内存。
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! 驱动可以复制租约描述符。释放后，页和 Vec 的槽位都可以重用，
+<a href=#4 id=4 data-nosnippet>4</a>//! 因此向外只给本次分配的编号。查找时不解引用传回来的 cookie。
+<a href=#5 id=5 data-nosnippet>5</a></span><span class="kw">use crate</span>::{dma, runtime::KernelCell};
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span><span class="kw">crate</span>::lab_api::{OslabVgpuDmaOps <span class="kw">as </span>Ops, OslabVgpuLease <span class="kw">as </span>Lease};
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>alloc::vec::Vec;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>core::{ffi::c_void, ptr};
+<a href=#9 id=9 data-nosnippet>9</a>
+<a href=#10 id=10 data-nosnippet>10</a><span class="doccomment">/// 显卡和键盘共用的在用租约表。驱动只持有副本，归属和使用状态始终以内核记录为准。
+<a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">struct </span>Table {
+<a href=#12 id=12 data-nosnippet>12</a>    <span class="doccomment">/// 从 1 开始的下一个令牌。回绕到 0 时停止发放，避免旧副本误指新分配。
+<a href=#13 id=13 data-nosnippet>13</a>    </span>next: usize,
+<a href=#14 id=14 data-nosnippet>14</a>    <span class="doccomment">/// 一项对应一次未释放的分配，保存编号与真正持有物理页的租约。表内位置可以变动。
+<a href=#15 id=15 data-nosnippet>15</a>    </span>live: Vec&lt;(usize, dma::Lease)&gt;,
+<a href=#16 id=16 data-nosnippet>16</a>}
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="doccomment">/// 单核内核保存的唯一租约表。表本身的地址固定，内部数组在扩容时可以搬迁。
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">static </span>TABLE: KernelCell&lt;Table&gt; = KernelCell::new(Table {
+<a href=#20 id=20 data-nosnippet>20</a>    next: <span class="number">1</span>,
+<a href=#21 id=21 data-nosnippet>21</a>    live: Vec::new(),
+<a href=#22 id=22 data-nosnippet>22</a>});
+<a href=#23 id=23 data-nosnippet>23</a>
+<a href=#24 id=24 data-nosnippet>24</a><span class="doccomment">/// 返回用于识别本表的上下文地址。驱动原样交回它即可，无需解引用。
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">fn </span>owner() -&gt; <span class="kw-2">*mut </span>c_void {
+<a href=#26 id=26 data-nosnippet>26</a>    <span class="comment">// 取静态表自身的地址，不取内部 Vec 的数据指针，扩容不会改变它。
+<a href=#27 id=27 data-nosnippet>27</a>    </span>(<span class="kw-2">&amp;</span><span class="kw">raw const </span>TABLE).cast_mut().cast()
+<a href=#28 id=28 data-nosnippet>28</a>}
+<a href=#29 id=29 data-nosnippet>29</a>
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">impl </span>Table {
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="doccomment">/// 把驱动传回的 `view` 与在用记录逐项比较，返回此刻的下标。
+<a href=#32 id=32 data-nosnippet>32</a>    /// 外来、已释放或任一字段被改动的副本返回 `None`。移除记录后不能再用旧下标。
+<a href=#33 id=33 data-nosnippet>33</a>    </span><span class="kw">fn </span>locate(<span class="kw-2">&amp;</span><span class="self">self</span>, view: <span class="kw-2">&amp;</span>Lease) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<a href=#34 id=34 data-nosnippet>34</a>        <span class="kw">if </span>view.owner != owner() {
+<a href=#35 id=35 data-nosnippet>35</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#36 id=36 data-nosnippet>36</a>        }
+<a href=#37 id=37 data-nosnippet>37</a>        <span class="comment">// 只沿内核的记录查找。cookie 仅携带编号，不能按指针去读取内容。
+<a href=#38 id=38 data-nosnippet>38</a>        </span><span class="self">self</span>.live.iter().position(|(id, lease)| {
+<a href=#39 id=39 data-nosnippet>39</a>            <span class="kw-2">*</span>id == view.cookie.addr()
+<a href=#40 id=40 data-nosnippet>40</a>                &amp;&amp; lease.cpu_base().cast() == view.cpu
+<a href=#41 id=41 data-nosnippet>41</a>                &amp;&amp; lease.physical_base() == view.gpa
+<a href=#42 id=42 data-nosnippet>42</a>                &amp;&amp; lease.requested_size() == view.bytes
+<a href=#43 id=43 data-nosnippet>43</a>        })
+<a href=#44 id=44 data-nosnippet>44</a>    }
+<a href=#45 id=45 data-nosnippet>45</a>}
+<a href=#46 id=46 data-nosnippet>46</a>
+<a href=#47 id=47 data-nosnippet>47</a><span class="doccomment">/// 确认 `ctx` 来自本表后，在独占借用期间执行一次 `f` 并返回其结果。
+<a href=#48 id=48 data-nosnippet>48</a>/// 来源不符时不调用闭包，直接返回 `None`。访问期间不调度，不重入回调。
+<a href=#49 id=49 data-nosnippet>49</a></span><span class="kw">fn </span>with_table&lt;R&gt;(ctx: <span class="kw-2">*mut </span>c_void, f: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span>Table) -&gt; <span class="prelude-ty">Option</span>&lt;R&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;R&gt; {
+<a href=#50 id=50 data-nosnippet>50</a>    <span class="comment">// 先核对调用者，借用只在下方的闭包调用期间存活。
+<a href=#51 id=51 data-nosnippet>51</a>    </span><span class="kw">if </span>ctx != owner() {
+<a href=#52 id=52 data-nosnippet>52</a>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#53 id=53 data-nosnippet>53</a>    }
+<a href=#54 id=54 data-nosnippet>54</a>    TABLE.with(f)
+<a href=#55 id=55 data-nosnippet>55</a>}
+<a href=#56 id=56 data-nosnippet>56</a>
+<a href=#57 id=57 data-nosnippet>57</a><span class="doccomment">/// 从 `ctx` 对应的表中申请 `bytes` 个有效字节，物理地址按 `alignment` 字节对齐。
+<a href=#58 id=58 data-nosnippet>58</a>/// 长度须非零，对齐至少一页。仅成功时写出 `out` 并返回 `true`。
+<a href=#59 id=59 data-nosnippet>59</a>/// 失败可能是无合适的连续页，也可能是保存租约的表无法扩容。
+<a href=#60 id=60 data-nosnippet>60</a>///
+<a href=#61 id=61 data-nosnippet>61</a>/// # Safety
+<a href=#62 id=62 data-nosnippet>62</a>/// 非空 `out` 必须对齐且能写入一份完整租约。调用期间独占驱动。
+<a href=#63 id=63 data-nosnippet>63</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>allocate(
+<a href=#64 id=64 data-nosnippet>64</a>    ctx: <span class="kw-2">*mut </span>c_void,
+<a href=#65 id=65 data-nosnippet>65</a>    bytes: usize,
+<a href=#66 id=66 data-nosnippet>66</a>    alignment: usize,
+<a href=#67 id=67 data-nosnippet>67</a>    out: <span class="kw-2">*mut </span>Lease,
+<a href=#68 id=68 data-nosnippet>68</a>) -&gt; bool {
+<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">if </span>out.is_null() {
+<a href=#70 id=70 data-nosnippet>70</a>        <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#71 id=71 data-nosnippet>71</a>    }
+<a href=#72 id=72 data-nosnippet>72</a>    with_table(ctx, |table| {
+<a href=#73 id=73 data-nosnippet>73</a>        <span class="kw">if </span>table.next == <span class="number">0 </span>{
+<a href=#74 id=74 data-nosnippet>74</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#75 id=75 data-nosnippet>75</a>        }
+<a href=#76 id=76 data-nosnippet>76</a>        <span class="comment">// 先给新记录留好位置，免得取到了连续页，却没有地方记下租约。
+<a href=#77 id=77 data-nosnippet>77</a>        </span>table.live.try_reserve(<span class="number">1</span>).ok()<span class="question-mark">?</span>;
+<a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">let </span>lease = dma::Lease::allocate(bytes, alignment)<span class="question-mark">?</span>;
+<a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">let </span>id = table.next;
+<a href=#80 id=80 data-nosnippet>80</a>        <span class="comment">// 给驱动两种地址。CPU 写内存用高地址，设备描述符要填物理地址。
+<a href=#81 id=81 data-nosnippet>81</a>        </span><span class="kw">let </span>view = Lease {
+<a href=#82 id=82 data-nosnippet>82</a>            owner: ctx,
+<a href=#83 id=83 data-nosnippet>83</a>            cookie: ptr::without_provenance_mut(id),
+<a href=#84 id=84 data-nosnippet>84</a>            cpu: lease.cpu_base().cast(),
+<a href=#85 id=85 data-nosnippet>85</a>            bytes,
+<a href=#86 id=86 data-nosnippet>86</a>            gpa: lease.physical_base(),
+<a href=#87 id=87 data-nosnippet>87</a>        };
+<a href=#88 id=88 data-nosnippet>88</a>        table.next = id.wrapping_add(<span class="number">1</span>);
+<a href=#89 id=89 data-nosnippet>89</a>        <span class="comment">// 登记成功后才写输出。编号递增，即使页被复用也能认出过期句柄。
+<a href=#90 id=90 data-nosnippet>90</a>        </span>table.live.push((id, lease));
+<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">unsafe </span>{ ptr::write(out, view) };
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="prelude-val">Some</span>(<span class="bool-val">true</span>)
+<a href=#93 id=93 data-nosnippet>93</a>    })
+<a href=#94 id=94 data-nosnippet>94</a>    .unwrap_or(<span class="bool-val">false</span>)
+<a href=#95 id=95 data-nosnippet>95</a>}
+<a href=#96 id=96 data-nosnippet>96</a>
+<a href=#97 id=97 data-nosnippet>97</a><span class="doccomment">/// 核对 `ctx` 和 `handle`，对整段页面进行固定。过期、重复固定或空句柄返回 `false`。
+<a href=#98 id=98 data-nosnippet>98</a>///
+<a href=#99 id=99 data-nosnippet>99</a>/// # Safety
+<a href=#100 id=100 data-nosnippet>100</a>/// 非空句柄需对齐、可读且已初始化。固定只阻止页被回收。驱动仍须逐个跟踪在途请求，
+<a href=#101 id=101 data-nosnippet>101</a>/// 不得覆盖设备还在使用的槽，其他空槽可以继续填入新请求。
+<a href=#102 id=102 data-nosnippet>102</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>pin(ctx: <span class="kw-2">*mut </span>c_void, handle: <span class="kw-2">*mut </span>Lease) -&gt; bool {
+<a href=#103 id=103 data-nosnippet>103</a>    with_table(ctx, |table| {
+<a href=#104 id=104 data-nosnippet>104</a>        <span class="kw">let </span>i = table.locate(<span class="kw">unsafe </span>{ handle.as_ref()<span class="question-mark">? </span>})<span class="question-mark">?</span>;
+<a href=#105 id=105 data-nosnippet>105</a>        <span class="comment">// 从内核记录检查当前状态，不能只根据驱动手里的副本判断。
+<a href=#106 id=106 data-nosnippet>106</a>        </span><span class="prelude-val">Some</span>(table.live[i].<span class="number">1</span>.pin_for_device())
+<a href=#107 id=107 data-nosnippet>107</a>    })
+<a href=#108 id=108 data-nosnippet>108</a>    .unwrap_or(<span class="bool-val">false</span>)
+<a href=#109 id=109 data-nosnippet>109</a>}
+<a href=#110 id=110 data-nosnippet>110</a>
+<a href=#111 id=111 data-nosnippet>111</a><span class="doccomment">/// 解除 `ctx` 名下 `handle` 的固定，允许后续归还。无效副本不影响其他租约。
+<a href=#112 id=112 data-nosnippet>112</a>///
+<a href=#113 id=113 data-nosnippet>113</a>/// # Safety
+<a href=#114 id=114 data-nosnippet>114</a>/// 非空句柄须对齐且可读。要确认整段都不再有设备访问。请求从未提交时可回滚，
+<a href=#115 id=115 data-nosnippet>115</a>/// 否则应等相关请求全部完成或确认复位。超时不能证明设备停止访问。
+<a href=#116 id=116 data-nosnippet>116</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>unpin(ctx: <span class="kw-2">*mut </span>c_void, handle: <span class="kw-2">*mut </span>Lease) {
+<a href=#117 id=117 data-nosnippet>117</a>    with_table(ctx, |table| {
+<a href=#118 id=118 data-nosnippet>118</a>        <span class="kw">let </span>i = table.locate(<span class="kw">unsafe </span>{ handle.as_ref()<span class="question-mark">? </span>})<span class="question-mark">?</span>;
+<a href=#119 id=119 data-nosnippet>119</a>        <span class="comment">// 只能解除自己的固定。完成一条请求时，同页的其他槽可能仍然在用。
+<a href=#120 id=120 data-nosnippet>120</a>        </span><span class="kw">unsafe </span>{ table.live[i].<span class="number">1</span>.device_access_completed() };
+<a href=#121 id=121 data-nosnippet>121</a>        <span class="prelude-val">Some</span>(())
+<a href=#122 id=122 data-nosnippet>122</a>    });
+<a href=#123 id=123 data-nosnippet>123</a>}
+<a href=#124 id=124 data-nosnippet>124</a>
+<a href=#125 id=125 data-nosnippet>125</a><span class="doccomment">/// 在 `ctx` 中找到 `handle`，从起点偏移 `offset` 字节查询连续的 `bytes` 字节。
+<a href=#126 id=126 data-nosnippet>126</a>/// 区间须非空且完全落在申请长度内。成功才把来宾物理地址写入 `out` 并返回 `true`。
+<a href=#127 id=127 data-nosnippet>127</a>///
+<a href=#128 id=128 data-nosnippet>128</a>/// # Safety
+<a href=#129 id=129 data-nosnippet>129</a>/// 非空句柄须对齐且可读。非空输出位置须能独占写入一个对齐的 `u64`。
+<a href=#130 id=130 data-nosnippet>130</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>gpa(
+<a href=#131 id=131 data-nosnippet>131</a>    ctx: <span class="kw-2">*mut </span>c_void,
+<a href=#132 id=132 data-nosnippet>132</a>    handle: <span class="kw-2">*const </span>Lease,
+<a href=#133 id=133 data-nosnippet>133</a>    offset: usize,
+<a href=#134 id=134 data-nosnippet>134</a>    bytes: usize,
+<a href=#135 id=135 data-nosnippet>135</a>    out: <span class="kw-2">*mut </span>u64,
+<a href=#136 id=136 data-nosnippet>136</a>) -&gt; bool {
+<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">if </span>out.is_null() {
+<a href=#138 id=138 data-nosnippet>138</a>        <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#139 id=139 data-nosnippet>139</a>    }
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">let </span>address = with_table(ctx, |table| {
+<a href=#141 id=141 data-nosnippet>141</a>        <span class="kw">let </span>i = table.locate(<span class="kw">unsafe </span>{ handle.as_ref()<span class="question-mark">? </span>})<span class="question-mark">?</span>;
+<a href=#142 id=142 data-nosnippet>142</a>        table.live[i].<span class="number">1</span>.address_for(offset, bytes)
+<a href=#143 id=143 data-nosnippet>143</a>    });
+<a href=#144 id=144 data-nosnippet>144</a>    <span class="comment">// 先把整个区间查完。失败时连一个字节也不写到输出位置。
+<a href=#145 id=145 data-nosnippet>145</a>    </span><span class="kw">let </span><span class="prelude-val">Some</span>(address) = address <span class="kw">else </span>{
+<a href=#146 id=146 data-nosnippet>146</a>        <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#147 id=147 data-nosnippet>147</a>    };
+<a href=#148 id=148 data-nosnippet>148</a>    <span class="kw">unsafe </span>{ ptr::write(out, address) };
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="bool-val">true
+<a href=#150 id=150 data-nosnippet>150</a></span>}
+<a href=#151 id=151 data-nosnippet>151</a>
+<a href=#152 id=152 data-nosnippet>152</a><span class="doccomment">/// 把 `ctx` 中 `handle` 对应的物理页还给页池。成功清空这个副本并返回 `true`。
+<a href=#153 id=153 data-nosnippet>153</a>/// 设备仍在使用、句柄无效或归还失败时返回 `false`，记录不变。
+<a href=#154 id=154 data-nosnippet>154</a>///
+<a href=#155 id=155 data-nosnippet>155</a>/// # Safety
+<a href=#156 id=156 data-nosnippet>156</a>/// 非空句柄须对齐、已初始化且可读写。归还后不能再沿用指向这段缓冲区的指针。
+<a href=#157 id=157 data-nosnippet>157</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>release(ctx: <span class="kw-2">*mut </span>c_void, handle: <span class="kw-2">*mut </span>Lease) -&gt; bool {
+<a href=#158 id=158 data-nosnippet>158</a>    with_table(ctx, |table| {
+<a href=#159 id=159 data-nosnippet>159</a>        <span class="kw">let </span>i = table.locate(<span class="kw">unsafe </span>{ handle.as_ref()<span class="question-mark">? </span>})<span class="question-mark">?</span>;
+<a href=#160 id=160 data-nosnippet>160</a>        <span class="kw">if </span>!table.live[i].<span class="number">1</span>.checked_release() {
+<a href=#161 id=161 data-nosnippet>161</a>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="bool-val">false</span>);
+<a href=#162 id=162 data-nosnippet>162</a>        }
+<a href=#163 id=163 data-nosnippet>163</a>        <span class="comment">// 真正归还以后才删除记录。即使外面还留有副本，locate 也找不到旧编号了。
+<a href=#164 id=164 data-nosnippet>164</a>        </span>table.live.swap_remove(i);
+<a href=#165 id=165 data-nosnippet>165</a>        <span class="kw">unsafe </span>{ ptr::write_bytes(handle, <span class="number">0</span>, <span class="number">1</span>) };
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="prelude-val">Some</span>(<span class="bool-val">true</span>)
+<a href=#167 id=167 data-nosnippet>167</a>    })
+<a href=#168 id=168 data-nosnippet>168</a>    .unwrap_or(<span class="bool-val">false</span>)
+<a href=#169 id=169 data-nosnippet>169</a>}
+<a href=#170 id=170 data-nosnippet>170</a>
+<a href=#171 id=171 data-nosnippet>171</a><span class="doccomment">/// 驱动轮询时做一次短暂停顿。这里只需统一签名中的占位参数，无需操作租约表。
+<a href=#172 id=172 data-nosnippet>172</a>///
+<a href=#173 id=173 data-nosnippet>173</a>/// # Safety
+<a href=#174 id=174 data-nosnippet>174</a>/// 驱动仍持有队列，调用期间不得切换到另一个会重入此驱动的任务。
+<a href=#175 id=175 data-nosnippet>175</a></span><span class="kw">unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>yield_now(<span class="kw">_</span>: <span class="kw-2">*mut </span>c_void) {
+<a href=#176 id=176 data-nosnippet>176</a>    <span class="comment">// 暂停对状态寄存器的紧密轮询，不把控制权交给调度器。
+<a href=#177 id=177 data-nosnippet>177</a>    </span>core::hint::spin_loop();
+<a href=#178 id=178 data-nosnippet>178</a>}
+<a href=#179 id=179 data-nosnippet>179</a>
+<a href=#180 id=180 data-nosnippet>180</a><span class="doccomment">/// 按驱动约定排列的六个回调。函数地址和上下文在整个开机期间都有效。
+<a href=#181 id=181 data-nosnippet>181</a></span><span class="kw">static </span>OPS: Ops = Ops {
+<a href=#182 id=182 data-nosnippet>182</a>    allocate,
+<a href=#183 id=183 data-nosnippet>183</a>    pin,
+<a href=#184 id=184 data-nosnippet>184</a>    unpin,
+<a href=#185 id=185 data-nosnippet>185</a>    gpa,
+<a href=#186 id=186 data-nosnippet>186</a>    release,
+<a href=#187 id=187 data-nosnippet>187</a>    yield_now,
+<a href=#188 id=188 data-nosnippet>188</a>};
+<a href=#189 id=189 data-nosnippet>189</a>
+<a href=#190 id=190 data-nosnippet>190</a><span class="doccomment">/// 把所有者地址写入 `context` 并返回共享操作表。输出指针为空时直接返回空指针。
+<a href=#191 id=191 data-nosnippet>191</a>///
+<a href=#192 id=192 data-nosnippet>192</a>/// # Safety
+<a href=#193 id=193 data-nosnippet>193</a>/// 非空 `context` 必须对齐且能写入一个指针。驱动每次回调都要原样传回该值。
+<a href=#194 id=194 data-nosnippet>194</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#195 id=195 data-nosnippet>195</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_dma_ops(context: <span class="kw-2">*mut *mut </span>c_void) -&gt; <span class="kw-2">*const </span>Ops {
+<a href=#196 id=196 data-nosnippet>196</a>    <span class="kw">if </span>context.is_null() {
+<a href=#197 id=197 data-nosnippet>197</a>        <span class="kw">return </span>ptr::null();
+<a href=#198 id=198 data-nosnippet>198</a>    }
+<a href=#199 id=199 data-nosnippet>199</a>    <span class="comment">// 传出的是静态表的标识，不能给驱动一个可能因数组扩容而失效的元素地址。
+<a href=#200 id=200 data-nosnippet>200</a>    </span><span class="kw">unsafe </span>{ context.write(owner()) };
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw-2">&amp;</span>OPS
+<a href=#202 id=202 data-nosnippet>202</a>}
+<a href=#203 id=203 data-nosnippet>203</a>
+<a href=#204 id=204 data-nosnippet>204</a><span class="doccomment">/// 从已映射的窗口中借用第一块显卡的寄存器首地址。无设备时返回空指针。
+<a href=#205 id=205 data-nosnippet>205</a>/// 驱动按 32 位寄存器访问，窗口在内核中保持映射。
+<a href=#206 id=206 data-nosnippet>206</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#207 id=207 data-nosnippet>207</a></span><span class="kw">pub extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_gpu_mmio() -&gt; <span class="kw-2">*mut </span>u32 {
+<a href=#208 id=208 data-nosnippet>208</a>    <span class="comment">// 16 是显卡的设备号。此处只取第一个匹配窗口。
+<a href=#209 id=209 data-nosnippet>209</a>    </span><span class="kw">crate</span>::devices::matching(<span class="number">16</span>)
+<a href=#210 id=210 data-nosnippet>210</a>        .next()
+<a href=#211 id=211 data-nosnippet>211</a>        .map_or(ptr::null_mut(), |address| address <span class="kw">as </span><span class="kw-2">*mut </span>u32)
+<a href=#212 id=212 data-nosnippet>212</a>}
+</code></pre></div></section></main></body></html>

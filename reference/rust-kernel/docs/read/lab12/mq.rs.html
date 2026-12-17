@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab12 / mq.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十二　从一个像素到一帧画面（选做）</a> / lab12</div>
+  <div class="headline"><h1>mq.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab11/mq.rs.html">上一步 lab11</a><a class="" href="../complete/mq.rs.html">下一步 complete</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! 消息进 records，等消息的任务号进 waiters。接收者醒来后还得重看队首，
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>//! 因为它等 CPU 的这段时间，别人也可能来收。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>use crate::{abi, runtime::KernelCell, task, user_copy};
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>use alloc::collections::VecDeque;
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/// 发送方提供的 72 字节请求。只有长度和载荷由发送方选择，`requested_kind` 必须填 0。
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>type Message = abi::oslab_mq_message;
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>/// 接收方读到的 96 字节记录。普通消息和内核生成的完成通知共用这种布局。
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>type Record = abi::oslab_mq_record;
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>/// 全内核可分配的队列槽数，槽号从 0 开始且小于该值。
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>const SLOTS: usize = abi::MQ_QUEUE_SLOTS as usize;
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>/// 按槽号索引的定长队列表。槽可以复用，旧编号会被代次检查拒绝。
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>type Queues = [Queue; SLOTS];
+</code></span><span class="line  comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>/// 一次完成通知的预约。内核可能先回收孩子，父任务稍后才读记录，因此只保留任务号，退出结果另存入队列。
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>#[derive(Clone, Copy)]
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>struct Completion {
+</code></span><span class="line  comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    /// 持有队列的父任务号。同一父任务同时至多有一条尚未解除的预约。
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    owner: u64,
+</code></span><span class="line  comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    /// 将来报告退出结果的子任务号，独立于可能被复用的任务槽号。
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>    child: u64,
+</code></span><span class="line  comment" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    /// 完成记录是否已投递。投递后仍保留预约，直到成功接收或队列被删除。
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    queued: bool,
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>}
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>
+</code></span><span class="line  comment" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>/// 队列表的一个槽。消息和阻塞的接收者分别排队，队列被删除时只保留代次供后续分配使用。
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>struct Queue {
+</code></span><span class="line  comment" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>    /// 已经分配过的次数。首次分配从 0 增为 1，达到 31 位上限后不再复用。
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>    generation: u32,
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>    /// 队列创建者。`None` 是空槽，`Some(0)` 表示由内核创建。
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>    owner: Option&lt;u64&gt;,
+</code></span><span class="line  comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>    /// 先发先收的记录副本，最多容纳 `MQ_RECORDS_PER_QUEUE` 条，成功写给用户才移除队首。
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    records: VecDeque&lt;Record&gt;,
+</code></span><span class="line  comment" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    /// 按阻塞先后保存任务号。同一任务只登记一次，每投递一条记录最多取出一个等待者。
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    waiters: VecDeque&lt;u64&gt;,
+</code></span><span class="line  comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    /// `Some` 表示专供一个孩子的完成通知使用，此时即使记录为空也拒绝普通发送。
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>    completion: Option&lt;Completion&gt;,
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>}
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>impl Queue {
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    /// 开机时的空槽，没有所有者、待收记录或等待者。删除时须保留代次，不能直接用它覆盖旧槽。
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    const EMPTY: Self = Self {
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>        generation: 0,
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>        owner: None,
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>        records: VecDeque::new(),
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>        waiters: VecDeque::new(),
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>        completion: None,
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    };
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>
+</code></span><span class="line  comment" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    /// 将本队列的代次和已核实的下标 `slot` 编为正队列号。第 32 到 62 位存放代次，低 32 位存放槽号。
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    fn id(&amp;self, slot: usize) -&gt; u64 {
+</code></span><span class="line  comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>        // 先扩宽再左移，避免在 32 位整数中移掉整个代次字段。
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>        (u64::from(self.generation) &lt;&lt; 32) | slot as u64
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    }
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>
+</code></span><span class="line  comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>    /// 将一条完整的 `record` 放在队尾。成功返回应唤醒的任务号，没人等待时返回 `Ok(None)`。
+</code></span><span class="line  comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>    /// 队满返回 `EAGAIN`，记录和等待表都保持原状。调用者归还队列表后再唤醒任务。
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>    fn publish(&amp;mut self, record: Record) -&gt; Result&lt;Option&lt;u64&gt;, i64&gt; {
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>        if self.records.len() == abi::MQ_RECORDS_PER_QUEUE as usize {
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>            return Err(abi::EAGAIN);
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>        }
+</code></span><span class="line  comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>        // 从等待表取走任务号只表示可以唤醒。记录仍留在队列中，直到有人成功接收。
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        self.records.push_back(record);
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>        Ok(self.waiters.pop_front())
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>    }
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>}
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>
+</code></span><span class="line  comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>/// 所有任务共用的队列表。只在短操作中借用，在唤醒、阻塞或切换任务之前要先结束借用。
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>static QUEUES: KernelCell&lt;Queues&gt; = KernelCell::new([const { Queue::EMPTY }; SLOTS]);
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>
+</code></span><span class="line  comment" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>/// 核对 `id` 是否仍指向 `queues` 中创建时的队列。成功返回槽号，编码非法返回 `EINVAL`，
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>/// 队列已删除或槽被重新分配返回 `EIDRM`。
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>fn live(queues: &amp;Queues, id: u64) -&gt; Result&lt;usize, i64&gt; {
+</code></span><span class="line  comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>    // 低半部用作数组下标，先在索引前检查范围。代次 0 从未分配，最高位为 1 的编号会和负错误码冲突。
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>    let slot = id as u32 as usize;
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>    let generation = (id &gt;&gt; 32) as u32;
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>    if slot &gt;= SLOTS || generation == 0 || generation &gt; abi::MQ_QUEUE_GENERATION_MAX {
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>        return Err(abi::EINVAL);
+</code></span><span class="line" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>    }
+</code></span><span class="line" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    let q = &amp;queues[slot];
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>    if q.owner.is_none() || q.generation != generation {
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>        return Err(abi::EIDRM);
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    }
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    Ok(slot)
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>}
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>
+</code></span><span class="line  comment" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>/// 为已核实的 `owner` 分配空队列，内核使用任务号 0。优先使用最低槽号。
+</code></span><span class="line  comment" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>/// 成功返回含新代次的队列号，无空槽可用时返回 `ENOSPC`。
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>fn create(owner: u64) -&gt; Result&lt;u64, i64&gt; {
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    QUEUES.with(|queues| {
+</code></span><span class="line  comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>        // 即使槽空闲，代次用尽也不能再选。若回绕到 1，最早的旧编号会重新生效。
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>        let (slot, q) = queues
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>            .iter_mut()
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>            .enumerate()
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>            .find(|(_, q)| q.owner.is_none() &amp;&amp; q.generation &lt; abi::MQ_QUEUE_GENERATION_MAX)
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>            .ok_or(abi::ENOSPC)?;
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>        q.generation += 1;
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>        q.owner = Some(owner);
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>        Ok(q.id(slot))
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    })
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>}
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>
+</code></span><span class="line  comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>/// 以 `owner` 身份删除 `id` 指定的队列，丢弃未读记录并唤醒所有等待者。
+</code></span><span class="line  comment" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>/// 成功返回 `Ok(())`，编号非法、队列已删除、非创建者分别返回 `EINVAL`、`EIDRM`、`EPERM`。
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>fn destroy(owner: u64, id: u64) -&gt; Result&lt;(), i64&gt; {
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>    let (waiters, binding) = QUEUES.with(|queues| {
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>        let slot = live(queues, id)?;
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>        let q = &amp;mut queues[slot];
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>        if q.owner != Some(owner) {
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>            return Err(abi::EPERM);
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>        }
+</code></span><span class="line  comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>        // 先清除所有者，使等待者重查旧编号时得到 EIDRM。保留代次供下次创建时递增。
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>        q.owner = None;
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>        q.records.clear();
+</code></span><span class="line  comment" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>        // 移走等待表和预约，将原位置恢复为空。后面通知调度器时已归还队列表。
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>        Ok((core::mem::take(&amp;mut q.waiters), q.completion.take()))
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>    })?;
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>    for waiter in waiters {
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>        task::wake(waiter);
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>    }
+</code></span><span class="line  comment" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>    // 预约随队列取消，也要让前台输入的管理代码判断能否把标准输入交还父任务。
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>    if let Some(c) = binding {
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>        crate::stdio::completion_cancelled(c.owner, c.child);
+</code></span><span class="line" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    }
+</code></span><span class="line" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    Ok(())
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>}
+</code></span><span class="line" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>
+</code></span><span class="line  comment" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>/// 清理退出的 `owner` 留下的队列关系。它可能创建了甲队列，又在等乙队列。
+</code></span><span class="line  comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>/// 删除甲，在乙中只撤掉自己的等待，其他任务仍可继续使用乙。
+</code></span><span class="line" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>pub fn on_task_exit(owner: u64) {
+</code></span><span class="line" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>    let mut ids = [None; SLOTS];
+</code></span><span class="line" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>    QUEUES.with(|queues| {
+</code></span><span class="line  comment" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>        // 先遍历整张表，移除退出者的等待，同时记下它拥有的队列号。
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>        for (slot, q) in queues.iter_mut().enumerate() {
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>            q.waiters.retain(|id| *id != owner);
+</code></span><span class="line" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>            if q.owner == Some(owner) {
+</code></span><span class="line" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>                ids[slot] = Some(q.id(slot));
+</code></span><span class="line" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>            }
+</code></span><span class="line" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>        }
+</code></span><span class="line" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>    });
+</code></span><span class="line  comment" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>    // destroy 也会借用 QUEUES，因此要等上面的闭包退出后，才逐个删除记下的队列。
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>    for id in ids.into_iter().flatten() {
+</code></span><span class="line" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>        destroy(owner, id).expect(&quot;退出时删除自己创建的队列&quot;);
+</code></span><span class="line" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>    }
+</code></span><span class="line" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>}
+</code></span><span class="line" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>
+</code></span><span class="line  comment" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>/// 只检查 `queues` 中 `id` 所指的槽能否由 `owner` 预约，成功返回槽号且不修改队列。
+</code></span><span class="line  comment" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>/// 沿用编号检查的错误，非创建者返回 `EPERM`，非空或存在冲突预约返回 `EBUSY`。
+</code></span><span class="line" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>fn available(queues: &amp;Queues, owner: u64, id: u64) -&gt; Result&lt;usize, i64&gt; {
+</code></span><span class="line" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>    let slot = live(queues, id)?;
+</code></span><span class="line" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>    let q = &amp;queues[slot];
+</code></span><span class="line" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>    if q.owner != Some(owner) {
+</code></span><span class="line" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>        return Err(abi::EPERM);
+</code></span><span class="line" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>    }
+</code></span><span class="line  comment" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>    // 即使本槽空闲，父任务也可能在另一个槽中留有尚未领走的通知，必须检查整张表。
+</code></span><span class="line" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>    if !q.records.is_empty()
+</code></span><span class="line" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>        || q.completion.is_some()
+</code></span><span class="line" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>        || queues
+</code></span><span class="line" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>            .iter()
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>            .filter_map(|q| q.completion)
+</code></span><span class="line" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>            .any(|c| c.owner == owner)
+</code></span><span class="line" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>    {
+</code></span><span class="line" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>        return Err(abi::EBUSY);
+</code></span><span class="line" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>    }
+</code></span><span class="line" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>    Ok(slot)
+</code></span><span class="line" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>}
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>
+</code></span><span class="line  comment" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>/// 在装入程序前检查父任务 `owner` 是否可以预约队列 `id`。
+</code></span><span class="line  comment" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>/// 可用返回 `Ok(())`，失败沿用 `available` 的正错误号。这里不占用队列，装载失败时无需撤销。
+</code></span><span class="line" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>pub fn validate_completion(owner: u64, id: u64) -&gt; Result&lt;(), i64&gt; {
+</code></span><span class="line  comment" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>    // 这时还没有子任务号，检查通过也不把槽号带出借用范围。真正预约时会重新检查。
+</code></span><span class="line" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>    QUEUES.with(|queues| available(queues, owner, id).map(|_| ()))
+</code></span><span class="line" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>}
+</code></span><span class="line" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>
+</code></span><span class="line  comment" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code>/// 给父任务 `owner` 的队列 `id` 预约子任务 `child` 的退出通知，成功返回 `Ok(())`。
+</code></span><span class="line  comment" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code>/// S 态可以直接关联已就绪的孩子，spawn 则在装好程序后、孩子入队前调用。
+</code></span><span class="line  comment" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>/// 队列不合格时返回资格检查的错误，孩子已有预约返回 `EBUSY`。失败时不改变原预约。
+</code></span><span class="line" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="第 178 行"></a><code>pub fn reserve_completion(owner: u64, id: u64, child: u64) -&gt; Result&lt;(), i64&gt; {
+</code></span><span class="line" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="第 179 行"></a><code>    QUEUES.with(|queues| {
+</code></span><span class="line" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="第 180 行"></a><code>        let slot = available(queues, owner, id)?;
+</code></span><span class="line  comment" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="第 181 行"></a><code>        // 父任务和队列已通过检查。再核对孩子，确保同一个退出结果只会向一条队列报告。
+</code></span><span class="line" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="第 182 行"></a><code>        if queues
+</code></span><span class="line" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="第 183 行"></a><code>            .iter()
+</code></span><span class="line" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="第 184 行"></a><code>            .filter_map(|q| q.completion)
+</code></span><span class="line" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="第 185 行"></a><code>            .any(|c| c.child == child)
+</code></span><span class="line" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="第 186 行"></a><code>        {
+</code></span><span class="line" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="第 187 行"></a><code>            return Err(abi::EBUSY);
+</code></span><span class="line" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="第 188 行"></a><code>        }
+</code></span><span class="line  comment" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code>        // 先建立关联，孩子尚未退出，记录仍为空。这时就要阻止普通发送占用队列。
+</code></span><span class="line" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="第 190 行"></a><code>        queues[slot].completion = Some(Completion {
+</code></span><span class="line" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="第 191 行"></a><code>            owner,
+</code></span><span class="line" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="第 192 行"></a><code>            child,
+</code></span><span class="line" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="第 193 行"></a><code>            queued: false,
+</code></span><span class="line" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="第 194 行"></a><code>        });
+</code></span><span class="line" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="第 195 行"></a><code>        Ok(())
+</code></span><span class="line" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="第 196 行"></a><code>    })
+</code></span><span class="line" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="第 197 行"></a><code>}
+</code></span><span class="line" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="第 198 行"></a><code>
+</code></span><span class="line  comment" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="第 199 行"></a><code>/// 查询 `child` 应当把标准输入交还给谁。返回尚有预约的父任务号，父任务已退出或取消了通知则返回 `None`。
+</code></span><span class="line" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="第 200 行"></a><code>pub fn foreground_parent(child: u64) -&gt; Option&lt;u64&gt; {
+</code></span><span class="line" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="第 201 行"></a><code>    QUEUES.with(|queues| {
+</code></span><span class="line" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="第 202 行"></a><code>        queues
+</code></span><span class="line  comment" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="第 203 行"></a><code>            // 每个孩子最多关联一个槽。跳过没有预约的队列，从剩余关联中取出父任务号。
+</code></span><span class="line" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="第 204 行"></a><code>            .iter()
+</code></span><span class="line" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="第 205 行"></a><code>            .filter_map(|q| q.completion)
+</code></span><span class="line" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="第 206 行"></a><code>            .find(|c| c.child == child)
+</code></span><span class="line" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="第 207 行"></a><code>            .map(|c| c.owner)
+</code></span><span class="line" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="第 208 行"></a><code>    })
+</code></span><span class="line" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="第 209 行"></a><code>}
+</code></span><span class="line" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="第 210 行"></a><code>
+</code></span><span class="line  comment" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="第 211 行"></a><code>/// 为 `child` 投递一次完成记录。`reason` 区分主动退出和用户异常，`status` 分别取退出参数的低八位或 -1。
+</code></span><span class="line  comment" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="第 212 行"></a><code>/// 没有预约或已投递时直接结束，成功入队可唤醒一名接收者。领走通知前仍禁止普通消息占用队列。
+</code></span><span class="line" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="第 213 行"></a><code>pub fn complete_task(child: u64, status: i32, reason: u32) {
+</code></span><span class="line" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="第 214 行"></a><code>    let waiter = QUEUES.with(|queues| {
+</code></span><span class="line  comment" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="第 215 行"></a><code>        // 闭包返回 Option。找不到未投递的关联时，问号使闭包返回 None，外层也就不唤醒任务。
+</code></span><span class="line" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="第 216 行"></a><code>        let q = queues
+</code></span><span class="line" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="第 217 行"></a><code>            .iter_mut()
+</code></span><span class="line" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="第 218 行"></a><code>            .find(|q| q.completion.is_some_and(|c| c.child == child &amp;&amp; !c.queued))?;
+</code></span><span class="line  comment" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="第 219 行"></a><code>        // 预约时队列为空，之后不能发送普通消息，因此必定有空位。退出结果按值保存，不再依赖任务槽。
+</code></span><span class="line" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="第 220 行"></a><code>        assert!(q.records.is_empty());
+</code></span><span class="line" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="第 221 行"></a><code>        let record = Record {
+</code></span><span class="line" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="第 222 行"></a><code>            kind: abi::MQ_RECORD_KIND_TASK_COMPLETION,
+</code></span><span class="line" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="第 223 行"></a><code>            payload_length: 0,
+</code></span><span class="line" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="第 224 行"></a><code>            source_task_id: child,
+</code></span><span class="line" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="第 225 行"></a><code>            completion_status: status,
+</code></span><span class="line" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="第 226 行"></a><code>            completion_reason: reason,
+</code></span><span class="line" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="第 227 行"></a><code>            reserved_zero: 0,
+</code></span><span class="line" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="第 228 行"></a><code>            payload: [0; abi::MQ_PAYLOAD_BYTES as usize],
+</code></span><span class="line" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="第 229 行"></a><code>        };
+</code></span><span class="line  comment" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="第 230 行"></a><code>        // 记录已投递和预约已解除是两个时刻。接收成功才会把 completion 设回 None。
+</code></span><span class="line" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="第 231 行"></a><code>        q.completion.as_mut().unwrap().queued = true;
+</code></span><span class="line" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="第 232 行"></a><code>        q.publish(record).expect(&quot;空队列已为孩子预留位置&quot;)
+</code></span><span class="line" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="第 233 行"></a><code>    });
+</code></span><span class="line" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="第 234 行"></a><code>    if let Some(id) = waiter {
+</code></span><span class="line" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="第 235 行"></a><code>        task::wake(id);
+</code></span><span class="line" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="第 236 行"></a><code>    }
+</code></span><span class="line" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="第 237 行"></a><code>}
+</code></span><span class="line" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="第 238 行"></a><code>
+</code></span><span class="line  comment" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="第 239 行"></a><code>/// 以 `source` 为来源向队列 `id` 发送一条普通消息。`request` 在检查队列号和预约状态后才读取请求，
+</code></span><span class="line  comment" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="第 240 行"></a><code>/// 可以来自内核，也可以从用户空间复制。成功入队返回 `Ok(())`，最多唤醒一名接收者。
+</code></span><span class="line  comment" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="第 241 行"></a><code>/// 编号和复制错误原样传递，预约中返回 `EBUSY`，格式非法返回 `EINVAL`，队满返回 `EAGAIN`。
+</code></span><span class="line" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="第 242 行"></a><code>fn send(source: u64, id: u64, request: impl FnOnce() -&gt; Result&lt;Message, i64&gt;) -&gt; Result&lt;(), i64&gt; {
+</code></span><span class="line" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="第 243 行"></a><code>    let waiter = QUEUES.with(|queues| {
+</code></span><span class="line" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="第 244 行"></a><code>        let slot = live(queues, id)?;
+</code></span><span class="line" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="第 245 行"></a><code>        let q = &amp;mut queues[slot];
+</code></span><span class="line" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="第 246 行"></a><code>        if q.completion.is_some() {
+</code></span><span class="line" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="第 247 行"></a><code>            return Err(abi::EBUSY);
+</code></span><span class="line" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="第 248 行"></a><code>        }
+</code></span><span class="line  comment" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="第 249 行"></a><code>        // 推迟取请求可以先报告队列本身的错误。有效前缀允许包含零，末尾补齐部分则必须全为零。
+</code></span><span class="line" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="第 250 行"></a><code>        let message = request()?;
+</code></span><span class="line" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="第 251 行"></a><code>        let length = message.payload_length as usize;
+</code></span><span class="line" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="第 252 行"></a><code>        if message.requested_kind != 0
+</code></span><span class="line" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="第 253 行"></a><code>            || length &gt; message.payload.len()
+</code></span><span class="line" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="第 254 行"></a><code>            || message.payload[length..].iter().any(|&amp;b| b != 0)
+</code></span><span class="line" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="第 255 行"></a><code>        {
+</code></span><span class="line" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="第 256 行"></a><code>            return Err(abi::EINVAL);
+</code></span><span class="line" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="第 257 行"></a><code>        }
+</code></span><span class="line  comment" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="第 258 行"></a><code>        // 用户无法指定记录类型或冒充其他任务。完成状态、原因和保留位都由内核置零。
+</code></span><span class="line" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="第 259 行"></a><code>        q.publish(Record {
+</code></span><span class="line" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="第 260 行"></a><code>            kind: abi::MQ_RECORD_KIND_ORDINARY,
+</code></span><span class="line" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="第 261 行"></a><code>            payload_length: message.payload_length,
+</code></span><span class="line" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="第 262 行"></a><code>            source_task_id: source,
+</code></span><span class="line" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="第 263 行"></a><code>            completion_status: 0,
+</code></span><span class="line" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="第 264 行"></a><code>            completion_reason: 0,
+</code></span><span class="line" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="第 265 行"></a><code>            reserved_zero: 0,
+</code></span><span class="line" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="第 266 行"></a><code>            payload: message.payload,
+</code></span><span class="line" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="第 267 行"></a><code>        })
+</code></span><span class="line" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="第 268 行"></a><code>    })?;
+</code></span><span class="line  comment" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="第 269 行"></a><code>    // 退出闭包后已经归还队列表，才把最早登记的接收者交给调度器。
+</code></span><span class="line" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="第 270 行"></a><code>    if let Some(id) = waiter {
+</code></span><span class="line" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="第 271 行"></a><code>        task::wake(id);
+</code></span><span class="line" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="第 272 行"></a><code>    }
+</code></span><span class="line" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="第 273 行"></a><code>    Ok(())
+</code></span><span class="line" id="L274"><a href="#L274" tabindex="-1" data-n="274" aria-label="第 274 行"></a><code>}
+</code></span><span class="line" id="L275"><a href="#L275" tabindex="-1" data-n="275" aria-label="第 275 行"></a><code>
+</code></span><span class="line  comment" id="L276"><a href="#L276" tabindex="-1" data-n="276" aria-label="第 276 行"></a><code>/// 从当前任务的用户地址 `ptr` 复制一份发送请求，返回按 ABI 解码的内核副本。
+</code></span><span class="line  comment" id="L277"><a href="#L277" tabindex="-1" data-n="277" aria-label="第 277 行"></a><code>/// 地址可能未对齐或跨页，回绕或不可读时返回复制层的正错误号。请求内容留给 `send` 校验。
+</code></span><span class="line" id="L278"><a href="#L278" tabindex="-1" data-n="278" aria-label="第 278 行"></a><code>fn user_message(ptr: usize) -&gt; Result&lt;Message, i64&gt; {
+</code></span><span class="line  comment" id="L279"><a href="#L279" tabindex="-1" data-n="279" aria-label="第 279 行"></a><code>    // 先按字节复制全部请求。内核数组的对齐也只有一个字节，最后要用 read_unaligned 读结构体。
+</code></span><span class="line" id="L280"><a href="#L280" tabindex="-1" data-n="280" aria-label="第 280 行"></a><code>    let mut bytes = [0; core::mem::size_of::&lt;Message&gt;()];
+</code></span><span class="line" id="L281"><a href="#L281" tabindex="-1" data-n="281" aria-label="第 281 行"></a><code>    task::with_current_space(|s| user_copy::copy_in(s, ptr, &amp;mut bytes))
+</code></span><span class="line" id="L282"><a href="#L282" tabindex="-1" data-n="282" aria-label="第 282 行"></a><code>        .map_err(user_copy::Error::errno)?;
+</code></span><span class="line  comment" id="L283"><a href="#L283" tabindex="-1" data-n="283" aria-label="第 283 行"></a><code>    // Message 只含无符号整数和字节数组，任意位模式都有效。
+</code></span><span class="line" id="L284"><a href="#L284" tabindex="-1" data-n="284" aria-label="第 284 行"></a><code>    Ok(unsafe { bytes.as_ptr().cast::&lt;Message&gt;().read_unaligned() })
+</code></span><span class="line" id="L285"><a href="#L285" tabindex="-1" data-n="285" aria-label="第 285 行"></a><code>}
+</code></span><span class="line" id="L286"><a href="#L286" tabindex="-1" data-n="286" aria-label="第 286 行"></a><code>
+</code></span><span class="line  comment" id="L287"><a href="#L287" tabindex="-1" data-n="287" aria-label="第 287 行"></a><code>/// 让当前任务 `receiver` 从队列 `id` 接收一条记录，写到用户地址 `ptr`，成功返回 `Ok(())`。
+</code></span><span class="line  comment" id="L288"><a href="#L288" tabindex="-1" data-n="288" aria-label="第 288 行"></a><code>/// 队列为空会阻塞。队列号或目的区有误时返回正错误号，等待期间被删除则返回 `EIDRM`。
+</code></span><span class="line  comment" id="L289"><a href="#L289" tabindex="-1" data-n="289" aria-label="第 289 行"></a><code>/// 写出失败时不取走队首，下一次仍可重试。
+</code></span><span class="line" id="L290"><a href="#L290" tabindex="-1" data-n="290" aria-label="第 290 行"></a><code>fn receive(receiver: u64, id: u64, ptr: usize) -&gt; Result&lt;(), i64&gt; {
+</code></span><span class="line  comment" id="L291"><a href="#L291" tabindex="-1" data-n="291" aria-label="第 291 行"></a><code>    // 即使队列为空，也必须在阻塞前验证能写入一条完整记录，避免坏地址让调用者一直等。
+</code></span><span class="line" id="L292"><a href="#L292" tabindex="-1" data-n="292" aria-label="第 292 行"></a><code>    QUEUES.with(|queues| live(queues, id))?;
+</code></span><span class="line" id="L293"><a href="#L293" tabindex="-1" data-n="293" aria-label="第 293 行"></a><code>    task::with_current_space(|space| {
+</code></span><span class="line" id="L294"><a href="#L294" tabindex="-1" data-n="294" aria-label="第 294 行"></a><code>        user_copy::validate(
+</code></span><span class="line" id="L295"><a href="#L295" tabindex="-1" data-n="295" aria-label="第 295 行"></a><code>            space,
+</code></span><span class="line" id="L296"><a href="#L296" tabindex="-1" data-n="296" aria-label="第 296 行"></a><code>            ptr,
+</code></span><span class="line" id="L297"><a href="#L297" tabindex="-1" data-n="297" aria-label="第 297 行"></a><code>            core::mem::size_of::&lt;Record&gt;(),
+</code></span><span class="line" id="L298"><a href="#L298" tabindex="-1" data-n="298" aria-label="第 298 行"></a><code>            user_copy::Direction::WriteToUser,
+</code></span><span class="line" id="L299"><a href="#L299" tabindex="-1" data-n="299" aria-label="第 299 行"></a><code>        )
+</code></span><span class="line" id="L300"><a href="#L300" tabindex="-1" data-n="300" aria-label="第 300 行"></a><code>    })
+</code></span><span class="line" id="L301"><a href="#L301" tabindex="-1" data-n="301" aria-label="第 301 行"></a><code>    .map_err(user_copy::Error::errno)?;
+</code></span><span class="line" id="L302"><a href="#L302" tabindex="-1" data-n="302" aria-label="第 302 行"></a><code>
+</code></span><span class="line" id="L303"><a href="#L303" tabindex="-1" data-n="303" aria-label="第 303 行"></a><code>    loop {
+</code></span><span class="line" id="L304"><a href="#L304" tabindex="-1" data-n="304" aria-label="第 304 行"></a><code>        let delivered = QUEUES.with(|queues| -&gt; Result&lt;bool, i64&gt; {
+</code></span><span class="line  comment" id="L305"><a href="#L305" tabindex="-1" data-n="305" aria-label="第 305 行"></a><code>            // 每次醒来都重新核对代次和队首。队列可能已被删除，消息也可能已被另一个任务取走。
+</code></span><span class="line" id="L306"><a href="#L306" tabindex="-1" data-n="306" aria-label="第 306 行"></a><code>            let slot = live(queues, id)?;
+</code></span><span class="line" id="L307"><a href="#L307" tabindex="-1" data-n="307" aria-label="第 307 行"></a><code>            let q = &amp;mut queues[slot];
+</code></span><span class="line" id="L308"><a href="#L308" tabindex="-1" data-n="308" aria-label="第 308 行"></a><code>            let Some(record) = q.records.front() else {
+</code></span><span class="line  comment" id="L309"><a href="#L309" tabindex="-1" data-n="309" aria-label="第 309 行"></a><code>                // 只把任务号登记一次。返回 false 后先结束借用，再由外层阻塞当前任务。
+</code></span><span class="line" id="L310"><a href="#L310" tabindex="-1" data-n="310" aria-label="第 310 行"></a><code>                if !q.waiters.contains(&amp;receiver) {
+</code></span><span class="line" id="L311"><a href="#L311" tabindex="-1" data-n="311" aria-label="第 311 行"></a><code>                    q.waiters.push_back(receiver);
+</code></span><span class="line" id="L312"><a href="#L312" tabindex="-1" data-n="312" aria-label="第 312 行"></a><code>                }
+</code></span><span class="line" id="L313"><a href="#L313" tabindex="-1" data-n="313" aria-label="第 313 行"></a><code>                return Ok(false);
+</code></span><span class="line" id="L314"><a href="#L314" tabindex="-1" data-n="314" aria-label="第 314 行"></a><code>            };
+</code></span><span class="line" id="L315"><a href="#L315" tabindex="-1" data-n="315" aria-label="第 315 行"></a><code>
+</code></span><span class="line  comment" id="L316"><a href="#L316" tabindex="-1" data-n="316" aria-label="第 316 行"></a><code>            // ABI 指定的各字段正好占满 96 字节。保持队首不动，直到最后一字节也写成功。
+</code></span><span class="line" id="L317"><a href="#L317" tabindex="-1" data-n="317" aria-label="第 317 行"></a><code>            let bytes = unsafe {
+</code></span><span class="line" id="L318"><a href="#L318" tabindex="-1" data-n="318" aria-label="第 318 行"></a><code>                core::slice::from_raw_parts(
+</code></span><span class="line" id="L319"><a href="#L319" tabindex="-1" data-n="319" aria-label="第 319 行"></a><code>                    core::ptr::from_ref(record).cast(),
+</code></span><span class="line" id="L320"><a href="#L320" tabindex="-1" data-n="320" aria-label="第 320 行"></a><code>                    core::mem::size_of::&lt;Record&gt;(),
+</code></span><span class="line" id="L321"><a href="#L321" tabindex="-1" data-n="321" aria-label="第 321 行"></a><code>                )
+</code></span><span class="line" id="L322"><a href="#L322" tabindex="-1" data-n="322" aria-label="第 322 行"></a><code>            };
+</code></span><span class="line" id="L323"><a href="#L323" tabindex="-1" data-n="323" aria-label="第 323 行"></a><code>            task::with_current_space(|s| user_copy::copy_out(s, ptr, bytes))
+</code></span><span class="line" id="L324"><a href="#L324" tabindex="-1" data-n="324" aria-label="第 324 行"></a><code>                .map_err(user_copy::Error::errno)?;
+</code></span><span class="line  comment" id="L325"><a href="#L325" tabindex="-1" data-n="325" aria-label="第 325 行"></a><code>            // 通知已经完整写给接收者，这时解除预约，普通消息才能再次进入这个队列。
+</code></span><span class="line" id="L326"><a href="#L326" tabindex="-1" data-n="326" aria-label="第 326 行"></a><code>            if record.kind == abi::MQ_RECORD_KIND_TASK_COMPLETION {
+</code></span><span class="line" id="L327"><a href="#L327" tabindex="-1" data-n="327" aria-label="第 327 行"></a><code>                let c = q.completion.take().unwrap();
+</code></span><span class="line" id="L328"><a href="#L328" tabindex="-1" data-n="328" aria-label="第 328 行"></a><code>                assert!(c.queued &amp;&amp; c.child == record.source_task_id);
+</code></span><span class="line" id="L329"><a href="#L329" tabindex="-1" data-n="329" aria-label="第 329 行"></a><code>            }
+</code></span><span class="line" id="L330"><a href="#L330" tabindex="-1" data-n="330" aria-label="第 330 行"></a><code>            q.records.pop_front();
+</code></span><span class="line" id="L331"><a href="#L331" tabindex="-1" data-n="331" aria-label="第 331 行"></a><code>            Ok(true)
+</code></span><span class="line" id="L332"><a href="#L332" tabindex="-1" data-n="332" aria-label="第 332 行"></a><code>        })?;
+</code></span><span class="line" id="L333"><a href="#L333" tabindex="-1" data-n="333" aria-label="第 333 行"></a><code>        if delivered {
+</code></span><span class="line" id="L334"><a href="#L334" tabindex="-1" data-n="334" aria-label="第 334 行"></a><code>            return Ok(());
+</code></span><span class="line" id="L335"><a href="#L335" tabindex="-1" data-n="335" aria-label="第 335 行"></a><code>        }
+</code></span><span class="line  comment" id="L336"><a href="#L336" tabindex="-1" data-n="336" aria-label="第 336 行"></a><code>        // 单核，陷阱处理期间 SIE 关闭。从登记到阻塞之间，没有别的任务能插进来发消息。
+</code></span><span class="line  comment" id="L337"><a href="#L337" tabindex="-1" data-n="337" aria-label="第 337 行"></a><code>        // 归还队列表以后才切栈，发送者才能借到同一张表。
+</code></span><span class="line" id="L338"><a href="#L338" tabindex="-1" data-n="338" aria-label="第 338 行"></a><code>        task::block_current(id);
+</code></span><span class="line" id="L339"><a href="#L339" tabindex="-1" data-n="339" aria-label="第 339 行"></a><code>    }
+</code></span><span class="line" id="L340"><a href="#L340" tabindex="-1" data-n="340" aria-label="第 340 行"></a><code>}
+</code></span><span class="line" id="L341"><a href="#L341" tabindex="-1" data-n="341" aria-label="第 341 行"></a><code>
+</code></span><span class="line  comment" id="L342"><a href="#L342" tabindex="-1" data-n="342" aria-label="第 342 行"></a><code>/// 用 `owner` 的身份创建空队列，0 表示内核。成功返回 0 并把队列号写入 `out`。
+</code></span><span class="line  comment" id="L343"><a href="#L343" tabindex="-1" data-n="343" aria-label="第 343 行"></a><code>/// 空指针或无效任务号返回 `-EINVAL`，没有可用槽返回 `-ENOSPC`，失败时非空输出保持为 0。
+</code></span><span class="line  comment" id="L344"><a href="#L344" tabindex="-1" data-n="344" aria-label="第 344 行"></a><code>///
+</code></span><span class="line  comment" id="L345"><a href="#L345" tabindex="-1" data-n="345" aria-label="第 345 行"></a><code>/// # Safety
+</code></span><span class="line  comment" id="L346"><a href="#L346" tabindex="-1" data-n="346" aria-label="第 346 行"></a><code>/// `out` 非空时须指向内核中一处对齐、可独占写入的 `u64`，调用期间保持有效。
+</code></span><span class="line" id="L347"><a href="#L347" tabindex="-1" data-n="347" aria-label="第 347 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L348"><a href="#L348" tabindex="-1" data-n="348" aria-label="第 348 行"></a><code>pub unsafe extern &quot;C&quot; fn oslab_mq_create(owner: u64, out: *mut u64) -&gt; i32 {
+</code></span><span class="line" id="L349"><a href="#L349" tabindex="-1" data-n="349" aria-label="第 349 行"></a><code>    if out.is_null() {
+</code></span><span class="line" id="L350"><a href="#L350" tabindex="-1" data-n="350" aria-label="第 350 行"></a><code>        return -abi::EINVAL as i32;
+</code></span><span class="line" id="L351"><a href="#L351" tabindex="-1" data-n="351" aria-label="第 351 行"></a><code>    }
+</code></span><span class="line  comment" id="L352"><a href="#L352" tabindex="-1" data-n="352" aria-label="第 352 行"></a><code>    // 先按调用约定清空有效输出，成功分配后才用正队列号覆盖它。
+</code></span><span class="line" id="L353"><a href="#L353" tabindex="-1" data-n="353" aria-label="第 353 行"></a><code>    unsafe { out.write(0) };
+</code></span><span class="line" id="L354"><a href="#L354" tabindex="-1" data-n="354" aria-label="第 354 行"></a><code>    if owner != 0 &amp;&amp; !task::is_live(owner) {
+</code></span><span class="line" id="L355"><a href="#L355" tabindex="-1" data-n="355" aria-label="第 355 行"></a><code>        return -abi::EINVAL as i32;
+</code></span><span class="line" id="L356"><a href="#L356" tabindex="-1" data-n="356" aria-label="第 356 行"></a><code>    }
+</code></span><span class="line" id="L357"><a href="#L357" tabindex="-1" data-n="357" aria-label="第 357 行"></a><code>    match create(owner) {
+</code></span><span class="line" id="L358"><a href="#L358" tabindex="-1" data-n="358" aria-label="第 358 行"></a><code>        Ok(id) =&gt; {
+</code></span><span class="line" id="L359"><a href="#L359" tabindex="-1" data-n="359" aria-label="第 359 行"></a><code>            unsafe { out.write(id) };
+</code></span><span class="line" id="L360"><a href="#L360" tabindex="-1" data-n="360" aria-label="第 360 行"></a><code>            0
+</code></span><span class="line" id="L361"><a href="#L361" tabindex="-1" data-n="361" aria-label="第 361 行"></a><code>        }
+</code></span><span class="line" id="L362"><a href="#L362" tabindex="-1" data-n="362" aria-label="第 362 行"></a><code>        Err(e) =&gt; -e as i32,
+</code></span><span class="line" id="L363"><a href="#L363" tabindex="-1" data-n="363" aria-label="第 363 行"></a><code>    }
+</code></span><span class="line" id="L364"><a href="#L364" tabindex="-1" data-n="364" aria-label="第 364 行"></a><code>}
+</code></span><span class="line" id="L365"><a href="#L365" tabindex="-1" data-n="365" aria-label="第 365 行"></a><code>
+</code></span><span class="line  comment" id="L366"><a href="#L366" tabindex="-1" data-n="366" aria-label="第 366 行"></a><code>/// 用 `owner` 的身份删除 `id` 指向的队列，内核创建的队列传 0。成功返回 0 并唤醒所有等待者。
+</code></span><span class="line  comment" id="L367"><a href="#L367" tabindex="-1" data-n="367" aria-label="第 367 行"></a><code>/// 身份或编号非法、队列过期、权限不足分别返回 `-EINVAL`、`-EIDRM`、`-EPERM`。
+</code></span><span class="line" id="L368"><a href="#L368" tabindex="-1" data-n="368" aria-label="第 368 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L369"><a href="#L369" tabindex="-1" data-n="369" aria-label="第 369 行"></a><code>pub extern &quot;C&quot; fn oslab_mq_destroy(owner: u64, id: u64) -&gt; i32 {
+</code></span><span class="line  comment" id="L370"><a href="#L370" tabindex="-1" data-n="370" aria-label="第 370 行"></a><code>    // 已经退出但尚未回收的任务仍有编号，这里只接受存活任务或内核。
+</code></span><span class="line" id="L371"><a href="#L371" tabindex="-1" data-n="371" aria-label="第 371 行"></a><code>    if owner != 0 &amp;&amp; !task::is_live(owner) {
+</code></span><span class="line" id="L372"><a href="#L372" tabindex="-1" data-n="372" aria-label="第 372 行"></a><code>        return -abi::EINVAL as i32;
+</code></span><span class="line" id="L373"><a href="#L373" tabindex="-1" data-n="373" aria-label="第 373 行"></a><code>    }
+</code></span><span class="line" id="L374"><a href="#L374" tabindex="-1" data-n="374" aria-label="第 374 行"></a><code>    destroy(owner, id).map_or_else(|e| -e as i32, |_| 0)
+</code></span><span class="line" id="L375"><a href="#L375" tabindex="-1" data-n="375" aria-label="第 375 行"></a><code>}
+</code></span><span class="line" id="L376"><a href="#L376" tabindex="-1" data-n="376" aria-label="第 376 行"></a><code>
+</code></span><span class="line  comment" id="L377"><a href="#L377" tabindex="-1" data-n="377" aria-label="第 377 行"></a><code>/// 把 `message` 指向的内核请求发往队列 `id`。`source` 为存活任务号或表示内核的 0。成功返回 0。
+</code></span><span class="line  comment" id="L378"><a href="#L378" tabindex="-1" data-n="378" aria-label="第 378 行"></a><code>/// 身份、编号或消息非法返回 `-EINVAL`，队列过期、已预约、已满分别返回 `-EIDRM`、`-EBUSY`、`-EAGAIN`。
+</code></span><span class="line  comment" id="L379"><a href="#L379" tabindex="-1" data-n="379" aria-label="第 379 行"></a><code>///
+</code></span><span class="line  comment" id="L380"><a href="#L380" tabindex="-1" data-n="380" aria-label="第 380 行"></a><code>/// # Safety
+</code></span><span class="line  comment" id="L381"><a href="#L381" tabindex="-1" data-n="381" aria-label="第 381 行"></a><code>/// `message` 非空时须指向完整、已初始化、对齐且可读的内核消息，调用期间不得改动或释放。
+</code></span><span class="line" id="L382"><a href="#L382" tabindex="-1" data-n="382" aria-label="第 382 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L383"><a href="#L383" tabindex="-1" data-n="383" aria-label="第 383 行"></a><code>pub unsafe extern &quot;C&quot; fn oslab_mq_send(
+</code></span><span class="line" id="L384"><a href="#L384" tabindex="-1" data-n="384" aria-label="第 384 行"></a><code>    source: u64,
+</code></span><span class="line" id="L385"><a href="#L385" tabindex="-1" data-n="385" aria-label="第 385 行"></a><code>    id: u64,
+</code></span><span class="line" id="L386"><a href="#L386" tabindex="-1" data-n="386" aria-label="第 386 行"></a><code>    message: *const abi::oslab_mq_message,
+</code></span><span class="line" id="L387"><a href="#L387" tabindex="-1" data-n="387" aria-label="第 387 行"></a><code>) -&gt; i32 {
+</code></span><span class="line" id="L388"><a href="#L388" tabindex="-1" data-n="388" aria-label="第 388 行"></a><code>    if message.is_null() || source != 0 &amp;&amp; !task::is_live(source) {
+</code></span><span class="line" id="L389"><a href="#L389" tabindex="-1" data-n="389" aria-label="第 389 行"></a><code>        return -abi::EINVAL as i32;
+</code></span><span class="line" id="L390"><a href="#L390" tabindex="-1" data-n="390" aria-label="第 390 行"></a><code>    }
+</code></span><span class="line  comment" id="L391"><a href="#L391" tabindex="-1" data-n="391" aria-label="第 391 行"></a><code>    // 队列检查通过后才按调用约定读取请求。消息由整数字段和定长字节数组组成，可复制到内核记录中。
+</code></span><span class="line" id="L392"><a href="#L392" tabindex="-1" data-n="392" aria-label="第 392 行"></a><code>    send(source, id, || Ok(unsafe { message.read() })).map_or_else(|e| -e as i32, |_| 0)
+</code></span><span class="line" id="L393"><a href="#L393" tabindex="-1" data-n="393" aria-label="第 393 行"></a><code>}
+</code></span><span class="line" id="L394"><a href="#L394" tabindex="-1" data-n="394" aria-label="第 394 行"></a><code>
+</code></span><span class="line  comment" id="L395"><a href="#L395" tabindex="-1" data-n="395" aria-label="第 395 行"></a><code>/// 按队列调用号 `number` 分派。创建忽略 `id`，其余请求把它当作队列号。
+</code></span><span class="line  comment" id="L396"><a href="#L396" tabindex="-1" data-n="396" aria-label="第 396 行"></a><code>/// `pointer` 在发送时指向用户请求，在接收时指向用户输出区，创建和删除不用。
+</code></span><span class="line  comment" id="L397"><a href="#L397" tabindex="-1" data-n="397" aria-label="第 397 行"></a><code>/// 创建成功返回新队列号，其他操作成功返回 0。失败返回正错误号，没有当前任务时返回 `ENOSYS`。
+</code></span><span class="line" id="L398"><a href="#L398" tabindex="-1" data-n="398" aria-label="第 398 行"></a><code>pub fn dispatch(number: usize, id: u64, pointer: usize) -&gt; Result&lt;usize, i64&gt; {
+</code></span><span class="line  comment" id="L399"><a href="#L399" tabindex="-1" data-n="399" aria-label="第 399 行"></a><code>    // 收发和删除只能用当前任务的身份。创建时也由内核把同一个任务号记为队列所有者。
+</code></span><span class="line" id="L400"><a href="#L400" tabindex="-1" data-n="400" aria-label="第 400 行"></a><code>    let owner = task::current_id().ok_or(abi::ENOSYS)?;
+</code></span><span class="line" id="L401"><a href="#L401" tabindex="-1" data-n="401" aria-label="第 401 行"></a><code>    match number {
+</code></span><span class="line" id="L402"><a href="#L402" tabindex="-1" data-n="402" aria-label="第 402 行"></a><code>        abi::SYS_MQ_CREATE =&gt; create(owner).map(|id| id as usize),
+</code></span><span class="line" id="L403"><a href="#L403" tabindex="-1" data-n="403" aria-label="第 403 行"></a><code>        abi::SYS_MQ_DESTROY =&gt; destroy(owner, id).map(|_| 0),
+</code></span><span class="line" id="L404"><a href="#L404" tabindex="-1" data-n="404" aria-label="第 404 行"></a><code>        abi::SYS_MQ_SEND =&gt; send(owner, id, || user_message(pointer)).map(|_| 0),
+</code></span><span class="line" id="L405"><a href="#L405" tabindex="-1" data-n="405" aria-label="第 405 行"></a><code>        abi::SYS_MQ_RECV =&gt; receive(owner, id, pointer).map(|_| 0),
+</code></span><span class="line" id="L406"><a href="#L406" tabindex="-1" data-n="406" aria-label="第 406 行"></a><code>        _ =&gt; unreachable!(&quot;只在处理四个队列系统调用时进入这里&quot;),
+</code></span><span class="line" id="L407"><a href="#L407" tabindex="-1" data-n="407" aria-label="第 407 行"></a><code>    }
+</code></span><span class="line" id="L408"><a href="#L408" tabindex="-1" data-n="408" aria-label="第 408 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

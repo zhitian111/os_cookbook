@@ -1,0 +1,677 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/task.rs`."><title>task.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_reference_kernel" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_reference_kernel/</div>task.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! 调度器和每个任务各有一份内核现场。找一找两处 oslab_task_switch，
+<a href=#2 id=2 data-nosnippet>2</a>//! 沿着它们的两个参数，就能追到一次 yield 从哪张栈出发、在哪张栈上返回。
+<a href=#3 id=3 data-nosnippet>3</a>
+<a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">use </span><span class="kw">crate</span>::runtime::KernelCell;
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use crate</span>::{elf_loader::LoadedProgram, sv39::Space};
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>alloc::collections::VecDeque;
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>core::arch::{asm, global_asm};
+<a href=#8 id=8 data-nosnippet>8</a><span class="macro">global_asm!</span>(<span class="macro">include_str!</span>(<span class="string">"task_switch.S"</span>));
+<a href=#9 id=9 data-nosnippet>9</a>
+<a href=#10 id=10 data-nosnippet>10</a><span class="doccomment">/// 同时占用的任务槽数上限。退出后仍在等 `join` 的任务也占一个槽。
+<a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">const </span>CAPACITY: usize = <span class="number">4</span>;
+<a href=#12 id=12 data-nosnippet>12</a><span class="doccomment">/// 每个任务的内核栈大小，单位为字节。32 KiB 中同时保留陷阱帧和未返回的内核调用。
+<a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">const </span>STACK_SIZE: usize = <span class="number">32 </span>* <span class="number">1024</span>;
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a><span class="doccomment">/// 换栈时保存的内核调用现场。字段顺序对应 `task_switch.S` 中的 `sd` 和 `ld`。
+<a href=#16 id=16 data-nosnippet>16</a>/// 用户寄存器保留在任务栈上的陷阱帧里，因此这里只需保存返回点、栈和跨调用保持的寄存器。
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="attr">#[repr(C)]
+<a href=#18 id=18 data-nosnippet>18</a></span><span class="kw">struct </span>KernelContext {
+<a href=#19 id=19 data-nosnippet>19</a>    <span class="doccomment">/// `ret` 要跳到的内核地址。首次进入预设的函数，以后回到换栈指令序列的调用处。
+<a href=#20 id=20 data-nosnippet>20</a>    </span>ra: usize,
+<a href=#21 id=21 data-nosnippet>21</a>    <span class="doccomment">/// 与 `ra` 配套的内核栈指针。恢复后原来的局部变量仍在原处。
+<a href=#22 id=22 data-nosnippet>22</a>    </span>sp: usize,
+<a href=#23 id=23 data-nosnippet>23</a>    <span class="doccomment">/// 按调用约定由被调函数保持的 `s0` 到 `s11`，每项占 8 字节。
+<a href=#24 id=24 data-nosnippet>24</a>    </span>s: [usize; <span class="number">12</span>],
+<a href=#25 id=25 data-nosnippet>25</a>}
+<a href=#26 id=26 data-nosnippet>26</a>
+<a href=#27 id=27 data-nosnippet>27</a><span class="doccomment">/// 在编译期核对汇编访问的布局。前两个双字保存 `ra` 和 `sp`，从偏移 16 起保存 `s0` 到 `s11`。
+<a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">const _</span>: () = {
+<a href=#29 id=29 data-nosnippet>29</a>    <span class="macro">assert!</span>(size_of::&lt;KernelContext&gt;() == <span class="number">112</span>);
+<a href=#30 id=30 data-nosnippet>30</a>    <span class="macro">assert!</span>(<span class="macro">core::mem::offset_of!</span>(KernelContext, ra) == <span class="number">0</span>);
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="macro">assert!</span>(<span class="macro">core::mem::offset_of!</span>(KernelContext, sp) == <span class="number">8</span>);
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="macro">assert!</span>(<span class="macro">core::mem::offset_of!</span>(KernelContext, s) == <span class="number">16</span>);
+<a href=#33 id=33 data-nosnippet>33</a>};
+<a href=#34 id=34 data-nosnippet>34</a>
+<a href=#35 id=35 data-nosnippet>35</a><span class="kw">impl </span>KernelContext {
+<a href=#36 id=36 data-nosnippet>36</a>    <span class="doccomment">/// 调用者第一次切出以前的空保存区。汇编写入有效返回点和栈指针后才能恢复。
+<a href=#37 id=37 data-nosnippet>37</a>    </span><span class="kw">const </span>EMPTY: <span class="self">Self </span>= <span class="self">Self </span>{
+<a href=#38 id=38 data-nosnippet>38</a>        ra: <span class="number">0</span>,
+<a href=#39 id=39 data-nosnippet>39</a>        sp: <span class="number">0</span>,
+<a href=#40 id=40 data-nosnippet>40</a>        s: [<span class="number">0</span>; <span class="number">12</span>],
+<a href=#41 id=41 data-nosnippet>41</a>    };
+<a href=#42 id=42 data-nosnippet>42</a>
+<a href=#43 id=43 data-nosnippet>43</a>    <span class="doccomment">/// 为尚未运行的任务构造第一份内核现场。`entry` 是不会返回的内核入口，
+<a href=#44 id=44 data-nosnippet>44</a>    /// `top` 是 16 字节对齐的内核栈顶。第一次恢复也执行 `ret`，借它跳到 `entry`。
+<a href=#45 id=45 data-nosnippet>45</a>    </span><span class="kw">fn </span>entry(entry: <span class="kw">extern </span><span class="string">"C" </span><span class="kw">fn</span>() -&gt; !, top: usize) -&gt; <span class="self">Self </span>{
+<a href=#46 id=46 data-nosnippet>46</a>        <span class="comment">// 把函数地址作为返回地址。尚无上一次调用需要保留的寄存器，统一从零开始。
+<a href=#47 id=47 data-nosnippet>47</a>        </span><span class="self">Self </span>{
+<a href=#48 id=48 data-nosnippet>48</a>            ra: entry <span class="kw">as </span><span class="kw-2">*const </span>() <span class="kw">as </span>usize,
+<a href=#49 id=49 data-nosnippet>49</a>            sp: top,
+<a href=#50 id=50 data-nosnippet>50</a>            s: [<span class="number">0</span>; <span class="number">12</span>],
+<a href=#51 id=51 data-nosnippet>51</a>        }
+<a href=#52 id=52 data-nosnippet>52</a>    }
+<a href=#53 id=53 data-nosnippet>53</a>}
+<a href=#54 id=54 data-nosnippet>54</a>
+<a href=#55 id=55 data-nosnippet>55</a><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="doccomment">/// 把当前内核现场写入 `old`，再从 `next` 恢复另一张栈。原现场被重新选中时本次调用才返回。
+<a href=#57 id=57 data-nosnippet>57</a>    ///
+<a href=#58 id=58 data-nosnippet>58</a>    /// # Safety
+<a href=#59 id=59 data-nosnippet>59</a>    /// 两块保存区必须独立、对齐，在汇编使用期间保持地址有效。`old` 可写，`next` 已初始化，
+<a href=#60 id=60 data-nosnippet>60</a>    /// 其中的返回点和栈须在当前页表下可用。换栈前关中断并结束对任务表的借用。
+<a href=#61 id=61 data-nosnippet>61</a>    </span><span class="kw">fn </span>oslab_task_switch(old: <span class="kw-2">*mut </span>KernelContext, next: <span class="kw-2">*const </span>KernelContext);
+<a href=#62 id=62 data-nosnippet>62</a>
+<a href=#63 id=63 data-nosnippet>63</a>    <span class="doccomment">/// 用 `sret` 开始执行用户代码。`entry` 写入 `sepc`，`sp` 装入用户栈指针。
+<a href=#64 id=64 data-nosnippet>64</a>    /// `argc` 放进 a0，a1 取 `sp + 8` 指向参数表。此函数不返回。
+<a href=#65 id=65 data-nosnippet>65</a>    ///
+<a href=#66 id=66 data-nosnippet>66</a>    /// # Safety
+<a href=#67 id=67 data-nosnippet>67</a>    /// 调用前激活本任务的页表，确保用户入口、初始栈和参数布局有效。`kernel_sp` 必须是
+<a href=#68 id=68 data-nosnippet>68</a>    /// 当前任务的内核栈顶，汇编将它放入 `sscratch`，供下一次陷入换栈使用。
+<a href=#69 id=69 data-nosnippet>69</a>    </span><span class="kw">fn </span>oslab_task_enter(entry: usize, sp: usize, kernel_sp: usize, argc: usize) -&gt; !;
+<a href=#70 id=70 data-nosnippet>70</a>}
+<a href=#71 id=71 data-nosnippet>71</a>
+<a href=#72 id=72 data-nosnippet>72</a><span class="doccomment">/// 已占用任务槽的执行状态。空槽由 `Option::None` 单独表示。
+<a href=#73 id=73 data-nosnippet>73</a></span><span class="attr">#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+<a href=#74 id=74 data-nosnippet>74</a></span><span class="kw">pub enum </span>TaskState {
+<a href=#75 id=75 data-nosnippet>75</a>    <span class="doccomment">/// 排在就绪队列中，等待下一次分配处理器。
+<a href=#76 id=76 data-nosnippet>76</a>    </span>Runnable,
+<a href=#77 id=77 data-nosnippet>77</a>    <span class="doccomment">/// 持有处理器，也包括内核为它处理系统调用的时间。
+<a href=#78 id=78 data-nosnippet>78</a>    </span>Running,
+<a href=#79 id=79 data-nosnippet>79</a>    <span class="doccomment">/// 暂时离开就绪队列，具体在等什么由 `Wait` 记录。
+<a href=#80 id=80 data-nosnippet>80</a>    </span>Sleeping,
+<a href=#81 id=81 data-nosnippet>81</a>    <span class="doccomment">/// 退出结果已经写好，任务只能等待回收。
+<a href=#82 id=82 data-nosnippet>82</a>    </span>Exited,
+<a href=#83 id=83 data-nosnippet>83</a>}
+<a href=#84 id=84 data-nosnippet>84</a>
+<a href=#85 id=85 data-nosnippet>85</a><span class="doccomment">/// 创建、运行或等待任务时可能遇到的错误。`kernel_api` 将其转换为 S 态接口的负错误码。
+<a href=#86 id=86 data-nosnippet>86</a></span><span class="attr">#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+<a href=#87 id=87 data-nosnippet>87</a></span><span class="kw">pub enum </span>Error {
+<a href=#88 id=88 data-nosnippet>88</a>    <span class="doccomment">/// 没有空槽。尚未被回收的退出任务仍占着位置。
+<a href=#89 id=89 data-nosnippet>89</a>    </span>Full,
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="doccomment">/// 下一个编号超出有符号 64 位正整数范围，避免和错误码混淆。
+<a href=#91 id=91 data-nosnippet>91</a>    </span>IdExhausted,
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="doccomment">/// 试图嵌套运行，可能覆盖调用者仍在使用的现场。
+<a href=#93 id=93 data-nosnippet>93</a>    </span>AlreadyRunning,
+<a href=#94 id=94 data-nosnippet>94</a>    <span class="doccomment">/// 找不到这个任务号，可能未创建，也可能已经回收。
+<a href=#95 id=95 data-nosnippet>95</a>    </span>NotJoinable,
+<a href=#96 id=96 data-nosnippet>96</a>    <span class="doccomment">/// 开始运行时没有可执行的任务。若还有等待者，调度器会先等它醒来。
+<a href=#97 id=97 data-nosnippet>97</a>    </span>NoRunnable,
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="doccomment">/// 装载后、入队前的回调拒绝创建。携带它报告的正错误号。
+<a href=#99 id=99 data-nosnippet>99</a>    </span>Commit(i64),
+<a href=#100 id=100 data-nosnippet>100</a>}
+<a href=#101 id=101 data-nosnippet>101</a>
+<a href=#102 id=102 data-nosnippet>102</a><span class="doccomment">/// 任务被挂起的原因。只有匹配的事件能让它重新入队。
+<a href=#103 id=103 data-nosnippet>103</a></span><span class="attr">#[derive(Clone, Copy, Eq, PartialEq)]
+<a href=#104 id=104 data-nosnippet>104</a></span><span class="kw">enum </span>Wait {
+<a href=#105 id=105 data-nosnippet>105</a>    <span class="doccomment">/// 没有等待事件，唤醒后也回到这个值。
+<a href=#106 id=106 data-nosnippet>106</a>    </span><span class="prelude-val">None</span>,
+<a href=#107 id=107 data-nosnippet>107</a>    <span class="doccomment">/// 等待 `time` 硬件计数器到达给定的绝对拍数。
+<a href=#108 id=108 data-nosnippet>108</a>    </span>Timer(u64),
+<a href=#109 id=109 data-nosnippet>109</a>    <span class="doccomment">/// 等待接收消息。具体队列与等待者的关系由 `mq` 维护。
+<a href=#110 id=110 data-nosnippet>110</a>    </span>Queue,
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="doccomment">/// 等标准输入可读，或输入归属变更使原请求失效。
+<a href=#112 id=112 data-nosnippet>112</a>    </span>Input,
+<a href=#113 id=113 data-nosnippet>113</a>}
+<a href=#114 id=114 data-nosnippet>114</a>
+<a href=#115 id=115 data-nosnippet>115</a><span class="doccomment">/// 一次成功创建所拥有的程序和执行状态。任务交出处理器后，记录仍保留到最终回收。
+<a href=#116 id=116 data-nosnippet>116</a></span><span class="kw">struct </span>Task {
+<a href=#117 id=117 data-nosnippet>117</a>    <span class="doccomment">/// 本次启动内从 1 开始分配的身份编号，复用槽时会换新号。
+<a href=#118 id=118 data-nosnippet>118</a>    </span>id: u64,
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="doccomment">/// 是否可调度、可唤醒或可回收，以此状态为准。
+<a href=#120 id=120 data-nosnippet>120</a>    </span>state: TaskState,
+<a href=#121 id=121 data-nosnippet>121</a>    <span class="doccomment">/// 退出时保存给 `join` 的状态和原因。正常退出原因为 1，用户异常为 2，运行中为 `None`。
+<a href=#122 id=122 data-nosnippet>122</a>    </span>terminal: <span class="prelude-ty">Option</span>&lt;(i32, u32)&gt;,
+<a href=#123 id=123 data-nosnippet>123</a>    <span class="doccomment">/// 为真时保留退出结果和关联资源，直到 `join` 允许回收。
+<a href=#124 id=124 data-nosnippet>124</a>    </span>retain_until_join: bool,
+<a href=#125 id=125 data-nosnippet>125</a>    <span class="doccomment">/// 下一次调入时恢复的内核现场，与任务专用的内核栈配套。
+<a href=#126 id=126 data-nosnippet>126</a>    </span>context: KernelContext,
+<a href=#127 id=127 data-nosnippet>127</a>    <span class="doccomment">/// 阻塞时匹配唤醒事件，其他时候为 `Wait::None`。
+<a href=#128 id=128 data-nosnippet>128</a>    </span>wait: Wait,
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="doccomment">/// 任务拥有的私有地址空间和初次进入 U 态时所需的寄存器值。
+<a href=#130 id=130 data-nosnippet>130</a>    </span>program: LoadedProgram,
+<a href=#131 id=131 data-nosnippet>131</a>}
+<a href=#132 id=132 data-nosnippet>132</a>
+<a href=#133 id=133 data-nosnippet>133</a><span class="doccomment">/// 独立的内核栈。内部字节数组以 16 字节对齐，使用高地址一端作为初始栈顶。
+<a href=#134 id=134 data-nosnippet>134</a></span><span class="attr">#[repr(align(<span class="number">16</span>))]
+<a href=#135 id=135 data-nosnippet>135</a></span><span class="kw">struct </span>Stack([u8; STACK_SIZE]);
+<a href=#136 id=136 data-nosnippet>136</a>
+<a href=#137 id=137 data-nosnippet>137</a><span class="doccomment">/// 每个槽独占一张内核栈，静态分配使栈地址在换出、重新调入期间保持不变。
+<a href=#138 id=138 data-nosnippet>138</a></span><span class="kw">static </span><span class="kw-2">mut </span>STACKS: [Stack; CAPACITY] = [<span class="kw">const </span>{ Stack([<span class="number">0</span>; STACK_SIZE]) }; CAPACITY];
+<a href=#139 id=139 data-nosnippet>139</a>
+<a href=#140 id=140 data-nosnippet>140</a><span class="doccomment">/// 返回槽 `slot` 对应的内核栈起始地址，向上加 `STACK_SIZE` 才是栈顶。
+<a href=#141 id=141 data-nosnippet>141</a>/// 用裸指针取地址，避免为仍有活动帧的整张栈创建可变引用。下标超出容量会触发边界检查。
+<a href=#142 id=142 data-nosnippet>142</a></span><span class="kw">fn </span>stack_base(slot: usize) -&gt; <span class="kw-2">*mut </span>u8 {
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="comment">// 先选槽，再通过元组字段 .0 取得数组首地址。cast 只改变指针类型。
+<a href=#144 id=144 data-nosnippet>144</a>    </span><span class="kw">unsafe </span>{ (<span class="kw-2">&amp;</span><span class="kw">raw </span><span class="kw-2">mut </span>STACKS[slot].<span class="number">0</span>).cast() }
+<a href=#145 id=145 data-nosnippet>145</a>}
+<a href=#146 id=146 data-nosnippet>146</a>
+<a href=#147 id=147 data-nosnippet>147</a><span class="doccomment">/// 单核调度器。任务号标识一次创建，槽号只用于当前任务表和队列的内部寻址。
+<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">struct </span>Scheduler {
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="doccomment">/// 按固定下标存放任务，`None` 表示可重新分配。
+<a href=#150 id=150 data-nosnippet>150</a>    </span>slots: [<span class="prelude-ty">Option</span>&lt;Task&gt;; CAPACITY],
+<a href=#151 id=151 data-nosnippet>151</a>    <span class="doccomment">/// 队中只存就绪任务的槽下标。取队首运行，让出或被唤醒时追加到队尾。
+<a href=#152 id=152 data-nosnippet>152</a>    </span>ready: VecDeque&lt;usize&gt;,
+<a href=#153 id=153 data-nosnippet>153</a>    <span class="doccomment">/// 当前运行任务的槽下标。控制权回到调度器时为 `None`。
+<a href=#154 id=154 data-nosnippet>154</a>    </span>current: <span class="prelude-ty">Option</span>&lt;usize&gt;,
+<a href=#155 id=155 data-nosnippet>155</a>    <span class="doccomment">/// 下一次创建成功要发的任务号。只递增，不随任务回收而回退。
+<a href=#156 id=156 data-nosnippet>156</a>    </span>next_id: u64,
+<a href=#157 id=157 data-nosnippet>157</a>    <span class="doccomment">/// 保存 `run` 或 `run_once` 调用者的现场，用来切回调度器。
+<a href=#158 id=158 data-nosnippet>158</a>    </span>boot: KernelContext,
+<a href=#159 id=159 data-nosnippet>159</a>    <span class="doccomment">/// 进入调度循环至返回期间为真，拒绝覆盖外层调用现场的嵌套运行。
+<a href=#160 id=160 data-nosnippet>160</a>    </span>started: bool,
+<a href=#161 id=161 data-nosnippet>161</a>}
+<a href=#162 id=162 data-nosnippet>162</a>
+<a href=#163 id=163 data-nosnippet>163</a><span class="doccomment">/// 单核调度表，操作期间关闭 SIE。换栈、等待中断或调用可能重入的函数前，
+<a href=#164 id=164 data-nosnippet>164</a>/// 必须先走出 `with`，以便另一条路径能重新借用同一张表。
+<a href=#165 id=165 data-nosnippet>165</a></span><span class="kw">static </span>SCHEDULER: KernelCell&lt;Scheduler&gt; = KernelCell::new(Scheduler {
+<a href=#166 id=166 data-nosnippet>166</a>    slots: [<span class="kw">const </span>{ <span class="prelude-val">None </span>}; CAPACITY],
+<a href=#167 id=167 data-nosnippet>167</a>    ready: VecDeque::new(),
+<a href=#168 id=168 data-nosnippet>168</a>    current: <span class="prelude-val">None</span>,
+<a href=#169 id=169 data-nosnippet>169</a>    next_id: <span class="number">1</span>,
+<a href=#170 id=170 data-nosnippet>170</a>    boot: KernelContext::EMPTY,
+<a href=#171 id=171 data-nosnippet>171</a>    started: <span class="bool-val">false</span>,
+<a href=#172 id=172 data-nosnippet>172</a>});
+<a href=#173 id=173 data-nosnippet>173</a>
+<a href=#174 id=174 data-nosnippet>174</a><span class="kw">impl </span>Scheduler {
+<a href=#175 id=175 data-nosnippet>175</a>    <span class="doccomment">/// 借用已占用的 `slot` 中的任务，返回可修改的记录。下标越界或指向空槽都说明调度状态有误。
+<a href=#176 id=176 data-nosnippet>176</a>    </span><span class="kw">fn </span>task(<span class="kw-2">&amp;mut </span><span class="self">self</span>, slot: usize) -&gt; <span class="kw-2">&amp;mut </span>Task {
+<a href=#177 id=177 data-nosnippet>177</a>        <span class="comment">// as_mut 只借出槽内记录，不会像 take 那样把任务移走。
+<a href=#178 id=178 data-nosnippet>178</a>        </span><span class="self">self</span>.slots[slot].as_mut().unwrap()
+<a href=#179 id=179 data-nosnippet>179</a>    }
+<a href=#180 id=180 data-nosnippet>180</a>
+<a href=#181 id=181 data-nosnippet>181</a>    <span class="doccomment">/// 按任务号 `id` 返回可变记录，包括未回收的退出任务。`flatten` 跳过空槽，没有匹配就返回 `None`。
+<a href=#182 id=182 data-nosnippet>182</a>    </span><span class="kw">fn </span>find(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u64) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;mut </span>Task&gt; {
+<a href=#183 id=183 data-nosnippet>183</a>        <span class="comment">// 迭代器保留可变借用，find 一旦匹配编号，就能原地修改那个任务。
+<a href=#184 id=184 data-nosnippet>184</a>        </span><span class="self">self</span>.slots.iter_mut().flatten().find(|t| t.id == id)
+<a href=#185 id=185 data-nosnippet>185</a>    }
+<a href=#186 id=186 data-nosnippet>186</a>
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="doccomment">/// 返回第一个空槽的下标，仅查询，不占用。所有槽都已分配时返回 `None`。
+<a href=#188 id=188 data-nosnippet>188</a>    </span><span class="kw">fn </span>free_slot(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<a href=#189 id=189 data-nosnippet>189</a>        <span class="comment">// position 返回第一个匹配位置，刚好能同时用作任务表和内核栈数组的下标。
+<a href=#190 id=190 data-nosnippet>190</a>        </span><span class="self">self</span>.slots.iter().position(Option::is_none)
+<a href=#191 id=191 data-nosnippet>191</a>    }
+<a href=#192 id=192 data-nosnippet>192</a>
+<a href=#193 id=193 data-nosnippet>193</a>    <span class="doccomment">/// 若仍有任务等待事件则返回真。就绪队列为空时用它区分暂时空闲和运行结束。
+<a href=#194 id=194 data-nosnippet>194</a>    </span><span class="kw">fn </span>has_sleepers(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<a href=#195 id=195 data-nosnippet>195</a>        <span class="self">self</span>.slots
+<a href=#196 id=196 data-nosnippet>196</a>            .iter()
+<a href=#197 id=197 data-nosnippet>197</a>            <span class="comment">// 只要有一个占用中的槽处于阻塞状态就能结束查找。
+<a href=#198 id=198 data-nosnippet>198</a>            </span>.any(|s| s.as_ref().is_some_and(|t| t.state == TaskState::Sleeping))
+<a href=#199 id=199 data-nosnippet>199</a>    }
+<a href=#200 id=200 data-nosnippet>200</a>}
+<a href=#201 id=201 data-nosnippet>201</a>
+<a href=#202 id=202 data-nosnippet>202</a><span class="doccomment">/// 检查空槽，返回可用的候选任务号。没有空槽报 `Full`，编号用尽报 `IdExhausted`。
+<a href=#203 id=203 data-nosnippet>203</a>/// 空槽可以复用，任务号只发一次。直到创建成功才递增计数，装载失败不会浪费编号。
+<a href=#204 id=204 data-nosnippet>204</a></span><span class="kw">pub fn </span>available_id() -&gt; <span class="prelude-ty">Result</span>&lt;u64, Error&gt; {
+<a href=#205 id=205 data-nosnippet>205</a>    SCHEDULER.with(|state| {
+<a href=#206 id=206 data-nosnippet>206</a>        state.free_slot().ok_or(Error::Full)<span class="question-mark">?</span>;
+<a href=#207 id=207 data-nosnippet>207</a>        <span class="comment">// 用户接口用负数表示错误，成功的编号要能装进正的 i64。
+<a href=#208 id=208 data-nosnippet>208</a>        </span><span class="kw">if </span>state.next_id &gt; i64::MAX <span class="kw">as </span>u64 {
+<a href=#209 id=209 data-nosnippet>209</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::IdExhausted);
+<a href=#210 id=210 data-nosnippet>210</a>        }
+<a href=#211 id=211 data-nosnippet>211</a>        <span class="prelude-val">Ok</span>(state.next_id)
+<a href=#212 id=212 data-nosnippet>212</a>    })
+<a href=#213 id=213 data-nosnippet>213</a>}
+<a href=#214 id=214 data-nosnippet>214</a>
+<a href=#215 id=215 data-nosnippet>215</a><span class="doccomment">/// 接管已装载的 `program`，成功返回非零任务号。退出后保留结果，等待 `join` 取走。
+<a href=#216 id=216 data-nosnippet>216</a>/// 槽满或编号用尽时释放程序资源并返回相应错误。
+<a href=#217 id=217 data-nosnippet>217</a></span><span class="kw">pub fn </span>create_joinable(program: LoadedProgram) -&gt; <span class="prelude-ty">Result</span>&lt;u64, Error&gt; {
+<a href=#218 id=218 data-nosnippet>218</a>    <span class="comment">// 内核直接创建无需移交前台，回调总是成功。最后的 true 要求保留退出结果。
+<a href=#219 id=219 data-nosnippet>219</a>    </span>create_inner(program, |<span class="kw">_</span>| <span class="prelude-val">Ok</span>(()), <span class="bool-val">true</span>)
+<a href=#220 id=220 data-nosnippet>220</a>}
+<a href=#221 id=221 data-nosnippet>221</a>
+<a href=#222 id=222 data-nosnippet>222</a><span class="doccomment">/// 为 `spawn` 创建退出后可自动回收的任务。`program` 已装好，`commit` 接收候选任务号，
+<a href=#223 id=223 data-nosnippet>223</a>/// 先预约完成通知，再移交前台。两步都成功后才把孩子放进就绪队列并返回新号。
+<a href=#224 id=224 data-nosnippet>224</a>/// 检查或回调失败时释放程序并返回错误，回调须自行保证失败不留下部分交接。
+<a href=#225 id=225 data-nosnippet>225</a></span><span class="kw">pub fn </span>create_transaction(
+<a href=#226 id=226 data-nosnippet>226</a>    program: LoadedProgram,
+<a href=#227 id=227 data-nosnippet>227</a>    commit: <span class="kw">impl </span>FnOnce(u64) -&gt; <span class="prelude-ty">Result</span>&lt;(), i64&gt;,
+<a href=#228 id=228 data-nosnippet>228</a>) -&gt; <span class="prelude-ty">Result</span>&lt;u64, Error&gt; {
+<a href=#229 id=229 data-nosnippet>229</a>    <span class="comment">// 把前台交接交给回调。false 允许子任务在发布退出通知后自动回收。
+<a href=#230 id=230 data-nosnippet>230</a>    </span>create_inner(program, commit, <span class="bool-val">false</span>)
+<a href=#231 id=231 data-nosnippet>231</a>}
+<a href=#232 id=232 data-nosnippet>232</a>
+<a href=#233 id=233 data-nosnippet>233</a><span class="doccomment">/// 把 `program` 交给一个新任务。`commit` 在入队前至多运行一次，不能在其中创建其他任务。
+<a href=#234 id=234 data-nosnippet>234</a>/// `joinable` 决定退出后是否保留结果。成功返回新号，检查或回调失败时回收程序并返回错误。
+<a href=#235 id=235 data-nosnippet>235</a></span><span class="kw">fn </span>create_inner(
+<a href=#236 id=236 data-nosnippet>236</a>    program: LoadedProgram,
+<a href=#237 id=237 data-nosnippet>237</a>    commit: <span class="kw">impl </span>FnOnce(u64) -&gt; <span class="prelude-ty">Result</span>&lt;(), i64&gt;,
+<a href=#238 id=238 data-nosnippet>238</a>    joinable: bool,
+<a href=#239 id=239 data-nosnippet>239</a>) -&gt; <span class="prelude-ty">Result</span>&lt;u64, Error&gt; {
+<a href=#240 id=240 data-nosnippet>240</a>    <span class="comment">// commit 可能唤醒原来的前台任务，它自己也要查调度表。
+<a href=#241 id=241 data-nosnippet>241</a>    </span><span class="kw">let </span>prepared = (|| {
+<a href=#242 id=242 data-nosnippet>242</a>        <span class="kw">let </span>id = available_id()<span class="question-mark">?</span>;
+<a href=#243 id=243 data-nosnippet>243</a>        commit(id).map_err(Error::Commit)<span class="question-mark">?</span>;
+<a href=#244 id=244 data-nosnippet>244</a>        <span class="prelude-val">Ok</span>(id)
+<a href=#245 id=245 data-nosnippet>245</a>    })();
+<a href=#246 id=246 data-nosnippet>246</a>    <span class="kw">let </span>id = <span class="kw">match </span>prepared {
+<a href=#247 id=247 data-nosnippet>247</a>        <span class="prelude-val">Ok</span>(id) =&gt; id,
+<a href=#248 id=248 data-nosnippet>248</a>        <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#249 id=249 data-nosnippet>249</a>            <span class="comment">// 所有权还没交给任务槽，须由创建者收回程序页和页表。
+<a href=#250 id=250 data-nosnippet>250</a>            </span>program.release().expect(<span class="string">"回收未能启动的程序"</span>);
+<a href=#251 id=251 data-nosnippet>251</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(e);
+<a href=#252 id=252 data-nosnippet>252</a>        }
+<a href=#253 id=253 data-nosnippet>253</a>    };
+<a href=#254 id=254 data-nosnippet>254</a>    SCHEDULER.with(|state| {
+<a href=#255 id=255 data-nosnippet>255</a>        <span class="comment">// 单核上此处尚未切出，刚才检查过的空槽仍然可用。
+<a href=#256 id=256 data-nosnippet>256</a>        </span><span class="kw">let </span>slot = state.free_slot().unwrap();
+<a href=#257 id=257 data-nosnippet>257</a>        <span class="kw">let </span>top = stack_base(slot) <span class="kw">as </span>usize + STACK_SIZE;
+<a href=#258 id=258 data-nosnippet>258</a>        state.slots[slot] = <span class="prelude-val">Some</span>(Task {
+<a href=#259 id=259 data-nosnippet>259</a>            id,
+<a href=#260 id=260 data-nosnippet>260</a>            state: TaskState::Runnable,
+<a href=#261 id=261 data-nosnippet>261</a>            terminal: <span class="prelude-val">None</span>,
+<a href=#262 id=262 data-nosnippet>262</a>            retain_until_join: joinable,
+<a href=#263 id=263 data-nosnippet>263</a>            context: KernelContext::entry(task_entry, top),
+<a href=#264 id=264 data-nosnippet>264</a>            wait: Wait::None,
+<a href=#265 id=265 data-nosnippet>265</a>            program,
+<a href=#266 id=266 data-nosnippet>266</a>        });
+<a href=#267 id=267 data-nosnippet>267</a>        <span class="comment">// 直到初始现场和程序都齐备才发布任务号并入队。
+<a href=#268 id=268 data-nosnippet>268</a>        </span>state.next_id += <span class="number">1</span>;
+<a href=#269 id=269 data-nosnippet>269</a>        state.ready.push_back(slot);
+<a href=#270 id=270 data-nosnippet>270</a>        <span class="prelude-val">Ok</span>(id)
+<a href=#271 id=271 data-nosnippet>271</a>    })
+<a href=#272 id=272 data-nosnippet>272</a>}
+<a href=#273 id=273 data-nosnippet>273</a>
+<a href=#274 id=274 data-nosnippet>274</a><span class="doccomment">/// 返回此刻持有处理器的任务号。若调度器正选取任务或空闲等待则返回 `None`。
+<a href=#275 id=275 data-nosnippet>275</a></span><span class="kw">pub fn </span>current_id() -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<a href=#276 id=276 data-nosnippet>276</a>    <span class="comment">// 两个问号依次处理没有当前下标和槽中没有任务两种情况，不把借用带出闭包。
+<a href=#277 id=277 data-nosnippet>277</a>    </span>SCHEDULER.with(|state| <span class="prelude-val">Some</span>(state.slots[state.current<span class="question-mark">?</span>].as_ref()<span class="question-mark">?</span>.id))
+<a href=#278 id=278 data-nosnippet>278</a>}
+<a href=#279 id=279 data-nosnippet>279</a>
+<a href=#280 id=280 data-nosnippet>280</a><span class="doccomment">/// 按任务号 `id` 返回此刻的状态副本。已退出仍可查询，未创建或已回收则为 `None`。
+<a href=#281 id=281 data-nosnippet>281</a></span><span class="kw">pub fn </span>state_of(id: u64) -&gt; <span class="prelude-ty">Option</span>&lt;TaskState&gt; {
+<a href=#282 id=282 data-nosnippet>282</a>    <span class="comment">// map 只复制状态枚举。找不到记录时保留 None，和 Exited 区分开。
+<a href=#283 id=283 data-nosnippet>283</a>    </span>SCHEDULER.with(|state| state.find(id).map(|t| t.state))
+<a href=#284 id=284 data-nosnippet>284</a>}
+<a href=#285 id=285 data-nosnippet>285</a>
+<a href=#286 id=286 data-nosnippet>286</a><span class="doccomment">/// 只有 `id` 对应的任务还能运行或被唤醒时才返回真。已退出但尚未 `join` 的任务仍然占槽，
+<a href=#287 id=287 data-nosnippet>287</a>/// 不能再用它的身份执行操作。
+<a href=#288 id=288 data-nosnippet>288</a></span><span class="kw">pub fn </span>is_live(id: u64) -&gt; bool {
+<a href=#289 id=289 data-nosnippet>289</a>    <span class="comment">// 仅仅找到记录还不够，必须排除 Exited。
+<a href=#290 id=290 data-nosnippet>290</a>    </span><span class="macro">matches!</span>(
+<a href=#291 id=291 data-nosnippet>291</a>        state_of(id),
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="prelude-val">Some</span>(TaskState::Runnable | TaskState::Running | TaskState::Sleeping)
+<a href=#293 id=293 data-nosnippet>293</a>    )
+<a href=#294 id=294 data-nosnippet>294</a>}
+<a href=#295 id=295 data-nosnippet>295</a>
+<a href=#296 id=296 data-nosnippet>296</a><span class="doccomment">/// 按任务号 `id` 借出 S 态地址空间句柄。查无此号时返回 `None`。
+<a href=#297 id=297 data-nosnippet>297</a>/// 可以在退出后、回收前检查程序最后写的内容。借用者不能销毁空间，任务回收后句柄立即失效。
+<a href=#298 id=298 data-nosnippet>298</a></span><span class="kw">pub fn </span>address_space(id: u64) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">*mut </span>core::ffi::c_void&gt; {
+<a href=#299 id=299 data-nosnippet>299</a>    SCHEDULER.with(|state| {
+<a href=#300 id=300 data-nosnippet>300</a>        <span class="kw">let </span>task = state.find(id)<span class="question-mark">?</span>;
+<a href=#301 id=301 data-nosnippet>301</a>        <span class="comment">// 取 Box 所指对象的地址。外层任务记录仍持有它，裸指针不会延长生命周期。
+<a href=#302 id=302 data-nosnippet>302</a>        </span><span class="prelude-val">Some</span>((<span class="kw-2">&amp;</span><span class="kw">raw </span><span class="kw-2">mut *</span>task.program.space <span class="kw">as </span><span class="kw-2">*mut </span>Space).cast())
+<a href=#303 id=303 data-nosnippet>303</a>    })
+<a href=#304 id=304 data-nosnippet>304</a>}
+<a href=#305 id=305 data-nosnippet>305</a>
+<a href=#306 id=306 data-nosnippet>306</a><span class="doccomment">/// 让 `action` 短暂访问当前程序，例如调整 `brk`，返回闭包的结果。
+<a href=#307 id=307 data-nosnippet>307</a>/// 必须有正在运行的任务。借用期间不能换栈或再次借用任务表。
+<a href=#308 id=308 data-nosnippet>308</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>with_current_program&lt;T&gt;(action: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span>LoadedProgram) -&gt; T) -&gt; T {
+<a href=#309 id=309 data-nosnippet>309</a>    SCHEDULER.with(|state| {
+<a href=#310 id=310 data-nosnippet>310</a>        <span class="comment">// 调用者必须处在任务上下文。空闲调度器没有可供访问的当前程序。
+<a href=#311 id=311 data-nosnippet>311</a>        </span><span class="kw">let </span>slot = state.current.expect(<span class="string">"当前程序仍在运行"</span>);
+<a href=#312 id=312 data-nosnippet>312</a>        action(<span class="kw-2">&amp;mut </span>state.task(slot).program)
+<a href=#313 id=313 data-nosnippet>313</a>    })
+<a href=#314 id=314 data-nosnippet>314</a>}
+<a href=#315 id=315 data-nosnippet>315</a>
+<a href=#316 id=316 data-nosnippet>316</a><span class="doccomment">/// 让 `action` 只读访问当前任务的地址空间，返回闭包的结果。
+<a href=#317 id=317 data-nosnippet>317</a>/// 只能在任务运行中调用，闭包完成前不得换栈或再次借用任务表。
+<a href=#318 id=318 data-nosnippet>318</a></span><span class="kw">pub fn </span>with_current_space&lt;T&gt;(action: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;</span>Space) -&gt; T) -&gt; T {
+<a href=#319 id=319 data-nosnippet>319</a>    <span class="comment">// 仅把空间的共享引用交给回调，闭包返回时一并结束外层的程序借用。
+<a href=#320 id=320 data-nosnippet>320</a>    </span>with_current_program(|program| action(<span class="kw-2">&amp;</span>program.space))
+<a href=#321 id=321 data-nosnippet>321</a>}
+<a href=#322 id=322 data-nosnippet>322</a>
+<a href=#323 id=323 data-nosnippet>323</a><span class="doccomment">/// 等待任务 `id` 并回收它，成功返回状态和原因。一次只调度一轮，目标退出即可取结果，即使别的任务还在循环。
+<a href=#324 id=324 data-nosnippet>324</a>/// 未知或已回收的编号报 `NotJoinable`，无法继续运行时将调度错误交给调用者。
+<a href=#325 id=325 data-nosnippet>325</a></span><span class="kw">pub fn </span>join(id: u64) -&gt; <span class="prelude-ty">Result</span>&lt;(i32, u32), Error&gt; {
+<a href=#326 id=326 data-nosnippet>326</a>    <span class="comment">// spawn 的孩子平时自动回收。有人等它时先留住，若等待失败要恢复原来的决定。
+<a href=#327 id=327 data-nosnippet>327</a>    </span><span class="kw">let </span>previous = SCHEDULER.with(|state| {
+<a href=#328 id=328 data-nosnippet>328</a>        <span class="kw">let </span>task = state.find(id).ok_or(Error::NotJoinable)<span class="question-mark">?</span>;
+<a href=#329 id=329 data-nosnippet>329</a>        <span class="prelude-val">Ok</span>(core::mem::replace(<span class="kw-2">&amp;mut </span>task.retain_until_join, <span class="bool-val">true</span>))
+<a href=#330 id=330 data-nosnippet>330</a>    })<span class="question-mark">?</span>;
+<a href=#331 id=331 data-nosnippet>331</a>    <span class="kw">loop </span>{
+<a href=#332 id=332 data-nosnippet>332</a>        <span class="comment">// 先复制已保存的终态，再解除保留。此后回收可以清空整个任务槽。
+<a href=#333 id=333 data-nosnippet>333</a>        </span><span class="kw">let </span>result = SCHEDULER.with(|state| {
+<a href=#334 id=334 data-nosnippet>334</a>            <span class="kw">let </span>task = state.find(id).ok_or(Error::NotJoinable)<span class="question-mark">?</span>;
+<a href=#335 id=335 data-nosnippet>335</a>            <span class="kw">if </span>task.terminal.is_some() {
+<a href=#336 id=336 data-nosnippet>336</a>                task.retain_until_join = <span class="bool-val">false</span>;
+<a href=#337 id=337 data-nosnippet>337</a>            }
+<a href=#338 id=338 data-nosnippet>338</a>            <span class="prelude-val">Ok</span>(task.terminal)
+<a href=#339 id=339 data-nosnippet>339</a>        })<span class="question-mark">?</span>;
+<a href=#340 id=340 data-nosnippet>340</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(result) = result {
+<a href=#341 id=341 data-nosnippet>341</a>            reap_exited();
+<a href=#342 id=342 data-nosnippet>342</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(result);
+<a href=#343 id=343 data-nosnippet>343</a>        }
+<a href=#344 id=344 data-nosnippet>344</a>        <span class="comment">// 未能继续调度时撤销本次等待造成的改动，保持原有的自动回收策略。
+<a href=#345 id=345 data-nosnippet>345</a>        </span><span class="kw">if let </span><span class="prelude-val">Err</span>(error) = run_once() {
+<a href=#346 id=346 data-nosnippet>346</a>            SCHEDULER.with(|state| {
+<a href=#347 id=347 data-nosnippet>347</a>                state.find(id).expect(<span class="string">"等待中的任务"</span>).retain_until_join = previous;
+<a href=#348 id=348 data-nosnippet>348</a>            });
+<a href=#349 id=349 data-nosnippet>349</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(error);
+<a href=#350 id=350 data-nosnippet>350</a>        }
+<a href=#351 id=351 data-nosnippet>351</a>    }
+<a href=#352 id=352 data-nosnippet>352</a>}
+<a href=#353 id=353 data-nosnippet>353</a>
+<a href=#354 id=354 data-nosnippet>354</a><span class="doccomment">/// 在调度器栈上回收已经退出且无须再等 `join` 的任务，归还用户页和页表并清空内核栈。
+<a href=#355 id=355 data-nosnippet>355</a>/// 若当前栈或根表仍属于退出任务，立即停止，防止擦掉返回地址或正在使用的映射。
+<a href=#356 id=356 data-nosnippet>356</a></span><span class="kw">pub fn </span>reap_exited() {
+<a href=#357 id=357 data-nosnippet>357</a>    <span class="comment">// 回收过程中不换栈、不切换页表，读取一次实际的 sp 和 satp 即可检查所有槽。
+<a href=#358 id=358 data-nosnippet>358</a>    </span><span class="kw">let </span>sp: usize;
+<a href=#359 id=359 data-nosnippet>359</a>    <span class="kw">let </span>satp: usize;
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="kw">unsafe </span>{
+<a href=#361 id=361 data-nosnippet>361</a>        <span class="macro">asm!</span>(<span class="string">"mv {}, sp"</span>, out(reg) sp, options(nostack));
+<a href=#362 id=362 data-nosnippet>362</a>        <span class="macro">asm!</span>(<span class="string">"csrr {}, satp"</span>, out(reg) satp, options(nostack))
+<a href=#363 id=363 data-nosnippet>363</a>    };
+<a href=#364 id=364 data-nosnippet>364</a>    <span class="kw">for </span>slot <span class="kw">in </span><span class="number">0</span>..CAPACITY {
+<a href=#365 id=365 data-nosnippet>365</a>        <span class="kw">let </span>program = SCHEDULER.with(|state| {
+<a href=#366 id=366 data-nosnippet>366</a>            <span class="kw">let </span>task = state.slots[slot].as_ref()<span class="question-mark">?</span>;
+<a href=#367 id=367 data-nosnippet>367</a>            <span class="kw">if </span>state.current == <span class="prelude-val">Some</span>(slot)
+<a href=#368 id=368 data-nosnippet>368</a>                || task.state != TaskState::Exited
+<a href=#369 id=369 data-nosnippet>369</a>                || task.retain_until_join
+<a href=#370 id=370 data-nosnippet>370</a>            {
+<a href=#371 id=371 data-nosnippet>371</a>                <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#372 id=372 data-nosnippet>372</a>            }
+<a href=#373 id=373 data-nosnippet>373</a>            <span class="kw">let </span>low = stack_base(slot) <span class="kw">as </span>usize;
+<a href=#374 id=374 data-nosnippet>374</a>            <span class="macro">assert!</span>(sp &lt; low || sp &gt;= low + STACK_SIZE, <span class="string">"还在退出任务的栈上"</span>);
+<a href=#375 id=375 data-nosnippet>375</a>            <span class="comment">// satp 低 44 位是根表物理页号，根地址先右移 12 位才能比较。
+<a href=#376 id=376 data-nosnippet>376</a>            </span><span class="macro">assert_ne!</span>(
+<a href=#377 id=377 data-nosnippet>377</a>                satp &amp; ((<span class="number">1usize </span>&lt;&lt; <span class="number">44</span>) - <span class="number">1</span>),
+<a href=#378 id=378 data-nosnippet>378</a>                task.program.space.root &gt;&gt; <span class="number">12</span>,
+<a href=#379 id=379 data-nosnippet>379</a>                <span class="string">"退出任务的页表仍在使用"
+<a href=#380 id=380 data-nosnippet>380</a>            </span>);
+<a href=#381 id=381 data-nosnippet>381</a>            <span class="prelude-val">Some</span>(state.slots[slot].take()<span class="question-mark">?</span>.program)
+<a href=#382 id=382 data-nosnippet>382</a>        });
+<a href=#383 id=383 data-nosnippet>383</a>        <span class="comment">// 取出程序后，任务表借用已经结束。确认栈不再使用，才可以把旧内容清零。
+<a href=#384 id=384 data-nosnippet>384</a>        </span><span class="kw">if let </span><span class="prelude-val">Some</span>(program) = program {
+<a href=#385 id=385 data-nosnippet>385</a>            program.release().expect(<span class="string">"归还退出任务的用户页和页表"</span>);
+<a href=#386 id=386 data-nosnippet>386</a>            <span class="kw">unsafe </span>{ stack_base(slot).write_bytes(<span class="number">0</span>, STACK_SIZE) };
+<a href=#387 id=387 data-nosnippet>387</a>        }
+<a href=#388 id=388 data-nosnippet>388</a>    }
+<a href=#389 id=389 data-nosnippet>389</a>}
+<a href=#390 id=390 data-nosnippet>390</a>
+<a href=#391 id=391 data-nosnippet>391</a><span class="doccomment">/// 连续调度到没有就绪和等待任务，成功返回 `Ok(())`。需要 `join` 的退出结果仍保留。
+<a href=#392 id=392 data-nosnippet>392</a>/// 重入报 `AlreadyRunning`，起初既无就绪任务也无等待者报 `NoRunnable`。
+<a href=#393 id=393 data-nosnippet>393</a></span><span class="kw">pub fn </span>run() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#394 id=394 data-nosnippet>394</a>    <span class="comment">// 关闭单轮限制。一个任务让出处理器后，调度器会接着取下一个任务。
+<a href=#395 id=395 data-nosnippet>395</a>    </span>run_mode(<span class="bool-val">false</span>)
+<a href=#396 id=396 data-nosnippet>396</a>}
+<a href=#397 id=397 data-nosnippet>397</a>
+<a href=#398 id=398 data-nosnippet>398</a><span class="doccomment">/// 等到有任务就绪，运行到它下一次让出、阻塞、被抢占或退出，成功返回 `Ok(())`。
+<a href=#399 id=399 data-nosnippet>399</a>/// 重入报 `AlreadyRunning`，开始时没有就绪或等待任务报 `NoRunnable`。
+<a href=#400 id=400 data-nosnippet>400</a></span><span class="kw">pub fn </span>run_once() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#401 id=401 data-nosnippet>401</a>    <span class="comment">// 单轮从选中任务算起，等候就绪期间的空闲中断不会提前结束这一轮。
+<a href=#402 id=402 data-nosnippet>402</a>    </span>run_mode(<span class="bool-val">true</span>)
+<a href=#403 id=403 data-nosnippet>403</a>}
+<a href=#404 id=404 data-nosnippet>404</a>
+<a href=#405 id=405 data-nosnippet>405</a><span class="doccomment">/// `single_round` 为真时只等一个任务交回一次处理器，为假时持续调度到全部结束。
+<a href=#406 id=406 data-nosnippet>406</a>/// 返回 `Ok(())` 表示所需轮次完成。拒绝调度重入或在没有任务可运行、可等候时启动。
+<a href=#407 id=407 data-nosnippet>407</a></span><span class="kw">fn </span>run_mode(single_round: bool) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#408 id=408 data-nosnippet>408</a>    SCHEDULER.with(|state| {
+<a href=#409 id=409 data-nosnippet>409</a>        <span class="comment">// 只有一份 boot 现场，嵌套调用会覆盖外层返回点。
+<a href=#410 id=410 data-nosnippet>410</a>        </span><span class="kw">if </span>state.started {
+<a href=#411 id=411 data-nosnippet>411</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::AlreadyRunning);
+<a href=#412 id=412 data-nosnippet>412</a>        }
+<a href=#413 id=413 data-nosnippet>413</a>        <span class="kw">if </span>state.ready.is_empty() &amp;&amp; !state.has_sleepers() {
+<a href=#414 id=414 data-nosnippet>414</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::NoRunnable);
+<a href=#415 id=415 data-nosnippet>415</a>        }
+<a href=#416 id=416 data-nosnippet>416</a>        state.started = <span class="bool-val">true</span>;
+<a href=#417 id=417 data-nosnippet>417</a>        <span class="prelude-val">Ok</span>(())
+<a href=#418 id=418 data-nosnippet>418</a>    })<span class="question-mark">?</span>;
+<a href=#419 id=419 data-nosnippet>419</a>    <span class="kw">loop </span>{
+<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">let </span>next = SCHEDULER.with(|state| state.ready.pop_front());
+<a href=#421 id=421 data-nosnippet>421</a>        <span class="comment">// 队列空时先恢复启动页表。只要还有阻塞者，就不能当作所有任务已结束。
+<a href=#422 id=422 data-nosnippet>422</a>        </span><span class="kw">let </span><span class="prelude-val">Some</span>(slot) = next <span class="kw">else </span>{
+<a href=#423 id=423 data-nosnippet>423</a>            <span class="kw">unsafe </span>{ <span class="kw">crate</span>::sv39::activate_boot() };
+<a href=#424 id=424 data-nosnippet>424</a>            <span class="kw">if </span>!SCHEDULER.with(|state| state.has_sleepers()) {
+<a href=#425 id=425 data-nosnippet>425</a>                <span class="kw">break</span>;
+<a href=#426 id=426 data-nosnippet>426</a>            }
+<a href=#427 id=427 data-nosnippet>427</a>            <span class="comment">// 就绪队列空了，可能还有人在等时钟或输入。醒来后短暂打开 SIE，
+<a href=#428 id=428 data-nosnippet>428</a>            // 让中断处理程序把人放回就绪队列。回来时重新取队首。
+<a href=#429 id=429 data-nosnippet>429</a>            // 先在 SIE 关闭时执行 wfi。若提前开中断，唯一的唤醒可能在等待前就已处理完。
+<a href=#430 id=430 data-nosnippet>430</a>            </span><span class="kw">unsafe </span>{
+<a href=#431 id=431 data-nosnippet>431</a>                <span class="macro">asm!</span>(
+<a href=#432 id=432 data-nosnippet>432</a>                    <span class="string">"wfi"</span>,
+<a href=#433 id=433 data-nosnippet>433</a>                    <span class="string">"csrsi sstatus, 2"</span>,
+<a href=#434 id=434 data-nosnippet>434</a>                    <span class="string">"csrci sstatus, 2"</span>,
+<a href=#435 id=435 data-nosnippet>435</a>                    options(nostack)
+<a href=#436 id=436 data-nosnippet>436</a>                )
+<a href=#437 id=437 data-nosnippet>437</a>            };
+<a href=#438 id=438 data-nosnippet>438</a>            <span class="kw">continue</span>;
+<a href=#439 id=439 data-nosnippet>439</a>        };
+<a href=#440 id=440 data-nosnippet>440</a>        <span class="kw">crate</span>::sleep::begin_user_quantum();
+<a href=#441 id=441 data-nosnippet>441</a>
+<a href=#442 id=442 data-nosnippet>442</a>        <span class="comment">// 记录当前槽和状态，激活新页表。闭包只带出汇编马上要用的两个地址。
+<a href=#443 id=443 data-nosnippet>443</a>        </span><span class="kw">let </span>(boot, next) = SCHEDULER.with(|state| {
+<a href=#444 id=444 data-nosnippet>444</a>            state.current = <span class="prelude-val">Some</span>(slot);
+<a href=#445 id=445 data-nosnippet>445</a>            <span class="kw">let </span>task = state.slots[slot].as_mut().unwrap();
+<a href=#446 id=446 data-nosnippet>446</a>            task.state = TaskState::Running;
+<a href=#447 id=447 data-nosnippet>447</a>            <span class="kw">unsafe </span>{ task.program.space.activate() };
+<a href=#448 id=448 data-nosnippet>448</a>            (<span class="kw-2">&amp;</span><span class="kw">raw </span><span class="kw-2">mut </span>state.boot, <span class="kw-2">&amp;</span><span class="kw">raw const </span>task.context)
+<a href=#449 id=449 data-nosnippet>449</a>        });
+<a href=#450 id=450 data-nosnippet>450</a>        <span class="comment">// 两个保存区在静态表的不同位置。关中断，直到汇编用完两个地址，表不会再变。
+<a href=#451 id=451 data-nosnippet>451</a>        // 换到任务栈后，它可以重新借用调度表。等它把 CPU 交回来，才执行下一行。
+<a href=#452 id=452 data-nosnippet>452</a>        </span><span class="kw">unsafe </span>{ oslab_task_switch(boot, next) };
+<a href=#453 id=453 data-nosnippet>453</a>        <span class="comment">// 到这里已经回到调度器自己的栈，退出任务的栈才能清零。
+<a href=#454 id=454 data-nosnippet>454</a>        </span>reap_exited();
+<a href=#455 id=455 data-nosnippet>455</a>        <span class="kw">if </span>single_round {
+<a href=#456 id=456 data-nosnippet>456</a>            <span class="kw">break</span>;
+<a href=#457 id=457 data-nosnippet>457</a>        }
+<a href=#458 id=458 data-nosnippet>458</a>    }
+<a href=#459 id=459 data-nosnippet>459</a>    SCHEDULER.with(|state| state.started = <span class="bool-val">false</span>);
+<a href=#460 id=460 data-nosnippet>460</a>    <span class="prelude-val">Ok</span>(())
+<a href=#461 id=461 data-nosnippet>461</a>}
+<a href=#462 id=462 data-nosnippet>462</a>
+<a href=#463 id=463 data-nosnippet>463</a><span class="doccomment">/// 从当前任务切回 `run_mode`。调用者已登记就绪、阻塞或退出状态。
+<a href=#464 id=464 data-nosnippet>464</a>/// 下次被选中才会从这里返回，退出任务永远不会再回来。
+<a href=#465 id=465 data-nosnippet>465</a></span><span class="kw">fn </span>switch_current() {
+<a href=#466 id=466 data-nosnippet>466</a>    <span class="comment">// 先撤掉这次时间片。重设时钟还要查调度表，不能放在下面的 with 里面。
+<a href=#467 id=467 data-nosnippet>467</a>    </span><span class="kw">crate</span>::sleep::end_user_quantum();
+<a href=#468 id=468 data-nosnippet>468</a>    <span class="kw">let </span>(old, boot) = SCHEDULER.with(|state| {
+<a href=#469 id=469 data-nosnippet>469</a>        <span class="kw">let </span>slot = state.current.take().expect(<span class="string">"有任务正在运行"</span>);
+<a href=#470 id=470 data-nosnippet>470</a>        <span class="kw">let </span>task = state.slots[slot].as_mut().unwrap();
+<a href=#471 id=471 data-nosnippet>471</a>        (<span class="kw-2">&amp;</span><span class="kw">raw </span><span class="kw-2">mut </span>task.context, <span class="kw-2">&amp;</span><span class="kw">raw const </span>state.boot)
+<a href=#472 id=472 data-nosnippet>472</a>    });
+<a href=#473 id=473 data-nosnippet>473</a>    <span class="comment">// 和只有一个任务时一样，run_once 返回后，调用者仍然用启动页表。
+<a href=#474 id=474 data-nosnippet>474</a>    </span><span class="kw">unsafe </span>{ <span class="kw">crate</span>::sv39::activate_boot() };
+<a href=#475 id=475 data-nosnippet>475</a>    <span class="comment">// 与 run_mode 中那次切换方向相反。两个地址同样只在汇编换栈时使用。
+<a href=#476 id=476 data-nosnippet>476</a>    </span><span class="kw">unsafe </span>{ oslab_task_switch(old, boot) };
+<a href=#477 id=477 data-nosnippet>477</a>}
+<a href=#478 id=478 data-nosnippet>478</a>
+<a href=#479 id=479 data-nosnippet>479</a><span class="doccomment">/// 把自己排到队尾，再切回调度器。即使只有自己，也走同一条恢复路径，重新得到处理器才返回。
+<a href=#480 id=480 data-nosnippet>480</a></span><span class="kw">pub fn </span>yield_current() {
+<a href=#481 id=481 data-nosnippet>481</a>    SCHEDULER.with(|state| {
+<a href=#482 id=482 data-nosnippet>482</a>        <span class="kw">let </span>slot = state.current.unwrap();
+<a href=#483 id=483 data-nosnippet>483</a>        <span class="comment">// 先入队再换栈，否则调度器将找不到刚刚让出的任务。
+<a href=#484 id=484 data-nosnippet>484</a>        </span>state.task(slot).state = TaskState::Runnable;
+<a href=#485 id=485 data-nosnippet>485</a>        state.ready.push_back(slot);
+<a href=#486 id=486 data-nosnippet>486</a>    });
+<a href=#487 id=487 data-nosnippet>487</a>    switch_current();
+<a href=#488 id=488 data-nosnippet>488</a>}
+<a href=#489 id=489 data-nosnippet>489</a>
+<a href=#490 id=490 data-nosnippet>490</a><span class="doccomment">/// 让当前任务等待 `wait` 指定的事件。等待期间不入队，唤醒并获调度才返回。
+<a href=#491 id=491 data-nosnippet>491</a></span><span class="kw">fn </span>block(wait: Wait) {
+<a href=#492 id=492 data-nosnippet>492</a>    SCHEDULER.with(|state| {
+<a href=#493 id=493 data-nosnippet>493</a>        <span class="kw">let </span>slot = state.current.unwrap();
+<a href=#494 id=494 data-nosnippet>494</a>        <span class="kw">let </span>task = state.task(slot);
+<a href=#495 id=495 data-nosnippet>495</a>        <span class="comment">// 切走会重新设定时钟。先登记原因，新的睡眠期限或输入等待才不会被漏掉。
+<a href=#496 id=496 data-nosnippet>496</a>        </span>task.state = TaskState::Sleeping;
+<a href=#497 id=497 data-nosnippet>497</a>        task.wait = wait;
+<a href=#498 id=498 data-nosnippet>498</a>    });
+<a href=#499 id=499 data-nosnippet>499</a>    switch_current();
+<a href=#500 id=500 data-nosnippet>500</a>}
+<a href=#501 id=501 data-nosnippet>501</a>
+<a href=#502 id=502 data-nosnippet>502</a><span class="doccomment">/// 让当前任务睡到 `deadline` 指定的绝对拍数。到期先回就绪队列，轮到本任务时调用才返回。
+<a href=#503 id=503 data-nosnippet>503</a></span><span class="kw">pub fn </span>sleep_current(deadline: u64) {
+<a href=#504 id=504 data-nosnippet>504</a>    <span class="comment">// 把绝对期限保存在等待原因里，设置下一次中断时可直接参与比较。
+<a href=#505 id=505 data-nosnippet>505</a>    </span>block(Wait::Timer(deadline));
+<a href=#506 id=506 data-nosnippet>506</a>}
+<a href=#507 id=507 data-nosnippet>507</a>
+<a href=#508 id=508 data-nosnippet>508</a><span class="doccomment">/// 暂停当前接收者。`_queue` 对应的队列已在 `mq` 记下等待者，这里只记等待消息的状态。
+<a href=#509 id=509 data-nosnippet>509</a>/// 唤醒后接收者还要复查队列是否有效。
+<a href=#510 id=510 data-nosnippet>510</a></span><span class="kw">pub fn </span>block_current(_queue: u64) {
+<a href=#511 id=511 data-nosnippet>511</a>    <span class="comment">// 接收者已经登记在消息队列中。调度器只需辨认可以唤醒它的事件类型。
+<a href=#512 id=512 data-nosnippet>512</a>    </span>block(Wait::Queue);
+<a href=#513 id=513 data-nosnippet>513</a>}
+<a href=#514 id=514 data-nosnippet>514</a>
+<a href=#515 id=515 data-nosnippet>515</a><span class="doccomment">/// 等待标准输入可读或前台易主。恢复后由原来的读操作核对拥有者和待取字节。
+<a href=#516 id=516 data-nosnippet>516</a></span><span class="kw">pub fn </span>block_input() {
+<a href=#517 id=517 data-nosnippet>517</a>    <span class="comment">// 登记 Input 后，下一次设置时钟就会把串口轮询也算进去。
+<a href=#518 id=518 data-nosnippet>518</a>    </span>block(Wait::Input);
+<a href=#519 id=519 data-nosnippet>519</a>}
+<a href=#520 id=520 data-nosnippet>520</a>
+<a href=#521 id=521 data-nosnippet>521</a><span class="kw">impl </span>Scheduler {
+<a href=#522 id=522 data-nosnippet>522</a>    <span class="doccomment">/// 清除阻塞任务的等待标志，并把它的槽号 `slot` 追加到队尾。调用者须确保该槽确实在等待，以免重复入队。
+<a href=#523 id=523 data-nosnippet>523</a>    </span><span class="kw">fn </span>wake_slot(<span class="kw-2">&amp;mut </span><span class="self">self</span>, slot: usize) {
+<a href=#524 id=524 data-nosnippet>524</a>        <span class="kw">let </span>task = <span class="self">self</span>.task(slot);
+<a href=#525 id=525 data-nosnippet>525</a>        <span class="comment">// 先移除等待原因，后续同一通知就不会再匹配。
+<a href=#526 id=526 data-nosnippet>526</a>        </span>task.wait = Wait::None;
+<a href=#527 id=527 data-nosnippet>527</a>        task.state = TaskState::Runnable;
+<a href=#528 id=528 data-nosnippet>528</a>        <span class="self">self</span>.ready.push_back(slot);
+<a href=#529 id=529 data-nosnippet>529</a>    }
+<a href=#530 id=530 data-nosnippet>530</a>
+<a href=#531 id=531 data-nosnippet>531</a>    <span class="doccomment">/// 按任务号 `id` 和等待原因 `reason` 一起查找。只有找到并重新入队时返回真。
+<a href=#532 id=532 data-nosnippet>532</a>    /// 再次收到同一通知时，原来的等待原因已经清空。
+<a href=#533 id=533 data-nosnippet>533</a>    </span><span class="kw">fn </span>wake_waiter(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u64, reason: Wait) -&gt; bool {
+<a href=#534 id=534 data-nosnippet>534</a>        <span class="comment">// 队列保存的是下标。先按不可复用的任务号核对身份，再取当前槽号。
+<a href=#535 id=535 data-nosnippet>535</a>        </span><span class="kw">let </span>slot = <span class="self">self
+<a href=#536 id=536 data-nosnippet>536</a>            </span>.slots
+<a href=#537 id=537 data-nosnippet>537</a>            .iter()
+<a href=#538 id=538 data-nosnippet>538</a>            .position(|s| s.as_ref().is_some_and(|t| t.id == id &amp;&amp; t.wait == reason));
+<a href=#539 id=539 data-nosnippet>539</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(slot) = slot {
+<a href=#540 id=540 data-nosnippet>540</a>            <span class="self">self</span>.wake_slot(slot);
+<a href=#541 id=541 data-nosnippet>541</a>        }
+<a href=#542 id=542 data-nosnippet>542</a>        slot.is_some()
+<a href=#543 id=543 data-nosnippet>543</a>    }
+<a href=#544 id=544 data-nosnippet>544</a>}
+<a href=#545 id=545 data-nosnippet>545</a>
+<a href=#546 id=546 data-nosnippet>546</a><span class="doccomment">/// 尝试唤醒任务 `id`。仅当它还在等消息且此次成功入队时为真，不抢占正在运行的任务。
+<a href=#547 id=547 data-nosnippet>547</a></span><span class="kw">pub fn </span>wake(id: u64) -&gt; bool {
+<a href=#548 id=548 data-nosnippet>548</a>    <span class="comment">// 只匹配队列等待，来自消息模块的通知不会打断同一任务后来的定时睡眠。
+<a href=#549 id=549 data-nosnippet>549</a>    </span>SCHEDULER.with(|state| state.wake_waiter(id, Wait::Queue))
+<a href=#550 id=550 data-nosnippet>550</a>}
+<a href=#551 id=551 data-nosnippet>551</a>
+<a href=#552 id=552 data-nosnippet>552</a><span class="doccomment">/// 返回是否还有任务在等待标准输入。无人等待时可停止串口轮询。
+<a href=#553 id=553 data-nosnippet>553</a></span><span class="kw">pub fn </span>has_input_waiters() -&gt; bool {
+<a href=#554 id=554 data-nosnippet>554</a>    SCHEDULER.with(|state| {
+<a href=#555 id=555 data-nosnippet>555</a>        state
+<a href=#556 id=556 data-nosnippet>556</a>            .slots
+<a href=#557 id=557 data-nosnippet>557</a>            .iter()
+<a href=#558 id=558 data-nosnippet>558</a>            <span class="comment">// 计时睡眠和等待消息无需轮询串口。
+<a href=#559 id=559 data-nosnippet>559</a>            </span>.any(|s| s.as_ref().is_some_and(|t| t.wait == Wait::Input))
+<a href=#560 id=560 data-nosnippet>560</a>    })
+<a href=#561 id=561 data-nosnippet>561</a>}
+<a href=#562 id=562 data-nosnippet>562</a>
+<a href=#563 id=563 data-nosnippet>563</a><span class="doccomment">/// 按任务号 `id` 叫醒仍在等标准输入的读者，成功入队时为真。前台更换时也用它唤醒旧读者。
+<a href=#564 id=564 data-nosnippet>564</a></span><span class="kw">pub fn </span>wake_input(id: u64) -&gt; bool {
+<a href=#565 id=565 data-nosnippet>565</a>    <span class="comment">// 这里只恢复读者的就绪状态，真正取走输入字节的是恢复后的读操作。
+<a href=#566 id=566 data-nosnippet>566</a>    </span>SCHEDULER.with(|state| state.wake_waiter(id, Wait::Input))
+<a href=#567 id=567 data-nosnippet>567</a>}
+<a href=#568 id=568 data-nosnippet>568</a>
+<a href=#569 id=569 data-nosnippet>569</a><span class="doccomment">/// 以本次中断采样的绝对拍数 `now` 为准，唤醒所有已到期的任务并返回个数。
+<a href=#570 id=570 data-nosnippet>570</a>/// 先唤醒等得最久的，同一时刻到期就按任务号从小到大。
+<a href=#571 id=571 data-nosnippet>571</a></span><span class="kw">pub fn </span>wake_due(now: u64) -&gt; usize {
+<a href=#572 id=572 data-nosnippet>572</a>    SCHEDULER.with(|state| {
+<a href=#573 id=573 data-nosnippet>573</a>        <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<a href=#574 id=574 data-nosnippet>574</a>        <span class="kw">loop </span>{
+<a href=#575 id=575 data-nosnippet>575</a>            <span class="comment">// 每一轮挑出一个已到期的槽。唤醒会清除等待标志，下一轮自然略过它。
+<a href=#576 id=576 data-nosnippet>576</a>            </span><span class="kw">let </span>next = state
+<a href=#577 id=577 data-nosnippet>577</a>                .slots
+<a href=#578 id=578 data-nosnippet>578</a>                .iter()
+<a href=#579 id=579 data-nosnippet>579</a>                .enumerate()
+<a href=#580 id=580 data-nosnippet>580</a>                .filter_map(|(s, v)| {
+<a href=#581 id=581 data-nosnippet>581</a>                    <span class="kw">let </span>task = v.as_ref()<span class="question-mark">?</span>;
+<a href=#582 id=582 data-nosnippet>582</a>                    <span class="kw">let </span>Wait::Timer(deadline) = task.wait <span class="kw">else </span>{
+<a href=#583 id=583 data-nosnippet>583</a>                        <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#584 id=584 data-nosnippet>584</a>                    };
+<a href=#585 id=585 data-nosnippet>585</a>                    <span class="comment">// 三个量依次为槽号、已超过期限的拍数、任务号。
+<a href=#586 id=586 data-nosnippet>586</a>                    </span><span class="kw">crate</span>::time::reached(now, deadline).then_some((
+<a href=#587 id=587 data-nosnippet>587</a>                        s,
+<a href=#588 id=588 data-nosnippet>588</a>                        now.wrapping_sub(deadline),
+<a href=#589 id=589 data-nosnippet>589</a>                        task.id,
+<a href=#590 id=590 data-nosnippet>590</a>                    ))
+<a href=#591 id=591 data-nosnippet>591</a>                })
+<a href=#592 id=592 data-nosnippet>592</a>                <span class="comment">// 求最大值时任务号要反过来比，才能在等待同样久时选中较小的号。
+<a href=#593 id=593 data-nosnippet>593</a>                </span>.max_by(|a, b| a.<span class="number">1</span>.cmp(<span class="kw-2">&amp;</span>b.<span class="number">1</span>).then_with(|| b.<span class="number">2</span>.cmp(<span class="kw-2">&amp;</span>a.<span class="number">2</span>)));
+<a href=#594 id=594 data-nosnippet>594</a>            <span class="kw">let </span><span class="prelude-val">Some</span>((slot, <span class="kw">_</span>, <span class="kw">_</span>)) = next <span class="kw">else </span>{
+<a href=#595 id=595 data-nosnippet>595</a>                <span class="kw">break</span>;
+<a href=#596 id=596 data-nosnippet>596</a>            };
+<a href=#597 id=597 data-nosnippet>597</a>            state.wake_slot(slot);
+<a href=#598 id=598 data-nosnippet>598</a>            count += <span class="number">1</span>;
+<a href=#599 id=599 data-nosnippet>599</a>        }
+<a href=#600 id=600 data-nosnippet>600</a>        count
+<a href=#601 id=601 data-nosnippet>601</a>    })
+<a href=#602 id=602 data-nosnippet>602</a>}
+<a href=#603 id=603 data-nosnippet>603</a>
+<a href=#604 id=604 data-nosnippet>604</a><span class="doccomment">/// 根据当前绝对拍数 `now` 选出等待时间最短的一项，返回其原始绝对截止拍数。
+<a href=#605 id=605 data-nosnippet>605</a>/// 已到期按还需等 0 拍比较，没有计时睡眠则返回 `None`。
+<a href=#606 id=606 data-nosnippet>606</a></span><span class="kw">pub fn </span>next_sleep_deadline(now: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<a href=#607 id=607 data-nosnippet>607</a>    SCHEDULER.with(|state| {
+<a href=#608 id=608 data-nosnippet>608</a>        state
+<a href=#609 id=609 data-nosnippet>609</a>            .slots
+<a href=#610 id=610 data-nosnippet>610</a>            .iter()
+<a href=#611 id=611 data-nosnippet>611</a>            .filter_map(|s| {
+<a href=#612 id=612 data-nosnippet>612</a>                <span class="kw">let </span>Wait::Timer(deadline) = s.as_ref()<span class="question-mark">?</span>.wait <span class="kw">else </span>{
+<a href=#613 id=613 data-nosnippet>613</a>                    <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#614 id=614 data-nosnippet>614</a>                };
+<a href=#615 id=615 data-nosnippet>615</a>                <span class="prelude-val">Some</span>(deadline)
+<a href=#616 id=616 data-nosnippet>616</a>            })
+<a href=#617 id=617 data-nosnippet>617</a>            <span class="comment">// 先识别已经到期的任务，避免把负的剩余时长误读为很大的无符号数。
+<a href=#618 id=618 data-nosnippet>618</a>            </span>.min_by_key(|deadline| {
+<a href=#619 id=619 data-nosnippet>619</a>                <span class="kw">if </span><span class="kw">crate</span>::time::reached(now, <span class="kw-2">*</span>deadline) {
+<a href=#620 id=620 data-nosnippet>620</a>                    <span class="number">0
+<a href=#621 id=621 data-nosnippet>621</a>                </span>} <span class="kw">else </span>{
+<a href=#622 id=622 data-nosnippet>622</a>                    deadline.wrapping_sub(now)
+<a href=#623 id=623 data-nosnippet>623</a>                }
+<a href=#624 id=624 data-nosnippet>624</a>            })
+<a href=#625 id=625 data-nosnippet>625</a>    })
+<a href=#626 id=626 data-nosnippet>626</a>}
+<a href=#627 id=627 data-nosnippet>627</a>
+<a href=#628 id=628 data-nosnippet>628</a><span class="doccomment">/// 结束当前任务，`status` 是系统调用从 a0 取出的低八位退出码，原因为 1。完成通知也使用这个状态。不再返回用户程序。
+<a href=#629 id=629 data-nosnippet>629</a></span><span class="kw">pub fn </span>exit_current_with_status(status: i32) -&gt; ! {
+<a href=#630 id=630 data-nosnippet>630</a>    <span class="comment">// 两个 status 分别留给 join 和消息队列。正常退出时两边收到相同的低八位。
+<a href=#631 id=631 data-nosnippet>631</a>    </span>exit(status, status, oslab_abi::MQ_COMPLETION_REASON_NORMAL_EXIT)
+<a href=#632 id=632 data-nosnippet>632</a>}
+<a href=#633 id=633 data-nosnippet>633</a>
+<a href=#634 id=634 data-nosnippet>634</a><span class="doccomment">/// 当前任务因同步异常终止，`status` 为 128 加异常码低八位，`join` 看到原因 2。完成通知另用 -1 作状态。不再返回。
+<a href=#635 id=635 data-nosnippet>635</a></span><span class="kw">pub fn </span>exit_current_with_task_trap(status: i32) -&gt; ! {
+<a href=#636 id=636 data-nosnippet>636</a>    <span class="comment">// join 仍能看到按异常码计算的状态，完成消息则按约定统一写入 -1。
+<a href=#637 id=637 data-nosnippet>637</a>    </span>exit(status, -<span class="number">1</span>, oslab_abi::MQ_COMPLETION_REASON_TASK_TRAP)
+<a href=#638 id=638 data-nosnippet>638</a>}
+<a href=#639 id=639 data-nosnippet>639</a>
+<a href=#640 id=640 data-nosnippet>640</a><span class="doccomment">/// 将 `status` 留给 `join`，`reason` 区分正常退出和任务异常。
+<a href=#641 id=641 data-nosnippet>641</a>/// 按预约投递完成通知时使用 `completion_status`，保证通知和等待接口各自的异常约定。
+<a href=#642 id=642 data-nosnippet>642</a>/// 永久交出处理器。此处还在任务栈上，回收工作留给换栈后的调用者。
+<a href=#643 id=643 data-nosnippet>643</a></span><span class="kw">fn </span>exit(status: i32, completion_status: i32, reason: u32) -&gt; ! {
+<a href=#644 id=644 data-nosnippet>644</a>    <span class="kw">let </span>id = current_id().unwrap();
+<a href=#645 id=645 data-nosnippet>645</a>    SCHEDULER.with(|state| {
+<a href=#646 id=646 data-nosnippet>646</a>        <span class="kw">let </span>slot = state.current.unwrap();
+<a href=#647 id=647 data-nosnippet>647</a>        <span class="kw">let </span>task = state.task(slot);
+<a href=#648 id=648 data-nosnippet>648</a>        <span class="comment">// 先标出终态。其他模块在清理任务资源时再查询它，应该已经看到 Exited。
+<a href=#649 id=649 data-nosnippet>649</a>        </span>task.terminal = <span class="prelude-val">Some</span>((
+<a href=#650 id=650 data-nosnippet>650</a>            status,
+<a href=#651 id=651 data-nosnippet>651</a>            <span class="kw">if </span>reason == oslab_abi::MQ_COMPLETION_REASON_NORMAL_EXIT {
+<a href=#652 id=652 data-nosnippet>652</a>                <span class="number">1
+<a href=#653 id=653 data-nosnippet>653</a>            </span>} <span class="kw">else </span>{
+<a href=#654 id=654 data-nosnippet>654</a>                <span class="number">2
+<a href=#655 id=655 data-nosnippet>655</a>            </span>},
+<a href=#656 id=656 data-nosnippet>656</a>        ));
+<a href=#657 id=657 data-nosnippet>657</a>        task.state = TaskState::Exited;
+<a href=#658 id=658 data-nosnippet>658</a>        task.wait = Wait::None;
+<a href=#659 id=659 data-nosnippet>659</a>    });
+<a href=#660 id=660 data-nosnippet>660</a>    <span class="comment">// 交还前台时可能要唤醒另一个任务，回调之前必须把调度表还回去。
+<a href=#661 id=661 data-nosnippet>661</a>    </span><span class="kw">crate</span>::stdio::on_task_exit(id);
+<a href=#662 id=662 data-nosnippet>662</a>    <span class="comment">// 先处理前台归属，再让父任务收到通知。最后清理退出者自己的队列。
+<a href=#663 id=663 data-nosnippet>663</a>    </span><span class="kw">crate</span>::mq::complete_task(id, completion_status, reason);
+<a href=#664 id=664 data-nosnippet>664</a>    <span class="kw">crate</span>::mq::on_task_exit(id);
+<a href=#665 id=665 data-nosnippet>665</a>    switch_current();
+<a href=#666 id=666 data-nosnippet>666</a>    <span class="macro">unreachable!</span>(<span class="string">"退出任务不能再被调度"</span>)
+<a href=#667 id=667 data-nosnippet>667</a>}
+<a href=#668 id=668 data-nosnippet>668</a>
+<a href=#669 id=669 data-nosnippet>669</a><span class="doccomment">/// 首次从新任务预设的 `ra` 进入。把内核栈顶交给 `sscratch`，汇编使用入口和用户栈完成 `sret`，不返回。
+<a href=#670 id=670 data-nosnippet>670</a></span><span class="kw">extern </span><span class="string">"C" </span><span class="kw">fn </span>task_entry() -&gt; ! {
+<a href=#671 id=671 data-nosnippet>671</a>    <span class="kw">let </span>(pc, sp, argc) = with_current_program(|p| (p.entry, p.initial_sp, p.argc));
+<a href=#672 id=672 data-nosnippet>672</a>    <span class="comment">// 读取当前内核栈指针，下一次用户陷入从这里建帧。用户 sp 来自 ELF 装载结果。
+<a href=#673 id=673 data-nosnippet>673</a>    </span><span class="kw">let </span>kernel_sp: usize;
+<a href=#674 id=674 data-nosnippet>674</a>    <span class="kw">unsafe </span>{ <span class="macro">asm!</span>(<span class="string">"mv {}, sp"</span>, out(reg) kernel_sp, options(nostack)) };
+<a href=#675 id=675 data-nosnippet>675</a>    <span class="kw">unsafe </span>{ oslab_task_enter(pc, sp, kernel_sp, argc) }
+<a href=#676 id=676 data-nosnippet>676</a>}
+</code></pre></div></section></main></body></html>

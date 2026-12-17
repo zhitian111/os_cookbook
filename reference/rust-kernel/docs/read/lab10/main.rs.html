@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab10 / main.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十　同一个名字，两种打开方式</a> / lab10</div>
+  <div class="headline"><h1>main.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab9 比较　<span class="more">+13</span> <span class="less">−21</span></span><nav aria-label="相邻版本"><a class="" href="../lab9/main.rs.html">上一步 lab9</a><a class="" href="../lab11/main.rs.html">下一步 lab11</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>#![no_std]
+</code></span><span class="line del comment" id="old2"><a href="#old2" tabindex="-1" data-n="2" aria-label="删除第 2 行"></a><code>//! 挂载一次内存盘，让前一个程序留下文件，再让 cat 读回来。
+</code></span><span class="line ins comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="新增第 2 行"></a><code>//! 让 files 留下 notes。接下来可以在 shell 中启动 cat 来读这个文件。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>extern crate alloc;
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>use core::panic::PanicInfo;
+</code></span><span class="line far" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>pub use oslab_abi as abi;
+</code></span><span class="line far" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>pub use oslab_console as console;
+</code></span><span class="line far" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>pub use oslab_kernel_heap as heap;
+</code></span><span class="line far" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>pub use oslab_runtime as runtime;
+</code></span><span class="line far" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>pub use oslab_sbi as sbi;
+</code></span><span class="line far" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>
+</code></span><span class="line far" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>mod argv_stack;
+</code></span><span class="line far" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>mod diagnostic;
+</code></span><span class="line far" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>mod elf_loader;
+</code></span><span class="line far" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>mod elf_validate;
+</code></span><span class="line far" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>mod kernel_api;
+</code></span><span class="line far" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>mod minifs;
+</code></span><span class="line far" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>mod minifs_user;
+</code></span><span class="line far" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>mod mq;
+</code></span><span class="line far" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>mod physical_pages;
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>pub mod pages {
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    include!(concat!(env!(&quot;OSLAB_TEACHING_DIR&quot;), &quot;/pages-rust.rs&quot;));
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>}
+</code></span><span class="line ins" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="新增第 25 行"></a><code>mod resources;
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>mod sleep;
+</code></span><span class="line ins" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="新增第 27 行"></a><code>mod spawn;
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>mod stdio;
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>mod sv39;
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>mod memory_api;
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>mod syscall;
+</code></span><span class="line far" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>mod task;
+</code></span><span class="line far" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>mod time;
+</code></span><span class="line far" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>mod trap;
+</code></span><span class="line far" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>mod uart;
+</code></span><span class="line far" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>mod teaching {
+</code></span><span class="line far" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>    include!(concat!(env!(&quot;OSLAB_TEACHING_DIR&quot;), &quot;/kernel-rust.rs&quot;));
+</code></span><span class="line far" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>}
+</code></span><span class="line far" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>mod user_brk;
+</code></span><span class="line far" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>mod user_copy;
+</code></span><span class="line far" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>mod user_entry;
+</code></span><span class="line far" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>#[path = &quot;../../../lib/lab_api.rs&quot;]
+</code></span><span class="line far" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>pub mod lab_api;
+</code></span><span class="line far" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>#[path = &quot;../../../config/platform.rs&quot;]
+</code></span><span class="line far" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>pub mod platform;
+</code></span><span class="line far" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>
+</code></span><span class="line far comment" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>/// 把 `text` 的 UTF-8 字节依次送往串口。一个汉字可以占多个字节，函数不会自动换行。
+</code></span><span class="line far" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>fn uart_write(text: &amp;str) {
+</code></span><span class="line far comment" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    // 用字节切片保留 UTF-8 的原始编码，串口无需识别字符边界。
+</code></span><span class="line far" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    uart::write(text.as_bytes());
+</code></span><span class="line far" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>}
+</code></span><span class="line far" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>
+</code></span><span class="line far comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>/// 等串口移出最后一个字节，保证紧接着关机也不会丢掉尾部日志。
+</code></span><span class="line far" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>fn uart_flush() {
+</code></span><span class="line far comment" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>    // 等待的是发送线路完全空闲，而非刚好又能写入一个字节。
+</code></span><span class="line far" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>    uart::flush();
+</code></span><span class="line far" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>}
+</code></span><span class="line far" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>
+</code></span><span class="line far comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>/// 先排空输出再请固件关机。只有请求失败才会继续打印错误号的绝对值，并进入停机路径。
+</code></span><span class="line far" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>fn shutdown() -&gt; ! {
+</code></span><span class="line far" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>    uart_flush();
+</code></span><span class="line far comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    // 请求正常关机。能执行到下一行说明固件已经返回，下面保留错误码供排查。
+</code></span><span class="line far" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>    let result = sbi::oslab_sbi_system_reset(0, 0);
+</code></span><span class="line far" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>    uart_write(&quot;OSLAB_SHUTDOWN_RETURNED error=&quot;);
+</code></span><span class="line far" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>    diagnostic::decimal(result.error.unsigned_abs());
+</code></span><span class="line far" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>    uart_write(&quot;\n&quot;);
+</code></span><span class="line far" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>    uart_flush();
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    runtime::oslab_kernel_panic()
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>}
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>
+</code></span><span class="line del comment" id="old69"><a href="#old69" tabindex="-1" data-n="69" aria-label="删除第 69 行"></a><code>/// 在一次挂载中让两个任务先写后读，再分别运行基础文件操作与选做检查。
+</code></span><span class="line ins comment" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="新增第 71 行"></a><code>/// 检查按名启动和子任务完成通知，随后进入能运行 cat 的交互环境。
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>pub extern &quot;C&quot; fn oslab_main() -&gt; ! {
+</code></span><span class="line del comment" id="old72"><a href="#old72" tabindex="-1" data-n="72" aria-label="删除第 72 行"></a><code>    // 试跑函数负责装入程序。两次任务共享的文件来自同一片内存，不能在中间换根。
+</code></span><span class="line ins comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="新增第 74 行"></a><code>    // 前台任务等待输入或子任务时要交出处理器，先启用调度再启动程序。
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>    trap::install();
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>    assert_eq!(unsafe { crate::pages::map_pool() }, 0);
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>    sleep::start_production_preemption();
+</code></span><span class="line del" id="old76"><a href="#old76" tabindex="-1" data-n="76" aria-label="删除第 76 行"></a><code>    unsafe extern &quot;C&quot; {
+</code></span><span class="line del comment" id="old77"><a href="#old77" tabindex="-1" data-n="77" aria-label="删除第 77 行"></a><code>        /// 链接脚本标出的课程内存盘首字节。挂载期间由文件系统独占这片内存。
+</code></span><span class="line del" id="old78"><a href="#old78" tabindex="-1" data-n="78" aria-label="删除第 78 行"></a><code>        static mut __ramdisk_start: u8;
+</code></span><span class="line del comment" id="old79"><a href="#old79" tabindex="-1" data-n="79" aria-label="删除第 79 行"></a><code>        /// 有效镜像的尾后地址，不包括内存盘预留区中尚未使用的部分。
+</code></span><span class="line del" id="old80"><a href="#old80" tabindex="-1" data-n="80" aria-label="删除第 80 行"></a><code>        static __ramdisk_used_end: u8;
+</code></span><span class="line del" id="old81"><a href="#old81" tabindex="-1" data-n="81" aria-label="删除第 81 行"></a><code>    }
+</code></span><span class="line del" id="old82"><a href="#old82" tabindex="-1" data-n="82" aria-label="删除第 82 行"></a><code>    let start = &amp;raw mut __ramdisk_start;
+</code></span><span class="line del" id="old83"><a href="#old83" tabindex="-1" data-n="83" aria-label="删除第 83 行"></a><code>    let bytes = (&amp;raw const __ramdisk_used_end as usize) - start as usize;
+</code></span><span class="line del" id="old84"><a href="#old84" tabindex="-1" data-n="84" aria-label="删除第 84 行"></a><code>    unsafe {
+</code></span><span class="line del" id="old85"><a href="#old85" tabindex="-1" data-n="85" aria-label="删除第 85 行"></a><code>        assert_eq!(lab_api::oslab_minifs_mount(start.cast(), bytes as u64), 0);
+</code></span><span class="line del comment" id="old86"><a href="#old86" tabindex="-1" data-n="86" aria-label="删除第 86 行"></a><code>        // files 删除后又重建 notes。同一次挂载里，cat 应该读到重建后的内容。
+</code></span><span class="line del" id="old87"><a href="#old87" tabindex="-1" data-n="87" aria-label="删除第 87 行"></a><code>        let result = teaching::run(&quot;files&quot;).and_then(|_| teaching::run(&quot;cat-notes&quot;));
+</code></span><span class="line del comment" id="old88"><a href="#old88" tabindex="-1" data-n="88" aria-label="删除第 88 行"></a><code>        // 用例会挂载各自的小镜像，先卸载这份。
+</code></span><span class="line del" id="old89"><a href="#old89" tabindex="-1" data-n="89" aria-label="删除第 89 行"></a><code>        assert_eq!(lab_api::oslab_minifs_unmount(), 0);
+</code></span><span class="line del" id="old90"><a href="#old90" tabindex="-1" data-n="90" aria-label="删除第 90 行"></a><code>        result.expect(&quot;检查文件内容和任务退出值&quot;);
+</code></span><span class="line del" id="old91"><a href="#old91" tabindex="-1" data-n="91" aria-label="删除第 91 行"></a><code>    }
+</code></span><span class="line del" id="old92"><a href="#old92" tabindex="-1" data-n="92" aria-label="删除第 92 行"></a><code>    unsafe { lab_api::oslab_judge_lab_9_testcase() };
+</code></span><span class="line ins" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="新增第 78 行"></a><code>    unsafe { lab_api::oslab_judge_lab_10_testcase() };
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>    // 单独调用文件扩展组。实验九的基础入口只检查挂载和整文件操作。
+</code></span><span class="line" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    unsafe { lab_api::oslab_judge_lab_9_group_extensions_testcase() };
+</code></span><span class="line del" id="old95"><a href="#old95" tabindex="-1" data-n="95" aria-label="删除第 95 行"></a><code>    shutdown()
+</code></span><span class="line ins" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="新增第 81 行"></a><code>    resources::mount_course();
+</code></span><span class="line ins comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="新增第 82 行"></a><code>    // 这次创建的 notes 要留给 shell 中的 cat。
+</code></span><span class="line ins" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="新增第 83 行"></a><code>    unsafe { teaching::run(&quot;files&quot;) }.expect(&quot;创建 notes&quot;);
+</code></span><span class="line ins" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="新增第 84 行"></a><code>    stdio::set_stdin_owner(0).expect(&quot;撤销原来的前台指定&quot;);
+</code></span><span class="line ins" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="新增第 85 行"></a><code>    uart_write(&quot;[实验十] 出现 shell 提示符后输入 cat notes 读文件，输入 exit 关机。\n&quot;);
+</code></span><span class="line ins" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="新增第 86 行"></a><code>    uart_write(&quot;OSLAB_REFERENCE_KERNEL_READY\n&quot;);
+</code></span><span class="line ins" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="新增第 87 行"></a><code>    resources::run_shell()
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>}
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>
+</code></span><span class="line  comment" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>/// 给 C 接口发送一个原始字节 `byte`。等到串口能接收再写，不负责补换行。
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line far" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>extern &quot;C&quot; fn oslab_uart_put(byte: u8) {
+</code></span><span class="line far comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    // C 已把参数缩到一个字节，这里不用字符转换，也不添加行尾。
+</code></span><span class="line far" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    uart::put(byte);
+</code></span><span class="line far" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>}
+</code></span><span class="line far" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>
+</code></span><span class="line far comment" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>/// 把一次试读换成 C 接口的整数结果。有数据时返回 0 至 255，否则返回 -1。
+</code></span><span class="line far comment" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>/// 收到零字节时是 `Some(0)`，不能和无输入的 `None` 混在一起。
+</code></span><span class="line far" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line far" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>extern &quot;C&quot; fn oslab_uart_try_get() -&gt; i32 {
+</code></span><span class="line far comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    // 先把无符号字节扩成 i32，再给 None 留出负值，0xff 就不会误报成无输入。
+</code></span><span class="line far" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>    uart::try_get().map(i32::from).unwrap_or(-1)
+</code></span><span class="line far" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>}
+</code></span><span class="line far" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>
+</code></span><span class="line far comment" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>/// 供 C 调用者等待串口排空。保持寄存器空时最后几位可能还在线路上。
+</code></span><span class="line far" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line far" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>extern &quot;C&quot; fn oslab_uart_flush() {
+</code></span><span class="line far comment" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>    // 复用同一份线路状态检查，C 和 Rust 调用者都要等最后一位移出。
+</code></span><span class="line far" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>    uart::flush();
+</code></span><span class="line far" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>}
+</code></span><span class="line far" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>
+</code></span><span class="line far comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>/// 不可恢复的错误会到这里。若 `info` 带有源码位置，先打印文件和行号，再关机。
+</code></span><span class="line far comment" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>/// 打印路径不依赖用户态任务，以便在调度器还没有启动时也能报告故障。
+</code></span><span class="line far" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>#[panic_handler]
+</code></span><span class="line far" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>fn panic(info: &amp;PanicInfo) -&gt; ! {
+</code></span><span class="line far" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>    uart_write(&quot;OSLAB_REFERENCE_KERNEL_PANIC&quot;);
+</code></span><span class="line far comment" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>    // 并非每条 panic 信息都带源码位置。没有位置时仍输出标记，继续关机。
+</code></span><span class="line far" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>    if let Some(location) = info.location() {
+</code></span><span class="line far" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>        uart_write(&quot; at=&quot;);
+</code></span><span class="line far" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>        uart_write(location.file());
+</code></span><span class="line far" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>        uart_write(&quot;:&quot;);
+</code></span><span class="line far" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>        diagnostic::decimal(location.line() as usize);
+</code></span><span class="line far" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>    }
+</code></span><span class="line far" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    uart_write(&quot;\n&quot;);
+</code></span><span class="line far" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    shutdown()
+</code></span><span class="line far" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

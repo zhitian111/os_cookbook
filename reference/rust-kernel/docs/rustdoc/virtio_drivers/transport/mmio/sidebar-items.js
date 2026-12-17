@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CONFIG_SPACE_OFFSET","LEGACY_VERSION","MAGIC_VALUE","MODERN_VERSION"],"enum":["MmioError","MmioVersion"],"struct":["MmioTransport","VirtIOHeader"]};

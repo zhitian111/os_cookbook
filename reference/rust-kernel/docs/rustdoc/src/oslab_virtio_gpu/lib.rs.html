@@ -1,0 +1,853 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `lib/virtio/gpu/src/lib.rs`."><title>lib.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_virtio_gpu" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_virtio_gpu/</div>lib.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Virtio-MMIO v2 和 Virtio-GPU 二维显示驱动，使用工程中固定版本的上游队列与传输实现。
+<a href=#2 id=2 data-nosnippet>2</a>//! 内核提供 Hal 和 MMIO 映射。本模块准备帧缓冲、提交显示命令并等待匹配的完成编号。
+<a href=#3 id=3 data-nosnippet>3</a>//! Hal 必须正确管理 DMA 页的所有权、共享期间的固定与地址转换，不能随意释放借用页。
+<a href=#4 id=4 data-nosnippet>4</a>//! 设备状态和两条队列的 QueueReady 均读回零以后，才可释放队列和帧缓冲。
+<a href=#5 id=5 data-nosnippet>5</a>//!
+<a href=#6 id=6 data-nosnippet>6</a>//! 一帧图像有三组尺寸。调用者按逻辑宽高填写紧排字节，驱动把过短的边补到 16 像素，
+<a href=#7 id=7 data-nosnippet>7</a>//! 这些像素在设备资源中按 1280 像素的固定行距排列。例如 4×3 的图输入共 48 字节，
+<a href=#8 id=8 data-nosnippet>8</a>//! 实际取左上角 16×16 的区域显示，资源中两行的起点相隔 5120 字节。
+<a href=#9 id=9 data-nosnippet>9</a>//! 上游驱动代码位于 vendor，物理分配器、页表和调度由内核实现。
+<a href=#10 id=10 data-nosnippet>10</a>//! 可以按 `attach`、`prepare_frame`、`present_frame`、`shutdown` 的顺序阅读。
+<a href=#11 id=11 data-nosnippet>11</a>
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="attr">#![no_std]
+<a href=#13 id=13 data-nosnippet>13</a>#![deny(unsafe_op_in_unsafe_fn)]
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a></span><span class="doccomment">/// 固定端点的原始访问和显示会话入口。
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">pub mod </span>session;
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>core::{
+<a href=#19 id=19 data-nosnippet>19</a>    mem::ManuallyDrop,
+<a href=#20 id=20 data-nosnippet>20</a>    ptr::NonNull,
+<a href=#21 id=21 data-nosnippet>21</a>    sync::atomic::Ordering,
+<a href=#22 id=22 data-nosnippet>22</a>};
+<a href=#23 id=23 data-nosnippet>23</a><span class="kw">use </span>virtio_drivers::{
+<a href=#24 id=24 data-nosnippet>24</a>    BufferDirection, Hal,
+<a href=#25 id=25 data-nosnippet>25</a>    queue::VirtQueue,
+<a href=#26 id=26 data-nosnippet>26</a>    transport::{DeviceType, Transport, mmio::{MmioError, MmioTransport, VirtIOHeader}},
+<a href=#27 id=27 data-nosnippet>27</a>};
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">use </span>zerocopy::{Immutable, IntoBytes, KnownLayout};
+<a href=#29 id=29 data-nosnippet>29</a>
+<a href=#30 id=30 data-nosnippet>30</a>
+<a href=#31 id=31 data-nosnippet>31</a>
+<a href=#32 id=32 data-nosnippet>32</a><span class="doccomment">/// 一次只发送一条命令，一个描述符供设备读，一个供设备写响应。
+<a href=#33 id=33 data-nosnippet>33</a></span><span class="kw">const </span>QUEUE_SIZE: usize = <span class="number">2</span>;
+<a href=#34 id=34 data-nosnippet>34</a><span class="doccomment">/// 本驱动独占一个非零资源编号，创建、绑定与显示时沿用它。251 是实现选值。
+<a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">const </span>FRAME_RESOURCE: u32 = <span class="number">251</span>;
+<a href=#36 id=36 data-nosnippet>36</a><span class="doccomment">/// 课程显示 ABI 接受的最大逻辑宽度，单位为像素。
+<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">const </span>MAX_FRAME_WIDTH: u32 = <span class="number">1280</span>;
+<a href=#38 id=38 data-nosnippet>38</a><span class="doccomment">/// 课程显示 ABI 接受的最大逻辑高度，单位为像素。
+<a href=#39 id=39 data-nosnippet>39</a></span><span class="kw">const </span>MAX_FRAME_HEIGHT: u32 = <span class="number">720</span>;
+<a href=#40 id=40 data-nosnippet>40</a><span class="doccomment">/// 固定 QEMU 要求扫描输出每个方向至少 16 像素，更小的逻辑帧由驱动扩展。
+<a href=#41 id=41 data-nosnippet>41</a></span><span class="kw">const </span>MIN_SCANOUT_DIMENSION: u32 = <span class="number">16</span>;
+<a href=#42 id=42 data-nosnippet>42</a><span class="doccomment">/// 最大分配按 BGRA8888 每像素四字节计算，允许后续复用同一资源。
+<a href=#43 id=43 data-nosnippet>43</a></span><span class="kw">const </span>FRAME_BYTES: usize = (MAX_FRAME_WIDTH * MAX_FRAME_HEIGHT * <span class="number">4</span>) <span class="kw">as </span>usize;
+<a href=#44 id=44 data-nosnippet>44</a><span class="doccomment">/// 状态复位观察的轮次上限，由实现选取，不能当成时钟期限。
+<a href=#45 id=45 data-nosnippet>45</a></span><span class="kw">const </span>POLL_LIMIT: usize = <span class="number">1_000_000</span>;
+<a href=#46 id=46 data-nosnippet>46</a>
+<a href=#47 id=47 data-nosnippet>47</a><span class="macro">bitflags::bitflags!</span> {
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="doccomment">/// 按 Virtio 特性编号构成位图，协商结果决定可使用的队列能力。
+<a href=#49 id=49 data-nosnippet>49</a>    </span><span class="attr">#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+<a href=#50 id=50 data-nosnippet>50</a>    </span><span class="kw">struct </span>GpuFeatures: u64 {
+<a href=#51 id=51 data-nosnippet>51</a>        <span class="doccomment">/// GPU 专用第 1 位，表示设备可提供 EDID。
+<a href=#52 id=52 data-nosnippet>52</a>        </span><span class="kw">const </span>EDID = <span class="number">1 </span>&lt;&lt; <span class="number">1</span>;
+<a href=#53 id=53 data-nosnippet>53</a>        <span class="doccomment">/// 公共第 28 位，允许使用间接描述符表。
+<a href=#54 id=54 data-nosnippet>54</a>        </span><span class="kw">const </span>RING_INDIRECT_DESC = <span class="number">1 </span>&lt;&lt; <span class="number">28</span>;
+<a href=#55 id=55 data-nosnippet>55</a>        <span class="doccomment">/// 公共第 29 位，通过事件索引协商通知时机。
+<a href=#56 id=56 data-nosnippet>56</a>        </span><span class="kw">const </span>RING_EVENT_IDX = <span class="number">1 </span>&lt;&lt; <span class="number">29</span>;
+<a href=#57 id=57 data-nosnippet>57</a>        <span class="doccomment">/// 公共第 32 位，表示现代 Virtio 接口。
+<a href=#58 id=58 data-nosnippet>58</a>        </span><span class="kw">const </span>VERSION_1 = <span class="number">1 </span>&lt;&lt; <span class="number">32</span>;
+<a href=#59 id=59 data-nosnippet>59</a>    }
+<a href=#60 id=60 data-nosnippet>60</a>}
+<a href=#61 id=61 data-nosnippet>61</a>
+<a href=#62 id=62 data-nosnippet>62</a><span class="doccomment">/// 同步队列轮询所需的平台接口，继承上游 Hal 的 DMA 和地址转换要求。
+<a href=#63 id=63 data-nosnippet>63</a>/// 回调提供短暂停顿等轮询提示，QEMU可在宿主线程处理设备。
+<a href=#64 id=64 data-nosnippet>64</a>/// 任务切换由内核在现场可恢复、相关锁与共享状态借用已结束的安全边界安排。
+<a href=#65 id=65 data-nosnippet>65</a></span><span class="kw">pub trait </span>PollPlatform: Hal {
+<a href=#66 id=66 data-nosnippet>66</a>    <span class="doccomment">/// 在轮询间提供等待提示，不要求每次回调都切换任务。
+<a href=#67 id=67 data-nosnippet>67</a>    /// 回调不接收参数，也不返回设备状态。返回后仍要读队列或设备寄存器，才能判断是否完成。
+<a href=#68 id=68 data-nosnippet>68</a>    </span><span class="kw">fn </span>poll_yield();
+<a href=#69 id=69 data-nosnippet>69</a>}
+<a href=#70 id=70 data-nosnippet>70</a>
+<a href=#71 id=71 data-nosnippet>71</a><span class="doccomment">/// 设备发现、协商、提交或关闭过程中报告的错误。超时时必须保留可能仍由设备访问的内存。
+<a href=#72 id=72 data-nosnippet>72</a></span><span class="attr">#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+<a href=#73 id=73 data-nosnippet>73</a></span><span class="kw">pub enum </span>Error {
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="doccomment">/// 选中的 transport 不是现代 Virtio GPU。
+<a href=#75 id=75 data-nosnippet>75</a>    </span>WrongDevice,
+<a href=#76 id=76 data-nosnippet>76</a>    <span class="doccomment">/// 设备队列不足以放入一组请求/响应。
+<a href=#77 id=77 data-nosnippet>77</a>    </span>QueueTooSmall,
+<a href=#78 id=78 data-nosnippet>78</a>    <span class="doccomment">/// transport 或 GPU 拒绝操作。
+<a href=#79 id=79 data-nosnippet>79</a>    </span>Device,
+<a href=#80 id=80 data-nosnippet>80</a>    <span class="doccomment">/// 设备未返回预期的成功类型，或查询结果表明输出 0 没有启用。
+<a href=#81 id=81 data-nosnippet>81</a>    </span>CommandRejected {
+<a href=#82 id=82 data-nosnippet>82</a>        <span class="doccomment">/// 已提交命令的协议编号，指出哪一步没有得到预期结果。
+<a href=#83 id=83 data-nosnippet>83</a>        </span>command: u32,
+<a href=#84 id=84 data-nosnippet>84</a>        <span class="doccomment">/// 响应头中的实际类型。查询显示信息时还须检查 enabled，类型正确也可能失败。
+<a href=#85 id=85 data-nosnippet>85</a>        </span>response: u32
+<a href=#86 id=86 data-nosnippet>86</a>    },
+<a href=#87 id=87 data-nosnippet>87</a>    <span class="doccomment">/// RESOURCE_FLUSH 没有确认本次请求的 fence。
+<a href=#88 id=88 data-nosnippet>88</a>    </span>FlushRejected {
+<a href=#89 id=89 data-nosnippet>89</a>        <span class="doccomment">/// 实际响应类型，成功且不带额外数据时应为 0x1100。
+<a href=#90 id=90 data-nosnippet>90</a>        </span>response: u32,
+<a href=#91 id=91 data-nosnippet>91</a>        <span class="doccomment">/// 设备返回的标志。第 0 位为 1 才表示回应了同步请求。
+<a href=#92 id=92 data-nosnippet>92</a>        </span>flags: u32,
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="doccomment">/// 设备回显的 64 位完成编号，须与这一帧提交的编号完全一致。
+<a href=#94 id=94 data-nosnippet>94</a>        </span>fence_id: u64
+<a href=#95 id=95 data-nosnippet>95</a>    },
+<a href=#96 id=96 data-nosnippet>96</a>    <span class="doccomment">/// 分离环队列无法发布或回收描述符链。
+<a href=#97 id=97 data-nosnippet>97</a>    </span>Queue,
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="doccomment">/// 等待设备复位或队列停用超过轮询上限。未确认停止前保留设备仍可能访问的存储。
+<a href=#99 id=99 data-nosnippet>99</a>    </span>Timeout,
+<a href=#100 id=100 data-nosnippet>100</a>    <span class="doccomment">/// DMA 帧缓冲分配失败。
+<a href=#101 id=101 data-nosnippet>101</a>    </span>OutOfMemory,
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="doccomment">/// 尺寸或显示几何计算不合法。
+<a href=#103 id=103 data-nosnippet>103</a>    </span>InvalidGeometry,
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="doccomment">/// FDT 被截断、格式损坏或超出支持范围。
+<a href=#105 id=105 data-nosnippet>105</a>    </span>InvalidFdt,
+<a href=#106 id=106 data-nosnippet>106</a>    <span class="doccomment">/// 收集到第九个非空 Virtio-MMIO 窗口，超过当前平台的八项容量。
+<a href=#107 id=107 data-nosnippet>107</a>    </span>TooManyMmioRegions,
+<a href=#108 id=108 data-nosnippet>108</a>}
+<a href=#109 id=109 data-nosnippet>109</a>
+<a href=#110 id=110 data-nosnippet>110</a><span class="kw">impl </span>From&lt;MmioError&gt; <span class="kw">for </span>Error {
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="doccomment">/// 将构造 MMIO transport 失败归入端点不匹配。
+<a href=#112 id=112 data-nosnippet>112</a>    /// 形参写成 `_`，不需要区分具体的 `MmioError`。调用者统一收到 `WrongDevice`，不会取得传输对象。
+<a href=#113 id=113 data-nosnippet>113</a>    </span><span class="kw">fn </span>from(<span class="kw">_</span>: MmioError) -&gt; <span class="self">Self </span>{
+<a href=#114 id=114 data-nosnippet>114</a>        <span class="comment">// 此时还没有发出显示请求，不能把初始化错误报成某条命令被拒绝。
+<a href=#115 id=115 data-nosnippet>115</a>        </span><span class="self">Self</span>::WrongDevice
+<a href=#116 id=116 data-nosnippet>116</a>    }
+<a href=#117 id=117 data-nosnippet>117</a>}
+<a href=#118 id=118 data-nosnippet>118</a>
+<a href=#119 id=119 data-nosnippet>119</a><span class="doccomment">/// 刷新完成后交给上层的结果。宽高沿用用户请求的逻辑尺寸，编号来自设备确认的这次刷新。
+<a href=#120 id=120 data-nosnippet>120</a></span><span class="attr">#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+<a href=#121 id=121 data-nosnippet>121</a></span><span class="kw">pub struct </span>FrameEvidence {
+<a href=#122 id=122 data-nosnippet>122</a>    <span class="doccomment">/// 原图每行的像素个数，不含右侧补齐的列。
+<a href=#123 id=123 data-nosnippet>123</a>    </span><span class="kw">pub </span>width: u32,
+<a href=#124 id=124 data-nosnippet>124</a>    <span class="doccomment">/// 原图的行数，不含底部补齐的行。
+<a href=#125 id=125 data-nosnippet>125</a>    </span><span class="kw">pub </span>height: u32,
+<a href=#126 id=126 data-nosnippet>126</a>    <span class="doccomment">/// 设备响应回显并经过验证的 fence ID。
+<a href=#127 id=127 data-nosnippet>127</a>    </span><span class="kw">pub </span>fence_id: u64,
+<a href=#128 id=128 data-nosnippet>128</a>}
+<a href=#129 id=129 data-nosnippet>129</a>
+<a href=#130 id=130 data-nosnippet>130</a><span class="doccomment">/// 设备树中 virtio,mmio 节点 reg 属性描述的物理 MMIO 区间。
+<a href=#131 id=131 data-nosnippet>131</a></span><span class="attr">#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+<a href=#132 id=132 data-nosnippet>132</a></span><span class="kw">pub struct </span>MmioRegion {
+<a href=#133 id=133 data-nosnippet>133</a>    <span class="doccomment">/// 客体物理起点。内核要先用设备内存属性映射它，再去读寄存器。
+<a href=#134 id=134 data-nosnippet>134</a>    </span><span class="kw">pub </span>base: u64,
+<a href=#135 id=135 data-nosnippet>135</a>    <span class="doccomment">/// 区间字节数。
+<a href=#136 id=136 data-nosnippet>136</a>    </span><span class="kw">pub </span>size: u64,
+<a href=#137 id=137 data-nosnippet>137</a>}
+<a href=#138 id=138 data-nosnippet>138</a>
+<a href=#139 id=139 data-nosnippet>139</a><span class="doccomment">/// 从已映射的设备树中读取 Virtio MMIO 窗口信息。
+<a href=#140 id=140 data-nosnippet>140</a>///
+<a href=#141 id=141 data-nosnippet>141</a>/// - `fdt`  从设备树头开始的只读字节，至少覆盖 40 字节头部和头部给出的整个 `totalsize` 范围。
+<a href=#142 id=142 data-nosnippet>142</a>///
+<a href=#143 id=143 data-nosnippet>143</a>/// 成功返回窗口数组和有效项数，只有前 0 到 8 个有效项可以继续探测。设备树无效时返回错误。
+<a href=#144 id=144 data-nosnippet>144</a>/// 只解析每个节点 `reg` 的第一组起点和长度，最多嵌套 32 层。第九个非空匹配窗口返回
+<a href=#145 id=145 data-nosnippet>145</a>/// `TooManyMmioRegions`。遇到不支持的字段宽度、越界或未知标签返回 `InvalidFdt`。
+<a href=#146 id=146 data-nosnippet>146</a>///
+<a href=#147 id=147 data-nosnippet>147</a>/// 这些只是设备树条目。仍要映射窗口、检查设备头。`DeviceID` 为 0 的槽位没有设备。
+<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">pub fn </span>virtio_mmio_regions(fdt: <span class="kw-2">&amp;</span>[u8]) -&gt; <span class="prelude-ty">Result</span>&lt;([MmioRegion; <span class="number">8</span>], usize), Error&gt; {
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="doccomment">/// 标准 FDT 头有十个大端 32 位字段。
+<a href=#150 id=150 data-nosnippet>150</a>    </span><span class="kw">const </span>FDT_HEADER: usize = <span class="number">40</span>;
+<a href=#151 id=151 data-nosnippet>151</a>    <span class="doccomment">/// 结构块标签 1 开始一个带名称的节点。
+<a href=#152 id=152 data-nosnippet>152</a>    </span><span class="kw">const </span>BEGIN_NODE: u32 = <span class="number">1</span>;
+<a href=#153 id=153 data-nosnippet>153</a>    <span class="doccomment">/// 结构块标签 2 结束当前节点。
+<a href=#154 id=154 data-nosnippet>154</a>    </span><span class="kw">const </span>END_NODE: u32 = <span class="number">2</span>;
+<a href=#155 id=155 data-nosnippet>155</a>    <span class="doccomment">/// 结构块标签 3 引入属性长度、名称偏移及值。
+<a href=#156 id=156 data-nosnippet>156</a>    </span><span class="kw">const </span>PROP: u32 = <span class="number">3</span>;
+<a href=#157 id=157 data-nosnippet>157</a>    <span class="doccomment">/// 标签 4 不带载荷，跳过即可。
+<a href=#158 id=158 data-nosnippet>158</a>    </span><span class="kw">const </span>NOP: u32 = <span class="number">4</span>;
+<a href=#159 id=159 data-nosnippet>159</a>    <span class="doccomment">/// 标签 9 表示整块结构树结束。
+<a href=#160 id=160 data-nosnippet>160</a>    </span><span class="kw">const </span>END: u32 = <span class="number">9</span>;
+<a href=#161 id=161 data-nosnippet>161</a>    <span class="comment">// 头长不足或魔数与 FDT 固定值不符，不能解释接下来的偏移。
+<a href=#162 id=162 data-nosnippet>162</a>    </span><span class="kw">if </span>fdt.len() &lt; FDT_HEADER || be32(fdt, <span class="number">0</span>)<span class="question-mark">? </span>!= <span class="number">0xd00d_feed </span>{
+<a href=#163 id=163 data-nosnippet>163</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt);
+<a href=#164 id=164 data-nosnippet>164</a>    }
+<a href=#165 id=165 data-nosnippet>165</a>    <span class="comment">// total 是头中声明的总长。偏移 8、12 给出结构块、字符串块起点。
+<a href=#166 id=166 data-nosnippet>166</a>    </span><span class="kw">let </span>total = be32(fdt, <span class="number">4</span>)<span class="question-mark">? </span><span class="kw">as </span>usize;
+<a href=#167 id=167 data-nosnippet>167</a>    <span class="kw">let </span>struct_off = be32(fdt, <span class="number">8</span>)<span class="question-mark">? </span><span class="kw">as </span>usize;
+<a href=#168 id=168 data-nosnippet>168</a>    <span class="kw">let </span>strings_off = be32(fdt, <span class="number">12</span>)<span class="question-mark">? </span><span class="kw">as </span>usize;
+<a href=#169 id=169 data-nosnippet>169</a>    <span class="comment">// 头的偏移 32、36 依次给这两个块中的字符串块长度、结构块长度。
+<a href=#170 id=170 data-nosnippet>170</a>    </span><span class="kw">let </span>strings_size = be32(fdt, <span class="number">32</span>)<span class="question-mark">? </span><span class="kw">as </span>usize;
+<a href=#171 id=171 data-nosnippet>171</a>    <span class="kw">let </span>struct_size = be32(fdt, <span class="number">36</span>)<span class="question-mark">? </span><span class="kw">as </span>usize;
+<a href=#172 id=172 data-nosnippet>172</a>    <span class="comment">// struct_end、strings_end 是不包含的末端，须能表示且落在 total 内。
+<a href=#173 id=173 data-nosnippet>173</a>    </span><span class="kw">let </span>struct_end = struct_off.checked_add(struct_size).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#174 id=174 data-nosnippet>174</a>    <span class="kw">let </span>strings_end = strings_off.checked_add(strings_size).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">if </span>total &gt; fdt.len() || struct_off &lt; FDT_HEADER || struct_end &gt; total
+<a href=#176 id=176 data-nosnippet>176</a>        || strings_off &lt; FDT_HEADER || strings_end &gt; total
+<a href=#177 id=177 data-nosnippet>177</a>    {
+<a href=#178 id=178 data-nosnippet>178</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt);
+<a href=#179 id=179 data-nosnippet>179</a>    }
+<a href=#180 id=180 data-nosnippet>180</a>
+<a href=#181 id=181 data-nosnippet>181</a>    <span class="doccomment">/// 一层解析状态，记录子节点编码宽度、父层定义的 reg 宽度、兼容性和候选窗口。
+<a href=#182 id=182 data-nosnippet>182</a>    </span><span class="attr">#[derive(Clone, Copy)]
+<a href=#183 id=183 data-nosnippet>183</a>    </span><span class="kw">struct </span>Node {
+<a href=#184 id=184 data-nosnippet>184</a>        <span class="doccomment">/// 本节点规定其子节点地址占几个 cell。
+<a href=#185 id=185 data-nosnippet>185</a>        </span>addr_cells: u32,
+<a href=#186 id=186 data-nosnippet>186</a>        <span class="doccomment">/// 本节点规定其子节点大小占几个 cell。
+<a href=#187 id=187 data-nosnippet>187</a>        </span>size_cells: u32,
+<a href=#188 id=188 data-nosnippet>188</a>        <span class="doccomment">/// 父节点规定本节点 reg 地址占几个 cell。
+<a href=#189 id=189 data-nosnippet>189</a>        </span>parent_addr: u32,
+<a href=#190 id=190 data-nosnippet>190</a>        <span class="doccomment">/// 父节点规定本节点 reg 大小占几个 cell。
+<a href=#191 id=191 data-nosnippet>191</a>        </span>parent_size: u32,
+<a href=#192 id=192 data-nosnippet>192</a>        <span class="doccomment">/// compatible 字符串列表中是否找到 virtio,mmio。
+<a href=#193 id=193 data-nosnippet>193</a>        </span>virtio: bool,
+<a href=#194 id=194 data-nosnippet>194</a>        <span class="doccomment">/// 从本节点 reg 的第一组地址与长度解出的候选物理窗口。
+<a href=#195 id=195 data-nosnippet>195</a>        </span>reg: MmioRegion
+<a href=#196 id=196 data-nosnippet>196</a>    }
+<a href=#197 id=197 data-nosnippet>197</a>    <span class="doccomment">/// 空节点采用根的默认值，即地址两个 cell、长度一个 cell。
+<a href=#198 id=198 data-nosnippet>198</a>    </span><span class="kw">const </span>EMPTY: Node = Node { addr_cells: <span class="number">2</span>, size_cells: <span class="number">1</span>, parent_addr: <span class="number">2</span>, parent_size: <span class="number">1</span>, virtio: <span class="bool-val">false</span>, reg: MmioRegion { base: <span class="number">0</span>, size: <span class="number">0 </span>} };
+<a href=#199 id=199 data-nosnippet>199</a>    <span class="comment">// stack 是最多 32 层的工作栈，depth 是已打开节点数。
+<a href=#200 id=200 data-nosnippet>200</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>stack = [EMPTY; <span class="number">32</span>];
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw">let </span><span class="kw-2">mut </span>depth = <span class="number">0usize</span>;
+<a href=#202 id=202 data-nosnippet>202</a>    <span class="comment">// regions 最多保存平台的八个窗口，count 是已发现数，cursor 是结构块位置。
+<a href=#203 id=203 data-nosnippet>203</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>regions = [MmioRegion { base: <span class="number">0</span>, size: <span class="number">0 </span>}; <span class="number">8</span>];
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0usize</span>;
+<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span><span class="kw-2">mut </span>cursor = struct_off;
+<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">while </span>cursor &lt; struct_end {
+<a href=#207 id=207 data-nosnippet>207</a>        <span class="comment">// token 占一个大端字，标签载荷从当前 cursor 再加 4 开始。
+<a href=#208 id=208 data-nosnippet>208</a>        </span><span class="kw">let </span>token = be32(fdt, cursor)<span class="question-mark">?</span>;
+<a href=#209 id=209 data-nosnippet>209</a>        cursor = cursor.checked_add(<span class="number">4</span>).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#210 id=210 data-nosnippet>210</a>        <span class="kw">match </span>token {
+<a href=#211 id=211 data-nosnippet>211</a>            BEGIN_NODE =&gt; {
+<a href=#212 id=212 data-nosnippet>212</a>                <span class="comment">// 超过栈容量时拒绝。nul 限定本节点名称，包含结尾零后向 4 字节对齐。
+<a href=#213 id=213 data-nosnippet>213</a>                </span><span class="kw">if </span>depth == stack.len() { <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt); }
+<a href=#214 id=214 data-nosnippet>214</a>                <span class="kw">let </span>nul = fdt.get(cursor..struct_end).and_then(|tail| tail.iter().position(|b| <span class="kw-2">*</span>b == <span class="number">0</span>))
+<a href=#215 id=215 data-nosnippet>215</a>                    .ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#216 id=216 data-nosnippet>216</a>                cursor = cursor.checked_add(nul + <span class="number">1</span>).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#217 id=217 data-nosnippet>217</a>                cursor = align4(cursor).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#218 id=218 data-nosnippet>218</a>                <span class="comment">// 根节点使用默认宽度，嵌套节点从父层取得地址与长度的 cell 数。
+<a href=#219 id=219 data-nosnippet>219</a>                </span><span class="kw">let </span>(addr, size) = <span class="kw">if </span>depth == <span class="number">0 </span>{ (<span class="number">2</span>, <span class="number">1</span>) } <span class="kw">else </span>{
+<a href=#220 id=220 data-nosnippet>220</a>                    (stack[depth - <span class="number">1</span>].addr_cells, stack[depth - <span class="number">1</span>].size_cells)
+<a href=#221 id=221 data-nosnippet>221</a>                };
+<a href=#222 id=222 data-nosnippet>222</a>                stack[depth] = Node { addr_cells: addr, size_cells: size, parent_addr: addr,
+<a href=#223 id=223 data-nosnippet>223</a>                    parent_size: size, virtio: <span class="bool-val">false</span>, reg: MmioRegion::default() };
+<a href=#224 id=224 data-nosnippet>224</a>                depth += <span class="number">1</span>;
+<a href=#225 id=225 data-nosnippet>225</a>            }
+<a href=#226 id=226 data-nosnippet>226</a>            END_NODE =&gt; {
+<a href=#227 id=227 data-nosnippet>227</a>                <span class="comment">// 无匹配节点时不能出栈。node 保存刚刚结束的那一层。
+<a href=#228 id=228 data-nosnippet>228</a>                </span><span class="kw">if </span>depth == <span class="number">0 </span>{ <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt); }
+<a href=#229 id=229 data-nosnippet>229</a>                depth -= <span class="number">1</span>;
+<a href=#230 id=230 data-nosnippet>230</a>                <span class="kw">let </span>node = stack[depth];
+<a href=#231 id=231 data-nosnippet>231</a>                <span class="comment">// 只收集匹配的非空 MMIO 窗口，第九个窗口超出平台数组容量。
+<a href=#232 id=232 data-nosnippet>232</a>                </span><span class="kw">if </span>node.virtio &amp;&amp; node.reg.size != <span class="number">0 </span>{
+<a href=#233 id=233 data-nosnippet>233</a>                    <span class="kw">if </span>count == regions.len() { <span class="kw">return </span><span class="prelude-val">Err</span>(Error::TooManyMmioRegions); }
+<a href=#234 id=234 data-nosnippet>234</a>                    regions[count] = node.reg;
+<a href=#235 id=235 data-nosnippet>235</a>                    count += <span class="number">1</span>;
+<a href=#236 id=236 data-nosnippet>236</a>                }
+<a href=#237 id=237 data-nosnippet>237</a>            }
+<a href=#238 id=238 data-nosnippet>238</a>            PROP =&gt; {
+<a href=#239 id=239 data-nosnippet>239</a>                <span class="comment">// 属性必须属于当前节点。len 是值长度，name_off 是字符串块中的名称偏移。
+<a href=#240 id=240 data-nosnippet>240</a>                </span><span class="kw">if </span>depth == <span class="number">0 </span>{ <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt); }
+<a href=#241 id=241 data-nosnippet>241</a>                <span class="kw">let </span>len = be32(fdt, cursor)<span class="question-mark">? </span><span class="kw">as </span>usize;
+<a href=#242 id=242 data-nosnippet>242</a>                <span class="kw">let </span>name_off = be32(fdt, cursor + <span class="number">4</span>)<span class="question-mark">? </span><span class="kw">as </span>usize;
+<a href=#243 id=243 data-nosnippet>243</a>                cursor = cursor.checked_add(<span class="number">8</span>).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#244 id=244 data-nosnippet>244</a>                <span class="comment">// value_end 限定值的范围。name_start、name_tail、name_len 用于定位完整的零结尾名称。
+<a href=#245 id=245 data-nosnippet>245</a>                </span><span class="kw">let </span>value_end = cursor.checked_add(len).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#246 id=246 data-nosnippet>246</a>                <span class="kw">if </span>value_end &gt; struct_end { <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt); }
+<a href=#247 id=247 data-nosnippet>247</a>                <span class="kw">let </span>name_start = strings_off.checked_add(name_off).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#248 id=248 data-nosnippet>248</a>                <span class="kw">let </span>name_tail = fdt.get(name_start..strings_end).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#249 id=249 data-nosnippet>249</a>                <span class="kw">let </span>name_len = name_tail.iter().position(|b| <span class="kw-2">*</span>b == <span class="number">0</span>).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#250 id=250 data-nosnippet>250</a>                <span class="comment">// name 与 value 分别借用两个块，node 是当前栈顶正在解析的节点。
+<a href=#251 id=251 data-nosnippet>251</a>                </span><span class="kw">let </span>name = <span class="kw-2">&amp;</span>name_tail[..name_len];
+<a href=#252 id=252 data-nosnippet>252</a>                <span class="kw">let </span>value = <span class="kw-2">&amp;</span>fdt[cursor..value_end];
+<a href=#253 id=253 data-nosnippet>253</a>                <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span>stack[depth - <span class="number">1</span>];
+<a href=#254 id=254 data-nosnippet>254</a>                <span class="comment">// 单个 cell 是 4 字节。两个宽度属性描述当前节点的子节点。
+<a href=#255 id=255 data-nosnippet>255</a>                </span><span class="kw">if </span>name == <span class="string">b"#address-cells" </span>&amp;&amp; len == <span class="number">4 </span>{
+<a href=#256 id=256 data-nosnippet>256</a>                    node.addr_cells = be32(value, <span class="number">0</span>)<span class="question-mark">?</span>;
+<a href=#257 id=257 data-nosnippet>257</a>                } <span class="kw">else if </span>name == <span class="string">b"#size-cells" </span>&amp;&amp; len == <span class="number">4 </span>{
+<a href=#258 id=258 data-nosnippet>258</a>                    node.size_cells = be32(value, <span class="number">0</span>)<span class="question-mark">?</span>;
+<a href=#259 id=259 data-nosnippet>259</a>                <span class="comment">// compatible 可含多个零结尾字符串，匹配任意一个 virtio,mmio 即可。
+<a href=#260 id=260 data-nosnippet>260</a>                </span>} <span class="kw">else if </span>name == <span class="string">b"compatible" </span>{
+<a href=#261 id=261 data-nosnippet>261</a>                    node.virtio = value.split(|b| <span class="kw-2">*</span>b == <span class="number">0</span>).any(|part| part == <span class="string">b"virtio,mmio"</span>);
+<a href=#262 id=262 data-nosnippet>262</a>                } <span class="kw">else if </span>name == <span class="string">b"reg" </span>{
+<a href=#263 id=263 data-nosnippet>263</a>                    <span class="comment">// FDT 总线可声明 #size-cells=0（如 /cpus），此时 size=0。
+<a href=#264 id=264 data-nosnippet>264</a>                    // 元数据本身合法，但不能描述 GPU MMIO；下方按非零 size 过滤。
+<a href=#265 id=265 data-nosnippet>265</a>                    </span><span class="kw">if </span>!(<span class="number">1</span>..=<span class="number">2</span>).contains(<span class="kw-2">&amp;</span>node.parent_addr) || node.parent_size &gt; <span class="number">2 </span>{
+<a href=#266 id=266 data-nosnippet>266</a>                        <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt);
+<a href=#267 id=267 data-nosnippet>267</a>                    }
+<a href=#268 id=268 data-nosnippet>268</a>                    <span class="comment">// ac、sc 是 reg 中地址、长度的 cell 数，cells 是第一组所需字节数。
+<a href=#269 id=269 data-nosnippet>269</a>                    // 每个 FDT cell 是一个大端 32 位字；u64 最多组合两个。
+<a href=#270 id=270 data-nosnippet>270</a>                    </span><span class="kw">let </span>ac = node.parent_addr <span class="kw">as </span>usize;
+<a href=#271 id=271 data-nosnippet>271</a>                    <span class="kw">let </span>sc = node.parent_size <span class="kw">as </span>usize;
+<a href=#272 id=272 data-nosnippet>272</a>                    <span class="kw">let </span>cells = ac.checked_add(sc).and_then(|n| n.checked_mul(<span class="number">4</span>)).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#273 id=273 data-nosnippet>273</a>                    <span class="comment">// 当前 reg 至少须包含第一组完整地址和大小，尾部截断时不得发布这个窗口。
+<a href=#274 id=274 data-nosnippet>274</a>                    </span><span class="kw">if </span>len &lt; cells { <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt); }
+<a href=#275 id=275 data-nosnippet>275</a>                    node.reg = MmioRegion { base: be_cells(value, <span class="number">0</span>, ac)<span class="question-mark">?</span>, size: be_cells(value, ac * <span class="number">4</span>, sc)<span class="question-mark">? </span>};
+<a href=#276 id=276 data-nosnippet>276</a>                }
+<a href=#277 id=277 data-nosnippet>277</a>                <span class="comment">// 每个属性后恢复 4 字节对齐，填充也不能越出结构块。
+<a href=#278 id=278 data-nosnippet>278</a>                </span>cursor = align4(value_end).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#279 id=279 data-nosnippet>279</a>                <span class="comment">// 向上对齐可能跨过最后一段合法填充，所以要在取下一个 token 前再检查一次。
+<a href=#280 id=280 data-nosnippet>280</a>                </span><span class="kw">if </span>cursor &gt; struct_end { <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt); }
+<a href=#281 id=281 data-nosnippet>281</a>            }
+<a href=#282 id=282 data-nosnippet>282</a>            <span class="comment">// NOP 没有附加数据，END 交付结果，未知标签及缺失 END 都是格式错误。
+<a href=#283 id=283 data-nosnippet>283</a>            </span>NOP =&gt; {}
+<a href=#284 id=284 data-nosnippet>284</a>            END =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>((regions, count)),
+<a href=#285 id=285 data-nosnippet>285</a>            <span class="comment">// 未知 token 的载荷长度无法确定，继续扫描可能把数据当成标签。
+<a href=#286 id=286 data-nosnippet>286</a>            </span><span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidFdt),
+<a href=#287 id=287 data-nosnippet>287</a>        }
+<a href=#288 id=288 data-nosnippet>288</a>    }
+<a href=#289 id=289 data-nosnippet>289</a>    <span class="prelude-val">Err</span>(Error::InvalidFdt)
+<a href=#290 id=290 data-nosnippet>290</a>}
+<a href=#291 id=291 data-nosnippet>291</a>
+<a href=#292 id=292 data-nosnippet>292</a><span class="doccomment">/// 一个 GPU 会话，独占 MMIO transport、两条队列和 DMA 帧缓冲。
+<a href=#293 id=293 data-nosnippet>293</a>/// 用 `ManuallyDrop` 把释放推迟到设备状态和两条队列都确认停止之后。
+<a href=#294 id=294 data-nosnippet>294</a>/// 如果复位无法确认，保留 DMA 内存，避免设备继续访问已经回收的页。
+<a href=#295 id=295 data-nosnippet>295</a></span><span class="kw">pub struct </span>VirtioGpu&lt;<span class="lifetime">'a</span>, H: PollPlatform&gt; {
+<a href=#296 id=296 data-nosnippet>296</a>    <span class="doccomment">/// 本会话独占的 MMIO transport，复位确认后手动释放。
+<a href=#297 id=297 data-nosnippet>297</a>    </span>transport: ManuallyDrop&lt;MmioTransport&lt;<span class="lifetime">'a</span>&gt;&gt;,
+<a href=#298 id=298 data-nosnippet>298</a>    <span class="doccomment">/// 协议队列 0，承载二维控制命令及响应。
+<a href=#299 id=299 data-nosnippet>299</a>    </span>control: ManuallyDrop&lt;VirtQueue&lt;H, QUEUE_SIZE&gt;&gt;,
+<a href=#300 id=300 data-nosnippet>300</a>    <span class="doccomment">/// 协议队列 1，保存光标队列及其 DMA 存储。
+<a href=#301 id=301 data-nosnippet>301</a>    </span>cursor: ManuallyDrop&lt;VirtQueue&lt;H, QUEUE_SIZE&gt;&gt;,
+<a href=#302 id=302 data-nosnippet>302</a>    <span class="doccomment">/// 帧缓冲对应的设备物理地址、CPU 非空指针和已分配页数。
+<a href=#303 id=303 data-nosnippet>303</a>    </span>framebuffer: <span class="prelude-ty">Option</span>&lt;(u64, NonNull&lt;u8&gt;, usize)&gt;,
+<a href=#304 id=304 data-nosnippet>304</a>    <span class="doccomment">/// 设备端是否已建立持久资源并绑定帧缓冲。
+<a href=#305 id=305 data-nosnippet>305</a>    </span>resource_ready: bool,
+<a href=#306 id=306 data-nosnippet>306</a>    <span class="doccomment">/// 已准备但尚未提交的一帧的逻辑宽高。
+<a href=#307 id=307 data-nosnippet>307</a>    </span>staged: <span class="prelude-ty">Option</span>&lt;(u32, u32)&gt;,
+<a href=#308 id=308 data-nosnippet>308</a>    <span class="doccomment">/// 下一次刷新要求设备回显的非零 fence 序号。
+<a href=#309 id=309 data-nosnippet>309</a>    </span>next_fence: u64,
+<a href=#310 id=310 data-nosnippet>310</a>    <span class="doccomment">/// 协议失败或开始关闭时置位，阻止继续写入或提交新的图像。
+<a href=#311 id=311 data-nosnippet>311</a>    </span>failed: bool,
+<a href=#312 id=312 data-nosnippet>312</a>    <span class="doccomment">/// 一条现用控制命令最多占 56 字节，64 字节暂存区可容纳完整结构。
+<a href=#313 id=313 data-nosnippet>313</a>    </span>command: [u8; <span class="number">64</span>],
+<a href=#314 id=314 data-nosnippet>314</a>    <span class="doccomment">/// 响应暂存区留足本驱动所读的控制头和显示信息。
+<a href=#315 id=315 data-nosnippet>315</a>    </span>response: [u8; <span class="number">512</span>],
+<a href=#316 id=316 data-nosnippet>316</a>    <span class="doccomment">/// 尚有活动的 transport/队列须在 shutdown 中停止和归还。
+<a href=#317 id=317 data-nosnippet>317</a>    </span>active: bool,
+<a href=#318 id=318 data-nosnippet>318</a>}
+<a href=#319 id=319 data-nosnippet>319</a>
+<a href=#320 id=320 data-nosnippet>320</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, H: PollPlatform&gt; VirtioGpu&lt;<span class="lifetime">'a</span>, H&gt; {
+<a href=#321 id=321 data-nosnippet>321</a>    <span class="doccomment">/// 接入已发现的现代 Virtio GPU，协商功能并建立队列。
+<a href=#322 id=322 data-nosnippet>322</a>    ///
+<a href=#323 id=323 data-nosnippet>323</a>    /// - `region`（读写）  设备寄存器的独占映射。课程窗口长 4096 字节，首地址按 4 字节对齐。
+<a href=#324 id=324 data-nosnippet>324</a>    ///
+<a href=#325 id=325 data-nosnippet>325</a>    /// 成功取得设备驱动。区间不足一页或设备不符返回 `WrongDevice`，协商或建队失败返回对应的驱动错误。
+<a href=#326 id=326 data-nosnippet>326</a>    /// 控制队列和光标队列都必须能容纳两个描述符。最后查询显示信息，确认输出 0 已启用。
+<a href=#327 id=327 data-nosnippet>327</a>    /// 取得对象后仍未分配像素区，第一次调用 `prepare_frame` 时才申请。
+<a href=#328 id=328 data-nosnippet>328</a>    ///
+<a href=#329 id=329 data-nosnippet>329</a>    /// # Safety
+<a href=#330 id=330 data-nosnippet>330</a>    /// 整个设备区间须使用正确的设备内存属性。在 `'a` 期间保持映射有效，不对同一组寄存器另建传输对象。
+<a href=#331 id=331 data-nosnippet>331</a>    </span><span class="kw">pub unsafe fn </span>attach(region: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><span class="kw-2">mut </span>[u8]) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, Error&gt; {
+<a href=#332 id=332 data-nosnippet>332</a>        <span class="comment">// 课程 MMIO 槽占一页，少于 0x1000 字节不足以作为完整窗口交给驱动。
+<a href=#333 id=333 data-nosnippet>333</a>        </span><span class="kw">if </span>region.len() &lt; <span class="number">0x1000 </span>{
+<a href=#334 id=334 data-nosnippet>334</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::WrongDevice);
+<a href=#335 id=335 data-nosnippet>335</a>        }
+<a href=#336 id=336 data-nosnippet>336</a>        <span class="comment">// header 指向窗口首个 VirtIOHeader，transport 在本次会话中独占它。
+<a href=#337 id=337 data-nosnippet>337</a>        </span><span class="kw">let </span>header = NonNull::new(region.as_mut_ptr().cast::&lt;VirtIOHeader&gt;())
+<a href=#338 id=338 data-nosnippet>338</a>            .ok_or(Error::WrongDevice)<span class="question-mark">?</span>;
+<a href=#339 id=339 data-nosnippet>339</a>        <span class="comment">// 安全条件：调用者保证 region 的 MMIO 映射、完整长度与独占生命周期。
+<a href=#340 id=340 data-nosnippet>340</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>transport = <span class="kw">unsafe </span>{ MmioTransport::new(header, region.len())<span class="question-mark">? </span>};
+<a href=#341 id=341 data-nosnippet>341</a>        <span class="comment">// 旧布局或非 GPU 设备无法使用本驱动。两条队列各需容纳一对描述符。
+<a href=#342 id=342 data-nosnippet>342</a>        </span><span class="kw">if </span>transport.device_type() != DeviceType::GPU || transport.requires_legacy_layout() {
+<a href=#343 id=343 data-nosnippet>343</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::WrongDevice);
+<a href=#344 id=344 data-nosnippet>344</a>        }
+<a href=#345 id=345 data-nosnippet>345</a>        <span class="kw">if </span>transport.max_queue_size(<span class="number">0</span>) &lt; QUEUE_SIZE <span class="kw">as </span>u32
+<a href=#346 id=346 data-nosnippet>346</a>            || transport.max_queue_size(<span class="number">1</span>) &lt; QUEUE_SIZE <span class="kw">as </span>u32
+<a href=#347 id=347 data-nosnippet>347</a>        {
+<a href=#348 id=348 data-nosnippet>348</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::QueueTooSmall);
+<a href=#349 id=349 data-nosnippet>349</a>        }
+<a href=#350 id=350 data-nosnippet>350</a>
+<a href=#351 id=351 data-nosnippet>351</a>        <span class="comment">// negotiated 是双方接受的特性集合。缺少 VERSION_1 时标记设备失败。
+<a href=#352 id=352 data-nosnippet>352</a>        </span><span class="kw">let </span>negotiated = transport.begin_init(GpuFeatures::all());
+<a href=#353 id=353 data-nosnippet>353</a>        <span class="kw">if </span>!negotiated.contains(GpuFeatures::VERSION_1) {
+<a href=#354 id=354 data-nosnippet>354</a>            transport.set_status(virtio_drivers::transport::DeviceStatus::FAILED);
+<a href=#355 id=355 data-nosnippet>355</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::Device);
+<a href=#356 id=356 data-nosnippet>356</a>        }
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="comment">// control 和 cursor 分别对应协议队列 0 和 1，通知和间接描述符按协商启用。
+<a href=#358 id=358 data-nosnippet>358</a>        </span><span class="kw">let </span>control = VirtQueue::&lt;H, QUEUE_SIZE&gt;::new(
+<a href=#359 id=359 data-nosnippet>359</a>            <span class="kw-2">&amp;mut </span>transport,
+<a href=#360 id=360 data-nosnippet>360</a>            <span class="number">0</span>,
+<a href=#361 id=361 data-nosnippet>361</a>            negotiated.contains(GpuFeatures::RING_INDIRECT_DESC),
+<a href=#362 id=362 data-nosnippet>362</a>            negotiated.contains(GpuFeatures::RING_EVENT_IDX),
+<a href=#363 id=363 data-nosnippet>363</a>        ).map_err(|<span class="kw">_</span>| Error::Device)<span class="question-mark">?</span>;
+<a href=#364 id=364 data-nosnippet>364</a>        <span class="kw">let </span>cursor = VirtQueue::&lt;H, QUEUE_SIZE&gt;::new(
+<a href=#365 id=365 data-nosnippet>365</a>            <span class="kw-2">&amp;mut </span>transport,
+<a href=#366 id=366 data-nosnippet>366</a>            <span class="number">1</span>,
+<a href=#367 id=367 data-nosnippet>367</a>            negotiated.contains(GpuFeatures::RING_INDIRECT_DESC),
+<a href=#368 id=368 data-nosnippet>368</a>            negotiated.contains(GpuFeatures::RING_EVENT_IDX),
+<a href=#369 id=369 data-nosnippet>369</a>        ).map_err(|<span class="kw">_</span>| Error::Device)<span class="question-mark">?</span>;
+<a href=#370 id=370 data-nosnippet>370</a>        transport.finish_init();
+<a href=#371 id=371 data-nosnippet>371</a>
+<a href=#372 id=372 data-nosnippet>372</a>        <span class="comment">// this 接管 transport 和队列。第一个 fence 从非零编号 1 开始。
+<a href=#373 id=373 data-nosnippet>373</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>this = <span class="self">Self </span>{
+<a href=#374 id=374 data-nosnippet>374</a>            transport: ManuallyDrop::new(transport),
+<a href=#375 id=375 data-nosnippet>375</a>            control: ManuallyDrop::new(control),
+<a href=#376 id=376 data-nosnippet>376</a>            cursor: ManuallyDrop::new(cursor),
+<a href=#377 id=377 data-nosnippet>377</a>            framebuffer: <span class="prelude-val">None</span>,
+<a href=#378 id=378 data-nosnippet>378</a>            resource_ready: <span class="bool-val">false</span>,
+<a href=#379 id=379 data-nosnippet>379</a>            staged: <span class="prelude-val">None</span>,
+<a href=#380 id=380 data-nosnippet>380</a>            next_fence: <span class="number">1</span>,
+<a href=#381 id=381 data-nosnippet>381</a>            failed: <span class="bool-val">false</span>,
+<a href=#382 id=382 data-nosnippet>382</a>            command: [<span class="number">0</span>; <span class="number">64</span>],
+<a href=#383 id=383 data-nosnippet>383</a>            response: [<span class="number">0</span>; <span class="number">512</span>],
+<a href=#384 id=384 data-nosnippet>384</a>            active: <span class="bool-val">true</span>,
+<a href=#385 id=385 data-nosnippet>385</a>        };
+<a href=#386 id=386 data-nosnippet>386</a>        <span class="comment">// 两条队列已经由 this 持有。下面的探测出错时，会由它的 Drop 先尝试复位。
+<a href=#387 id=387 data-nosnippet>387</a>        </span>this.submit(<span class="kw-2">&amp;</span>header_bytes(<span class="number">0x0100</span>, <span class="number">0</span>, <span class="number">0</span>))<span class="question-mark">?</span>;
+<a href=#388 id=388 data-nosnippet>388</a>        <span class="comment">// GET_DISPLAY_INFO 给出宿主窗口建议尺寸，不能据此判断设备能创建的最大图像。
+<a href=#389 id=389 data-nosnippet>389</a>        // 例如调整窗口后可能报告 640×480。这里检查成功响应和输出 0 的启用状态。
+<a href=#390 id=390 data-nosnippet>390</a>        // 逻辑宽高仍由 prepare_frame 按 1280×720 的课程上限检查。
+<a href=#391 id=391 data-nosnippet>391</a>        // 0x1101 是显示信息响应。在 24 字节头和 16 字节矩形之后是 enabled。
+<a href=#392 id=392 data-nosnippet>392</a>        </span><span class="kw">if </span>read_u32(<span class="kw-2">&amp;</span>this.response, <span class="number">0</span>) != <span class="number">0x1101
+<a href=#393 id=393 data-nosnippet>393</a>            </span>|| read_u32(<span class="kw-2">&amp;</span>this.response, <span class="number">24 </span>+ <span class="number">16</span>) == <span class="number">0
+<a href=#394 id=394 data-nosnippet>394</a>        </span>{
+<a href=#395 id=395 data-nosnippet>395</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::CommandRejected { command: <span class="number">0x0100</span>, response: read_u32(<span class="kw-2">&amp;</span>this.response, <span class="number">0</span>) });
+<a href=#396 id=396 data-nosnippet>396</a>        }
+<a href=#397 id=397 data-nosnippet>397</a>        <span class="prelude-val">Ok</span>(this)
+<a href=#398 id=398 data-nosnippet>398</a>    }
+<a href=#399 id=399 data-nosnippet>399</a>
+<a href=#400 id=400 data-nosnippet>400</a>    <span class="doccomment">/// 为下一帧借出一段可写的私有 DMA 缓冲区。
+<a href=#401 id=401 data-nosnippet>401</a>    ///
+<a href=#402 id=402 data-nosnippet>402</a>    /// - `width`  每行 1 到 1280 个逻辑像素，含两端。
+<a href=#403 id=403 data-nosnippet>403</a>    /// - `height`  每帧 1 到 720 行，含两端。
+<a href=#404 id=404 data-nosnippet>404</a>    ///
+<a href=#405 id=405 data-nosnippet>405</a>    /// 成功返回紧排的 BGRA8888 切片，长度恰为 `width * height * 4` 字节。尺寸非法返回 `InvalidGeometry`。
+<a href=#406 id=406 data-nosnippet>406</a>    /// 分配失败保留之前可见的帧和会话。设备已失败时返回 `Device`。
+<a href=#407 id=407 data-nosnippet>407</a>    /// 首次成功分配后，驱动会复用同一块能容纳最大分辨率的连续内存。再次准备时，
+<a href=#408 id=408 data-nosnippet>408</a>    /// 新尺寸会替换之前暂存的尺寸，必须重新写满返回的切片。
+<a href=#409 id=409 data-nosnippet>409</a>    ///
+<a href=#410 id=410 data-nosnippet>410</a>    /// 写满所有像素后结束借用，再调用 [`Self::present_frame`]。不能让设备长期借用用户页。
+<a href=#411 id=411 data-nosnippet>411</a>    </span><span class="kw">pub fn </span>prepare_frame(<span class="kw-2">&amp;mut </span><span class="self">self</span>, width: u32, height: u32) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw-2">&amp;mut </span>[u8], Error&gt; {
+<a href=#412 id=412 data-nosnippet>412</a>        <span class="comment">// 失败会话禁止继续写。只有非零且在课程上限内的逻辑尺寸才可成帧。
+<a href=#413 id=413 data-nosnippet>413</a>        </span><span class="kw">if </span><span class="self">self</span>.failed { <span class="kw">return </span><span class="prelude-val">Err</span>(Error::Device); }
+<a href=#414 id=414 data-nosnippet>414</a>        <span class="kw">if </span>width == <span class="number">0 </span>|| height == <span class="number">0 </span>|| width &gt; MAX_FRAME_WIDTH || height &gt; MAX_FRAME_HEIGHT {
+<a href=#415 id=415 data-nosnippet>415</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidGeometry);
+<a href=#416 id=416 data-nosnippet>416</a>        }
+<a href=#417 id=417 data-nosnippet>417</a>        <span class="comment">// packed_bytes 使用逻辑宽高，每像素四字节，检查乘法后才构造切片。
+<a href=#418 id=418 data-nosnippet>418</a>        </span><span class="kw">let </span>packed_bytes = (width <span class="kw">as </span>usize).checked_mul(height <span class="kw">as </span>usize)
+<a href=#419 id=419 data-nosnippet>419</a>            .and_then(|pixels| pixels.checked_mul(<span class="number">4</span>)).ok_or(Error::InvalidGeometry)<span class="question-mark">?</span>;
+<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">if </span><span class="self">self</span>.framebuffer.is_none() {
+<a href=#421 id=421 data-nosnippet>421</a>            <span class="comment">// pages 按基础页向上取整。paddr、vaddr 分别是设备地址和 CPU 指针，零物理地址表示失败。
+<a href=#422 id=422 data-nosnippet>422</a>            </span><span class="kw">let </span>pages = FRAME_BYTES.checked_add(virtio_drivers::PAGE_SIZE - <span class="number">1</span>)
+<a href=#423 id=423 data-nosnippet>423</a>                .ok_or(Error::InvalidGeometry)<span class="question-mark">? </span>/ virtio_drivers::PAGE_SIZE;
+<a href=#424 id=424 data-nosnippet>424</a>            <span class="kw">let </span>(paddr, vaddr) = H::dma_alloc(pages, BufferDirection::DriverToDevice);
+<a href=#425 id=425 data-nosnippet>425</a>            <span class="kw">if </span>paddr == <span class="number">0 </span>{ <span class="kw">return </span><span class="prelude-val">Err</span>(Error::OutOfMemory); }
+<a href=#426 id=426 data-nosnippet>426</a>            <span class="self">self</span>.framebuffer = <span class="prelude-val">Some</span>((paddr, vaddr, pages));
+<a href=#427 id=427 data-nosnippet>427</a>        }
+<a href=#428 id=428 data-nosnippet>428</a>        <span class="comment">// 第一次使用才创建固定最大尺寸的资源。创建和绑定命令都成功才能标记就绪。
+<a href=#429 id=429 data-nosnippet>429</a>        </span><span class="kw">if </span>!<span class="self">self</span>.resource_ready {
+<a href=#430 id=430 data-nosnippet>430</a>            <span class="kw">let </span>(paddr, <span class="kw">_</span>, <span class="kw">_</span>) = <span class="self">self</span>.framebuffer.expect(<span class="string">"framebuffer allocated"</span>);
+<a href=#431 id=431 data-nosnippet>431</a>            <span class="kw">if </span><span class="self">self</span>.submit(<span class="kw-2">&amp;</span>resource_create(FRAME_RESOURCE, MAX_FRAME_WIDTH, MAX_FRAME_HEIGHT))
+<a href=#432 id=432 data-nosnippet>432</a>                .and_then(|<span class="kw">_</span>| <span class="self">self</span>.expect_ok_nodata(<span class="number">0x0101</span>))
+<a href=#433 id=433 data-nosnippet>433</a>                .and_then(|<span class="kw">_</span>| <span class="self">self</span>.submit(<span class="kw-2">&amp;</span>resource_attach(paddr, FRAME_BYTES <span class="kw">as </span>u32)))
+<a href=#434 id=434 data-nosnippet>434</a>                .and_then(|<span class="kw">_</span>| <span class="self">self</span>.expect_ok_nodata(<span class="number">0x0106</span>)).is_err()
+<a href=#435 id=435 data-nosnippet>435</a>            {
+<a href=#436 id=436 data-nosnippet>436</a>                <span class="comment">// 可能已经创建资源却未完成绑定。保留帧记录以便关闭时释放，不能重用同一编号继续提交。
+<a href=#437 id=437 data-nosnippet>437</a>                </span><span class="self">self</span>.failed = <span class="bool-val">true</span>;
+<a href=#438 id=438 data-nosnippet>438</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Error::Device);
+<a href=#439 id=439 data-nosnippet>439</a>            }
+<a href=#440 id=440 data-nosnippet>440</a>            <span class="self">self</span>.resource_ready = <span class="bool-val">true</span>;
+<a href=#441 id=441 data-nosnippet>441</a>        }
+<a href=#442 id=442 data-nosnippet>442</a>        <span class="self">self</span>.staged = <span class="prelude-val">Some</span>((width, height));
+<a href=#443 id=443 data-nosnippet>443</a>        <span class="comment">// pointer 指向复用的帧存储，只把本次逻辑大小借给调用者。
+<a href=#444 id=444 data-nosnippet>444</a>        </span><span class="kw">let </span>(<span class="kw">_</span>, pointer, <span class="kw">_</span>) = <span class="self">self</span>.framebuffer.expect(<span class="string">"framebuffer retained"</span>);
+<a href=#445 id=445 data-nosnippet>445</a>        <span class="comment">// 安全条件：Hal 分配了最大帧容量，本对象独占持有，当前未借给设备。
+<a href=#446 id=446 data-nosnippet>446</a>        </span><span class="prelude-val">Ok</span>(<span class="kw">unsafe </span>{ core::slice::from_raw_parts_mut(pointer.as_ptr(), packed_bytes) })
+<a href=#447 id=447 data-nosnippet>447</a>    }
+<a href=#448 id=448 data-nosnippet>448</a>
+<a href=#449 id=449 data-nosnippet>449</a>    <span class="doccomment">/// 提交已写好的私有帧，等设备返回与本帧编号匹配的完成响应。
+<a href=#450 id=450 data-nosnippet>450</a>    ///
+<a href=#451 id=451 data-nosnippet>451</a>    /// 先用 [`Self::prepare_frame`] 准备本帧，写满后结束切片借用。小于 16 的维度由驱动在设备端重复边缘像素补齐。
+<a href=#452 id=452 data-nosnippet>452</a>    ///
+<a href=#453 id=453 data-nosnippet>453</a>    /// 成功得到 [`FrameEvidence`]，其中保留原逻辑尺寸和本帧编号。未准备帧时返回 `InvalidGeometry`，设备失败时返回驱动错误。
+<a href=#454 id=454 data-nosnippet>454</a>    ///
+<a href=#455 id=455 data-nosnippet>455</a>    /// 本次准备只供一次提交。再次提交前重新准备帧。
+<a href=#456 id=456 data-nosnippet>456</a>    </span><span class="kw">pub fn </span>present_frame(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;FrameEvidence, Error&gt; {
+<a href=#457 id=457 data-nosnippet>457</a>        <span class="kw">if </span><span class="self">self</span>.failed { <span class="kw">return </span><span class="prelude-val">Err</span>(Error::Device); }
+<a href=#458 id=458 data-nosnippet>458</a>        <span class="comment">// staged 给出一次性宽高，缺失说明调用者尚未准备帧。
+<a href=#459 id=459 data-nosnippet>459</a>        </span><span class="kw">let </span><span class="prelude-val">Some</span>((width, height)) = <span class="self">self</span>.staged.take() <span class="kw">else </span>{ <span class="kw">return </span><span class="prelude-val">Err</span>(Error::InvalidGeometry); };
+<a href=#460 id=460 data-nosnippet>460</a>        <span class="kw">let </span>(<span class="kw">_</span>, pointer, <span class="kw">_</span>) = <span class="self">self</span>.framebuffer.ok_or(Error::OutOfMemory)<span class="question-mark">?</span>;
+<a href=#461 id=461 data-nosnippet>461</a>        <span class="comment">// 从最后一行开始把紧凑行展开到固定资源步长，避免覆盖尚未复制的源字节。
+<a href=#462 id=462 data-nosnippet>462</a>        // row_bytes 是紧密输入的一行字节数，stride 是最大设备资源的行跨度。
+<a href=#463 id=463 data-nosnippet>463</a>        </span><span class="kw">let </span>row_bytes = width <span class="kw">as </span>usize * <span class="number">4</span>;
+<a href=#464 id=464 data-nosnippet>464</a>        <span class="kw">let </span>stride = MAX_FRAME_WIDTH <span class="kw">as </span>usize * <span class="number">4</span>;
+<a href=#465 id=465 data-nosnippet>465</a>        <span class="kw">for </span>row <span class="kw">in </span>(<span class="number">0</span>..height <span class="kw">as </span>usize).rev() {
+<a href=#466 id=466 data-nosnippet>466</a>            <span class="comment">// 安全条件：prepare_frame 已限定源范围，完整 DMA 分配可容纳所有固定步长行。
+<a href=#467 id=467 data-nosnippet>467</a>            // 固定行距可能只比源行宽大几个字节，同一行的源区和目标区也会重叠，故用 copy。
+<a href=#468 id=468 data-nosnippet>468</a>            </span><span class="kw">unsafe </span>{ core::ptr::copy(pointer.as_ptr().add(row * row_bytes), pointer.as_ptr().add(row * stride), row_bytes); }
+<a href=#469 id=469 data-nosnippet>469</a>        }
+<a href=#470 id=470 data-nosnippet>470</a>        <span class="comment">// 课程允许逻辑 1x1 帧，但固定 QEMU 的 GPU 不接受小于 16x16 的 scanout。
+<a href=#471 id=471 data-nosnippet>471</a>        // 只在驱动私有缓冲内重复最后一列/行扩展，不越界读取原始紧凑快照。
+<a href=#472 id=472 data-nosnippet>472</a>        </span><span class="kw">let </span>scanout_width = width.max(MIN_SCANOUT_DIMENSION);
+<a href=#473 id=473 data-nosnippet>473</a>        <span class="kw">let </span>scanout_height = height.max(MIN_SCANOUT_DIMENSION);
+<a href=#474 id=474 data-nosnippet>474</a>        <span class="kw">for </span>row <span class="kw">in </span><span class="number">0</span>..height <span class="kw">as </span>usize {
+<a href=#475 id=475 data-nosnippet>475</a>            <span class="comment">// edge 指向第 row 行最后一个已写像素，column 遍历须填充的列。
+<a href=#476 id=476 data-nosnippet>476</a>            </span><span class="kw">let </span>edge = row * stride + (width <span class="kw">as </span>usize - <span class="number">1</span>) * <span class="number">4</span>;
+<a href=#477 id=477 data-nosnippet>477</a>            <span class="kw">for </span>column <span class="kw">in </span>width <span class="kw">as </span>usize..scanout_width <span class="kw">as </span>usize {
+<a href=#478 id=478 data-nosnippet>478</a>                <span class="comment">// 安全条件：两个偏移都位于固定的最大 DMA 缓冲内，边缘像素已完成行展开。
+<a href=#479 id=479 data-nosnippet>479</a>                </span><span class="kw">unsafe </span>{ core::ptr::copy_nonoverlapping(pointer.as_ptr().add(edge),
+<a href=#480 id=480 data-nosnippet>480</a>                    pointer.as_ptr().add(row * stride + column * <span class="number">4</span>), <span class="number">4</span>); }
+<a href=#481 id=481 data-nosnippet>481</a>            }
+<a href=#482 id=482 data-nosnippet>482</a>        }
+<a href=#483 id=483 data-nosnippet>483</a>        <span class="kw">for </span>row <span class="kw">in </span>height <span class="kw">as </span>usize..scanout_height <span class="kw">as </span>usize {
+<a href=#484 id=484 data-nosnippet>484</a>            <span class="comment">// 安全条件：height 非零，最后一行有效；源/目标行互不重叠且均在最大缓冲内。
+<a href=#485 id=485 data-nosnippet>485</a>            </span><span class="kw">unsafe </span>{ core::ptr::copy_nonoverlapping(
+<a href=#486 id=486 data-nosnippet>486</a>                pointer.as_ptr().add((height <span class="kw">as </span>usize - <span class="number">1</span>) * stride),
+<a href=#487 id=487 data-nosnippet>487</a>                pointer.as_ptr().add(row * stride), scanout_width <span class="kw">as </span>usize * <span class="number">4</span>); }
+<a href=#488 id=488 data-nosnippet>488</a>        }
+<a href=#489 id=489 data-nosnippet>489</a>        <span class="comment">// 先完成行展开和边缘填充，再发布上传和刷新请求。
+<a href=#490 id=490 data-nosnippet>490</a>        </span>core::sync::atomic::fence(Ordering::Release);
+<a href=#491 id=491 data-nosnippet>491</a>        <span class="comment">// fence_id 标识本次刷新。result 串联选择输出、上传和刷新命令的结果。
+<a href=#492 id=492 data-nosnippet>492</a>        </span><span class="kw">let </span>fence_id = <span class="self">self</span>.next_fence;
+<a href=#493 id=493 data-nosnippet>493</a>        <span class="kw">let </span>result = <span class="self">self</span>.submit(<span class="kw-2">&amp;</span>set_scanout(FRAME_RESOURCE, scanout_width, scanout_height))
+<a href=#494 id=494 data-nosnippet>494</a>            .and_then(|<span class="kw">_</span>| <span class="self">self</span>.expect_ok_nodata(<span class="number">0x0103</span>))
+<a href=#495 id=495 data-nosnippet>495</a>            .and_then(|<span class="kw">_</span>| <span class="self">self</span>.submit(<span class="kw-2">&amp;</span>transfer(FRAME_RESOURCE, scanout_width, scanout_height)))
+<a href=#496 id=496 data-nosnippet>496</a>            .and_then(|<span class="kw">_</span>| <span class="self">self</span>.expect_ok_nodata(<span class="number">0x0105</span>))
+<a href=#497 id=497 data-nosnippet>497</a>            .and_then(|<span class="kw">_</span>| <span class="self">self</span>.submit(<span class="kw-2">&amp;</span>flush_fenced(FRAME_RESOURCE, scanout_width, scanout_height, fence_id)))
+<a href=#498 id=498 data-nosnippet>498</a>            .and_then(|<span class="kw">_</span>| {
+<a href=#499 id=499 data-nosnippet>499</a>                <span class="comment">// 响应头偏移 0、4、8 依次是类型、标志、编号。三项都匹配才确认完成。
+<a href=#500 id=500 data-nosnippet>500</a>                </span><span class="kw">if </span>read_u32(<span class="kw-2">&amp;</span><span class="self">self</span>.response, <span class="number">0</span>) == <span class="number">0x1100
+<a href=#501 id=501 data-nosnippet>501</a>                    </span>&amp;&amp; read_u32(<span class="kw-2">&amp;</span><span class="self">self</span>.response, <span class="number">4</span>) &amp; <span class="number">1 </span>!= <span class="number">0
+<a href=#502 id=502 data-nosnippet>502</a>                    </span>&amp;&amp; read_u64(<span class="kw-2">&amp;</span><span class="self">self</span>.response, <span class="number">8</span>) == fence_id {
+<a href=#503 id=503 data-nosnippet>503</a>                    <span class="prelude-val">Ok</span>(())
+<a href=#504 id=504 data-nosnippet>504</a>                } <span class="kw">else </span>{
+<a href=#505 id=505 data-nosnippet>505</a>                    <span class="prelude-val">Err</span>(Error::FlushRejected { response: read_u32(<span class="kw-2">&amp;</span><span class="self">self</span>.response, <span class="number">0</span>),
+<a href=#506 id=506 data-nosnippet>506</a>                        flags: read_u32(<span class="kw-2">&amp;</span><span class="self">self</span>.response, <span class="number">4</span>), fence_id: read_u64(<span class="kw-2">&amp;</span><span class="self">self</span>.response, <span class="number">8</span>) })
+<a href=#507 id=507 data-nosnippet>507</a>                }
+<a href=#508 id=508 data-nosnippet>508</a>            });
+<a href=#509 id=509 data-nosnippet>509</a>        <span class="comment">// 任一步失败都阻止后续帧。成功才推进序号，回绕时跳过零。
+<a href=#510 id=510 data-nosnippet>510</a>        </span><span class="kw">if </span>result.is_err() { <span class="self">self</span>.failed = <span class="bool-val">true</span>; }
+<a href=#511 id=511 data-nosnippet>511</a>        result<span class="question-mark">?</span>;
+<a href=#512 id=512 data-nosnippet>512</a>        <span class="self">self</span>.next_fence = <span class="self">self</span>.next_fence.wrapping_add(<span class="number">1</span>).max(<span class="number">1</span>);
+<a href=#513 id=513 data-nosnippet>513</a>        <span class="prelude-val">Ok</span>(FrameEvidence { width, height, fence_id })
+<a href=#514 id=514 data-nosnippet>514</a>    }
+<a href=#515 id=515 data-nosnippet>515</a>
+<a href=#516 id=516 data-nosnippet>516</a>    <span class="doccomment">/// 在当前会话显示一张红、绿、蓝、白四象限测试图，并等待刷新完成。
+<a href=#517 id=517 data-nosnippet>517</a>    /// 成功返回每边 64 像素的逻辑尺寸和设备确认的编号。分配或协议失败时直接返回对应错误。
+<a href=#518 id=518 data-nosnippet>518</a>    </span><span class="kw">pub fn </span>show_test_frame(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;FrameEvidence, Error&gt; {
+<a href=#519 id=519 data-nosnippet>519</a>        <span class="kw">let </span>frame = <span class="self">self</span>.prepare_frame(<span class="number">64</span>, <span class="number">64</span>)<span class="question-mark">?</span>;
+<a href=#520 id=520 data-nosnippet>520</a>        <span class="comment">// 四象限图是固定的公开测试图；任意用户帧通过 prepare_frame/present_frame。
+<a href=#521 id=521 data-nosnippet>521</a>        </span>paint_quadrants(frame, <span class="number">64</span>, <span class="number">64</span>);
+<a href=#522 id=522 data-nosnippet>522</a>        <span class="self">self</span>.present_frame()
+<a href=#523 id=523 data-nosnippet>523</a>    }
+<a href=#524 id=524 data-nosnippet>524</a>
+<a href=#525 id=525 data-nosnippet>525</a>    <span class="doccomment">/// 核对无载荷成功响应 0x1100。出错时同时记录请求号 `command` 和实际响应号，便于定位出错步骤。
+<a href=#526 id=526 data-nosnippet>526</a>    /// 收到成功响应时返回 `Ok(())`，其余响应以 `CommandRejected` 返回，不在这里读取额外载荷。
+<a href=#527 id=527 data-nosnippet>527</a>    </span><span class="kw">fn </span>expect_ok_nodata(<span class="kw-2">&amp;</span><span class="self">self</span>, command: u32) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#528 id=528 data-nosnippet>528</a>        <span class="comment">// 响应头的前四字节是结果类型。无载荷也要检查这个字段。
+<a href=#529 id=529 data-nosnippet>529</a>        </span><span class="kw">let </span>response = read_u32(<span class="kw-2">&amp;</span><span class="self">self</span>.response, <span class="number">0</span>);
+<a href=#530 id=530 data-nosnippet>530</a>        <span class="kw">if </span>response == <span class="number">0x1100 </span>{ <span class="prelude-val">Ok</span>(()) } <span class="kw">else </span>{ <span class="prelude-val">Err</span>(Error::CommandRejected { command, response }) }
+<a href=#531 id=531 data-nosnippet>531</a>    }
+<a href=#532 id=532 data-nosnippet>532</a>
+<a href=#533 id=533 data-nosnippet>533</a>    <span class="doccomment">/// 通过控制队列提交 `command`，在设备交回描述符链之前一直保持输入和输出缓冲有效。
+<a href=#534 id=534 data-nosnippet>534</a>    /// 输入是完整的小端请求字节。成功只表示传输已经完成，调用者还要核对具体命令的响应类型。
+<a href=#535 id=535 data-nosnippet>535</a>    /// 请求为空或超过 64 字节时返回 `Device`。发布或回收描述符链失败返回 `Queue`。
+<a href=#536 id=536 data-nosnippet>536</a>    /// 命令等待没有复位轮询的次数上限，设备没有交回链时不能提前复用共享缓冲区。
+<a href=#537 id=537 data-nosnippet>537</a>    </span><span class="kw">fn </span>submit(<span class="kw-2">&amp;mut </span><span class="self">self</span>, command: <span class="kw-2">&amp;</span>[u8]) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#538 id=538 data-nosnippet>538</a>        <span class="comment">// 长度为零或超过私有命令区时无法构造有效描述符。
+<a href=#539 id=539 data-nosnippet>539</a>        </span><span class="kw">if </span>command.is_empty() || command.len() &gt; <span class="self">self</span>.command.len() {
+<a href=#540 id=540 data-nosnippet>540</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::Device);
+<a href=#541 id=541 data-nosnippet>541</a>        }
+<a href=#542 id=542 data-nosnippet>542</a>        <span class="self">self</span>.command.fill(<span class="number">0</span>);
+<a href=#543 id=543 data-nosnippet>543</a>        <span class="self">self</span>.command[..command.len()].copy_from_slice(command);
+<a href=#544 id=544 data-nosnippet>544</a>        <span class="comment">// queue、response、transport 分别借用本次提交需要的三个独立字段。
+<a href=#545 id=545 data-nosnippet>545</a>        // 控制队列传入命令的只读区与响应的可写区。HAL 需要知道方向才能正确同步。
+<a href=#546 id=546 data-nosnippet>546</a>        </span><span class="kw">let </span>(queue, response, transport) = (
+<a href=#547 id=547 data-nosnippet>547</a>            <span class="kw-2">&amp;mut </span><span class="self">self</span>.control,
+<a href=#548 id=548 data-nosnippet>548</a>            <span class="kw-2">&amp;mut </span><span class="self">self</span>.response,
+<a href=#549 id=549 data-nosnippet>549</a>            <span class="kw-2">&amp;mut </span><span class="self">self</span>.transport,
+<a href=#550 id=550 data-nosnippet>550</a>        );
+<a href=#551 id=551 data-nosnippet>551</a>        <span class="comment">// inputs、outputs 从设备角度分别可读、可写。token 绑定本次描述符链。
+<a href=#552 id=552 data-nosnippet>552</a>        </span><span class="kw">let </span>inputs = [<span class="kw-2">&amp;</span><span class="self">self</span>.command[..command.len()]];
+<a href=#553 id=553 data-nosnippet>553</a>        <span class="kw">let </span><span class="kw-2">mut </span>outputs = [<span class="kw-2">&amp;mut </span>response[..]];
+<a href=#554 id=554 data-nosnippet>554</a>        <span class="comment">// 安全条件：匹配 used 条目回收或 Drop 完成复位之前，命令和响应缓冲保持活跃且不改写。
+<a href=#555 id=555 data-nosnippet>555</a>        </span><span class="kw">let </span>token = <span class="kw">unsafe </span>{ queue.add(<span class="kw-2">&amp;</span>inputs, <span class="kw-2">&amp;mut </span>outputs) }.map_err(|<span class="kw">_</span>| Error::Queue)<span class="question-mark">?</span>;
+<a href=#556 id=556 data-nosnippet>556</a>        <span class="comment">// 只有协商的通知规则要求时才通知控制队列 0。
+<a href=#557 id=557 data-nosnippet>557</a>        </span><span class="kw">if </span>queue.should_notify() { transport.notify(<span class="number">0</span>); }
+<a href=#558 id=558 data-nosnippet>558</a>        <span class="comment">// 设备异步处理请求。轮询次数既不能证明请求完成，也不能换算成固定时长。
+<a href=#559 id=559 data-nosnippet>559</a>        // 设备尚未交回描述符链时，保留 DMA 借用并继续等待。
+<a href=#560 id=560 data-nosnippet>560</a>        </span><span class="kw">while </span>!queue.can_pop() {
+<a href=#561 id=561 data-nosnippet>561</a>            H::poll_yield();
+<a href=#562 id=562 data-nosnippet>562</a>        }
+<a href=#563 id=563 data-nosnippet>563</a>        <span class="comment">// 安全条件：已有used，缓冲仍是add时同一组活跃、独占借用的内存。
+<a href=#564 id=564 data-nosnippet>564</a>        </span><span class="kw">unsafe </span>{ queue.pop_used(token, <span class="kw-2">&amp;</span>inputs, <span class="kw-2">&amp;mut </span>outputs) }.map_err(|<span class="kw">_</span>| Error::Queue)<span class="question-mark">?</span>;
+<a href=#565 id=565 data-nosnippet>565</a>        <span class="prelude-val">Ok</span>(())
+<a href=#566 id=566 data-nosnippet>566</a>    }
+<a href=#567 id=567 data-nosnippet>567</a>}
+<a href=#568 id=568 data-nosnippet>568</a>
+<a href=#569 id=569 data-nosnippet>569</a><span class="kw">impl</span>&lt;H: PollPlatform&gt; VirtioGpu&lt;<span class="lifetime">'_</span>, H&gt; {
+<a href=#570 id=570 data-nosnippet>570</a>    <span class="doccomment">/// 停止继续提交，确认设备不再借用 DMA 页后关闭当前驱动。
+<a href=#571 id=571 data-nosnippet>571</a>    /// 已关闭时直接返回 `Ok(())`。重新读取状态和队列都确认停止时释放资源并返回成功。
+<a href=#572 id=572 data-nosnippet>572</a>    /// 任一等待达到上限会返回 `Timeout`，保留队列和像素存储，阻止继续准备或提交图像。
+<a href=#573 id=573 data-nosnippet>573</a>    </span><span class="kw">pub fn </span>shutdown(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#574 id=574 data-nosnippet>574</a>        <span class="comment">// 已完成关闭时无需再访问 transport。否则先关闭新帧操作，申请设备复位。
+<a href=#575 id=575 data-nosnippet>575</a>        </span><span class="kw">if </span>!<span class="self">self</span>.active { <span class="kw">return </span><span class="prelude-val">Ok</span>(()); }
+<a href=#576 id=576 data-nosnippet>576</a>        <span class="self">self</span>.failed = <span class="bool-val">true</span>;
+<a href=#577 id=577 data-nosnippet>577</a>        <span class="kw">let </span>transport = <span class="kw-2">&amp;mut *</span><span class="self">self</span>.transport;
+<a href=#578 id=578 data-nosnippet>578</a>        transport.set_status(virtio_drivers::transport::DeviceStatus::empty());
+<a href=#579 id=579 data-nosnippet>579</a>        <span class="comment">// reset_ack 只在读回空状态后成立。超时保留可能仍被设备访问的内存。
+<a href=#580 id=580 data-nosnippet>580</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>reset_ack = <span class="bool-val">false</span>;
+<a href=#581 id=581 data-nosnippet>581</a>        <span class="kw">for _ in </span><span class="number">0</span>..POLL_LIMIT {
+<a href=#582 id=582 data-nosnippet>582</a>            <span class="kw">if </span>transport.get_status().is_empty() {
+<a href=#583 id=583 data-nosnippet>583</a>                reset_ack = <span class="bool-val">true</span>;
+<a href=#584 id=584 data-nosnippet>584</a>                <span class="kw">break</span>;
+<a href=#585 id=585 data-nosnippet>585</a>            }
+<a href=#586 id=586 data-nosnippet>586</a>            H::poll_yield();
+<a href=#587 id=587 data-nosnippet>587</a>        }
+<a href=#588 id=588 data-nosnippet>588</a>        <span class="kw">if </span>!reset_ack {
+<a href=#589 id=589 data-nosnippet>589</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Error::Timeout);
+<a href=#590 id=590 data-nosnippet>590</a>        }
+<a href=#591 id=591 data-nosnippet>591</a>
+<a href=#592 id=592 data-nosnippet>592</a>        <span class="comment">// 清除设备端队列配置以后还要读回验证，不能仅凭写寄存器就释放队列页。
+<a href=#593 id=593 data-nosnippet>593</a>        </span>transport.queue_unset(<span class="number">0</span>);
+<a href=#594 id=594 data-nosnippet>594</a>        transport.queue_unset(<span class="number">1</span>);
+<a href=#595 id=595 data-nosnippet>595</a>        <span class="comment">// 还须确认控制与光标队列均停止。任一仍在工作就继续等，超时返回错误。
+<a href=#596 id=596 data-nosnippet>596</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..POLL_LIMIT {
+<a href=#597 id=597 data-nosnippet>597</a>            <span class="kw">if </span>!transport.queue_used(<span class="number">0</span>) &amp;&amp; !transport.queue_used(<span class="number">1</span>) {
+<a href=#598 id=598 data-nosnippet>598</a>                <span class="comment">// 安全条件：读回 Status=0 且两条 QueueReady 清零，设备 DMA 引用结束后才回收。
+<a href=#599 id=599 data-nosnippet>599</a>                </span><span class="kw">unsafe </span>{
+<a href=#600 id=600 data-nosnippet>600</a>                    ManuallyDrop::drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>.control);
+<a href=#601 id=601 data-nosnippet>601</a>                    ManuallyDrop::drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>.cursor);
+<a href=#602 id=602 data-nosnippet>602</a>                }
+<a href=#603 id=603 data-nosnippet>603</a>                <span class="comment">// 有帧分配才回收，所用 paddr、vaddr、pages 与原分配一一对应。
+<a href=#604 id=604 data-nosnippet>604</a>                </span><span class="kw">if let </span><span class="prelude-val">Some</span>((paddr, vaddr, pages)) = <span class="self">self</span>.framebuffer.take() {
+<a href=#605 id=605 data-nosnippet>605</a>                    <span class="comment">// 安全条件：仅在复位确认和队列撤销后，向原来的 Hal 释放同一份分配。
+<a href=#606 id=606 data-nosnippet>606</a>                    </span><span class="kw">unsafe </span>{ H::dma_dealloc(paddr, vaddr, pages) };
+<a href=#607 id=607 data-nosnippet>607</a>                }
+<a href=#608 id=608 data-nosnippet>608</a>                <span class="comment">// 安全条件：队列撤销后不再访问 transport。
+<a href=#609 id=609 data-nosnippet>609</a>                </span><span class="kw">unsafe </span>{ ManuallyDrop::drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>.transport) };
+<a href=#610 id=610 data-nosnippet>610</a>                <span class="self">self</span>.active = <span class="bool-val">false</span>;
+<a href=#611 id=611 data-nosnippet>611</a>                <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#612 id=612 data-nosnippet>612</a>            }
+<a href=#613 id=613 data-nosnippet>613</a>            H::poll_yield();
+<a href=#614 id=614 data-nosnippet>614</a>        }
+<a href=#615 id=615 data-nosnippet>615</a>        <span class="prelude-val">Err</span>(Error::Timeout)
+<a href=#616 id=616 data-nosnippet>616</a>    }
+<a href=#617 id=617 data-nosnippet>617</a>}
+<a href=#618 id=618 data-nosnippet>618</a>
+<a href=#619 id=619 data-nosnippet>619</a><span class="kw">impl</span>&lt;H: PollPlatform&gt; Drop <span class="kw">for </span>VirtioGpu&lt;<span class="lifetime">'_</span>, H&gt; {
+<a href=#620 id=620 data-nosnippet>620</a>    <span class="doccomment">/// 沿用显式关闭逻辑，未能确认复位时保留设备仍可能访问的 DMA 存储。
+<a href=#621 id=621 data-nosnippet>621</a>    /// `Drop` 无法向调用者报告失败。要判断设备是否安全停止，应在释放对象前显式调用 `shutdown`。
+<a href=#622 id=622 data-nosnippet>622</a>    </span><span class="kw">fn </span>drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#623 id=623 data-nosnippet>623</a>        <span class="comment">// 显式关闭成功后再次调用会直接返回。无法确认停止时 ManuallyDrop 阻止自动回收队列。
+<a href=#624 id=624 data-nosnippet>624</a>        </span><span class="kw">let _ </span>= <span class="self">self</span>.shutdown();
+<a href=#625 id=625 data-nosnippet>625</a>    }
+<a href=#626 id=626 data-nosnippet>626</a>}
+<a href=#627 id=627 data-nosnippet>627</a>
+<a href=#628 id=628 data-nosnippet>628</a>
+<a href=#629 id=629 data-nosnippet>629</a><span class="doccomment">/// 按设备协议排列的 24 字节控制头。二维请求把渲染上下文和保留字段都写成零。
+<a href=#630 id=630 data-nosnippet>630</a></span><span class="attr">#[repr(C)]
+<a href=#631 id=631 data-nosnippet>631</a>#[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
+<a href=#632 id=632 data-nosnippet>632</a></span><span class="kw">struct </span>Header {
+<a href=#633 id=633 data-nosnippet>633</a>    <span class="doccomment">/// 请求命令或响应的协议编号。
+<a href=#634 id=634 data-nosnippet>634</a>    </span>kind: u32,
+<a href=#635 id=635 data-nosnippet>635</a>    <span class="doccomment">/// 请求/响应标志位，第 0 位选择 fence。
+<a href=#636 id=636 data-nosnippet>636</a>    </span>flags: u32,
+<a href=#637 id=637 data-nosnippet>637</a>    <span class="doccomment">/// 用于匹配设备完成记录的 64 位编号。
+<a href=#638 id=638 data-nosnippet>638</a>    </span>fence: u64,
+<a href=#639 id=639 data-nosnippet>639</a>    <span class="doccomment">/// 渲染上下文 ID，二维路径填零。
+<a href=#640 id=640 data-nosnippet>640</a>    </span>context: u32,
+<a href=#641 id=641 data-nosnippet>641</a>    <span class="doccomment">/// 协议头保留区，构造时填零。
+<a href=#642 id=642 data-nosnippet>642</a>    </span>padding: u32
+<a href=#643 id=643 data-nosnippet>643</a>}
+<a href=#644 id=644 data-nosnippet>644</a>
+<a href=#645 id=645 data-nosnippet>645</a><span class="doccomment">/// 屏幕矩形，x、y 是左上角像素坐标，width、height 是像素数。
+<a href=#646 id=646 data-nosnippet>646</a></span><span class="attr">#[repr(C)]
+<a href=#647 id=647 data-nosnippet>647</a>#[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
+<a href=#648 id=648 data-nosnippet>648</a></span><span class="kw">struct </span>Rect {
+<a href=#649 id=649 data-nosnippet>649</a>    <span class="doccomment">/// 矩形左上角的横坐标。
+<a href=#650 id=650 data-nosnippet>650</a>    </span>x: u32,
+<a href=#651 id=651 data-nosnippet>651</a>    <span class="doccomment">/// 矩形左上角的纵坐标。
+<a href=#652 id=652 data-nosnippet>652</a>    </span>y: u32,
+<a href=#653 id=653 data-nosnippet>653</a>    <span class="doccomment">/// 矩形宽度，以像素计。
+<a href=#654 id=654 data-nosnippet>654</a>    </span>width: u32,
+<a href=#655 id=655 data-nosnippet>655</a>    <span class="doccomment">/// 矩形高度，以像素计。
+<a href=#656 id=656 data-nosnippet>656</a>    </span>height: u32
+<a href=#657 id=657 data-nosnippet>657</a>}
+<a href=#658 id=658 data-nosnippet>658</a>
+<a href=#659 id=659 data-nosnippet>659</a><span class="doccomment">/// 创建命令把控制头、资源编号、像素格式及宽高编码成 40 字节。
+<a href=#660 id=660 data-nosnippet>660</a></span><span class="attr">#[repr(C)]
+<a href=#661 id=661 data-nosnippet>661</a>#[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
+<a href=#662 id=662 data-nosnippet>662</a></span><span class="kw">struct </span>Create2d {
+<a href=#663 id=663 data-nosnippet>663</a>    <span class="doccomment">/// 携带创建类型的公共命令头。
+<a href=#664 id=664 data-nosnippet>664</a>    </span>header: Header,
+<a href=#665 id=665 data-nosnippet>665</a>    <span class="doccomment">/// 待创建资源的非零编号。
+<a href=#666 id=666 data-nosnippet>666</a>    </span>resource: u32,
+<a href=#667 id=667 data-nosnippet>667</a>    <span class="doccomment">/// 设备端像素编码。
+<a href=#668 id=668 data-nosnippet>668</a>    </span>format: u32,
+<a href=#669 id=669 data-nosnippet>669</a>    <span class="doccomment">/// 资源的像素宽度。
+<a href=#670 id=670 data-nosnippet>670</a>    </span>width: u32,
+<a href=#671 id=671 data-nosnippet>671</a>    <span class="doccomment">/// 资源的像素高度。
+<a href=#672 id=672 data-nosnippet>672</a>    </span>height: u32
+<a href=#673 id=673 data-nosnippet>673</a>}
+<a href=#674 id=674 data-nosnippet>674</a>
+<a href=#675 id=675 data-nosnippet>675</a><span class="doccomment">/// 绑定命令用资源 ID 和 entries 指明条目数，随后是连续区间的设备地址、字节长度和填充。
+<a href=#676 id=676 data-nosnippet>676</a></span><span class="attr">#[repr(C)]
+<a href=#677 id=677 data-nosnippet>677</a>#[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
+<a href=#678 id=678 data-nosnippet>678</a></span><span class="kw">struct </span>AttachBacking {
+<a href=#679 id=679 data-nosnippet>679</a>    <span class="doccomment">/// 携带绑定类型的公共命令头。
+<a href=#680 id=680 data-nosnippet>680</a>    </span>header: Header,
+<a href=#681 id=681 data-nosnippet>681</a>    <span class="doccomment">/// 接收后备内存的资源号。
+<a href=#682 id=682 data-nosnippet>682</a>    </span>resource: u32,
+<a href=#683 id=683 data-nosnippet>683</a>    <span class="doccomment">/// 紧随描述的内存区间数，本实现为一段。
+<a href=#684 id=684 data-nosnippet>684</a>    </span>entries: u32,
+<a href=#685 id=685 data-nosnippet>685</a>    <span class="doccomment">/// 后备内存段的设备地址。
+<a href=#686 id=686 data-nosnippet>686</a>    </span>address: u64,
+<a href=#687 id=687 data-nosnippet>687</a>    <span class="doccomment">/// 内存段的字节长度。
+<a href=#688 id=688 data-nosnippet>688</a>    </span>length: u32,
+<a href=#689 id=689 data-nosnippet>689</a>    <span class="doccomment">/// 协议保留字段，构造时填零。
+<a href=#690 id=690 data-nosnippet>690</a>    </span>padding: u32
+<a href=#691 id=691 data-nosnippet>691</a>}
+<a href=#692 id=692 data-nosnippet>692</a>
+<a href=#693 id=693 data-nosnippet>693</a><span class="doccomment">/// 将 resource 的 rect 区域连接到 scanout 编号指定的输出。
+<a href=#694 id=694 data-nosnippet>694</a></span><span class="attr">#[repr(C)]
+<a href=#695 id=695 data-nosnippet>695</a>#[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
+<a href=#696 id=696 data-nosnippet>696</a></span><span class="kw">struct </span>SetScanout {
+<a href=#697 id=697 data-nosnippet>697</a>    <span class="doccomment">/// 携带输出选择类型的命令头。
+<a href=#698 id=698 data-nosnippet>698</a>    </span>header: Header,
+<a href=#699 id=699 data-nosnippet>699</a>    <span class="doccomment">/// 被选资源中的显示矩形。
+<a href=#700 id=700 data-nosnippet>700</a>    </span>rect: Rect,
+<a href=#701 id=701 data-nosnippet>701</a>    <span class="doccomment">/// 目标输出编号。
+<a href=#702 id=702 data-nosnippet>702</a>    </span>scanout: u32,
+<a href=#703 id=703 data-nosnippet>703</a>    <span class="doccomment">/// 用来扫描显示的资源编号。
+<a href=#704 id=704 data-nosnippet>704</a>    </span>resource: u32
+<a href=#705 id=705 data-nosnippet>705</a>}
+<a href=#706 id=706 data-nosnippet>706</a>
+<a href=#707 id=707 data-nosnippet>707</a><span class="doccomment">/// 上传命令把后备内存的起始偏移对应到资源内的矩形，固定行距由已创建资源的宽度决定。
+<a href=#708 id=708 data-nosnippet>708</a></span><span class="attr">#[repr(C)]
+<a href=#709 id=709 data-nosnippet>709</a>#[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
+<a href=#710 id=710 data-nosnippet>710</a></span><span class="kw">struct </span>TransferFlush {
+<a href=#711 id=711 data-nosnippet>711</a>    <span class="doccomment">/// 标识向宿主传输的命令头。
+<a href=#712 id=712 data-nosnippet>712</a>    </span>header: Header,
+<a href=#713 id=713 data-nosnippet>713</a>    <span class="doccomment">/// 待传输的资源矩形。
+<a href=#714 id=714 data-nosnippet>714</a>    </span>rect: Rect,
+<a href=#715 id=715 data-nosnippet>715</a>    <span class="doccomment">/// 相对于后备内存首字节的偏移，当前实现从帧首读取。
+<a href=#716 id=716 data-nosnippet>716</a>    </span>offset: u64,
+<a href=#717 id=717 data-nosnippet>717</a>    <span class="doccomment">/// 接收像素的资源编号。
+<a href=#718 id=718 data-nosnippet>718</a>    </span>resource: u32,
+<a href=#719 id=719 data-nosnippet>719</a>    <span class="doccomment">/// 协议保留字段，构造时填零。
+<a href=#720 id=720 data-nosnippet>720</a>    </span>padding: u32
+<a href=#721 id=721 data-nosnippet>721</a>}
+<a href=#722 id=722 data-nosnippet>722</a><span class="doccomment">/// 刷新 resource 的 rect 区域，尾部填充满足协议布局。
+<a href=#723 id=723 data-nosnippet>723</a></span><span class="attr">#[repr(C)]
+<a href=#724 id=724 data-nosnippet>724</a>#[derive(Clone, Copy, Immutable, IntoBytes, KnownLayout)]
+<a href=#725 id=725 data-nosnippet>725</a></span><span class="kw">struct </span>ResourceFlush {
+<a href=#726 id=726 data-nosnippet>726</a>    <span class="doccomment">/// 携带刷新类型和可选 fence 的命令头。
+<a href=#727 id=727 data-nosnippet>727</a>    </span>header: Header,
+<a href=#728 id=728 data-nosnippet>728</a>    <span class="doccomment">/// 要刷新的资源矩形。
+<a href=#729 id=729 data-nosnippet>729</a>    </span>rect: Rect,
+<a href=#730 id=730 data-nosnippet>730</a>    <span class="doccomment">/// 本次刷新针对的资源编号。
+<a href=#731 id=731 data-nosnippet>731</a>    </span>resource: u32,
+<a href=#732 id=732 data-nosnippet>732</a>    <span class="doccomment">/// 协议保留字段，构造时填零。
+<a href=#733 id=733 data-nosnippet>733</a>    </span>padding: u32
+<a href=#734 id=734 data-nosnippet>734</a>}
+<a href=#735 id=735 data-nosnippet>735</a>
+<a href=#736 id=736 data-nosnippet>736</a><span class="doccomment">/// 编码由 kind、flags、fence 指定的 24 字节二维控制头。
+<a href=#737 id=737 data-nosnippet>737</a>/// `kind` 是命令编号，`flags` 选择是否要求回显，`fence` 是需要匹配的完成编号。
+<a href=#738 id=738 data-nosnippet>738</a>/// 返回按固定 RV64 小端布局排列的头部。查询显示信息时，整条请求只需这 24 字节。
+<a href=#739 id=739 data-nosnippet>739</a></span><span class="kw">fn </span>header_bytes(kind: u32, flags: u32, fence: u64) -&gt; [u8; <span class="number">24</span>] {
+<a href=#740 id=740 data-nosnippet>740</a>    <span class="comment">// 二维命令不需要渲染上下文。结构按 C 布局排列，所有字段连同填充都显式赋值。
+<a href=#741 id=741 data-nosnippet>741</a>    </span>Header { kind, flags, fence, context: <span class="number">0</span>, padding: <span class="number">0 </span>}.as_bytes().try_into().unwrap()
+<a href=#742 id=742 data-nosnippet>742</a>}
+<a href=#743 id=743 data-nosnippet>743</a><span class="doccomment">/// 编码 0x101 资源创建命令，格式编号 1 表示 BGRA8888。
+<a href=#744 id=744 data-nosnippet>744</a>/// `resource` 是尚未占用的非零编号，`width` 和 `height` 是整项资源的像素宽高。
+<a href=#745 id=745 data-nosnippet>745</a>/// 返回 40 字节请求，实际显示的矩形可以比资源小。
+<a href=#746 id=746 data-nosnippet>746</a></span><span class="kw">fn </span>resource_create(resource: u32, width: u32, height: u32) -&gt; [u8; <span class="number">40</span>] {
+<a href=#747 id=747 data-nosnippet>747</a>    <span class="comment">// 创建时一次选定最大宽高。后续帧改变显示范围即可复用同一资源。
+<a href=#748 id=748 data-nosnippet>748</a>    </span>Create2d { header: Header { kind: <span class="number">0x101</span>, flags: <span class="number">0</span>, fence: <span class="number">0</span>, context: <span class="number">0</span>, padding: <span class="number">0 </span>},
+<a href=#749 id=749 data-nosnippet>749</a>        resource, format: <span class="number">1</span>, width, height }.as_bytes().try_into().unwrap()
+<a href=#750 id=750 data-nosnippet>750</a>}
+<a href=#751 id=751 data-nosnippet>751</a><span class="doccomment">/// 编码 0x106 绑定命令，本实现只用一段连续的后备内存。
+<a href=#752 id=752 data-nosnippet>752</a>/// `address` 是设备可见的物理起点，`length` 是从这里开始可访问的字节数。
+<a href=#753 id=753 data-nosnippet>753</a>/// 返回 48 字节请求，绑定到首次准备时创建的固定资源。
+<a href=#754 id=754 data-nosnippet>754</a></span><span class="kw">fn </span>resource_attach(address: u64, length: u32) -&gt; [u8; <span class="number">48</span>] {
+<a href=#755 id=755 data-nosnippet>755</a>    <span class="comment">// 整块像素存储在物理地址上连续，条目数只需 1，紧接着放起点和长度。
+<a href=#756 id=756 data-nosnippet>756</a>    </span>AttachBacking { header: Header { kind: <span class="number">0x106</span>, flags: <span class="number">0</span>, fence: <span class="number">0</span>, context: <span class="number">0</span>, padding: <span class="number">0 </span>},
+<a href=#757 id=757 data-nosnippet>757</a>        resource: FRAME_RESOURCE, entries: <span class="number">1</span>, address, length, padding: <span class="number">0 </span>}
+<a href=#758 id=758 data-nosnippet>758</a>        .as_bytes().try_into().unwrap()
+<a href=#759 id=759 data-nosnippet>759</a>}
+<a href=#760 id=760 data-nosnippet>760</a><span class="doccomment">/// 编码 0x103 设置输出命令，平台使用输出 0 和起点为零的矩形。
+<a href=#761 id=761 data-nosnippet>761</a>/// `resource` 标识设备端图像，`width` 和 `height` 是补齐后要显示的像素宽高。
+<a href=#762 id=762 data-nosnippet>762</a>/// 返回 48 字节请求。改变这个矩形即可改变显示尺寸，无需重新分配整块帧存储。
+<a href=#763 id=763 data-nosnippet>763</a></span><span class="kw">fn </span>set_scanout(resource: u32, width: u32, height: u32) -&gt; [u8; <span class="number">48</span>] {
+<a href=#764 id=764 data-nosnippet>764</a>    <span class="comment">// 只改变输出 0 选中的矩形。x、y 均为零，从资源的第一个像素开始。
+<a href=#765 id=765 data-nosnippet>765</a>    </span>SetScanout { header: Header { kind: <span class="number">0x103</span>, flags: <span class="number">0</span>, fence: <span class="number">0</span>, context: <span class="number">0</span>, padding: <span class="number">0 </span>},
+<a href=#766 id=766 data-nosnippet>766</a>        rect: Rect { x: <span class="number">0</span>, y: <span class="number">0</span>, width, height }, scanout: <span class="number">0</span>, resource }
+<a href=#767 id=767 data-nosnippet>767</a>        .as_bytes().try_into().unwrap()
+<a href=#768 id=768 data-nosnippet>768</a>}
+<a href=#769 id=769 data-nosnippet>769</a><span class="doccomment">/// 编码 0x105 传输命令，从后备内存偏移零上传整幅图。
+<a href=#770 id=770 data-nosnippet>770</a>/// 将固定资源 `resource` 左上角的 `width` 列、`height` 行作为上传范围，返回 56 字节请求。
+<a href=#771 id=771 data-nosnippet>771</a>/// 两个维度均按像素计。上传和刷新分开提交，设备收到上传命令后才从后备内存读取新像素。
+<a href=#772 id=772 data-nosnippet>772</a></span><span class="kw">fn </span>transfer(resource: u32, width: u32, height: u32) -&gt; [u8; <span class="number">56</span>] {
+<a href=#773 id=773 data-nosnippet>773</a>    <span class="comment">// 后备内存已按资源的固定行距展开，从偏移零读起即可对齐每一行。
+<a href=#774 id=774 data-nosnippet>774</a>    </span>TransferFlush { header: Header { kind: <span class="number">0x105</span>, flags: <span class="number">0</span>, fence: <span class="number">0</span>, context: <span class="number">0</span>, padding: <span class="number">0 </span>},
+<a href=#775 id=775 data-nosnippet>775</a>        rect: Rect { x: <span class="number">0</span>, y: <span class="number">0</span>, width, height }, offset: <span class="number">0</span>, resource, padding: <span class="number">0 </span>}
+<a href=#776 id=776 data-nosnippet>776</a>        .as_bytes().try_into().unwrap()
+<a href=#777 id=777 data-nosnippet>777</a>}
+<a href=#778 id=778 data-nosnippet>778</a><span class="doccomment">/// 编码 0x104 刷新命令，flags 第 0 位要求设备回显 fence。
+<a href=#779 id=779 data-nosnippet>779</a>/// 刷新资源 `resource` 左上角的 `width` 列和 `height` 行，返回 48 字节请求。
+<a href=#780 id=780 data-nosnippet>780</a>/// `fence` 是本帧的非零编号。设备返回相同编号，才能把完成结果交给调用者。
+<a href=#781 id=781 data-nosnippet>781</a></span><span class="kw">fn </span>flush_fenced(resource: u32, width: u32, height: u32, fence: u64) -&gt; [u8; <span class="number">48</span>] {
+<a href=#782 id=782 data-nosnippet>782</a>    <span class="comment">// 只在这一条刷新请求上置 FENCE 位。响应的类型、标志和编号都要核对。
+<a href=#783 id=783 data-nosnippet>783</a>    </span>ResourceFlush { header: Header { kind: <span class="number">0x104</span>, flags: <span class="number">1</span>, fence, context: <span class="number">0</span>, padding: <span class="number">0 </span>},
+<a href=#784 id=784 data-nosnippet>784</a>        rect: Rect { x: <span class="number">0</span>, y: <span class="number">0</span>, width, height }, resource, padding: <span class="number">0 </span>}
+<a href=#785 id=785 data-nosnippet>785</a>        .as_bytes().try_into().unwrap()
+<a href=#786 id=786 data-nosnippet>786</a>}
+<a href=#787 id=787 data-nosnippet>787</a>
+<a href=#788 id=788 data-nosnippet>788</a><span class="doccomment">/// 用红绿蓝白四象限填满 width 乘 height 的测试缓冲。
+<a href=#789 id=789 data-nosnippet>789</a>/// `frame` 是可独占写入的紧排 BGRA 切片，长度为 `width * height * 4` 字节。
+<a href=#790 id=790 data-nosnippet>790</a>/// 两个尺寸按像素计，调用者先保证长度乘法不会溢出。这里只写像素，由调用者继续提交。
+<a href=#791 id=791 data-nosnippet>791</a></span><span class="kw">fn </span>paint_quadrants(frame: <span class="kw-2">&amp;mut </span>[u8], width: u32, height: u32) {
+<a href=#792 id=792 data-nosnippet>792</a>    <span class="macro">debug_assert_eq!</span>(frame.len(), (width * height * <span class="number">4</span>) <span class="kw">as </span>usize);
+<a href=#793 id=793 data-nosnippet>793</a>    <span class="kw">for </span>y <span class="kw">in </span><span class="number">0</span>..height {
+<a href=#794 id=794 data-nosnippet>794</a>        <span class="kw">for </span>x <span class="kw">in </span><span class="number">0</span>..width {
+<a href=#795 id=795 data-nosnippet>795</a>            <span class="comment">// color 由 x、y 所在的半区决定。BGRA 分量的满量程为 255。
+<a href=#796 id=796 data-nosnippet>796</a>            </span><span class="kw">let </span>color = <span class="kw">match </span>(x &lt; width / <span class="number">2</span>, y &lt; height / <span class="number">2</span>) {
+<a href=#797 id=797 data-nosnippet>797</a>                (<span class="bool-val">true</span>, <span class="bool-val">true</span>) =&gt; [<span class="number">0</span>, <span class="number">0</span>, <span class="number">255</span>, <span class="number">255</span>],
+<a href=#798 id=798 data-nosnippet>798</a>                (<span class="bool-val">false</span>, <span class="bool-val">true</span>) =&gt; [<span class="number">0</span>, <span class="number">255</span>, <span class="number">0</span>, <span class="number">255</span>],
+<a href=#799 id=799 data-nosnippet>799</a>                (<span class="bool-val">true</span>, <span class="bool-val">false</span>) =&gt; [<span class="number">255</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">255</span>],
+<a href=#800 id=800 data-nosnippet>800</a>                (<span class="bool-val">false</span>, <span class="bool-val">false</span>) =&gt; [<span class="number">255</span>, <span class="number">255</span>, <span class="number">255</span>, <span class="number">255</span>],
+<a href=#801 id=801 data-nosnippet>801</a>            };
+<a href=#802 id=802 data-nosnippet>802</a>            <span class="comment">// offset 将行列转换成线性字节位置，每个像素跨 4 字节。
+<a href=#803 id=803 data-nosnippet>803</a>            </span><span class="kw">let </span>offset = ((y * width + x) * <span class="number">4</span>) <span class="kw">as </span>usize;
+<a href=#804 id=804 data-nosnippet>804</a>            frame[offset..offset + <span class="number">4</span>].copy_from_slice(<span class="kw-2">&amp;</span>color);
+<a href=#805 id=805 data-nosnippet>805</a>        }
+<a href=#806 id=806 data-nosnippet>806</a>    }
+<a href=#807 id=807 data-nosnippet>807</a>    <span class="comment">// 先排序帧缓冲写入，再让描述符把资源地址发布给设备。
+<a href=#808 id=808 data-nosnippet>808</a>    </span>core::sync::atomic::fence(Ordering::Release);
+<a href=#809 id=809 data-nosnippet>809</a>}
+<a href=#810 id=810 data-nosnippet>810</a>
+<a href=#811 id=811 data-nosnippet>811</a><span class="doccomment">/// 从已知长度的响应 bytes 中读取自 offset 开始的四个小端字节。
+<a href=#812 id=812 data-nosnippet>812</a>/// 返回 `u32`。调用者已知 `bytes` 的固定布局，须保证 `offset` 起至少还有四个字节。
+<a href=#813 id=813 data-nosnippet>813</a></span><span class="kw">fn </span>read_u32(bytes: <span class="kw-2">&amp;</span>[u8], offset: usize) -&gt; u32 {
+<a href=#814 id=814 data-nosnippet>814</a>    <span class="comment">// 先复制成四字节数组。这样即使起点没有按 4 字节对齐，也能读出字段。
+<a href=#815 id=815 data-nosnippet>815</a>    </span>u32::from_le_bytes(bytes[offset..offset + <span class="number">4</span>].try_into().unwrap())
+<a href=#816 id=816 data-nosnippet>816</a>}
+<a href=#817 id=817 data-nosnippet>817</a><span class="doccomment">/// 从已知长度的响应 bytes 中读取自 offset 开始的八个小端字节。
+<a href=#818 id=818 data-nosnippet>818</a>/// 返回 `u64` 完成编号。调用者须确保从 `bytes` 的字节偏移 `offset` 起仍有八个字节。
+<a href=#819 id=819 data-nosnippet>819</a></span><span class="kw">fn </span>read_u64(bytes: <span class="kw-2">&amp;</span>[u8], offset: usize) -&gt; u64 {
+<a href=#820 id=820 data-nosnippet>820</a>    <span class="comment">// 切片长度固定为 8，转成定长数组后按低字节在前的顺序组合。
+<a href=#821 id=821 data-nosnippet>821</a>    </span>u64::from_le_bytes(bytes[offset..offset + <span class="number">8</span>].try_into().unwrap())
+<a href=#822 id=822 data-nosnippet>822</a>}
+<a href=#823 id=823 data-nosnippet>823</a>
+<a href=#824 id=824 data-nosnippet>824</a><span class="doccomment">/// 从设备树的 offset 读取大端 32 位数，无法容纳完整四字节即报错。
+<a href=#825 id=825 data-nosnippet>825</a>/// `bytes` 可为整个设备树或一个属性值，`offset` 以当前切片为起点。
+<a href=#826 id=826 data-nosnippet>826</a>/// 成功返回四字节合成的数值，末端回绕或切片过短返回 `InvalidFdt`。
+<a href=#827 id=827 data-nosnippet>827</a></span><span class="kw">fn </span>be32(bytes: <span class="kw-2">&amp;</span>[u8], offset: usize) -&gt; <span class="prelude-ty">Result</span>&lt;u32, Error&gt; {
+<a href=#828 id=828 data-nosnippet>828</a>    <span class="comment">// 设备树里的整数采用大端序。先检查末端计算，再由 get 核对切片上界。
+<a href=#829 id=829 data-nosnippet>829</a>    </span><span class="kw">let </span>end = offset.checked_add(<span class="number">4</span>).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>;
+<a href=#830 id=830 data-nosnippet>830</a>    <span class="prelude-val">Ok</span>(u32::from_be_bytes(bytes.get(offset..end).ok_or(Error::InvalidFdt)<span class="question-mark">?
+<a href=#831 id=831 data-nosnippet>831</a>        </span>.try_into().map_err(|<span class="kw">_</span>| Error::InvalidFdt)<span class="question-mark">?</span>))
+<a href=#832 id=832 data-nosnippet>832</a>}
+<a href=#833 id=833 data-nosnippet>833</a>
+<a href=#834 id=834 data-nosnippet>834</a><span class="doccomment">/// 按高位在前的顺序，把设备树中相邻的大端单元合成一个地址或长度。
+<a href=#835 id=835 data-nosnippet>835</a>/// 从 `bytes` 的字节偏移 `offset` 开始解析。调用者把 `cells` 限制在 0 到 2。
+<a href=#836 id=836 data-nosnippet>836</a>/// 成功返回合成的 64 位整数，零个单元返回 0。字段不完整或偏移相加溢出返回 `InvalidFdt`。
+<a href=#837 id=837 data-nosnippet>837</a></span><span class="kw">fn </span>be_cells(bytes: <span class="kw-2">&amp;</span>[u8], offset: usize, cells: usize) -&gt; <span class="prelude-ty">Result</span>&lt;u64, Error&gt; {
+<a href=#838 id=838 data-nosnippet>838</a>    <span class="kw">let </span><span class="kw-2">mut </span>value = <span class="number">0u64</span>;
+<a href=#839 id=839 data-nosnippet>839</a>    <span class="comment">// 有两个单元时第一项是高 32 位，第二项是低 32 位。只有一项时它直接给出数值。
+<a href=#840 id=840 data-nosnippet>840</a>    </span><span class="kw">for </span>index <span class="kw">in </span><span class="number">0</span>..cells {
+<a href=#841 id=841 data-nosnippet>841</a>        value = value.checked_shl(<span class="number">32</span>).ok_or(Error::InvalidFdt)<span class="question-mark">?
+<a href=#842 id=842 data-nosnippet>842</a>            </span>| u64::from(be32(bytes, offset.checked_add(index * <span class="number">4</span>).ok_or(Error::InvalidFdt)<span class="question-mark">?</span>)<span class="question-mark">?</span>);
+<a href=#843 id=843 data-nosnippet>843</a>    }
+<a href=#844 id=844 data-nosnippet>844</a>    <span class="prelude-val">Ok</span>(value)
+<a href=#845 id=845 data-nosnippet>845</a>}
+<a href=#846 id=846 data-nosnippet>846</a>
+<a href=#847 id=847 data-nosnippet>847</a><span class="doccomment">/// 向上对齐到 FDT 所需的 4 字节边界，溢出返回 None。
+<a href=#848 id=848 data-nosnippet>848</a>/// `value` 是刚越过名称或属性内容的位置。成功时返回跳过填充后的字节偏移，已经对齐则保持原值。
+<a href=#849 id=849 data-nosnippet>849</a></span><span class="kw">fn </span>align4(value: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<a href=#850 id=850 data-nosnippet>850</a>    <span class="comment">// 先加 3，再把最低两位清零。例如偏移 5 到 8 都落在 8。加法溢出时跳过 map。
+<a href=#851 id=851 data-nosnippet>851</a>    </span>value.checked_add(<span class="number">3</span>).map(|n| n &amp; !<span class="number">3</span>)
+<a href=#852 id=852 data-nosnippet>852</a>}
+</code></pre></div></section></main></body></html>

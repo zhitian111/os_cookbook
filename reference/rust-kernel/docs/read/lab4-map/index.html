@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验四　同一个地址，两个字母 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab4-map</div>
+  <div class="headline"><h1>实验四　同一个地址，两个字母</h1><a class="primary" href="../../rustdoc/oslab_lab4_map/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel/stages/lab4-map</code></p>
+  <div class="columns"><article><p>在 A 里写下 A，在 B 里写下 B，用的都是 <code>0x20000</code>。现在回到 A，会读到什么？</p>
+<h2>先把两次写都做完</h2>
+<p>在本目录依次运行 <code>make build</code>、<code>make run</code>。开头先跑物理页组和 <code>vm.bad-pointer</code> 的内核部分。接下来的几行来自 <a class="file" href="main.rs.html">main.rs</a>，还没有进入 U 态。</p>
+<pre>已切到 A，回到内核根
+A 读到 A，B 读到 B
+第二页缺失
+跨页失败 -14，前两个字节仍是 AB
+第二页只读
+跨页失败 -14，前两个字节仍是 AB
+补上可写页后读到 WXYZ</pre>
+<ol><li>第一行是两次打印。内核切到 A 的页表后写出前半句。试着销毁正在用的 A，应当得到 <code>-16</code>。切回启动页表才写后半句。
+</li><li><code>compare_spaces</code> 先调两次 <code>oslab_space_lookup</code>，核对 A 和 B 查到的物理页确实不同。假如页表没错，复制函数却总用 A 的根表，第二行会打印什么？把读 A 提前到写 B 之前，还能发现这个错误吗？
+</li><li>在 <code>cross_page</code> 找 <code>0x20ffe</code>。从这里写四个字节，前两个在第一页，后两个在第二页。第二页没有映射和只有读权限时，前两个字节都要保留。最后撤销只读映射，拿同一张页重新建可写映射。</li></ol>
+<h2>A 的页和 B 的页怎么分</h2>
+<p><a class="" href="#changes">对照上一步</a>，<code>kernel_ptr</code> 仍然使用原来的常驻映射。<a class="file" href="physical_pages.rs.html">页分配器</a>里多记了一件事，哪张页归哪个空间。试着从 <a class="file" href="sv39.rs.html">walk</a> 找到 A 和 B 的根页表。只要这两个空间都还在，根页号会相同吗？</p>
+<p>再看 <a class="file" href="user_copy.rs.html">跨页复制</a>。每张页既要查用户权限，还要查物理页的归属。地址 <code>0x20ffe</code> 只能用来查用户页表。查到物理页以后，哪个地址才是内核实际写入的地方？</p>
+<h2>选择这次能跑的部分</h2>
+<p>运行 <code>make judge</code>，依次展开 <code>all</code>、实验四、<code>Sv39</code> 和 <code>SV39-06</code>，移到 <code>main</code> 再回车。应看到 <code>PASS</code> 和 <code>记录 1/1</code>。这个阶段故意选两张在物理上不相邻的页，你的复制函数要在跨页时重新查找。</p>
+<p>用例还差两条 <code>abi</code> 记录，所以整个用例还没有跑完。等实验七做完串口等待再补。现在可以接着看 <code>lab3</code> 的 <code>sret</code>，让处理器实际按用户权限取指。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab4-pages 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+116</span> <span class="less">−7</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="memory_api.rs.html">memory_api.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+297</span> </div></li><li><div><a class="file" href="physical_pages.rs.html">physical_pages.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+148</span> <span class="less">−56</span> <a class="enhanced delta" href="physical_pages.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="sv39.rs.html">sv39.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+557</span> </div></li><li><div><a class="file" href="user_copy.rs.html">user_copy.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+123</span> </div></li><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.rs.html">trap.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab4-pages/index.html">上一步　实验四　先分两张页</a><a class="" href="../lab3/index.html">下一步　实验三　下一条指令在哪里</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

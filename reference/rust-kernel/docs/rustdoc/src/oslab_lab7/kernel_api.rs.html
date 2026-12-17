@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/kernel_api.rs`."><title>kernel_api.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_lab7" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_lab7/</div>kernel_api.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! S 态调用者传来内核指针。这里把输入借成切片，再把创建或等待的结果写回去。
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use crate</span>::{abi, elf_loader, task};
+<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span><span class="kw">crate</span>::lab_api::OslabArgument <span class="kw">as </span>Argument;
+<a href=#5 id=5 data-nosnippet>5</a>
+<a href=#6 id=6 data-nosnippet>6</a><span class="doccomment">/// 把调度器的 `error` 转成 S 态调用者约定的负错误码。
+<a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">fn </span>task_error(error: task::Error) -&gt; i32 {
+<a href=#8 id=8 data-nosnippet>8</a>    <span class="kw">match </span>error {
+<a href=#9 id=9 data-nosnippet>9</a>        <span class="comment">// 没有空槽可在回收后重试，旧任务号则不能用于等待下一次创建的任务。
+<a href=#10 id=10 data-nosnippet>10</a>        </span>task::Error::Full =&gt; -abi::EAGAIN <span class="kw">as </span>i32,
+<a href=#11 id=11 data-nosnippet>11</a>        task::Error::NotJoinable =&gt; -abi::ENOENT <span class="kw">as </span>i32,
+<a href=#12 id=12 data-nosnippet>12</a>        task::Error::IdExhausted =&gt; -abi::EOVERFLOW <span class="kw">as </span>i32,
+<a href=#13 id=13 data-nosnippet>13</a>
+<a href=#14 id=14 data-nosnippet>14</a>        task::Error::AlreadyRunning | task::Error::NoRunnable =&gt; -abi::EBUSY <span class="kw">as </span>i32,
+<a href=#15 id=15 data-nosnippet>15</a>    }
+<a href=#16 id=16 data-nosnippet>16</a>}
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="doccomment">/// 将装载器的 `error` 转成负错误码，区分文件格式错误、内存不足、复制失败和参数错误。
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">fn </span>load_error(error: elf_loader::Error) -&gt; i32 {
+<a href=#20 id=20 data-nosnippet>20</a>    <span class="kw">match </span>error {
+<a href=#21 id=21 data-nosnippet>21</a>        <span class="comment">// 解析器只需说明无法执行此文件，调用者无需理解每个 ELF 字段的拒绝原因。
+<a href=#22 id=22 data-nosnippet>22</a>        </span>elf_loader::Error::Elf(<span class="kw">_</span>) =&gt; -abi::ENOEXEC <span class="kw">as </span>i32,
+<a href=#23 id=23 data-nosnippet>23</a>        elf_loader::Error::Memory(<span class="kw">crate</span>::sv39::Error::NoPage) =&gt; -abi::ENOMEM <span class="kw">as </span>i32,
+<a href=#24 id=24 data-nosnippet>24</a>        elf_loader::Error::Copy(<span class="kw">_</span>) =&gt; -abi::EFAULT <span class="kw">as </span>i32,
+<a href=#25 id=25 data-nosnippet>25</a>        <span class="kw">_ </span>=&gt; -abi::EINVAL <span class="kw">as </span>i32,
+<a href=#26 id=26 data-nosnippet>26</a>    }
+<a href=#27 id=27 data-nosnippet>27</a>}
+<a href=#28 id=28 data-nosnippet>28</a>
+<a href=#29 id=29 data-nosnippet>29</a><span class="doccomment">/// 从 `file` 中的 ELF 和 `args` 给出的参数装载程序并创建等待 `join` 的任务。
+<a href=#30 id=30 data-nosnippet>30</a>/// 成功返回非零任务号，失败返回对应的负错误码。文件和参数只借用到装载完成。
+<a href=#31 id=31 data-nosnippet>31</a></span><span class="kw">fn </span>create(file: <span class="kw-2">&amp;</span>[u8], args: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span>[u8]]) -&gt; <span class="prelude-ty">Result</span>&lt;u64, i32&gt; {
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="comment">// 任务槽满时不用先分配页。真正记下任务号要等装载全部成功。
+<a href=#33 id=33 data-nosnippet>33</a>    </span>task::available_id().map_err(task_error)<span class="question-mark">?</span>;
+<a href=#34 id=34 data-nosnippet>34</a>    <span class="kw">let </span>program = elf_loader::load(file, args).map_err(load_error)<span class="question-mark">?</span>;
+<a href=#35 id=35 data-nosnippet>35</a>    task::create_joinable(program).map_err(task_error)
+<a href=#36 id=36 data-nosnippet>36</a>}
+<a href=#37 id=37 data-nosnippet>37</a>
+<a href=#38 id=38 data-nosnippet>38</a><span class="doccomment">/// 使用 `elf` 起的 `bytes` 个字节创建无参数任务。成功把任务号写入 `out` 并返回 0。
+<a href=#39 id=39 data-nosnippet>39</a>/// 失败返回负错误码，非空输出位置被清零。`bytes` 不得超过 `isize::MAX`。
+<a href=#40 id=40 data-nosnippet>40</a>///
+<a href=#41 id=41 data-nosnippet>41</a>/// # Safety
+<a href=#42 id=42 data-nosnippet>42</a>/// 非空 `elf` 指向一个分配对象内连续可读的文件数据，在调用期间保持不变。
+<a href=#43 id=43 data-nosnippet>43</a>/// 非空 `out` 指向独立、对齐且可写的 `u64`。
+<a href=#44 id=44 data-nosnippet>44</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#45 id=45 data-nosnippet>45</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_task_create(elf: <span class="kw-2">*const </span>u8, bytes: u64, out: <span class="kw-2">*mut </span>u64) -&gt; i32 {
+<a href=#46 id=46 data-nosnippet>46</a>    <span class="kw">if </span>out.is_null() {
+<a href=#47 id=47 data-nosnippet>47</a>        <span class="kw">return </span>-abi::EINVAL <span class="kw">as </span>i32;
+<a href=#48 id=48 data-nosnippet>48</a>    }
+<a href=#49 id=49 data-nosnippet>49</a>    <span class="comment">// 先覆盖可能留下的旧任务号，后续任何检查失败都不会让调用者误用旧值。
+<a href=#50 id=50 data-nosnippet>50</a>    </span><span class="kw">unsafe </span>{ out.write(<span class="number">0</span>) };
+<a href=#51 id=51 data-nosnippet>51</a>    <span class="kw">if </span>elf.is_null() || bytes &gt; isize::MAX <span class="kw">as </span>u64 {
+<a href=#52 id=52 data-nosnippet>52</a>        <span class="kw">return </span>-abi::EINVAL <span class="kw">as </span>i32;
+<a href=#53 id=53 data-nosnippet>53</a>    }
+<a href=#54 id=54 data-nosnippet>54</a>    <span class="comment">// 先检查空指针和长度上界，再依照调用者保证的内核缓冲区构造切片。
+<a href=#55 id=55 data-nosnippet>55</a>    </span><span class="kw">let </span>file = <span class="kw">unsafe </span>{ core::slice::from_raw_parts(elf, bytes <span class="kw">as </span>usize) };
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">match </span>create(file, <span class="kw-2">&amp;</span>[]) {
+<a href=#57 id=57 data-nosnippet>57</a>        <span class="prelude-val">Ok</span>(id) =&gt; {
+<a href=#58 id=58 data-nosnippet>58</a>            <span class="kw">unsafe </span>{ out.write(id) };
+<a href=#59 id=59 data-nosnippet>59</a>            <span class="number">0
+<a href=#60 id=60 data-nosnippet>60</a>        </span>}
+<a href=#61 id=61 data-nosnippet>61</a>        <span class="prelude-val">Err</span>(error) =&gt; error,
+<a href=#62 id=62 data-nosnippet>62</a>    }
+<a href=#63 id=63 data-nosnippet>63</a>}
+<a href=#64 id=64 data-nosnippet>64</a>
+<a href=#65 id=65 data-nosnippet>65</a><span class="doccomment">/// 从 `elf` 起的 `bytes` 字节装载程序。`argc` 从 1 到 `USER_ARGC_MAX`，包含调用者给的 `argv[0]`。
+<a href=#66 id=66 data-nosnippet>66</a>/// 每项记录字节长度，允许空串。字符串必须为不含零字节的 UTF-8，结尾的零由装载器补入。
+<a href=#67 id=67 data-nosnippet>67</a>/// 成功向 `out` 写入任务号并返回 0，失败返回负错误码且清零非空输出。
+<a href=#68 id=68 data-nosnippet>68</a>///
+<a href=#69 id=69 data-nosnippet>69</a>/// # Safety
+<a href=#70 id=70 data-nosnippet>70</a>/// 非空 `elf` 指向连续的文件数据，非空 `argv` 指向 `argc` 个对齐的记录。每段非空输入须在
+<a href=#71 id=71 data-nosnippet>71</a>/// 一个分配对象内连续可读，调用期间保持不变。非空 `out` 指向独立、对齐且可写的 `u64`。
+<a href=#72 id=72 data-nosnippet>72</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#73 id=73 data-nosnippet>73</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_task_create_args(
+<a href=#74 id=74 data-nosnippet>74</a>    elf: <span class="kw-2">*const </span>u8,
+<a href=#75 id=75 data-nosnippet>75</a>    bytes: u64,
+<a href=#76 id=76 data-nosnippet>76</a>    argc: u64,
+<a href=#77 id=77 data-nosnippet>77</a>    argv: <span class="kw-2">*const </span>Argument,
+<a href=#78 id=78 data-nosnippet>78</a>    out: <span class="kw-2">*mut </span>u64,
+<a href=#79 id=79 data-nosnippet>79</a>) -&gt; i32 {
+<a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">if </span>out.is_null() {
+<a href=#81 id=81 data-nosnippet>81</a>        <span class="kw">return </span>-abi::EINVAL <span class="kw">as </span>i32;
+<a href=#82 id=82 data-nosnippet>82</a>    }
+<a href=#83 id=83 data-nosnippet>83</a>    <span class="comment">// 先覆盖可能留下的旧任务号，后续任何检查失败都不会让调用者误用旧值。
+<a href=#84 id=84 data-nosnippet>84</a>    </span><span class="kw">unsafe </span>{ out.write(<span class="number">0</span>) };
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">if </span>elf.is_null()
+<a href=#86 id=86 data-nosnippet>86</a>        || bytes &gt; isize::MAX <span class="kw">as </span>u64
+<a href=#87 id=87 data-nosnippet>87</a>        || !(<span class="number">1</span>..=abi::USER_ARGC_MAX <span class="kw">as </span>u64).contains(<span class="kw-2">&amp;</span>argc)
+<a href=#88 id=88 data-nosnippet>88</a>        || argv.is_null()
+<a href=#89 id=89 data-nosnippet>89</a>    {
+<a href=#90 id=90 data-nosnippet>90</a>        <span class="kw">return </span>-abi::EINVAL <span class="kw">as </span>i32;
+<a href=#91 id=91 data-nosnippet>91</a>    }
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="comment">// 先检查空指针和长度上界，再依照调用者保证的内核缓冲区构造切片。
+<a href=#93 id=93 data-nosnippet>93</a>    </span><span class="kw">let </span>file = <span class="kw">unsafe </span>{ core::slice::from_raw_parts(elf, bytes <span class="kw">as </span>usize) };
+<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">let </span>views = <span class="kw">unsafe </span>{ core::slice::from_raw_parts(argv, argc <span class="kw">as </span>usize) };
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span><span class="kw-2">mut </span>args = [<span class="kw-2">&amp;</span>[][..]; abi::USER_ARGC_MAX <span class="kw">as </span>usize];
+<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">for </span>(index, view) <span class="kw">in </span>views.iter().enumerate() {
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="comment">// 空参数可以用空指针表示。Rust 的空切片仍要有非空地址，直接沿用上面的 &amp;[]。
+<a href=#98 id=98 data-nosnippet>98</a>        </span><span class="kw">if </span>view.length == <span class="number">0 </span>{
+<a href=#99 id=99 data-nosnippet>99</a>            <span class="kw">continue</span>;
+<a href=#100 id=100 data-nosnippet>100</a>        }
+<a href=#101 id=101 data-nosnippet>101</a>        <span class="kw">if </span>view.length &gt; abi::USER_ARG_BYTES_MAX <span class="kw">as </span>u64 || view.bytes.is_null() {
+<a href=#102 id=102 data-nosnippet>102</a>            <span class="kw">return </span>-abi::EINVAL <span class="kw">as </span>i32;
+<a href=#103 id=103 data-nosnippet>103</a>        }
+<a href=#104 id=104 data-nosnippet>104</a>        args[index] = <span class="kw">unsafe </span>{ core::slice::from_raw_parts(view.bytes, view.length <span class="kw">as </span>usize) };
+<a href=#105 id=105 data-nosnippet>105</a>    }
+<a href=#106 id=106 data-nosnippet>106</a>    <span class="comment">// 只传入前 argc 项。数组末尾未使用的空切片不能算作额外参数。
+<a href=#107 id=107 data-nosnippet>107</a>    </span><span class="kw">match </span>create(file, <span class="kw-2">&amp;</span>args[..argc <span class="kw">as </span>usize]) {
+<a href=#108 id=108 data-nosnippet>108</a>        <span class="prelude-val">Ok</span>(id) =&gt; {
+<a href=#109 id=109 data-nosnippet>109</a>            <span class="kw">unsafe </span>{ out.write(id) };
+<a href=#110 id=110 data-nosnippet>110</a>            <span class="number">0
+<a href=#111 id=111 data-nosnippet>111</a>        </span>}
+<a href=#112 id=112 data-nosnippet>112</a>        <span class="prelude-val">Err</span>(error) =&gt; error,
+<a href=#113 id=113 data-nosnippet>113</a>    }
+<a href=#114 id=114 data-nosnippet>114</a>}
+<a href=#115 id=115 data-nosnippet>115</a>
+<a href=#116 id=116 data-nosnippet>116</a><span class="doccomment">/// 借用任务 `id` 的地址空间。成功向 `out` 写入句柄并返回 0。
+<a href=#117 id=117 data-nosnippet>117</a>/// 空输出返回 `-EINVAL`，任务不存在返回 `-ENOENT`，失败不写入。
+<a href=#118 id=118 data-nosnippet>118</a>///
+<a href=#119 id=119 data-nosnippet>119</a>/// # Safety
+<a href=#120 id=120 data-nosnippet>120</a>/// 非空 `out` 须指向对齐、可写的指针存储。借用者不能销毁空间，任务回收后不得再使用句柄。
+<a href=#121 id=121 data-nosnippet>121</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#122 id=122 data-nosnippet>122</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_task_address_space(
+<a href=#123 id=123 data-nosnippet>123</a>    id: u64,
+<a href=#124 id=124 data-nosnippet>124</a>    out: <span class="kw-2">*mut *mut </span>core::ffi::c_void,
+<a href=#125 id=125 data-nosnippet>125</a>) -&gt; i32 {
+<a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">if </span>out.is_null() {
+<a href=#127 id=127 data-nosnippet>127</a>        <span class="kw">return </span>-abi::EINVAL <span class="kw">as </span>i32;
+<a href=#128 id=128 data-nosnippet>128</a>    }
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="comment">// 先查到对应任务才写结果。这里的失败约定与创建任务时先清零不同。
+<a href=#130 id=130 data-nosnippet>130</a>    </span><span class="kw">let </span><span class="prelude-val">Some</span>(space) = task::address_space(id) <span class="kw">else </span>{
+<a href=#131 id=131 data-nosnippet>131</a>        <span class="kw">return </span>-abi::ENOENT <span class="kw">as </span>i32;
+<a href=#132 id=132 data-nosnippet>132</a>    };
+<a href=#133 id=133 data-nosnippet>133</a>    <span class="kw">unsafe </span>{ out.write(space) };
+<a href=#134 id=134 data-nosnippet>134</a>    <span class="number">0
+<a href=#135 id=135 data-nosnippet>135</a></span>}
+<a href=#136 id=136 data-nosnippet>136</a>
+<a href=#137 id=137 data-nosnippet>137</a><span class="doccomment">/// 让一个任务运行到让出、阻塞、被抢占或退出，回到调用者的栈就返回 0。
+<a href=#138 id=138 data-nosnippet>138</a>/// 调用者仍可以检查待回收任务的内存。调度重入或无任务可运行时返回 `-EBUSY`。
+<a href=#139 id=139 data-nosnippet>139</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#140 id=140 data-nosnippet>140</a></span><span class="kw">pub extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_task_run_once() -&gt; i32 {
+<a href=#141 id=141 data-nosnippet>141</a>    <span class="comment">// 一轮成功只说明处理器已经交还，不能据此判断任务已退出。失败由 task_error 转码。
+<a href=#142 id=142 data-nosnippet>142</a>    </span>task::run_once().map_or_else(task_error, |<span class="kw">_</span>| <span class="number">0</span>)
+<a href=#143 id=143 data-nosnippet>143</a>}
+<a href=#144 id=144 data-nosnippet>144</a>
+<a href=#145 id=145 data-nosnippet>145</a><span class="doccomment">/// 持续运行到所有任务结束。成功返回 0，运行重入或没有待运行任务时返回 `-EBUSY`。
+<a href=#146 id=146 data-nosnippet>146</a>/// S 态创建的程序还要等 `join` 取结果并回收。
+<a href=#147 id=147 data-nosnippet>147</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">pub extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_task_run() -&gt; i32 {
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="comment">// 调度结果与用户退出状态分别报告。前者在这里转换，后者留给 join。
+<a href=#150 id=150 data-nosnippet>150</a>    </span>task::run().map_or_else(task_error, |<span class="kw">_</span>| <span class="number">0</span>)
+<a href=#151 id=151 data-nosnippet>151</a>}
+<a href=#152 id=152 data-nosnippet>152</a>
+<a href=#153 id=153 data-nosnippet>153</a><span class="doccomment">/// 等待并回收任务 `id`。成功返回 0，把退出状态写入 `status`，把原因写入 `reason`。
+<a href=#154 id=154 data-nosnippet>154</a>/// 原因 1 表示正常退出，原因 2 表示异常，此时状态为 128 加异常码低八位。
+<a href=#155 id=155 data-nosnippet>155</a>/// 指针为空、编号无效或运行失败时返回负错误码，两个输出都保留原值。
+<a href=#156 id=156 data-nosnippet>156</a>///
+<a href=#157 id=157 data-nosnippet>157</a>/// # Safety
+<a href=#158 id=158 data-nosnippet>158</a>/// 非空 `status` 和 `reason` 各指向对齐、可写且互不重叠的四个字节，等待期间保持有效。
+<a href=#159 id=159 data-nosnippet>159</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#160 id=160 data-nosnippet>160</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_task_join(id: u64, status: <span class="kw-2">*mut </span>i32, reason: <span class="kw-2">*mut </span>u32) -&gt; i32 {
+<a href=#161 id=161 data-nosnippet>161</a>    <span class="kw">if </span>status.is_null() || reason.is_null() {
+<a href=#162 id=162 data-nosnippet>162</a>        <span class="kw">return </span>-abi::EINVAL <span class="kw">as </span>i32;
+<a href=#163 id=163 data-nosnippet>163</a>    }
+<a href=#164 id=164 data-nosnippet>164</a>    <span class="comment">// 等待期间可能运行用户代码。必须在确认两个输出都能接收结果之后才消耗任务。
+<a href=#165 id=165 data-nosnippet>165</a>    </span><span class="kw">let </span>(actual, cause) = <span class="kw">match </span>task::join(id) {
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="prelude-val">Ok</span>(result) =&gt; result,
+<a href=#167 id=167 data-nosnippet>167</a>        <span class="prelude-val">Err</span>(e) =&gt; <span class="kw">return </span>task_error(e),
+<a href=#168 id=168 data-nosnippet>168</a>    };
+<a href=#169 id=169 data-nosnippet>169</a>    <span class="kw">unsafe </span>{
+<a href=#170 id=170 data-nosnippet>170</a>        status.write(actual);
+<a href=#171 id=171 data-nosnippet>171</a>        reason.write(cause);
+<a href=#172 id=172 data-nosnippet>172</a>    }
+<a href=#173 id=173 data-nosnippet>173</a>    <span class="number">0
+<a href=#174 id=174 data-nosnippet>174</a></span>}
+<a href=#175 id=175 data-nosnippet>175</a>
+<a href=#176 id=176 data-nosnippet>176</a><span class="doccomment">/// 把标准输入交给任务 `id`，传 0 撤销指定。真正易主时唤醒仍在等待的旧读者。
+<a href=#177 id=177 data-nosnippet>177</a>/// 成功返回 0，非零编号不属于存活任务时返回 `-ENOENT` 并保留原归属。
+<a href=#178 id=178 data-nosnippet>178</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#179 id=179 data-nosnippet>179</a></span><span class="kw">pub extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_task_set_stdin_owner(id: u64) -&gt; i32 {
+<a href=#180 id=180 data-nosnippet>180</a>    <span class="comment">// stdio 内部用正错误号。跨过 S 态接口时取负，成功分支把空结果映射为 0。
+<a href=#181 id=181 data-nosnippet>181</a>    </span><span class="kw">crate</span>::stdio::set_stdin_owner(id).map_or_else(|error| -(error <span class="kw">as </span>i32), |<span class="kw">_</span>| <span class="number">0</span>)
+<a href=#182 id=182 data-nosnippet>182</a>}
+</code></pre></div></section></main></body></html>

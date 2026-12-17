@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["HEAP_RESERVED_BYTES","KERNEL_HEAP_DEFAULT_ALIGNMENT","KERNEL_HEAP_MAX_ALIGNMENT"],"fn":["oslab_heap_alloc","oslab_heap_free","oslab_heap_initialize","oslab_heap_usable_bytes"]};

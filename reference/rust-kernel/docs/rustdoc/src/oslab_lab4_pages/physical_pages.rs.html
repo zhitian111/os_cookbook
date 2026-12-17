@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/physical_pages.rs`."><title>physical_pages.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_lab4_pages" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_lab4_pages/</div>physical_pages.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! 先只分给调用者。引入用户页表后，再区分页表页和各个空间的数据页。
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use </span><span class="kw">crate</span>::runtime::KernelCell;
+<a href=#4 id=4 data-nosnippet>4</a>
+<a href=#5 id=5 data-nosnippet>5</a><span class="doccomment">/// 可分配区域的首个物理地址，对应下标 0。
+<a href=#6 id=6 data-nosnippet>6</a></span><span class="kw">const </span>FIRST: usize = <span class="number">0x8602_3000</span>;
+<a href=#7 id=7 data-nosnippet>7</a><span class="doccomment">/// 可分配区域的物理地址上界，最后一页从 `END - PAGE_SIZE` 开始。
+<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">const </span>END: usize = <span class="number">0x9000_0000</span>;
+<a href=#9 id=9 data-nosnippet>9</a><span class="doccomment">/// 以 4 KiB 为单位分配和归还，常量的单位是字节。
+<a href=#10 id=10 data-nosnippet>10</a></span><span class="kw">const </span>PAGE_SIZE: usize = <span class="number">4096</span>;
+<a href=#11 id=11 data-nosnippet>11</a><span class="doccomment">/// 普通页池中能容纳的整页数，也是使用记录的长度。
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="kw">const </span>PAGE_COUNT: usize = (END - FIRST) / PAGE_SIZE;
+<a href=#13 id=13 data-nosnippet>13</a>
+<a href=#14 id=14 data-nosnippet>14</a><span class="doccomment">/// 这一步只记录页是否已分配。启动时 BSS 已清零，所有页都空闲。
+<a href=#15 id=15 data-nosnippet>15</a></span><span class="kw">struct </span>Pool {
+<a href=#16 id=16 data-nosnippet>16</a>    <span class="doccomment">/// 第 i 格为真表示物理地址 `FIRST + i * PAGE_SIZE` 对应的页仍在用。
+<a href=#17 id=17 data-nosnippet>17</a>    </span>used: [bool; PAGE_COUNT],
+<a href=#18 id=18 data-nosnippet>18</a>    <span class="doccomment">/// 下一次从哪个下标开始搜索。这里可能仍有占用页，需要查表确认。
+<a href=#19 id=19 data-nosnippet>19</a>    </span>next: usize,
+<a href=#20 id=20 data-nosnippet>20</a>}
+<a href=#21 id=21 data-nosnippet>21</a>
+<a href=#22 id=22 data-nosnippet>22</a><span class="doccomment">/// 开机时所有页空闲。每次用 `with` 独占操作归属表，借用期间不可再进入页池。
+<a href=#23 id=23 data-nosnippet>23</a></span><span class="kw">static </span>POOL: KernelCell&lt;Pool&gt; = KernelCell::new(Pool {
+<a href=#24 id=24 data-nosnippet>24</a>    used: [<span class="bool-val">false</span>; PAGE_COUNT],
+<a href=#25 id=25 data-nosnippet>25</a>    next: <span class="number">0</span>,
+<a href=#26 id=26 data-nosnippet>26</a>});
+<a href=#27 id=27 data-nosnippet>27</a>
+<a href=#28 id=28 data-nosnippet>28</a><span class="doccomment">/// `pages::map_pool` 给每张普通页保留了 S 态专用的高地址映射。
+<a href=#29 id=29 data-nosnippet>29</a>/// `pa` 是物理页首，合法时返回高半区指针。越界或不对齐返回空指针，取得地址不代表页已分配。
+<a href=#30 id=30 data-nosnippet>30</a></span><span class="kw">pub fn </span>kernel_ptr(pa: u64) -&gt; <span class="kw-2">*mut </span>u8 {
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="kw">let </span>pa = pa <span class="kw">as </span>usize;
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="kw">if </span>!(FIRST..END).contains(<span class="kw-2">&amp;</span>pa) || pa % PAGE_SIZE != <span class="number">0 </span>{
+<a href=#33 id=33 data-nosnippet>33</a>        <span class="kw">return </span>core::ptr::null_mut();
+<a href=#34 id=34 data-nosnippet>34</a>    }
+<a href=#35 id=35 data-nosnippet>35</a>    <span class="comment">// 启动时已经把整池映射到高半区。这里加固定偏移，不需要临时切换当前根。
+<a href=#36 id=36 data-nosnippet>36</a>    </span>(pa + <span class="number">0xffff_ffbf_8000_0000</span>) <span class="kw">as </span><span class="kw-2">*mut </span>u8
+<a href=#37 id=37 data-nosnippet>37</a>}
+<a href=#38 id=38 data-nosnippet>38</a>
+<a href=#39 id=39 data-nosnippet>39</a><span class="doccomment">/// 成功把已清零的页首物理地址写入 `physical` 并返回 0。空输出或地址转换失败返回 -22。
+<a href=#40 id=40 data-nosnippet>40</a>/// 从上次停下的地方继续。绕一圈还没找到就保留输出原值，返回 -12。
+<a href=#41 id=41 data-nosnippet>41</a>///
+<a href=#42 id=42 data-nosnippet>42</a>/// # Safety
+<a href=#43 id=43 data-nosnippet>43</a>/// 单核关中断，页池已映射。非空的 `physical` 必须指向对齐、可写的内核变量。
+<a href=#44 id=44 data-nosnippet>44</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#45 id=45 data-nosnippet>45</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_page_alloc(physical: <span class="kw-2">*mut </span>u64) -&gt; i32 {
+<a href=#46 id=46 data-nosnippet>46</a>    <span class="kw">if </span>physical.is_null() {
+<a href=#47 id=47 data-nosnippet>47</a>        <span class="kw">return </span>-<span class="number">22</span>;
+<a href=#48 id=48 data-nosnippet>48</a>    }
+<a href=#49 id=49 data-nosnippet>49</a>
+<a href=#50 id=50 data-nosnippet>50</a>    POOL.with(|pool| {
+<a href=#51 id=51 data-nosnippet>51</a>        <span class="comment">// 游标按页池总数取模，每个候选起点最多试一次。
+<a href=#52 id=52 data-nosnippet>52</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..PAGE_COUNT {
+<a href=#53 id=53 data-nosnippet>53</a>            <span class="kw">let </span>i = pool.next;
+<a href=#54 id=54 data-nosnippet>54</a>            pool.next = (i + <span class="number">1</span>) % PAGE_COUNT;
+<a href=#55 id=55 data-nosnippet>55</a>            <span class="kw">if </span>pool.used[i] {
+<a href=#56 id=56 data-nosnippet>56</a>                <span class="kw">continue</span>;
+<a href=#57 id=57 data-nosnippet>57</a>            }
+<a href=#58 id=58 data-nosnippet>58</a>
+<a href=#59 id=59 data-nosnippet>59</a>            <span class="kw">let </span>pa = (FIRST + i * PAGE_SIZE) <span class="kw">as </span>u64;
+<a href=#60 id=60 data-nosnippet>60</a>            <span class="kw">let </span>page = kernel_ptr(pa);
+<a href=#61 id=61 data-nosnippet>61</a>            <span class="kw">if </span>page.is_null() {
+<a href=#62 id=62 data-nosnippet>62</a>                <span class="kw">return </span>-<span class="number">22</span>;
+<a href=#63 id=63 data-nosnippet>63</a>            }
+<a href=#64 id=64 data-nosnippet>64</a>            pool.used[i] = <span class="bool-val">true</span>;
+<a href=#65 id=65 data-nosnippet>65</a>
+<a href=#66 id=66 data-nosnippet>66</a>            <span class="comment">// 这张页已经归调用者，清空它，再把页首物理地址交出去。
+<a href=#67 id=67 data-nosnippet>67</a>            </span><span class="kw">unsafe </span>{
+<a href=#68 id=68 data-nosnippet>68</a>                page.write_bytes(<span class="number">0</span>, PAGE_SIZE);
+<a href=#69 id=69 data-nosnippet>69</a>                physical.write(pa);
+<a href=#70 id=70 data-nosnippet>70</a>            }
+<a href=#71 id=71 data-nosnippet>71</a>            <span class="kw">return </span><span class="number">0</span>;
+<a href=#72 id=72 data-nosnippet>72</a>        }
+<a href=#73 id=73 data-nosnippet>73</a>        -<span class="number">12
+<a href=#74 id=74 data-nosnippet>74</a>    </span>})
+<a href=#75 id=75 data-nosnippet>75</a>}
+<a href=#76 id=76 data-nosnippet>76</a>
+<a href=#77 id=77 data-nosnippet>77</a><span class="doccomment">/// 归还持有的物理页首 `pa`，成功返回 0。未对齐、越界或重复归还返回 -22。
+<a href=#78 id=78 data-nosnippet>78</a>/// 先验证页首地址，再做无符号减法。重复归还不改变记录。
+<a href=#79 id=79 data-nosnippet>79</a>///
+<a href=#80 id=80 data-nosnippet>80</a>/// # Safety
+<a href=#81 id=81 data-nosnippet>81</a>/// 单核关中断。成功归还后，调用者不能再访问这张页。
+<a href=#82 id=82 data-nosnippet>82</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#83 id=83 data-nosnippet>83</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_page_free(pa: u64) -&gt; i32 {
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="kw">let </span>pa = pa <span class="kw">as </span>usize;
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">if </span>!(FIRST..END).contains(<span class="kw-2">&amp;</span>pa) || pa % PAGE_SIZE != <span class="number">0 </span>{
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="kw">return </span>-<span class="number">22</span>;
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">let </span>i = (pa - FIRST) / PAGE_SIZE;
+<a href=#89 id=89 data-nosnippet>89</a>    POOL.with(|pool| {
+<a href=#90 id=90 data-nosnippet>90</a>        <span class="comment">// 只有已分配的页才能回到空闲状态，旧数据在下一次分配时再清零。
+<a href=#91 id=91 data-nosnippet>91</a>        </span><span class="kw">if </span>!pool.used[i] {
+<a href=#92 id=92 data-nosnippet>92</a>            <span class="kw">return </span>-<span class="number">22</span>;
+<a href=#93 id=93 data-nosnippet>93</a>        }
+<a href=#94 id=94 data-nosnippet>94</a>        pool.used[i] = <span class="bool-val">false</span>;
+<a href=#95 id=95 data-nosnippet>95</a>        <span class="number">0
+<a href=#96 id=96 data-nosnippet>96</a>    </span>})
+<a href=#97 id=97 data-nosnippet>97</a>}
+</code></pre></div></section></main></body></html>

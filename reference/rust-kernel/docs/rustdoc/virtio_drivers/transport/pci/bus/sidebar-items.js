@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BAR0_OFFSET","INVALID_READ","MAX_DEVICES","MAX_FUNCTIONS","PCI_CAP_ID_VNDR","STATUS_COMMAND_OFFSET"],"enum":["BarInfo","Cam","HeaderType","MemoryBarType","PciError"],"struct":["BusDeviceIterator","CapabilityInfo","CapabilityIterator","Command","DeviceFunction","DeviceFunctionInfo","MmioCam","PciRoot","Status"],"trait":["ConfigurationAccess"]};

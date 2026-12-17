@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>complete / spawn.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">完整内核</a> / complete</div>
+  <div class="headline"><h1>spawn.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab12/spawn.rs.html">上一步 lab12</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! 用 cat notes 对照寄存器。a0 和 a1 描述文件名 cat，a2 指向 notes 的描述符，
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>//! a3 是参数总数 2。孩子运行前还要把它的退出结果预约到 a4 指定的队列里。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>use crate::{abi, elf_loader, mq, minifs_user, stdio, task, trap::TrapFrame, user_copy};
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>use alloc::vec::Vec;
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/// 从父任务的陷阱帧 `frame` 读取 a0 到 a3，按程序名、额外参数的顺序返回内核持有的字节数组。
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>/// 这里不为参数补结尾 NUL。个数或总长超限返回 `E2BIG`，单项超长返回 `ENAMETOOLONG`，
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>/// 格式错误返回 `EINVAL`，地址错误使用用户复制层的错误号。失败时已复制的临时数组自动释放。
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>fn arguments(frame: &amp;TrapFrame) -&gt; Result&lt;Vec&lt;Vec&lt;u8&gt;&gt;, i64&gt; {
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>    let argc = frame.x[13];
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>    let length = frame.x[11];
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>    // argc 包括程序名，范围是 1 到 32。只有程序名时，没有额外参数描述符，a2 必须是 0。
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>    if argc &gt; abi::USER_ARGC_MAX as usize {
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>        return Err(abi::E2BIG);
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>    }
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    if argc == 0 || argc == 1 &amp;&amp; frame.x[12] != 0 || length == 0 {
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>        return Err(abi::EINVAL);
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    }
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    if length &gt; abi::MINIFS_NAME_BYTES as usize {
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>        return Err(abi::ENAMETOOLONG);
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    }
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    task::with_current_space(|space| {
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>        // a0 指向名称正文，a1 是字节数。先排除非 ASCII 字节，剩余名称规则留给 MiniFS 查找时检查。
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>        let mut name = alloc::vec![0; length];
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>        user_copy::copy_in(space, frame.x[10], &amp;mut name).map_err(user_copy::Error::errno)?;
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>        if !name.is_ascii() {
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>            return Err(abi::EINVAL);
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>        }
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>
+</code></span><span class="line  comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>        // 实际写栈时才补 NUL。检查总长时就得把每一个 NUL 计入 4096 字节。
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>        let mut total = name.len() + 1;
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>        let mut args = alloc::vec![name];
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>        for index in 1..argc {
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>            // argv[0] 就是文件名。余下的参数各用 16 字节，依次是地址、长度和保留字段。
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>            let address = frame.x[12]
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>                .checked_add((index - 1) * 16)
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>                .ok_or(abi::EOVERFLOW)?;
+</code></span><span class="line  comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>            // 描述符本身也是用户数据，先检查并复制完整 16 字节，再按小端序拆出两个整数和保留区。
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>            let mut descriptor = [0; 16];
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>            user_copy::copy_in(space, address, &amp;mut descriptor)
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>                .map_err(user_copy::Error::errno)?;
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>            let pointer = u64::from_le_bytes(descriptor[..8].try_into().unwrap()) as usize;
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>            let length = u32::from_le_bytes(descriptor[8..12].try_into().unwrap()) as usize;
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>            if descriptor[12..].iter().any(|b| *b != 0) {
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>                return Err(abi::EINVAL);
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>            }
+</code></span><span class="line  comment" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>            // 单项最多 255 字节，在分配内核缓冲区前先核对单项和总量上限。
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>            if length &gt; abi::USER_ARG_BYTES_MAX as usize {
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>                return Err(abi::ENAMETOOLONG);
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>            }
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>            if total + length + 1 &gt; abi::USER_ARG_TOTAL_BYTES_MAX as usize {
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>                return Err(abi::E2BIG);
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>            }
+</code></span><span class="line  comment" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>            // 描述符中还包含另一个用户地址。取出正文后按 UTF-8 检查，允许空串，拒绝内嵌 NUL。
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>            let mut bytes = alloc::vec![0; length];
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>            user_copy::copy_in(space, pointer, &amp;mut bytes).map_err(user_copy::Error::errno)?;
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>            if !crate::argv_stack::valid_argument(&amp;bytes) {
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>                return Err(abi::EINVAL);
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>            }
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>            total += length + 1;
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>            args.push(bytes);
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        }
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>        Ok(args)
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>    })
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>}
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>
+</code></span><span class="line  comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>/// 按 `frame` 中的程序名和参数创建前台子任务，并为其预约 a4 指定的完成队列。
+</code></span><span class="line  comment" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>/// 成功返回正的子任务号。身份、参数、队列、文件、ELF 或任务资源检查失败时返回正错误号。
+</code></span><span class="line  comment" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>/// 失败不发布新任务，也不改变父任务的前台资格。
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>pub(crate) fn spawn(frame: &amp;TrapFrame) -&gt; Result&lt;u64, i64&gt; {
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>    // 所有者取自当前任务。预先检查参数、队列和前台资格，只有当前读者才有权移交标准输入。
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>    let owner = task::current_id().ok_or(abi::EPERM)?;
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>    let args = arguments(frame)?;
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>    let queue = frame.x[14] as u64;
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>    mq::validate_completion(owner, queue)?;
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>    if !stdio::owns_stdin(owner) {
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>        return Err(abi::EBUSY);
+</code></span><span class="line" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>    }
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    // 查到的 ELF 是镜像里的借用。装载器把程序段复制进独立用户页，孩子运行时无需继续借用根。
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>    minifs_user::with_root(|fs| {
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>        let elf = fs
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>            .lookup(&amp;args[0])
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>            .map_err(|_| abi::EINVAL)?
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>            .ok_or(abi::ENOENT)?;
+</code></span><span class="line  comment" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>        // 先查可用槽和下一个任务号，不占用编号。任务号耗尽报告溢出，槽用尽则报告资源不足。
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>        task::available_id().map_err(|e| {
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>            if e == task::Error::IdExhausted {
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>                abi::EOVERFLOW
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>            } else {
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>                abi::ENOMEM
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>            }
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>        })?;
+</code></span><span class="line  comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>        // args 持有每个字符串的实际存储，装载器只需临时借用各段字节来填写孩子的用户栈。
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>        let slices: Vec&lt;&amp;[u8]&gt; = args.iter().map(Vec::as_slice).collect();
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>        let program = elf_loader::load(elf, &amp;slices).map_err(|e| match e {
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>            elf_loader::Error::Elf(_) =&gt; abi::ENOEXEC,
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>            elf_loader::Error::Arguments =&gt; abi::E2BIG,
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>            _ =&gt; abi::ENOMEM,
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>        })?;
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>
+</code></span><span class="line  comment" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>        // 队列预约失败时，create_transaction 会回收还没入队的程序。
+</code></span><span class="line  comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>        // 只要预约成功，交出输入和把任务放进就绪队列都不会再失败。
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>        task::create_transaction(program, |child| {
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>            mq::reserve_completion(owner, queue, child)?;
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>            stdio::change_stdin_owner(child);
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>            Ok(())
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>        })
+</code></span><span class="line  comment" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>        // 保留回调返回的具体队列错误，任务层的其他错误换成用户接口约定的错误号。
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>        .map_err(|e| match e {
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>            task::Error::Commit(errno) =&gt; errno,
+</code></span><span class="line" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>            task::Error::IdExhausted =&gt; abi::EOVERFLOW,
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>            _ =&gt; abi::ENOMEM,
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>        })
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>    })
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["END","FIRST","PAGE_COUNT","PAGE_SIZE"],"enum":["Error","Owner"],"fn":["allocate","allocate_contiguous","check_owner","index","kernel_ptr","oslab_page_alloc","oslab_page_free","release","release_contiguous","transfer","with_owned"],"static":["POOL"],"struct":["Pool"]};

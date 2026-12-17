@@ -1,0 +1,124 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/user_brk.rs`."><title>user_brk.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_lab11" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_lab11/</div>user_brk.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! 记录精确到字节的堆尾。跨过页边界时，才需要向页池申请或归还页。
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use crate</span>::{abi, elf_validate::Image, memory_api, physical_pages <span class="kw">as </span>pages};
+<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span><span class="kw">crate</span>::sv39::{<span class="self">self</span>, Permissions, Space};
+<a href=#5 id=5 data-nosnippet>5</a>
+<a href=#6 id=6 data-nosnippet>6</a><span class="doccomment">/// 堆扩张和回收使用的页大小，按字节计。
+<a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">const </span>PAGE: usize = pages::PAGE_SIZE;
+<a href=#8 id=8 data-nosnippet>8</a><span class="doccomment">/// 允许的最大堆尾，等于栈下保护页的起点。堆尾指向的那个字节不属于堆。
+<a href=#9 id=9 data-nosnippet>9</a></span><span class="kw">const </span>MAX_BREAK: usize = abi::BRK_MAXIMUM <span class="kw">as </span>usize;
+<a href=#10 id=10 data-nosnippet>10</a>
+<a href=#11 id=11 data-nosnippet>11</a><span class="doccomment">/// 每个空间独立保存的用户堆边界。实际占用的页由对应空间的页表和物理页池记录。
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="attr">#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+<a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">pub struct </span>UserHeap {
+<a href=#14 id=14 data-nosnippet>14</a>    <span class="doccomment">/// 堆起始的用户虚拟地址，按页对齐，收缩时不能越过此下限。
+<a href=#15 id=15 data-nosnippet>15</a>    </span>initial: usize,
+<a href=#16 id=16 data-nosnippet>16</a>    <span class="doccomment">/// 堆之后第一个字节的地址，可落在页中间。等于 initial 时用户堆为空。
+<a href=#17 id=17 data-nosnippet>17</a>    </span>current: usize,
+<a href=#18 id=18 data-nosnippet>18</a>}
+<a href=#19 id=19 data-nosnippet>19</a>
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">impl </span>UserHeap {
+<a href=#21 id=21 data-nosnippet>21</a>    <span class="doccomment">/// 以用户地址 `initial` 创建空堆记录，暂不分配物理页。
+<a href=#22 id=22 data-nosnippet>22</a>    /// 地址在 `USER_START..=MAX_BREAK` 且按页对齐时返回 `Some`，否则返回 `None`。
+<a href=#23 id=23 data-nosnippet>23</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>from_start(initial: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<a href=#24 id=24 data-nosnippet>24</a>        <span class="comment">// 允许从保护页起点建立空堆，但这种堆没有继续向上扩张的空间。
+<a href=#25 id=25 data-nosnippet>25</a>        </span>(initial &gt;= sv39::USER_START &amp;&amp; initial &lt;= MAX_BREAK &amp;&amp; initial % PAGE == <span class="number">0</span>).then_some(
+<a href=#26 id=26 data-nosnippet>26</a>            <span class="self">Self </span>{
+<a href=#27 id=27 data-nosnippet>27</a>                initial,
+<a href=#28 id=28 data-nosnippet>28</a>                current: initial,
+<a href=#29 id=29 data-nosnippet>29</a>            },
+<a href=#30 id=30 data-nosnippet>30</a>        )
+<a href=#31 id=31 data-nosnippet>31</a>    }
+<a href=#32 id=32 data-nosnippet>32</a>
+<a href=#33 id=33 data-nosnippet>33</a>    <span class="doccomment">/// ELF 中的段按地址递增。最后一段占用的整页范围刚好给出堆的起点。
+<a href=#34 id=34 data-nosnippet>34</a>    /// 从已校验的 `image` 取得最后一段之后的页首，返回从这里开始的空堆记录。
+<a href=#35 id=35 data-nosnippet>35</a>    /// 没有装载段或起点不符合对齐和范围要求时返回 `None`。
+<a href=#36 id=36 data-nosnippet>36</a>    </span><span class="kw">pub fn </span>from_image(image: <span class="kw-2">&amp;</span>Image) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<a href=#37 id=37 data-nosnippet>37</a>        <span class="comment">// 装载段按地址递增。最后一段的对齐末端就是堆的候选起点，没有装载段时直接返回 None。
+<a href=#38 id=38 data-nosnippet>38</a>        </span><span class="self">Self</span>::from_start(image.loads.last()<span class="question-mark">?</span>.page_end)
+<a href=#39 id=39 data-nosnippet>39</a>    }
+<a href=#40 id=40 data-nosnippet>40</a>
+<a href=#41 id=41 data-nosnippet>41</a>    <span class="doccomment">/// 回收 `space` 的整页区间 `start..end`。两端都是按页对齐的用户虚拟地址。
+<a href=#42 id=42 data-nosnippet>42</a>    /// 只由缩堆路径调用，区间中的每张页都须由本堆持有。缺页或归属错误会触发 panic。
+<a href=#43 id=43 data-nosnippet>43</a>    </span><span class="kw">fn </span>release_range(space: <span class="kw-2">&amp;mut </span>Space, start: usize, end: usize) {
+<a href=#44 id=44 data-nosnippet>44</a>        <span class="kw">let </span>owner = space.owner();
+<a href=#45 id=45 data-nosnippet>45</a>        <span class="kw">for </span>address <span class="kw">in </span>(start..end).step_by(PAGE) {
+<a href=#46 id=46 data-nosnippet>46</a>            <span class="comment">// 撤销映射会同步当前根并回收空表。数据页还归这个空间，需要单独还给页池。
+<a href=#47 id=47 data-nosnippet>47</a>            </span><span class="kw">let </span>frame = space.unmap_user_page(address).expect(<span class="string">"堆页没有用户映射"</span>);
+<a href=#48 id=48 data-nosnippet>48</a>            pages::release(frame, owner).expect(<span class="string">"要归还的物理页不属于本空间"</span>);
+<a href=#49 id=49 data-nosnippet>49</a>        }
+<a href=#50 id=50 data-nosnippet>50</a>    }
+<a href=#51 id=51 data-nosnippet>51</a>
+<a href=#52 id=52 data-nosnippet>52</a>    <span class="doccomment">/// 失败时仍返回原来的地址，不能把错误码当作新地址。
+<a href=#53 id=53 data-nosnippet>53</a>    /// 在所属的 `space` 中调整 `self` 表示的用户堆。传 `requested = 0` 查询，
+<a href=#54 id=54 data-nosnippet>54</a>    /// 否则把它当成以字节计的新堆尾。成功返回实际堆尾，越界、冲突或分配失败保留旧值。
+<a href=#55 id=55 data-nosnippet>55</a>    </span><span class="kw">pub fn </span>change(<span class="kw-2">&amp;mut </span><span class="self">self</span>, space: <span class="kw-2">&amp;mut </span>Space, requested: usize) -&gt; usize {
+<a href=#56 id=56 data-nosnippet>56</a>        <span class="kw">let </span>old = <span class="self">self</span>.current;
+<a href=#57 id=57 data-nosnippet>57</a>        <span class="kw">if </span>requested == <span class="number">0 </span>|| requested == old {
+<a href=#58 id=58 data-nosnippet>58</a>            <span class="kw">return </span>old;
+<a href=#59 id=59 data-nosnippet>59</a>        }
+<a href=#60 id=60 data-nosnippet>60</a>        <span class="kw">if </span>requested &lt; <span class="self">self</span>.initial || requested &gt; MAX_BREAK {
+<a href=#61 id=61 data-nosnippet>61</a>            <span class="kw">return </span>old;
+<a href=#62 id=62 data-nosnippet>62</a>        }
+<a href=#63 id=63 data-nosnippet>63</a>
+<a href=#64 id=64 data-nosnippet>64</a>        <span class="comment">// 堆尾仍在原来那张页里时，两个上界相等，后面只改 current。
+<a href=#65 id=65 data-nosnippet>65</a>        </span><span class="kw">let </span>old_end = old.div_ceil(PAGE) * PAGE;
+<a href=#66 id=66 data-nosnippet>66</a>        <span class="kw">let </span>new_end = requested.div_ceil(PAGE) * PAGE;
+<a href=#67 id=67 data-nosnippet>67</a>        <span class="kw">if </span>new_end &gt; old_end {
+<a href=#68 id=68 data-nosnippet>68</a>            <span class="comment">// 只申请新覆盖的页。中途出错时按原路撤销新增页，旧堆和旧记录都保留。
+<a href=#69 id=69 data-nosnippet>69</a>            </span><span class="kw">if </span>space
+<a href=#70 id=70 data-nosnippet>70</a>                .map_user_range_atomic(
+<a href=#71 id=71 data-nosnippet>71</a>                    old_end,
+<a href=#72 id=72 data-nosnippet>72</a>                    (new_end - old_end) / PAGE,
+<a href=#73 id=73 data-nosnippet>73</a>                    Permissions::READ_WRITE,
+<a href=#74 id=74 data-nosnippet>74</a>                )
+<a href=#75 id=75 data-nosnippet>75</a>                .is_err()
+<a href=#76 id=76 data-nosnippet>76</a>            {
+<a href=#77 id=77 data-nosnippet>77</a>                <span class="kw">return </span>old;
+<a href=#78 id=78 data-nosnippet>78</a>            }
+<a href=#79 id=79 data-nosnippet>79</a>        } <span class="kw">else if </span>new_end &lt; old_end {
+<a href=#80 id=80 data-nosnippet>80</a>            <span class="comment">// 从新上界开始归还，仍保留部分数据的最后一页不能释放。
+<a href=#81 id=81 data-nosnippet>81</a>            </span><span class="self">Self</span>::release_range(space, new_end, old_end);
+<a href=#82 id=82 data-nosnippet>82</a>        }
+<a href=#83 id=83 data-nosnippet>83</a>        <span class="comment">// 先完成页表操作，再写入调用者指定的精确字节地址。
+<a href=#84 id=84 data-nosnippet>84</a>        </span><span class="self">self</span>.current = requested;
+<a href=#85 id=85 data-nosnippet>85</a>        requested
+<a href=#86 id=86 data-nosnippet>86</a>    }
+<a href=#87 id=87 data-nosnippet>87</a>}
+<a href=#88 id=88 data-nosnippet>88</a>
+<a href=#89 id=89 data-nosnippet>89</a><span class="doccomment">/// 设置这个空间的最低堆尾。再次初始化保留原有记录。
+<a href=#90 id=90 data-nosnippet>90</a>/// 对 `handle` 指向的空间用页对齐地址 `initial` 初始化空堆，成功返回 0。
+<a href=#91 id=91 data-nosnippet>91</a>/// 空句柄或起点非法返回 -22，已有堆时返回 -17。此时不申请堆页。
+<a href=#92 id=92 data-nosnippet>92</a>///
+<a href=#93 id=93 data-nosnippet>93</a>/// # Safety
+<a href=#94 id=94 data-nosnippet>94</a>/// 非空句柄须指向有效的 Space。调用期间不能通过别处访问它。
+<a href=#95 id=95 data-nosnippet>95</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#96 id=96 data-nosnippet>96</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_space_brk_init(
+<a href=#97 id=97 data-nosnippet>97</a>    handle: <span class="kw-2">*mut </span>core::ffi::c_void,
+<a href=#98 id=98 data-nosnippet>98</a>    initial: u64,
+<a href=#99 id=99 data-nosnippet>99</a>) -&gt; i32 {
+<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">unsafe </span>{
+<a href=#101 id=101 data-nosnippet>101</a>        memory_api::apply(handle, |object| {
+<a href=#102 id=102 data-nosnippet>102</a>            <span class="comment">// 先排除重复初始化，再验证起点。问号提前返回时不会改动旧记录。
+<a href=#103 id=103 data-nosnippet>103</a>            </span><span class="kw">if </span>object.heap.is_some() {
+<a href=#104 id=104 data-nosnippet>104</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(-<span class="number">17</span>);
+<a href=#105 id=105 data-nosnippet>105</a>            }
+<a href=#106 id=106 data-nosnippet>106</a>            object.heap = <span class="prelude-val">Some</span>(UserHeap::from_start(initial <span class="kw">as </span>usize).ok_or(-<span class="number">22</span>)<span class="question-mark">?</span>);
+<a href=#107 id=107 data-nosnippet>107</a>            <span class="prelude-val">Ok</span>(())
+<a href=#108 id=108 data-nosnippet>108</a>        })
+<a href=#109 id=109 data-nosnippet>109</a>    }
+<a href=#110 id=110 data-nosnippet>110</a>}
+<a href=#111 id=111 data-nosnippet>111</a>
+<a href=#112 id=112 data-nosnippet>112</a><span class="doccomment">/// 传 0 查询堆尾。没有建立堆时返回 0。
+<a href=#113 id=113 data-nosnippet>113</a>/// `handle` 指向目标空间，`requested` 为按字节指定的用户虚拟地址。
+<a href=#114 id=114 data-nosnippet>114</a>/// 成功返回实际堆尾，越界、冲突或分配失败返回原堆尾，空句柄也返回 0。
+<a href=#115 id=115 data-nosnippet>115</a>///
+<a href=#116 id=116 data-nosnippet>116</a>/// # Safety
+<a href=#117 id=117 data-nosnippet>117</a>/// 非空句柄须指向有效的 Space。调用期间不能通过别处访问它。
+<a href=#118 id=118 data-nosnippet>118</a></span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#119 id=119 data-nosnippet>119</a></span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_space_brk(handle: <span class="kw-2">*mut </span>core::ffi::c_void, requested: u64) -&gt; u64 {
+<a href=#120 id=120 data-nosnippet>120</a>    <span class="comment">// 闭包直接返回地址，外层把获取句柄失败也归为没有可查询的堆。
+<a href=#121 id=121 data-nosnippet>121</a>    </span><span class="kw">unsafe </span>{ memory_api::with_space_mut(handle, |object| object.brk(requested <span class="kw">as </span>usize) <span class="kw">as </span>u64) }
+<a href=#122 id=122 data-nosnippet>122</a>        .unwrap_or(<span class="number">0</span>)
+<a href=#123 id=123 data-nosnippet>123</a>}
+</code></pre></div></section></main></body></html>

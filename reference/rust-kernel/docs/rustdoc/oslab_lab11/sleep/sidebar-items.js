@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["INFINITE","INPUT_PERIOD","QUANTUM_TICKS"],"fn":["arm_event","arm_new_quantum","before_user_return","begin_user_quantum","end_user_quantum","sleep","start_production_preemption","timer"],"static":["EXPIRED","NEXT_INPUT","QUANTUM"]};

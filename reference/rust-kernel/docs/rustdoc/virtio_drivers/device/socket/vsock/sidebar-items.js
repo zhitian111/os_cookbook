@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["EVENT_QUEUE_IDX","QUEUE_SIZE","RX_QUEUE_IDX","SUPPORTED_FEATURES","TX_QUEUE_IDX"],"enum":["DisconnectReason","VsockEventType"],"fn":["read_header_and_body"],"struct":["ConnectionInfo","VirtIOSocket","VsockBufferStatus","VsockEvent"]};

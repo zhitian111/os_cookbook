@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab9 / elf_validate.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验九　删掉 notes 以后</a> / lab9</div>
+  <div class="headline"><h1>elf_validate.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab9-mount/elf_validate.rs.html">上一步 lab9-mount</a><a class="" href="../lab10/elf_validate.rs.html">下一步 lab10</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! 先读文件头和程序头，记下真正要装的段。此时还没有申请用户页。
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>//!
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>//! 例如文件提供 5000 字节，而段在内存中占 6000 字节。段从页首开始，装入时要两张页。
+</code></span><span class="line  comment" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>//! 第一页从文件复制 4096 字节，第二页只复制 904 字节，其余字节都为零。
+</code></span><span class="line  comment" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>//! 判断入口时只算前 5000 字节，判断与下一段是否重叠则要算满两张页。
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>use crate::abi;
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>use crate::physical_pages::PAGE_SIZE;
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>use crate::sv39::{self, Permissions};
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>use alloc::vec::Vec;
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>
+</code></span><span class="line  comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>/// ELF64 文件头的长度，按字节计。文件至少有这么长才可以读取固定偏移的字段。
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>const ELF_HEADER: usize = 64;
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>/// 一个 ELF64 程序头占用的字节数，同时也是遍历程序头表的步长。
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>const PROGRAM_HEADER: usize = 56;
+</code></span><span class="line  comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>/// 文件中全部程序头的数量上限，包含不需要装载的描述项。
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>const MAX_HEADERS: usize = 16;
+</code></span><span class="line  comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>/// 空表项，遍历时跳过。
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>const PT_NULL: u32 = 0;
+</code></span><span class="line  comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>/// 需要占用用户内存的段，有一部分初值可能要从文件复制。
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>const PT_LOAD: u32 = 1;
+</code></span><span class="line  comment" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>/// 描述程序头表本身，内核无需为这项描述另建映射。
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>const PT_PHDR: u32 = 6;
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>/// GNU 栈属性说明。本内核按课程约定建立不可执行的读写栈，跳过此项。
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>const PT_GNU_STACK: u32 = 0x6474_e551;
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>/// 文件不符合本内核可装载的 ELF 子集。解析失败不会留下半个可用映像。
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>pub struct Error;
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>
+</code></span><span class="line  comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>/// offset 和 file_size 描述文件里的字节。va 到 page_end 是实际要映射的整页范围。
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>pub struct Segment {
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    /// 段的文件数据距文件开头的字节数，对应 p_offset。
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    pub offset: usize,
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    /// 文件提供的初值字节数，对应 p_filesz。为零时整个段都靠零页初始化。
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    pub file_size: usize,
+</code></span><span class="line  comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>    /// 此段的第一个用户虚拟地址，对应 p_vaddr，须按页对齐。
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>    pub va: usize,
+</code></span><span class="line  comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    /// 内存范围末端向上取整后的虚拟地址。映射到它前面为止，不包含这一页。
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>    pub page_end: usize,
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    /// 已从 ELF 标志转换到硬件位号的权限。装入时另加 U 位。
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    pub permissions: Permissions,
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>}
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>
+</code></span><span class="line  comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>/// 经校验的映像描述，只保留入口和装载计划。实际字节仍由调用方提供。
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>pub struct Image {
+</code></span><span class="line  comment" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    /// 第一条指令的用户虚拟地址，按两字节对齐，落在可执行段的文件数据内。
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    pub entry: usize,
+</code></span><span class="line  comment" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    /// 按虚拟地址递增排列且不共用页的非空段列表。最高段的页末可用作初始堆尾。
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    pub loads: Vec&lt;Segment&gt;,
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>}
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>
+</code></span><span class="line  comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>/// 从 `b` 的字节偏移 `offset` 读出小端 16 位无符号值，调用者先保证有两个可读字节。
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>/// 文件起点可以不对齐，先按字节切片再转换。范围不完整会触发 panic。
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>fn u16_at(b: &amp;[u8], offset: usize) -&gt; u16 {
+</code></span><span class="line  comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>    // 先截出两个连续字节再按小端解码，文件缓冲区本身无需半字对齐。
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>    u16::from_le_bytes(b[offset..offset + 2].try_into().unwrap())
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>}
+</code></span><span class="line  comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>/// 从已检查的头部 `b` 的字节偏移 `offset` 读出小端 32 位无符号值。
+</code></span><span class="line  comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>/// 调用者须保证还有四个字节，否则切片会越界。
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>fn u32_at(b: &amp;[u8], offset: usize) -&gt; u32 {
+</code></span><span class="line  comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    // 按文件偏移取四个字节，固定长度数组让解码器知道这是一个完整的 32 位字段。
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>    u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>}
+</code></span><span class="line  comment" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>/// 从 `b` 的字节偏移 `offset` 取出小端 64 位字段，返回 RV64 上等宽的 `usize`。
+</code></span><span class="line  comment" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>/// 调用者须确认八个字节都在当前头部内，才能按固定长度切片。
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>fn word_at(b: &amp;[u8], offset: usize) -&gt; usize {
+</code></span><span class="line  comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    // 这里处理 ELF64。在本实验的 RV64 目标上，usize 也有 64 位。
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    u64::from_le_bytes(b[offset..offset + 8].try_into().unwrap()) as usize
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>}
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>/// 检查完整的 PT_LOAD 程序头 `header`，其中的文件区间用整个文件的字节数 `size` 限制。
+</code></span><span class="line  comment" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>/// 成功返回按页表示的 `Segment`。权限、大小、对齐或地址范围不合要求时返回 `Error`。
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>fn read_segment(header: &amp;[u8], size: usize) -&gt; Result&lt;Segment, Error&gt; {
+</code></span><span class="line  comment" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>    // ELF 把 R 放在第 2 位、X 放在第 0 位，不能照抄到 PTE。
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>    let permissions = match u32_at(header, 4) {
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>        4 =&gt; Permissions::READ,
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>        5 =&gt; Permissions::READ_EXECUTE,
+</code></span><span class="line" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>        6 =&gt; Permissions::READ_WRITE,
+</code></span><span class="line" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>        _ =&gt; return Err(Error),
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>    };
+</code></span><span class="line  comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>    // 按 ELF64 字段偏移取值。只读用户虚拟地址，目标物理页留给内核分配。
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    let offset = word_at(header, 8);
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    let va = word_at(header, 16);
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>    let file_size = word_at(header, 32);
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>    let memory_size = word_at(header, 40);
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>    let align = word_at(header, 48);
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>
+</code></span><span class="line  comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>    // 核对两个不同的末端。文件可以不提供数据，内存里的段却不能是空的。
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    if file_size &gt; memory_size
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>        || memory_size == 0
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>        || offset.checked_add(file_size).ok_or(Error)? &gt; size
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    {
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>        return Err(Error);
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>    }
+</code></span><span class="line  comment" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    // 用内存长度而非文件长度计算用户区间，确保 BSS 也在栈下保护页之前。
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    let end = va.checked_add(memory_size).ok_or(Error)?;
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>    if va &lt; sv39::USER_START || end &gt; abi::BRK_MAXIMUM as usize || va % PAGE_SIZE != 0 {
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>        return Err(Error);
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    }
+</code></span><span class="line  comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    // p_align 为 0 或 1 时无额外约束。更大时必须是二的幂，且两个起点对它取余相同。
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>    if align &gt; 1 &amp;&amp; (!align.is_power_of_two() || va % align != offset % align) {
+</code></span><span class="line" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>        return Err(Error);
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    }
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>
+</code></span><span class="line  comment" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>    // 整个段都在栈下保护页之前。最后一页的空余部分同样不能盖住时钟和串口。
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>    let page_end = end.div_ceil(PAGE_SIZE) * PAGE_SIZE;
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>    if sv39::DEVICE_PAGES
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>        .iter()
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>        .any(|pa| (va..page_end).contains(pa))
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>    {
+</code></span><span class="line" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>        return Err(Error);
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>    }
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>    Ok(Segment {
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>        offset,
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>        file_size,
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>        va,
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>        page_end,
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>        permissions,
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>    })
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>}
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>
+</code></span><span class="line  comment" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>/// 只装载 PT_LOAD。程序头表可以包含另外三种已知的描述项。
+</code></span><span class="line  comment" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>/// `file` 包含整个待装入文件。仅接受本课支持的 RV64 小端可执行文件。
+</code></span><span class="line  comment" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>/// 成功返回 `Image`，失败返回 `Error`，此时还没有分配任何用户页。
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>pub fn parse(file: &amp;[u8]) -&gt; Result&lt;Image, Error&gt; {
+</code></span><span class="line  comment" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>    // 先保证能读完整个头。前七字节检查魔数、位宽、端序和版本，随后核对 ET_EXEC、RISC-V 及头长度。
+</code></span><span class="line" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>    if file.len() &lt; ELF_HEADER
+</code></span><span class="line" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>        || file[..7] != *b&quot;\x7fELF\x02\x01\x01&quot;
+</code></span><span class="line" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>        || u16_at(file, 16) != 2
+</code></span><span class="line" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>        || u16_at(file, 18) != 243
+</code></span><span class="line" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>        || u32_at(file, 20) != 1
+</code></span><span class="line" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>        || u16_at(file, 52) as usize != ELF_HEADER
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>        || u16_at(file, 54) as usize != PROGRAM_HEADER
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>    {
+</code></span><span class="line" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>        return Err(Error);
+</code></span><span class="line" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>    }
+</code></span><span class="line" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>
+</code></span><span class="line" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>    let entry = word_at(file, 24);
+</code></span><span class="line" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>    let start = word_at(file, 32);
+</code></span><span class="line" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>    let count = u16_at(file, 56) as usize;
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>    if !(1..=MAX_HEADERS).contains(&amp;count) || start &lt; ELF_HEADER {
+</code></span><span class="line" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>        return Err(Error);
+</code></span><span class="line" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>    }
+</code></span><span class="line  comment" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>    // 数量已经限制在 1 到 16，乘法不会溢出。还要确认加法没有回绕、完整的表落在文件内。
+</code></span><span class="line" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>    let end = start.checked_add(count * PROGRAM_HEADER).ok_or(Error)?;
+</code></span><span class="line" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>    let headers = file.get(start..end).ok_or(Error)?;
+</code></span><span class="line" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>
+</code></span><span class="line" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>    let mut loads: Vec&lt;Segment&gt; = Vec::new();
+</code></span><span class="line" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>    for header in headers.chunks_exact(PROGRAM_HEADER) {
+</code></span><span class="line  comment" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>        // 未知的程序头可能要求本内核不支持的装载步骤，只跳过明确可以忽略的三类。
+</code></span><span class="line" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>        match u32_at(header, 0) {
+</code></span><span class="line" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>            PT_NULL | PT_PHDR | PT_GNU_STACK =&gt; continue,
+</code></span><span class="line" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>            PT_LOAD =&gt; {}
+</code></span><span class="line" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>            _ =&gt; return Err(Error),
+</code></span><span class="line" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>        }
+</code></span><span class="line" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>        let segment = read_segment(header, file.len())?;
+</code></span><span class="line  comment" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>        // 已收下的各段非空，按地址递增。只需与前一个段比较。
+</code></span><span class="line" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>        if loads.last().is_some_and(|prev| prev.page_end &gt; segment.va) {
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>            return Err(Error);
+</code></span><span class="line" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>        }
+</code></span><span class="line" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>        loads.push(segment);
+</code></span><span class="line" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>    }
+</code></span><span class="line" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>
+</code></span><span class="line  comment" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>    // 每个段的文件字节数不大于内存大小。入口落入 RX 页的补零区仍然不合格。
+</code></span><span class="line" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>    let in_code = loads.iter().any(|s| {
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>        s.permissions == Permissions::READ_EXECUTE &amp;&amp; (s.va..s.va + s.file_size).contains(&amp;entry)
+</code></span><span class="line" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>    });
+</code></span><span class="line  comment" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>    // 入口至少按两字节对齐。若没有任何可执行段，any 的结果也一定为 false。
+</code></span><span class="line" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>    if entry % 2 != 0 || !in_code {
+</code></span><span class="line" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>        return Err(Error);
+</code></span><span class="line" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>    }
+</code></span><span class="line" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>    Ok(Image { entry, loads })
+</code></span><span class="line" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

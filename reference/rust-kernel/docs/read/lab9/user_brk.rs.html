@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab9 / user_brk.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验九　删掉 notes 以后</a> / lab9</div>
+  <div class="headline"><h1>user_brk.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab9-mount/user_brk.rs.html">上一步 lab9-mount</a><a class="" href="../lab10/user_brk.rs.html">下一步 lab10</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! 记录精确到字节的堆尾。跨过页边界时，才需要向页池申请或归还页。
+</code></span><span class="line" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>use crate::{abi, elf_validate::Image, memory_api, physical_pages as pages};
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>use crate::sv39::{self, Permissions, Space};
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>/// 堆扩张和回收使用的页大小，按字节计。
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>const PAGE: usize = pages::PAGE_SIZE;
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>/// 允许的最大堆尾，等于栈下保护页的起点。堆尾指向的那个字节不属于堆。
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>const MAX_BREAK: usize = abi::BRK_MAXIMUM as usize;
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>/// 每个空间独立保存的用户堆边界。实际占用的页由对应空间的页表和物理页池记录。
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>pub struct UserHeap {
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>    /// 堆起始的用户虚拟地址，按页对齐，收缩时不能越过此下限。
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>    initial: usize,
+</code></span><span class="line  comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>    /// 堆之后第一个字节的地址，可落在页中间。等于 initial 时用户堆为空。
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    current: usize,
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>}
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>impl UserHeap {
+</code></span><span class="line  comment" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>    /// 以用户地址 `initial` 创建空堆记录，暂不分配物理页。
+</code></span><span class="line  comment" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    /// 地址在 `USER_START..=MAX_BREAK` 且按页对齐时返回 `Some`，否则返回 `None`。
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    pub(crate) fn from_start(initial: usize) -&gt; Option&lt;Self&gt; {
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>        // 允许从保护页起点建立空堆，但这种堆没有继续向上扩张的空间。
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>        (initial &gt;= sv39::USER_START &amp;&amp; initial &lt;= MAX_BREAK &amp;&amp; initial % PAGE == 0).then_some(
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>            Self {
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>                initial,
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>                current: initial,
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>            },
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>        )
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>    }
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    /// ELF 中的段按地址递增。最后一段占用的整页范围刚好给出堆的起点。
+</code></span><span class="line  comment" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    /// 从已校验的 `image` 取得最后一段之后的页首，返回从这里开始的空堆记录。
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    /// 没有装载段或起点不符合对齐和范围要求时返回 `None`。
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    pub fn from_image(image: &amp;Image) -&gt; Option&lt;Self&gt; {
+</code></span><span class="line  comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>        // 装载段按地址递增。最后一段的对齐末端就是堆的候选起点，没有装载段时直接返回 None。
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>        Self::from_start(image.loads.last()?.page_end)
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    }
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    /// 回收 `space` 的整页区间 `start..end`。两端都是按页对齐的用户虚拟地址。
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    /// 只由缩堆路径调用，区间中的每张页都须由本堆持有。缺页或归属错误会触发 panic。
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>    fn release_range(space: &amp;mut Space, start: usize, end: usize) {
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>        let owner = space.owner();
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>        for address in (start..end).step_by(PAGE) {
+</code></span><span class="line  comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>            // 撤销映射会同步当前根并回收空表。数据页还归这个空间，需要单独还给页池。
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>            let frame = space.unmap_user_page(address).expect(&quot;堆页没有用户映射&quot;);
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>            pages::release(frame, owner).expect(&quot;要归还的物理页不属于本空间&quot;);
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>        }
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    }
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>
+</code></span><span class="line  comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>    /// 失败时仍返回原来的地址，不能把错误码当作新地址。
+</code></span><span class="line  comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    /// 在所属的 `space` 中调整 `self` 表示的用户堆。传 `requested = 0` 查询，
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    /// 否则把它当成以字节计的新堆尾。成功返回实际堆尾，越界、冲突或分配失败保留旧值。
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>    pub fn change(&amp;mut self, space: &amp;mut Space, requested: usize) -&gt; usize {
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>        let old = self.current;
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>        if requested == 0 || requested == old {
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>            return old;
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>        }
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>        if requested &lt; self.initial || requested &gt; MAX_BREAK {
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>            return old;
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>        }
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>
+</code></span><span class="line  comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>        // 堆尾仍在原来那张页里时，两个上界相等，后面只改 current。
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>        let old_end = old.div_ceil(PAGE) * PAGE;
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>        let new_end = requested.div_ceil(PAGE) * PAGE;
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>        if new_end &gt; old_end {
+</code></span><span class="line  comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>            // 只申请新覆盖的页。中途出错时按原路撤销新增页，旧堆和旧记录都保留。
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>            if space
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>                .map_user_range_atomic(
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>                    old_end,
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>                    (new_end - old_end) / PAGE,
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>                    Permissions::READ_WRITE,
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>                )
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>                .is_err()
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>            {
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>                return old;
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>            }
+</code></span><span class="line" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>        } else if new_end &lt; old_end {
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>            // 从新上界开始归还，仍保留部分数据的最后一页不能释放。
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>            Self::release_range(space, new_end, old_end);
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>        }
+</code></span><span class="line  comment" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>        // 先完成页表操作，再写入调用者指定的精确字节地址。
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>        self.current = requested;
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>        requested
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>    }
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>}
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>
+</code></span><span class="line  comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>/// 设置这个空间的最低堆尾。再次初始化保留原有记录。
+</code></span><span class="line  comment" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>/// 对 `handle` 指向的空间用页对齐地址 `initial` 初始化空堆，成功返回 0。
+</code></span><span class="line  comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>/// 空句柄或起点非法返回 -22，已有堆时返回 -17。此时不申请堆页。
+</code></span><span class="line  comment" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>///
+</code></span><span class="line  comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>/// # Safety
+</code></span><span class="line  comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>/// 非空句柄须指向有效的 Space。调用期间不能通过别处访问它。
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>pub unsafe extern &quot;C&quot; fn oslab_space_brk_init(
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    handle: *mut core::ffi::c_void,
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>    initial: u64,
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>) -&gt; i32 {
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    unsafe {
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>        memory_api::apply(handle, |object| {
+</code></span><span class="line  comment" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>            // 先排除重复初始化，再验证起点。问号提前返回时不会改动旧记录。
+</code></span><span class="line" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>            if object.heap.is_some() {
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>                return Err(-17);
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>            }
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>            object.heap = Some(UserHeap::from_start(initial as usize).ok_or(-22)?);
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>            Ok(())
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>        })
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>    }
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>}
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>
+</code></span><span class="line  comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>/// 传 0 查询堆尾。没有建立堆时返回 0。
+</code></span><span class="line  comment" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>/// `handle` 指向目标空间，`requested` 为按字节指定的用户虚拟地址。
+</code></span><span class="line  comment" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>/// 成功返回实际堆尾，越界、冲突或分配失败返回原堆尾，空句柄也返回 0。
+</code></span><span class="line  comment" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>///
+</code></span><span class="line  comment" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>/// # Safety
+</code></span><span class="line  comment" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>/// 非空句柄须指向有效的 Space。调用期间不能通过别处访问它。
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>pub unsafe extern &quot;C&quot; fn oslab_space_brk(handle: *mut core::ffi::c_void, requested: u64) -&gt; u64 {
+</code></span><span class="line  comment" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>    // 闭包直接返回地址，外层把获取句柄失败也归为没有可查询的堆。
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>    unsafe { memory_api::with_space_mut(handle, |object| object.brk(requested as usize) as u64) }
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>        .unwrap_or(0)
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

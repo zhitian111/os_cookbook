@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["BufferDirection"],"struct":["Dma"],"trait":["Hal"],"type":["PhysAddr"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["P9_HEADER_SIZE","QUEUE","QUEUE_SIZE","SUPPORTED_FEATURES"],"fn":["read_mount_tag"],"struct":["VirtIO9p"]};

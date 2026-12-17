@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["HALF_RANGE","NANOS_PER_SECOND","TICKS_PER_SECOND"],"fn":["absolute_deadline","next_deadline","now","reached","set_absolute"]};

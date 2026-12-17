@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>complete / course_run.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">完整内核</a> / complete</div>
+  <div class="headline"><h1>course_run.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>新增</span><nav aria-label="相邻版本"></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! 从上往下就是一次开机的运行顺序。修改菜单选项不会改变这些调用。
+</code></span><span class="line" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>/// 完整参考的启动顺序。先在同一次开机中调用各组测试，再给交互程序准备文件和设备。
+</code></span><span class="line  comment" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>/// 每个测试入口都能返回，最后的 shell 退出后由内核关机。关键资源准备失败会进入 panic 处理，串口会留下标记和可取得的源码位置。
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>pub fn run() -&gt; ! {
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>    // 先准备陷阱入口，再为普通物理页建立内核别名。后面的用户复制要通过这些别名访问页面。
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>    crate::trap::install();
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>    assert_eq!(unsafe { crate::pages::map_pool() }, 0);
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>    // 探测设备只使用静态页表，先让物理页检查数到全部普通页。
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>    crate::devices::discover().expect(&quot;映射 Virtio 设备窗口&quot;);
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>    unsafe {
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>        crate::lab_api::oslab_judge_lab_1_testcase();
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>        crate::lab_api::oslab_judge_lab_2_testcase();
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>        crate::lab_api::oslab_judge_lab_3_testcase();
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>    }
+</code></span><span class="line  comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>    // 实验三先单独观察时钟。随后恢复正常抢占，让需要等待输入的用户任务可以暂停和唤醒。
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    crate::sleep::start_production_preemption();
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    unsafe {
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>        crate::lab_api::oslab_judge_lab_4_testcase();
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>        crate::lab_api::oslab_judge_lab_5_testcase();
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>        crate::lab_api::oslab_judge_lab_6_testcase();
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>        crate::lab_api::oslab_judge_lab_7_testcase();
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>        crate::lab_api::oslab_judge_lab_8_testcase();
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>        crate::lab_api::oslab_judge_lab_9_testcase();
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>        crate::lab_api::oslab_judge_lab_10_testcase();
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>        crate::lab_api::oslab_judge_lab_11_testcase();
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>        // 先完成基础实验，再单独运行实验九的文件扩展组。
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>        crate::lab_api::oslab_judge_lab_9_group_extensions_testcase();
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>    }
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>
+</code></span><span class="line  comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>    // 到了这里，键盘队列才从普通页池借页。
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>    crate::input::init();
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    crate::uart_write(&quot;[参考内核] 开始图形选做公开测试。\n&quot;);
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    unsafe { crate::lab_api::oslab_judge_lab_12_testcase() };
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>
+</code></span><span class="line  comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    // 用例已经卸载各自的镜像，关闭显示服务。重新挂载后才能启动交互用的 shell。
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>    crate::resources::mount_course();
+</code></span><span class="line  comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>    // 测试已经结束。用普通的文件调用把 play 放进本次开机的镜像。
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    if unsafe { crate::teaching::run(&quot;install-play&quot;) }.is_err() {
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>        crate::uart_write(&quot;没能装入 play，仍可以使用 shell 的其他命令。\n&quot;);
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    }
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    // 安装程序已退出。先撤销临时的输入归属，再由 run_shell 把输入交给新建的首任务。
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>    assert_eq!(crate::stdio::set_stdin_owner(0), Ok(()));
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>    crate::display_submit::init();
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>    crate::uart_write(&quot;OSLAB_REFERENCE_KERNEL_READY\n&quot;);
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    crate::resources::run_shell()
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab6 / physical_pages.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验六　让出处理器以后，那个字节还在吗</a> / lab6</div>
+  <div class="headline"><h1>physical_pages.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab5/physical_pages.rs.html">上一步 lab5</a><a class="" href="../lab7/physical_pages.rs.html">下一步 lab7</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! 页池里每张页占一格。None 表示空闲，Some 记下谁可以使用或归还这张页。
+</code></span><span class="line" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>use crate::runtime::KernelCell;
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line  comment" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>/// 普通页池的起始物理地址，池内第 0 页从这里开始。
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>pub const FIRST: usize = 0x8602_3000;
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/// 页池的物理地址上界，最后一页从 `END - PAGE_SIZE` 开始。
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>pub const END: usize = 0x9000_0000;
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>/// 本内核的分配和映射单位，按字节计。4 KiB 对应 12 位页内偏移。
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>pub const PAGE_SIZE: usize = 4096;
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>/// 物理区间 `FIRST..END` 包含的整页数，也是归属表的长度。
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>pub const PAGE_COUNT: usize = (END - FIRST) / PAGE_SIZE;
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>/// 一张已分配物理页的归属。归还和移交都要比对，空闲另用 `None` 表示。
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>pub enum Owner {
+</code></span><span class="line  comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    /// 分给内核接口调用者的普通页，可由它释放或交给用户空间。
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    Kernel,
+</code></span><span class="line  comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    /// 用来存放 Sv39 表项的页，查表时据此核实下级指针。
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    PageTable,
+</code></span><span class="line  comment" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>    /// 用户数据页。携带所属空间的根页号，两个仍存活的空间不会共用同一编号。
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    User(u32),
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>}
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>
+</code></span><span class="line  comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>/// 页池拒绝请求的原因。合法分配请求遇到空闲页不足时单独返回 `Ok(None)`。
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>pub enum Error {
+</code></span><span class="line  comment" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>    /// 传入的物理地址没有指向页首。
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>    Unaligned,
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>    /// 页首物理地址在普通页池的范围之外。
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>    OutsideInventory,
+</code></span><span class="line  comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>    /// 当前归属与预期不符，或该类页不能借给请求方。
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    NotOwned,
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>}
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>
+</code></span><span class="line  comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>/// 全局页池的管理记录。这里存放每张页的状态，实际数据仍在对应的物理页中。
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>struct Pool {
+</code></span><span class="line  comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>    /// 下标 i 对应 `FIRST + i * PAGE_SIZE`。空闲时为 `None`，分配后记下唯一持有者。
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    owners: [Option&lt;Owner&gt;; PAGE_COUNT],
+</code></span><span class="line  comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>    /// 下一次从哪个下标开始搜索。这里可能仍有占用页，需要查表确认。
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    next: usize,
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>}
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>
+</code></span><span class="line  comment" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>/// 开机时所有页空闲。每次用 `with` 独占操作归属表，借用期间不可再进入页池。
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>static POOL: KernelCell&lt;Pool&gt; = KernelCell::new(Pool {
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    owners: [None; PAGE_COUNT],
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    next: 0,
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>});
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>
+</code></span><span class="line  comment" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>/// 把物理页首 `pa` 转成从零开始的池内下标。
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>/// 未对齐返回 `Unaligned`，超出页池返回 `OutsideInventory`，两种情况都不访问归属表。
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>fn index(pa: usize) -&gt; Result&lt;usize, Error&gt; {
+</code></span><span class="line  comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    // 先校验再做无符号减法，避免低于 FIRST 的地址回绕成很大的下标。
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    if pa % PAGE_SIZE != 0 {
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>        return Err(Error::Unaligned);
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>    }
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>    if !(FIRST..END).contains(&amp;pa) {
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>        return Err(Error::OutsideInventory);
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>    }
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>    Ok((pa - FIRST) / PAGE_SIZE)
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>}
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>
+</code></span><span class="line  comment" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>/// 沿用 `pages::map_pool` 建立的常驻映射。取到地址后还要查页归谁。
+</code></span><span class="line  comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>/// `pa` 是按页对齐的物理地址，合法时返回高半区的页首指针，越界或未对齐返回空指针。
+</code></span><span class="line  comment" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>/// 归还这张页以后，即使映射仍在也不能继续使用旧指针。
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>pub fn kernel_ptr(pa: u64) -&gt; *mut u8 {
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>    let pa = pa as usize;
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    if index(pa).is_err() {
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>        return core::ptr::null_mut();
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>    }
+</code></span><span class="line  comment" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>    // 启动时已经把整池映射到高半区。这里加固定偏移，不需要临时切换当前根。
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>    (pa + 0xffff_ffbf_8000_0000) as *mut u8
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>}
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>
+</code></span><span class="line  comment" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>/// 给 `owner` 分配一张清零的页，成功返回 `Ok(Some(页首物理地址))`。
+</code></span><span class="line  comment" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>/// 最多找一圈。全部用完时返回 `Ok(None)`，输出物理地址的责任留给外层的 C 接口。
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>pub fn allocate(owner: Owner) -&gt; Result&lt;Option&lt;usize&gt;, Error&gt; {
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>    POOL.with(|pool| {
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>        // 游标按页池总数取模，每个候选起点最多试一次。
+</code></span><span class="line" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>        for _ in 0..PAGE_COUNT {
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>            let i = pool.next;
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>            pool.next = (i + 1) % PAGE_COUNT;
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>            if pool.owners[i].is_some() {
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>                continue;
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>            }
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>            let pa = FIRST + i * PAGE_SIZE;
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>            pool.owners[i] = Some(owner);
+</code></span><span class="line  comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>            // 所有根共享高半区的 S 态映射。这张页刚分给我们，还没有别人在使用。
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>            unsafe { kernel_ptr(pa as u64).write_bytes(0, PAGE_SIZE) };
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>            return Ok(Some(pa));
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>        }
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>        Ok(None)
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    })
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>}
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>
+</code></span><span class="line  comment" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>/// 归还页首物理地址为 `pa` 的一页，须由 `owner` 持有且已经停止使用。
+</code></span><span class="line  comment" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>/// 成功返回 `Ok(())`，下一次分配先试刚归还的这一页。地址或归属错误时返回错误，保留原记录。
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>pub fn release(pa: usize, owner: Owner) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    let i = index(pa)?;
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    POOL.with(|pool| {
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>        if pool.owners[i] != Some(owner) {
+</code></span><span class="line" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>            return Err(Error::NotOwned);
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>        }
+</code></span><span class="line  comment" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>        // 这里只清归属，页里的旧内容留到下一次分配时再清零。
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>        pool.owners[i] = None;
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>        pool.next = i;
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>        Ok(())
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>    })
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>}
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>
+</code></span><span class="line  comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>/// 检查整段用户地址时只查归属，不需要先借走页面。
+</code></span><span class="line  comment" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>/// 物理页首 `pa` 合法且当前登记为 `owner` 时返回 `Ok(())`，否则返回地址或归属错误。
+</code></span><span class="line  comment" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>/// 这只反映检查的时刻，调用者仍须保证后续使用期间页不会换主。
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>pub fn check_owner(pa: usize, owner: Owner) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>    let i = index(pa)?;
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>    POOL.with(|pool| {
+</code></span><span class="line  comment" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>        // 比较完整的 Owner，包含用户页所属的根页号。
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>        if pool.owners[i] != Some(owner) {
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>            return Err(Error::NotOwned);
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>        }
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>        Ok(())
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>    })
+</code></span><span class="line" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>}
+</code></span><span class="line" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>
+</code></span><span class="line  comment" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>/// 只借出页表页或用户页。闭包返回前不再进页池、不切换任务。
+</code></span><span class="line  comment" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>/// 核对页首物理地址 `pa` 与 `owner`，把整页的独占字节数组交给 `action` 处理一次。
+</code></span><span class="line  comment" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>/// 成功返回闭包给出的 `T`。地址或归属检查失败时不调用闭包，返回相应错误。
+</code></span><span class="line  comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>/// 闭包不能把借到的引用带出函数，也不能再调用会借用同一页池的操作。
+</code></span><span class="line" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>pub fn with_owned&lt;T&gt;(
+</code></span><span class="line" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>    pa: usize,
+</code></span><span class="line" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>    owner: Owner,
+</code></span><span class="line" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>    action: impl FnOnce(&amp;mut [u8; PAGE_SIZE]) -&gt; T,
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>) -&gt; Result&lt;T, Error&gt; {
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>    let i = index(pa)?;
+</code></span><span class="line" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>    POOL.with(|pool| {
+</code></span><span class="line  comment" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>        // 调用者持有的普通页可能正通过裸指针使用，不能再借出第二个可变引用。
+</code></span><span class="line" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>        if !matches!(owner, Owner::PageTable | Owner::User(_)) || pool.owners[i] != Some(owner) {
+</code></span><span class="line" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>            return Err(Error::NotOwned);
+</code></span><span class="line" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>        }
+</code></span><span class="line  comment" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>        // KernelCell 保证这期间不能再从同一张表借出物理页。
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>        let page = kernel_ptr(pa as u64).cast::&lt;[u8; PAGE_SIZE]&gt;();
+</code></span><span class="line" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>        Ok(action(unsafe { &amp;mut *page }))
+</code></span><span class="line" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>    })
+</code></span><span class="line" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>}
+</code></span><span class="line" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>
+</code></span><span class="line  comment" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>/// 只改归属。若先归还再分配，清零时就会抹掉刚写入的指令。
+</code></span><span class="line  comment" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>/// 物理页首 `pa` 确实归 `from` 时改记为 `to`，成功返回 `Ok(())`。
+</code></span><span class="line  comment" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>/// 地址错误或归属不符时返回错误，保留原记录。
+</code></span><span class="line" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>pub(crate) fn transfer(pa: usize, from: Owner, to: Owner) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>    let i = index(pa)?;
+</code></span><span class="line" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>    POOL.with(|pool| {
+</code></span><span class="line  comment" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>        // 先核对旧记录，防止从空闲页或别的空间直接取得所有权。
+</code></span><span class="line" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>        if pool.owners[i] != Some(from) {
+</code></span><span class="line" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>            return Err(Error::NotOwned);
+</code></span><span class="line" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>        }
+</code></span><span class="line" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>        pool.owners[i] = Some(to);
+</code></span><span class="line" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>        Ok(())
+</code></span><span class="line" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>    })
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>}
+</code></span><span class="line" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>
+</code></span><span class="line  comment" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>/// 为接口调用者申请一个零页。成功将页首物理地址写入 `out` 并返回 0。
+</code></span><span class="line  comment" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>/// 空指针返回 -22，无空闲页返回 -12，分配器内部错误返回 -5。
+</code></span><span class="line  comment" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>///
+</code></span><span class="line  comment" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>/// # Safety
+</code></span><span class="line  comment" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>/// 非空的 out 必须可写入一个对齐的 u64。失败时保留原值。
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>pub unsafe extern &quot;C&quot; fn oslab_page_alloc(out: *mut u64) -&gt; i32 {
+</code></span><span class="line" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>    if out.is_null() {
+</code></span><span class="line" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>        return -22;
+</code></span><span class="line" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>    }
+</code></span><span class="line" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>    match allocate(Owner::Kernel) {
+</code></span><span class="line" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>        Ok(Some(pa)) =&gt; {
+</code></span><span class="line  comment" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>            // 到这里才写输出，空闲页耗尽时调用者仍能看到原值。
+</code></span><span class="line" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code>            unsafe { out.write(pa as u64) };
+</code></span><span class="line" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code>            0
+</code></span><span class="line" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>        }
+</code></span><span class="line" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="第 178 行"></a><code>        Ok(None) =&gt; -12,
+</code></span><span class="line" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="第 179 行"></a><code>        Err(_) =&gt; -5,
+</code></span><span class="line" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="第 180 行"></a><code>    }
+</code></span><span class="line" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="第 181 行"></a><code>}
+</code></span><span class="line" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="第 182 行"></a><code>
+</code></span><span class="line  comment" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="第 183 行"></a><code>/// 归还调用者持有的普通页。传入页首物理地址 `pa`，成功返回 0，之后不可再访问。
+</code></span><span class="line  comment" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="第 184 行"></a><code>/// 地址错误、重复归还或仍属于某个空间时返回 -22。已映射的页需要先撤销映射。
+</code></span><span class="line" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="第 185 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="第 186 行"></a><code>pub extern &quot;C&quot; fn oslab_page_free(pa: u64) -&gt; i32 {
+</code></span><span class="line  comment" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="第 187 行"></a><code>    // 公开调用只可归还内核持有的普通页。把内部归属错误转换为接口约定的 -22。
+</code></span><span class="line" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="第 188 行"></a><code>    release(pa as usize, Owner::Kernel).map_or(-22, |_| 0)
+</code></span><span class="line" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

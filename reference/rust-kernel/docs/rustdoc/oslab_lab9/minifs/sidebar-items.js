@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ALIGN","ENTRY","FILE_LENGTH","FILE_NAME","HEADER","NAME","SLOT_CAPACITY","SLOT_OFFSET","TABLE"],"enum":["Error"],"fn":["entry_at","le16","le32","le64","used_name","valid_name"],"struct":["MiniFs"],"type":["FileInfoBytes"]};

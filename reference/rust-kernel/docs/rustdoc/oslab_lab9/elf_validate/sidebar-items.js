@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ELF_HEADER","MAX_HEADERS","PROGRAM_HEADER","PT_GNU_STACK","PT_LOAD","PT_NULL","PT_PHDR"],"fn":["parse","read_segment","u16_at","u32_at","word_at"],"struct":["Error","Image","Segment"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["oslab_linking_external_add","oslab_linking_external_callback","oslab_main","oslab_uart_flush","oslab_uart_put","oslab_uart_try_get","panic","shutdown","triple","try_input","uart_flush","uart_write"],"mod":["diagnostic","lab_api","platform","uart"],"static":["CALLS"]};

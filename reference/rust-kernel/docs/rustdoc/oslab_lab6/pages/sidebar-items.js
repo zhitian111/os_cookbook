@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["OFFSET"],"fn":["boot_table","map_pool","try_pages"],"struct":["Table"]};

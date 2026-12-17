@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>完整内核 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / complete</div>
+  <div class="headline"><h1>完整内核</h1><a class="primary" href="../../rustdoc/oslab_reference_kernel/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel</code></p>
+  <div class="columns"><article><p>启动后先运行各实验的测试。等到 <code>oslab&gt; </code> 出现，再试一条自己的命令。</p>
+<h2>怎样运行</h2>
+<p>在参考工程的根目录执行 <code>make build</code>，再执行 <code>make run</code>。要看判定结果，用 <code>make judge</code>。和自己的内核共用 <code>/tmp/oslab/kernel.elf</code>，换工程后先重新构建。</p>
+<p>实验十二要看画面或试按键，在 Ubuntu 桌面用 <code>make run display=1</code> 启动。命令在串口终端输入，游戏按键交给图形窗口。默认的 <code>make judge</code> 无须开窗也会检查图形和输入。</p>
+<h2>从哪里读起</h2>
+<p>先在 <code>oslab_main</code> 找到入口。留意哪一步开始占用普通页，哪一步才挂载 shell 使用的 MiniFS 镜像。查一条具体调用时，可以从上方的函数索引进入。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab12 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="course_run.rs.html">course_run.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+47</span> </div></li><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+10</span> <span class="less">−28</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="teaching.rs.html">teaching.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+3</span> </div></li><li><div><a class="file" href="teaching_pages.rs.html">teaching_pages.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+3</span> </div></li><li><div><a class="file" href="argv_stack.rs.html">argv_stack.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="devices.rs.html">devices.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="display_submit.rs.html">display_submit.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="dma.rs.html">dma.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf_loader.rs.html">elf_loader.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf_validate.rs.html">elf_validate.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="graphics_api.rs.html">graphics_api.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="input.rs.html">input.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="kernel_api.rs.html">kernel_api.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory_api.rs.html">memory_api.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="minifs.rs.html">minifs.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="minifs_user.rs.html">minifs_user.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="mq.rs.html">mq.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.rs.html">physical_pages.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="resources.rs.html">resources.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="sleep.rs.html">sleep.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="spawn.rs.html">spawn.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="stdio.rs.html">stdio.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="sv39.rs.html">sv39.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="syscall.rs.html">syscall.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.rs.html">task.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="time.rs.html">time.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.rs.html">trap.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_brk.rs.html">user_brk.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.rs.html">user_copy.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_entry.rs.html">user_entry.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab12/index.html">上一步　实验十二　从一个像素到一帧画面（选做）</a><span></span></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["read_help","write_help"],"struct":["ReadOnly","ReadWrite","WriteOnly"],"trait":["ConfigReadable","ConfigWritable"]};

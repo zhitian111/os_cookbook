@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验六　让出处理器以后，那个字节还在吗 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab6</div>
+  <div class="headline"><h1>实验六　让出处理器以后，那个字节还在吗</h1><a class="primary" href="../../rustdoc/oslab_lab6/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel/stages/lab6</code></p>
+  <div class="columns"><article><p>用户程序写入 90，主动让出处理器。内核这时可以做别的事。等程序再运行，会从头开始，还是接着读刚才写的字节？</p>
+<h2>一次运行看两个例子</h2>
+<p>在本目录执行 <code>make build</code>，然后 <code>make run</code>。先看 <code>heap</code> 的输出。它申请两页，写进两个数，再把页全部还掉。重新申请时，为什么又能数出 8192 个零字节？</p>
+<p>在 <a class="file" href="user_brk.rs.html">user_brk.rs</a> 里找到 <code>oslab_space_brk</code>。把堆尾从页边界往前移一个字节，再移回去，页数怎样变？若换成往后移一个字节呢？画出堆实际占用的半开区间就好算了。</p>
+<h2>在两行用户输出之间</h2>
+<p>接着是 <code>pause.elf</code>。观察这四行的顺序。</p>
+<pre>[用户] 已写入一个字节，准备让出
+[内核] 第一次 run_once 已返回
+[用户] 继续运行，读回 90
+[内核] join=0 reason=1 status=0</pre>
+<p>在 <a class="file" href="main.rs.html">main.rs</a> 中，第二行是 <code>run_once</code> 返回后打印的。这时 <code>yield</code> 还没有回到用户程序。等 <code>join</code> 再让任务运行，才会出现第三行。</p>
+<p>打开 <a class="file" href="task.rs.html">task.rs</a>，把 <code>run_once</code> 和 <code>return_to_caller</code> 里调用 <code>oslab_task_switch</code> 的两行抄在一起。顺着 <a class="file" href="task_switch.S.html">task_switch.S</a> 的 <code>sd ra</code> 和 <code>ld ra</code> 看，哪一次 <code>ret</code> 让内核打印了第二行？哪一次让用户程序继续？</p>
+<p><a class="" href="#changes">对照实验五</a>可以看到，内核仍然只需要一个任务槽。用 <code>make judge</code> 选实验六，留意 <code>brk.oom-rollback</code>。程序让出处理器后，内核才有机会把空闲页取到只剩一张，再让程序申请两张。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab5 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="elf_loader.rs.html">elf_loader.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+5</span> <span class="less">−4</span> <a class="enhanced delta" href="elf_loader.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="kernel_api.rs.html">kernel_api.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+9</span> <span class="less">−1</span> <a class="enhanced delta" href="kernel_api.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+16</span> <span class="less">−8</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="memory_api.rs.html">memory_api.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+15</span> <span class="less">−1</span> <a class="enhanced delta" href="memory_api.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+3</span> <span class="less">−4</span> <a class="enhanced delta" href="raw_user.S.html#diff">看改动</a></div></li><li><div><a class="file" href="sv39.rs.html">sv39.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+20</span> <span class="less">−3</span> <a class="enhanced delta" href="sv39.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="syscall.rs.html">syscall.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+31</span> </div></li><li><div><a class="file" href="task.rs.html">task.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+165</span> <span class="less">−37</span> <a class="enhanced delta" href="task.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+64</span> </div></li><li><div><a class="file" href="trap.rs.html">trap.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+19</span> <span class="less">−8</span> <a class="enhanced delta" href="trap.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="user_brk.rs.html">user_brk.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+123</span> </div></li><li><div><a class="file" href="user_entry.rs.html">user_entry.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+5</span> <span class="less">−24</span> <a class="enhanced delta" href="user_entry.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf_validate.rs.html">elf_validate.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.rs.html">physical_pages.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="time.rs.html">time.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.rs.html">user_copy.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab5/index.html">上一步　实验五　两个正常退出的程序</a><a class="" href="../lab7/index.html">下一步　实验七　谁让 B 先算了一会儿</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

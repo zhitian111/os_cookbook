@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `lib/virtio/gpu/src/session.rs`."><title>session.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_virtio_gpu" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_virtio_gpu/</div>session.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! 单台 GPU 的独占会话。内核提供寄存器映射和 DMA 回调，原始驱动与显示服务共用同一份归属记录。
+<a href=#2 id=2 data-nosnippet>2</a></span><span class="kw">use crate</span>::{PollPlatform, VirtioGpu};
+<a href=#3 id=3 data-nosnippet>3</a><span class="kw">use </span>core::{
+<a href=#4 id=4 data-nosnippet>4</a>    cell::UnsafeCell,
+<a href=#5 id=5 data-nosnippet>5</a>    ptr::{<span class="self">self</span>, NonNull},
+<a href=#6 id=6 data-nosnippet>6</a>    sync::atomic::{AtomicBool, Ordering},
+<a href=#7 id=7 data-nosnippet>7</a>};
+<a href=#8 id=8 data-nosnippet>8</a>
+<a href=#9 id=9 data-nosnippet>9</a><span class="doccomment">/// 课程 ABI 的负 EIO，设备初始化、显示或安全停止失败。
+<a href=#10 id=10 data-nosnippet>10</a></span><span class="kw">const </span>EIO: i32 = -<span class="number">5</span>;
+<a href=#11 id=11 data-nosnippet>11</a><span class="doccomment">/// 负 EBUSY，端点正在使用或尚未交还。
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="kw">const </span>EBUSY: i32 = -<span class="number">16</span>;
+<a href=#13 id=13 data-nosnippet>13</a><span class="doccomment">/// 负 ENODEV，平台未提供设备窗口。
+<a href=#14 id=14 data-nosnippet>14</a></span><span class="kw">const </span>ENODEV: i32 = -<span class="number">19</span>;
+<a href=#15 id=15 data-nosnippet>15</a><span class="doccomment">/// 负 EINVAL，输出位置或原始会话句柄无效。
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">const </span>EINVAL: i32 = -<span class="number">22</span>;
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="doccomment">/// 保存同一个端点的长期归属。原始调用者和显示服务只有一方能持有它，空闲时两者都没有。
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">pub struct </span>Session&lt;H: PollPlatform&gt; {
+<a href=#20 id=20 data-nosnippet>20</a>    <span class="doccomment">/// 当前显示会话拥有的驱动。None 表示没有已启动的显示设备。
+<a href=#21 id=21 data-nosnippet>21</a>    </span>gpu: <span class="prelude-ty">Option</span>&lt;VirtioGpu&lt;<span class="lifetime">'static</span>, H&gt;&gt;,
+<a href=#22 id=22 data-nosnippet>22</a>    <span class="doccomment">/// 已借给原始调用者的唯一端点。
+<a href=#23 id=23 data-nosnippet>23</a>    </span>raw: <span class="prelude-ty">Option</span>&lt;NonNull&lt;u32&gt;&gt;,
+<a href=#24 id=24 data-nosnippet>24</a>    <span class="doccomment">/// 无法确认 DMA 结束时记住失败，阻止建立新所有者。
+<a href=#25 id=25 data-nosnippet>25</a>    </span>stop_failed: bool,
+<a href=#26 id=26 data-nosnippet>26</a>}
+<a href=#27 id=27 data-nosnippet>27</a>
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">impl</span>&lt;H: PollPlatform&gt; Session&lt;H&gt; {
+<a href=#29 id=29 data-nosnippet>29</a>    <span class="doccomment">/// 返回没有持有人的空闲会话。
+<a href=#30 id=30 data-nosnippet>30</a>    /// 创建时不探测寄存器，也不申请 DMA 页。返回的会话可以先调用 `stop`，此时直接成功。
+<a href=#31 id=31 data-nosnippet>31</a>    </span><span class="kw">pub const fn </span>new() -&gt; <span class="self">Self </span>{
+<a href=#32 id=32 data-nosnippet>32</a>        <span class="comment">// 两个入口都从未占用状态开始，只有无法确认停止时才会锁定失败状态。
+<a href=#33 id=33 data-nosnippet>33</a>        </span><span class="self">Self </span>{
+<a href=#34 id=34 data-nosnippet>34</a>            gpu: <span class="prelude-val">None</span>,
+<a href=#35 id=35 data-nosnippet>35</a>            raw: <span class="prelude-val">None</span>,
+<a href=#36 id=36 data-nosnippet>36</a>            stop_failed: <span class="bool-val">false</span>,
+<a href=#37 id=37 data-nosnippet>37</a>        }
+<a href=#38 id=38 data-nosnippet>38</a>    }
+<a href=#39 id=39 data-nosnippet>39</a>
+<a href=#40 id=40 data-nosnippet>40</a>    <span class="doccomment">/// 独占已复位的 GPU 并借出它的原始寄存器地址。
+<a href=#41 id=41 data-nosnippet>41</a>    ///
+<a href=#42 id=42 data-nosnippet>42</a>    /// - `mmio`  已发现的设备窗口首地址。没有设备时传空指针。
+<a href=#43 id=43 data-nosnippet>43</a>    ///
+<a href=#44 id=44 data-nosnippet>44</a>    /// 成功返回 `Ok(原地址)`。未发现设备返回 `Err(-19)`，已占用或未完成复位返回 `Err(-16)`。
+<a href=#45 id=45 data-nosnippet>45</a>    ///
+<a href=#46 id=46 data-nosnippet>46</a>    /// # Safety
+<a href=#47 id=47 data-nosnippet>47</a>    /// 非空地址须按 4 字节对齐，指向整页 4096 字节的有效内核映射。保持映射并独占设备直到关闭成功。
+<a href=#48 id=48 data-nosnippet>48</a>    </span><span class="kw">pub unsafe fn </span>open_raw(<span class="kw-2">&amp;mut </span><span class="self">self</span>, mmio: <span class="kw-2">*mut </span>u32) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw-2">*mut </span>u32, i32&gt; {
+<a href=#49 id=49 data-nosnippet>49</a>        <span class="comment">// 原始会话和显示会话互斥，失败保留状态也算端点仍被占用。
+<a href=#50 id=50 data-nosnippet>50</a>        </span><span class="kw">if </span><span class="self">self</span>.raw.is_some() || <span class="self">self</span>.gpu.is_some() || <span class="self">self</span>.stop_failed {
+<a href=#51 id=51 data-nosnippet>51</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(EBUSY);
+<a href=#52 id=52 data-nosnippet>52</a>        }
+<a href=#53 id=53 data-nosnippet>53</a>        <span class="comment">// 将空地址转换为 ENODEV。硬件仍在工作时返回 EBUSY。
+<a href=#54 id=54 data-nosnippet>54</a>        </span><span class="kw">let </span>mmio = NonNull::new(mmio).ok_or(ENODEV)<span class="question-mark">?</span>;
+<a href=#55 id=55 data-nosnippet>55</a>        <span class="kw">if </span>!<span class="kw">unsafe </span>{ reset_complete(mmio) } {
+<a href=#56 id=56 data-nosnippet>56</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(EBUSY);
+<a href=#57 id=57 data-nosnippet>57</a>        }
+<a href=#58 id=58 data-nosnippet>58</a>        <span class="self">self</span>.raw = <span class="prelude-val">Some</span>(mmio);
+<a href=#59 id=59 data-nosnippet>59</a>        <span class="prelude-val">Ok</span>(mmio.as_ptr())
+<a href=#60 id=60 data-nosnippet>60</a>    }
+<a href=#61 id=61 data-nosnippet>61</a>
+<a href=#62 id=62 data-nosnippet>62</a>    <span class="doccomment">/// 归还当前原始会话，不代替调用者复位设备。
+<a href=#63 id=63 data-nosnippet>63</a>    ///
+<a href=#64 id=64 data-nosnippet>64</a>    /// - `mmio`  本次 [`Self::open_raw`] 成功借出的同一窗口地址。
+<a href=#65 id=65 data-nosnippet>65</a>    ///
+<a href=#66 id=66 data-nosnippet>66</a>    /// 成功返回 0，地址不匹配返回 `-22`，复位未完成返回 `-16`。失败保留原借用。
+<a href=#67 id=67 data-nosnippet>67</a>    </span><span class="kw">pub fn </span>close_raw(<span class="kw-2">&amp;mut </span><span class="self">self</span>, mmio: <span class="kw-2">*mut </span>u32) -&gt; i32 {
+<a href=#68 id=68 data-nosnippet>68</a>        <span class="comment">// current 仅能来自之前成功借出的相同地址，其余地址返回 EINVAL。
+<a href=#69 id=69 data-nosnippet>69</a>        </span><span class="kw">let </span><span class="prelude-val">Some</span>(current) = <span class="self">self</span>.raw.filter(|p| p.as_ptr() == mmio) <span class="kw">else </span>{
+<a href=#70 id=70 data-nosnippet>70</a>            <span class="kw">return </span>EINVAL;
+<a href=#71 id=71 data-nosnippet>71</a>        };
+<a href=#72 id=72 data-nosnippet>72</a>        <span class="comment">// 尚未读回复位完成时保留原始所有权，调用者可稍后重试。
+<a href=#73 id=73 data-nosnippet>73</a>        </span><span class="kw">if </span>!<span class="kw">unsafe </span>{ reset_complete(current) } {
+<a href=#74 id=74 data-nosnippet>74</a>            <span class="kw">return </span>EBUSY;
+<a href=#75 id=75 data-nosnippet>75</a>        }
+<a href=#76 id=76 data-nosnippet>76</a>        <span class="self">self</span>.raw = <span class="prelude-val">None</span>;
+<a href=#77 id=77 data-nosnippet>77</a>        <span class="number">0
+<a href=#78 id=78 data-nosnippet>78</a>    </span>}
+<a href=#79 id=79 data-nosnippet>79</a>
+<a href=#80 id=80 data-nosnippet>80</a>    <span class="doccomment">/// 独占 GPU，启动显示服务。
+<a href=#81 id=81 data-nosnippet>81</a>    ///
+<a href=#82 id=82 data-nosnippet>82</a>    /// - `mmio`  设备的寄存器窗口地址。未发现设备时传空指针。
+<a href=#83 id=83 data-nosnippet>83</a>    ///
+<a href=#84 id=84 data-nosnippet>84</a>    /// 成功返回 `Ok(())`。未发现设备为 `Err(-19)`，已被占用或尚未复位为 `Err(-16)`，初始化失败为 `Err(-5)`。
+<a href=#85 id=85 data-nosnippet>85</a>    ///
+<a href=#86 id=86 data-nosnippet>86</a>    /// # Safety
+<a href=#87 id=87 data-nosnippet>87</a>    /// 非空地址按 4 字节对齐，对应整个 4096 字节的内核映射。在显示服务使用期间保留映射并独占设备。
+<a href=#88 id=88 data-nosnippet>88</a>    </span><span class="kw">pub unsafe fn </span>start(<span class="kw-2">&amp;mut </span><span class="self">self</span>, mmio: <span class="kw-2">*mut </span>u32) -&gt; <span class="prelude-ty">Result</span>&lt;(), i32&gt; {
+<a href=#89 id=89 data-nosnippet>89</a>        <span class="comment">// 先拒绝会话冲突，再检查设备存在且当前空闲。
+<a href=#90 id=90 data-nosnippet>90</a>        </span><span class="kw">if </span><span class="self">self</span>.raw.is_some() || <span class="self">self</span>.gpu.is_some() || <span class="self">self</span>.stop_failed {
+<a href=#91 id=91 data-nosnippet>91</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(EBUSY);
+<a href=#92 id=92 data-nosnippet>92</a>        }
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="kw">let </span>mmio = NonNull::new(mmio).ok_or(ENODEV)<span class="question-mark">?</span>;
+<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw">if </span>!<span class="kw">unsafe </span>{ reset_complete(mmio) } {
+<a href=#95 id=95 data-nosnippet>95</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(EBUSY);
+<a href=#96 id=96 data-nosnippet>96</a>        }
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="comment">// region 是固定平台的一页 4096 字节 MMIO 窗口。
+<a href=#98 id=98 data-nosnippet>98</a>        </span><span class="kw">let </span>region = <span class="kw">unsafe </span>{ core::slice::from_raw_parts_mut(mmio.as_ptr().cast::&lt;u8&gt;(), <span class="number">4096</span>) };
+<a href=#99 id=99 data-nosnippet>99</a>        <span class="kw">match unsafe </span>{ VirtioGpu::&lt;H&gt;::attach(region) } {
+<a href=#100 id=100 data-nosnippet>100</a>            <span class="prelude-val">Ok</span>(gpu) =&gt; {
+<a href=#101 id=101 data-nosnippet>101</a>                <span class="self">self</span>.gpu = <span class="prelude-val">Some</span>(gpu);
+<a href=#102 id=102 data-nosnippet>102</a>                <span class="prelude-val">Ok</span>(())
+<a href=#103 id=103 data-nosnippet>103</a>            }
+<a href=#104 id=104 data-nosnippet>104</a>            <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; {
+<a href=#105 id=105 data-nosnippet>105</a>                <span class="comment">// 初始化失败也要检查设备是否已停。不能让下一次启动覆盖仍可能被设备使用的内存。
+<a href=#106 id=106 data-nosnippet>106</a>                </span><span class="self">self</span>.stop_failed = !<span class="kw">unsafe </span>{ reset_complete(mmio) };
+<a href=#107 id=107 data-nosnippet>107</a>                <span class="prelude-val">Err</span>(EIO)
+<a href=#108 id=108 data-nosnippet>108</a>            }
+<a href=#109 id=109 data-nosnippet>109</a>        }
+<a href=#110 id=110 data-nosnippet>110</a>    }
+<a href=#111 id=111 data-nosnippet>111</a>
+<a href=#112 id=112 data-nosnippet>112</a>    <span class="doccomment">/// 停止显示服务，复位成功后归还设备内存。
+<a href=#113 id=113 data-nosnippet>113</a>    ///
+<a href=#114 id=114 data-nosnippet>114</a>    /// 已空闲或成功停止时返回 `Ok(())`。原始会话占用时为 `Err(-16)`，停止失败为 `Err(-5)`，保留设备可能仍在用的页。
+<a href=#115 id=115 data-nosnippet>115</a>    </span><span class="kw">pub fn </span>stop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;(), i32&gt; {
+<a href=#116 id=116 data-nosnippet>116</a>        <span class="comment">// 原始占用不能通过显示停止释放，之前停止失败则报告 EIO。
+<a href=#117 id=117 data-nosnippet>117</a>        </span><span class="kw">if </span><span class="self">self</span>.raw.is_some() {
+<a href=#118 id=118 data-nosnippet>118</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(EBUSY);
+<a href=#119 id=119 data-nosnippet>119</a>        }
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">if </span><span class="self">self</span>.stop_failed {
+<a href=#121 id=121 data-nosnippet>121</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(EIO);
+<a href=#122 id=122 data-nosnippet>122</a>        }
+<a href=#123 id=123 data-nosnippet>123</a>        <span class="comment">// gpu 缺失表示已经空闲。收到 shutdown 失败时须继续保留该实例。
+<a href=#124 id=124 data-nosnippet>124</a>        </span><span class="kw">let </span><span class="prelude-val">Some</span>(gpu) = <span class="self">self</span>.gpu.as_mut() <span class="kw">else </span>{
+<a href=#125 id=125 data-nosnippet>125</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#126 id=126 data-nosnippet>126</a>        };
+<a href=#127 id=127 data-nosnippet>127</a>        <span class="kw">if </span>gpu.shutdown().is_err() {
+<a href=#128 id=128 data-nosnippet>128</a>            <span class="self">self</span>.stop_failed = <span class="bool-val">true</span>;
+<a href=#129 id=129 data-nosnippet>129</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(EIO);
+<a href=#130 id=130 data-nosnippet>130</a>        }
+<a href=#131 id=131 data-nosnippet>131</a>        <span class="comment">// shutdown 已确认设备不再访问 DMA 内存。取走实例时，Drop 不必再操作活动设备。
+<a href=#132 id=132 data-nosnippet>132</a>        </span><span class="self">self</span>.gpu = <span class="prelude-val">None</span>;
+<a href=#133 id=133 data-nosnippet>133</a>        <span class="prelude-val">Ok</span>(())
+<a href=#134 id=134 data-nosnippet>134</a>    }
+<a href=#135 id=135 data-nosnippet>135</a>
+<a href=#136 id=136 data-nosnippet>136</a>    <span class="doccomment">/// 在一次独占借用中准备、复制并提交一帧。
+<a href=#137 id=137 data-nosnippet>137</a>    ///
+<a href=#138 id=138 data-nosnippet>138</a>    /// - `work`  已有驱动且没有停止失败记录时执行一次。返回 `Ok(结果)` 或 `Err(正错误号)`，不能带出帧切片。
+<a href=#139 id=139 data-nosnippet>139</a>    ///
+<a href=#140 id=140 data-nosnippet>140</a>    /// 返回闭包的结果。服务未就绪或停止失败时返回 `Err(5)`，不执行闭包。
+<a href=#141 id=141 data-nosnippet>141</a>    </span><span class="kw">pub fn </span>with_display&lt;R&gt;(
+<a href=#142 id=142 data-nosnippet>142</a>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<a href=#143 id=143 data-nosnippet>143</a>        work: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span>VirtioGpu&lt;<span class="lifetime">'static</span>, H&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;R, i64&gt;,
+<a href=#144 id=144 data-nosnippet>144</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;R, i64&gt; {
+<a href=#145 id=145 data-nosnippet>145</a>        <span class="comment">// 失败状态或无驱动时向显示闭包调用方返回正 EIO。
+<a href=#146 id=146 data-nosnippet>146</a>        </span><span class="kw">if </span><span class="self">self</span>.stop_failed {
+<a href=#147 id=147 data-nosnippet>147</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(i64::from(-EIO));
+<a href=#148 id=148 data-nosnippet>148</a>        }
+<a href=#149 id=149 data-nosnippet>149</a>        work(<span class="self">self</span>.gpu.as_mut().ok_or(i64::from(-EIO))<span class="question-mark">?</span>)
+<a href=#150 id=150 data-nosnippet>150</a>    }
+<a href=#151 id=151 data-nosnippet>151</a>}
+<a href=#152 id=152 data-nosnippet>152</a>
+<a href=#153 id=153 data-nosnippet>153</a><span class="kw">impl</span>&lt;H: PollPlatform&gt; Default <span class="kw">for </span>Session&lt;H&gt; {
+<a href=#154 id=154 data-nosnippet>154</a>    <span class="doccomment">/// 返回与 new 相同的空闲端点状态。
+<a href=#155 id=155 data-nosnippet>155</a>    </span><span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+<a href=#156 id=156 data-nosnippet>156</a>        <span class="comment">// 此时尚未选择原始访问或显示服务，两个入口都可申请这台设备。
+<a href=#157 id=157 data-nosnippet>157</a>        </span><span class="self">Self</span>::new()
+<a href=#158 id=158 data-nosnippet>158</a>    }
+<a href=#159 id=159 data-nosnippet>159</a>}
+<a href=#160 id=160 data-nosnippet>160</a>
+<a href=#161 id=161 data-nosnippet>161</a><span class="doccomment">/// 检查 mmio 的设备状态和两条队列是否均已复位。
+<a href=#162 id=162 data-nosnippet>162</a>/// `mmio` 是窗口的 32 位寄存器起点。依次选中控制和光标队列检查就绪位。
+<a href=#163 id=163 data-nosnippet>163</a>/// 设备状态及两个就绪位同时为零才返回 true，这里不会替持有者发起复位。
+<a href=#164 id=164 data-nosnippet>164</a>///
+<a href=#165 id=165 data-nosnippet>165</a>/// # Safety
+<a href=#166 id=166 data-nosnippet>166</a>/// mmio 须持续指向本内核独占、可读写的完整设备寄存器页。
+<a href=#167 id=167 data-nosnippet>167</a></span><span class="kw">unsafe fn </span>reset_complete(mmio: NonNull&lt;u32&gt;) -&gt; bool {
+<a href=#168 id=168 data-nosnippet>168</a>    <span class="comment">// r 以 u32 寻址，字节偏移须除以 4。0x70 对应 Status。
+<a href=#169 id=169 data-nosnippet>169</a>    </span><span class="kw">let </span>r = mmio.as_ptr();
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">if unsafe </span>{ ptr::read_volatile(r.add(<span class="number">0x70 </span>/ <span class="number">4</span>)) } != <span class="number">0 </span>{
+<a href=#171 id=171 data-nosnippet>171</a>        <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#172 id=172 data-nosnippet>172</a>    }
+<a href=#173 id=173 data-nosnippet>173</a>    <span class="comment">// queue 依次选择控制和光标队列，0x30 选择队列，0x44 读其 Ready。
+<a href=#174 id=174 data-nosnippet>174</a>    </span><span class="kw">for </span>queue <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<a href=#175 id=175 data-nosnippet>175</a>        <span class="kw">unsafe </span>{ ptr::write_volatile(r.add(<span class="number">0x30 </span>/ <span class="number">4</span>), queue) };
+<a href=#176 id=176 data-nosnippet>176</a>        <span class="kw">if unsafe </span>{ ptr::read_volatile(r.add(<span class="number">0x44 </span>/ <span class="number">4</span>)) } != <span class="number">0 </span>{
+<a href=#177 id=177 data-nosnippet>177</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#178 id=178 data-nosnippet>178</a>        }
+<a href=#179 id=179 data-nosnippet>179</a>    }
+<a href=#180 id=180 data-nosnippet>180</a>    <span class="bool-val">true
+<a href=#181 id=181 data-nosnippet>181</a></span>}
+<a href=#182 id=182 data-nosnippet>182</a>
+<a href=#183 id=183 data-nosnippet>183</a><span class="doccomment">/// 宏持有的唯一会话。回调重入直接返回 EBUSY，避免同时构造两个可变引用。
+<a href=#184 id=184 data-nosnippet>184</a></span><span class="attr">#[doc(hidden)]
+<a href=#185 id=185 data-nosnippet>185</a></span><span class="kw">pub struct </span>SessionSlot&lt;H: PollPlatform&gt; {
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="doccomment">/// 原子占用位，防止独占借用重叠或回调重入。
+<a href=#187 id=187 data-nosnippet>187</a>    </span>busy: AtomicBool,
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="doccomment">/// 受 busy 保护的会话存储。
+<a href=#189 id=189 data-nosnippet>189</a>    </span>session: UnsafeCell&lt;Session&lt;H&gt;&gt;,
+<a href=#190 id=190 data-nosnippet>190</a>}
+<a href=#191 id=191 data-nosnippet>191</a>
+<a href=#192 id=192 data-nosnippet>192</a><span class="doccomment">/// 在课程单 hart 上，原始访问入口和显示入口可共同引用这一份会话槽。
+<a href=#193 id=193 data-nosnippet>193</a>///
+<a href=#194 id=194 data-nosnippet>194</a>/// # Safety
+<a href=#195 id=195 data-nosnippet>195</a>/// 所有借用都经过 `with` 串行化，未获得 busy 的调用不能解引用 session，闭包返回后不留引用。
+<a href=#196 id=196 data-nosnippet>196</a></span><span class="kw">unsafe impl</span>&lt;H: PollPlatform&gt; Sync <span class="kw">for </span>SessionSlot&lt;H&gt; {}
+<a href=#197 id=197 data-nosnippet>197</a>
+<a href=#198 id=198 data-nosnippet>198</a><span class="kw">impl</span>&lt;H: PollPlatform&gt; SessionSlot&lt;H&gt; {
+<a href=#199 id=199 data-nosnippet>199</a>    <span class="doccomment">/// 创建可以静态初始化、尚未占用的单会话槽。
+<a href=#200 id=200 data-nosnippet>200</a>    /// 创建时 `busy` 为假。它只表示当前是否有人执行闭包，长期设备归属另记在 `session` 里。
+<a href=#201 id=201 data-nosnippet>201</a>    </span><span class="kw">pub const fn </span>new() -&gt; <span class="self">Self </span>{
+<a href=#202 id=202 data-nosnippet>202</a>        <span class="comment">// 先把新会话放进 UnsafeCell。实际取得独占借用要等 with 原子地把 busy 置为真。
+<a href=#203 id=203 data-nosnippet>203</a>        </span><span class="self">Self </span>{
+<a href=#204 id=204 data-nosnippet>204</a>            busy: AtomicBool::new(<span class="bool-val">false</span>),
+<a href=#205 id=205 data-nosnippet>205</a>            session: UnsafeCell::new(Session::new()),
+<a href=#206 id=206 data-nosnippet>206</a>        }
+<a href=#207 id=207 data-nosnippet>207</a>    }
+<a href=#208 id=208 data-nosnippet>208</a>    <span class="doccomment">/// 尝试独占使用设备会话，不等待其他调用结束。
+<a href=#209 id=209 data-nosnippet>209</a>    ///
+<a href=#210 id=210 data-nosnippet>210</a>    /// - `work`  借用成功后调用一次。可以更新会话状态，结果不能借用内部会话。
+<a href=#211 id=211 data-nosnippet>211</a>    ///
+<a href=#212 id=212 data-nosnippet>212</a>    /// 成功返回 `Ok(闭包结果)`。已有借用或回调重入时立即返回 `Err(-16)`，不执行闭包。
+<a href=#213 id=213 data-nosnippet>213</a>    </span><span class="kw">pub fn </span>with&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, work: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span>Session&lt;H&gt;) -&gt; R) -&gt; <span class="prelude-ty">Result</span>&lt;R, i32&gt; {
+<a href=#214 id=214 data-nosnippet>214</a>        <span class="comment">// 只有把 false 成功改成 true 的调用可以取得可变引用，失败时不读取会话内容。
+<a href=#215 id=215 data-nosnippet>215</a>        </span><span class="self">self</span>.busy
+<a href=#216 id=216 data-nosnippet>216</a>            .compare_exchange(<span class="bool-val">false</span>, <span class="bool-val">true</span>, Ordering::Acquire, Ordering::Relaxed)
+<a href=#217 id=217 data-nosnippet>217</a>            .map_err(|<span class="kw">_</span>| EBUSY)<span class="question-mark">?</span>;
+<a href=#218 id=218 data-nosnippet>218</a>        <span class="doccomment">/// 退出闭包时释放原子占用位，使下一位使用者看到已完成的状态修改。
+<a href=#219 id=219 data-nosnippet>219</a>        </span><span class="kw">struct </span>Release&lt;<span class="lifetime">'a</span>&gt;(<span class="kw-2">&amp;</span><span class="lifetime">'a </span>AtomicBool);
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="kw">impl </span>Drop <span class="kw">for </span>Release&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#221 id=221 data-nosnippet>221</a>            <span class="doccomment">/// 结束本次闭包的独占访问，用 Release 与下一次成功的 Acquire 配对。
+<a href=#222 id=222 data-nosnippet>222</a>            </span><span class="kw">fn </span>drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#223 id=223 data-nosnippet>223</a>                <span class="comment">// 闭包对会话的修改要先于占用位的清除，下一位借用者才能读到更新。
+<a href=#224 id=224 data-nosnippet>224</a>                </span><span class="self">self</span>.<span class="number">0</span>.store(<span class="bool-val">false</span>, Ordering::Release);
+<a href=#225 id=225 data-nosnippet>225</a>            }
+<a href=#226 id=226 data-nosnippet>226</a>        }
+<a href=#227 id=227 data-nosnippet>227</a>        <span class="comment">// _release 的生命周期覆盖整次 work 调用。
+<a href=#228 id=228 data-nosnippet>228</a>        </span><span class="kw">let </span>_release = Release(<span class="kw-2">&amp;</span><span class="self">self</span>.busy);
+<a href=#229 id=229 data-nosnippet>229</a>        <span class="prelude-val">Ok</span>(work(<span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut *</span><span class="self">self</span>.session.get() }))
+<a href=#230 id=230 data-nosnippet>230</a>    }
+<a href=#231 id=231 data-nosnippet>231</a>}
+<a href=#232 id=232 data-nosnippet>232</a>
+<a href=#233 id=233 data-nosnippet>233</a><span class="doccomment">/// 在内核根模块展开一次，生成原始会话和显示服务的四个 C 入口以及 `with_display`。
+<a href=#234 id=234 data-nosnippet>234</a>///
+<a href=#235 id=235 data-nosnippet>235</a>/// - `module`  尚未使用的模块标识符，例如 `gpu_session`。同一工程只生成一套入口。
+<a href=#236 id=236 data-nosnippet>236</a>/// - `hal`  实现 `PollPlatform` 的类型，例如工程提供的 `KernelHal`，负责设备内存和轮询支持。
+<a href=#237 id=237 data-nosnippet>237</a>///
+<a href=#238 id=238 data-nosnippet>238</a>/// 内核提供 `oslab_gpu_mmio`，没有设备时返回空指针，找到时返回整个已映射的寄存器窗口。
+<a href=#239 id=239 data-nosnippet>239</a></span><span class="attr">#[macro_export]
+<a href=#240 id=240 data-nosnippet>240</a></span><span class="macro">macro_rules!</span> kernel_session {
+<a href=#241 id=241 data-nosnippet>241</a>    (<span class="macro-nonterminal">$module</span>:ident, <span class="macro-nonterminal">$hal</span>:ty) =&gt; {
+<a href=#242 id=242 data-nosnippet>242</a>        <span class="doccomment">/// 宏实例绑定当前内核的 HAL 与全局设备会话。
+<a href=#243 id=243 data-nosnippet>243</a>        </span><span class="kw">pub mod </span><span class="macro-nonterminal">$module </span>{
+<a href=#244 id=244 data-nosnippet>244</a>            <span class="doccomment">/// 本模块唯一会话槽，串行管理原始和显示访问。
+<a href=#245 id=245 data-nosnippet>245</a>            </span><span class="kw">static </span>SESSION: <span class="macro-nonterminal">$crate::session::SessionSlot</span>&lt;<span class="macro-nonterminal">$hal</span>&gt; =
+<a href=#246 id=246 data-nosnippet>246</a>                <span class="macro-nonterminal">$crate::session::SessionSlot::new</span>();
+<a href=#247 id=247 data-nosnippet>247</a>            <span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#248 id=248 data-nosnippet>248</a>                <span class="doccomment">/// 从内核获取当前 GPU 的完整 MMIO 映射，无设备时返回空指针。
+<a href=#249 id=249 data-nosnippet>249</a>                ///
+<a href=#250 id=250 data-nosnippet>250</a>                /// # Safety
+<a href=#251 id=251 data-nosnippet>251</a>                /// 内核须已完成设备发现。非空返回值应指向按 4 字节对齐的一整页寄存器，映射保留至会话关闭。
+<a href=#252 id=252 data-nosnippet>252</a>                </span><span class="kw">fn </span>oslab_gpu_mmio() -&gt; <span class="kw-2">*mut </span>u32;
+<a href=#253 id=253 data-nosnippet>253</a>            }
+<a href=#254 id=254 data-nosnippet>254</a>
+<a href=#255 id=255 data-nosnippet>255</a>            <span class="doccomment">/// 独占已经复位的 GPU，取得原始寄存器窗口，和显示服务互斥。
+<a href=#256 id=256 data-nosnippet>256</a>            ///
+<a href=#257 id=257 data-nosnippet>257</a>            /// - `out`（写出）  非空、按 8 字节对齐的可写地址，用来存放一个寄存器窗口指针。仅成功后读取。
+<a href=#258 id=258 data-nosnippet>258</a>            ///
+<a href=#259 id=259 data-nosnippet>259</a>            /// 成功返回 0。空输出返回 `-22`，没有设备返回 `-19`，设备忙或尚未复位返回 `-16`。失败不改输出。
+<a href=#260 id=260 data-nosnippet>260</a>            ///
+<a href=#261 id=261 data-nosnippet>261</a>            /// # Safety
+<a href=#262 id=262 data-nosnippet>262</a>            /// 保证输出位置可写。窗口必须在整个借用期间保持映射，不能另行占用同一设备。
+<a href=#263 id=263 data-nosnippet>263</a>            </span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#264 id=264 data-nosnippet>264</a>            </span><span class="kw">pub unsafe extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_gpu_open(out: <span class="kw-2">*mut *mut </span>u32) -&gt; i32 {
+<a href=#265 id=265 data-nosnippet>265</a>                <span class="comment">// 空的输出位置返回 EINVAL，只有取得 mmio 后才写输出。
+<a href=#266 id=266 data-nosnippet>266</a>                </span><span class="kw">if </span>out.is_null() {
+<a href=#267 id=267 data-nosnippet>267</a>                    <span class="kw">return </span>-<span class="number">22</span>;
+<a href=#268 id=268 data-nosnippet>268</a>                }
+<a href=#269 id=269 data-nosnippet>269</a>                SESSION
+<a href=#270 id=270 data-nosnippet>270</a>                    .with(
+<a href=#271 id=271 data-nosnippet>271</a>                        |session| <span class="kw">match unsafe </span>{ session.open_raw(oslab_gpu_mmio()) } {
+<a href=#272 id=272 data-nosnippet>272</a>                            <span class="prelude-val">Ok</span>(mmio) =&gt; {
+<a href=#273 id=273 data-nosnippet>273</a>                                <span class="kw">unsafe </span>{ out.write(mmio) };
+<a href=#274 id=274 data-nosnippet>274</a>                                <span class="number">0
+<a href=#275 id=275 data-nosnippet>275</a>                            </span>}
+<a href=#276 id=276 data-nosnippet>276</a>                            <span class="prelude-val">Err</span>(error) =&gt; error,
+<a href=#277 id=277 data-nosnippet>277</a>                        },
+<a href=#278 id=278 data-nosnippet>278</a>                    )
+<a href=#279 id=279 data-nosnippet>279</a>                    .unwrap_or_else(|error| error)
+<a href=#280 id=280 data-nosnippet>280</a>            }
+<a href=#281 id=281 data-nosnippet>281</a>            <span class="doccomment">/// 归还借用的原始 GPU 端点。
+<a href=#282 id=282 data-nosnippet>282</a>            ///
+<a href=#283 id=283 data-nosnippet>283</a>            /// - `mmio`  当前会话打开成功时取得的同一个寄存器首地址。先复位设备，再检查归还结果。
+<a href=#284 id=284 data-nosnippet>284</a>            ///
+<a href=#285 id=285 data-nosnippet>285</a>            /// 设备状态和两条队列的 QueueReady 都为 0 时成功，返回 0。地址不符返回 `-22`，尚未复位返回 `-16`，原借用仍有效。
+<a href=#286 id=286 data-nosnippet>286</a>            </span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#287 id=287 data-nosnippet>287</a>            </span><span class="kw">pub extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_gpu_close(mmio: <span class="kw-2">*mut </span>u32) -&gt; i32 {
+<a href=#288 id=288 data-nosnippet>288</a>                <span class="comment">// 指针比对和状态更新在同一次独占访问中完成。槽已占用时直接返回占用错误。
+<a href=#289 id=289 data-nosnippet>289</a>                </span>SESSION
+<a href=#290 id=290 data-nosnippet>290</a>                    .with(|session| session.close_raw(mmio))
+<a href=#291 id=291 data-nosnippet>291</a>                    .unwrap_or_else(|error| error)
+<a href=#292 id=292 data-nosnippet>292</a>            }
+<a href=#293 id=293 data-nosnippet>293</a>            <span class="doccomment">/// 独占 GPU 并启动显示服务。不能同时持有原始会话。
+<a href=#294 id=294 data-nosnippet>294</a>            ///
+<a href=#295 id=295 data-nosnippet>295</a>            /// 成功返回 0。重复启动或设备被占用返回 `-16`，无设备返回 `-19`，准备失败返回 `-5`。
+<a href=#296 id=296 data-nosnippet>296</a>            </span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#297 id=297 data-nosnippet>297</a>            </span><span class="kw">pub extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_display_start() -&gt; i32 {
+<a href=#298 id=298 data-nosnippet>298</a>                <span class="comment">// 在闭包内取得设备窗口，借用期间不能让另一入口接管设备。
+<a href=#299 id=299 data-nosnippet>299</a>                </span>SESSION
+<a href=#300 id=300 data-nosnippet>300</a>                    .with(|session| {
+<a href=#301 id=301 data-nosnippet>301</a>                        <span class="kw">unsafe </span>{ session.start(oslab_gpu_mmio()) }.map_or_else(|error| error, |<span class="kw">_</span>| <span class="number">0</span>)
+<a href=#302 id=302 data-nosnippet>302</a>                    })
+<a href=#303 id=303 data-nosnippet>303</a>                    .unwrap_or_else(|error| error)
+<a href=#304 id=304 data-nosnippet>304</a>            }
+<a href=#305 id=305 data-nosnippet>305</a>            <span class="doccomment">/// 停止显示，确认设备复位以后才归还 DMA 资源。
+<a href=#306 id=306 data-nosnippet>306</a>            ///
+<a href=#307 id=307 data-nosnippet>307</a>            /// 成功或原本未启动时返回 0。原始会话占用设备返回 `-16`，停止失败返回 `-5`，保留设备可能还在使用的内存。
+<a href=#308 id=308 data-nosnippet>308</a>            </span><span class="attr">#[<span class="kw">unsafe</span>(no_mangle)]
+<a href=#309 id=309 data-nosnippet>309</a>            </span><span class="kw">pub extern </span><span class="string">"C" </span><span class="kw">fn </span>oslab_display_stop() -&gt; i32 {
+<a href=#310 id=310 data-nosnippet>310</a>                <span class="comment">// 即使尚未启动显示也先取得槽，避免重入干扰正在进行的复位操作。
+<a href=#311 id=311 data-nosnippet>311</a>                </span>SESSION
+<a href=#312 id=312 data-nosnippet>312</a>                    .with(|session| session.stop().map_or_else(|error| error, |<span class="kw">_</span>| <span class="number">0</span>))
+<a href=#313 id=313 data-nosnippet>313</a>                    .unwrap_or_else(|error| error)
+<a href=#314 id=314 data-nosnippet>314</a>            }
+<a href=#315 id=315 data-nosnippet>315</a>            <span class="doccomment">/// 在一次独占借用中准备、复制并提交一帧。
+<a href=#316 id=316 data-nosnippet>316</a>            ///
+<a href=#317 id=317 data-nosnippet>317</a>            /// - `work`  显示服务就绪时执行一次，结果为 `Ok(结果)` 或 `Err(正错误号)`。驱动和帧切片都不能逃出闭包。
+<a href=#318 id=318 data-nosnippet>318</a>            ///
+<a href=#319 id=319 data-nosnippet>319</a>            /// 返回闭包的结果。会话冲突时返回 `Err(16)`，服务未就绪时返回 `Err(5)`，这两种情况都不执行闭包。
+<a href=#320 id=320 data-nosnippet>320</a>            </span><span class="kw">pub fn </span>with_display&lt;R&gt;(
+<a href=#321 id=321 data-nosnippet>321</a>                work: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$crate::VirtioGpu</span>&lt;<span class="lifetime">'static</span>, <span class="macro-nonterminal">$hal</span>&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;R, i64&gt;,
+<a href=#322 id=322 data-nosnippet>322</a>            ) -&gt; <span class="prelude-ty">Result</span>&lt;R, i64&gt; {
+<a href=#323 id=323 data-nosnippet>323</a>                <span class="comment">// with 的外层错误是负的会话错误码，向显示调用者返回前转成正数。
+<a href=#324 id=324 data-nosnippet>324</a>                // 闭包本身使用正错误号，因此问号只展开最外层 Result。
+<a href=#325 id=325 data-nosnippet>325</a>                </span>SESSION
+<a href=#326 id=326 data-nosnippet>326</a>                    .with(|session| session.with_display(work))
+<a href=#327 id=327 data-nosnippet>327</a>                    .map_err(|error| i64::from(-error))<span class="question-mark">?
+<a href=#328 id=328 data-nosnippet>328</a>            </span>}
+<a href=#329 id=329 data-nosnippet>329</a>        }
+<a href=#330 id=330 data-nosnippet>330</a>    };
+<a href=#331 id=331 data-nosnippet>331</a>}
+<a href=#332 id=332 data-nosnippet>332</a>
+<a href=#333 id=333 data-nosnippet>333</a><span class="doccomment">/// 用一页数组模拟寄存器，检查端点互斥、复位和回调重入。以下测试不建立真正的 GPU 队列。
+<a href=#334 id=334 data-nosnippet>334</a></span><span class="attr">#[cfg(test)]
+<a href=#335 id=335 data-nosnippet>335</a></span><span class="kw">mod </span>tests {
+<a href=#336 id=336 data-nosnippet>336</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#337 id=337 data-nosnippet>337</a>    <span class="kw">use </span>virtio_drivers::{BufferDirection, Hal};
+<a href=#338 id=338 data-nosnippet>338</a>    <span class="doccomment">/// 原始端点借用测试专用的 HAL，若意外发生 DMA 操作就使测试失败。
+<a href=#339 id=339 data-nosnippet>339</a>    </span><span class="kw">struct </span>NoDma;
+<a href=#340 id=340 data-nosnippet>340</a>    <span class="doccomment">/// 只为原始端点测试满足平台接口。各个 DMA 入口一旦执行就使测试失败。
+<a href=#341 id=341 data-nosnippet>341</a>    ///
+<a href=#342 id=342 data-nosnippet>342</a>    /// # Safety
+<a href=#343 id=343 data-nosnippet>343</a>    /// 这些方法在产生设备地址、解引用指针或转移所有权前就停止，不能把这个实现用于实际设备。
+<a href=#344 id=344 data-nosnippet>344</a>    </span><span class="kw">unsafe impl </span>Hal <span class="kw">for </span>NoDma {
+<a href=#345 id=345 data-nosnippet>345</a>        <span class="doccomment">/// 真实分配器接收页数及设备访问方向，返回设备地址和 CPU 指针。
+<a href=#346 id=346 data-nosnippet>346</a>        /// 原始会话不应分配内存，这两个形参用 `_` 忽略，误调立即触发 panic。
+<a href=#347 id=347 data-nosnippet>347</a>        </span><span class="kw">fn </span>dma_alloc(<span class="kw">_</span>: usize, <span class="kw">_</span>: BufferDirection) -&gt; (u64, NonNull&lt;u8&gt;) {
+<a href=#348 id=348 data-nosnippet>348</a>            <span class="comment">// 走到这里说明原始寄存器测试意外启动了请求队列或申请了缓冲区。
+<a href=#349 id=349 data-nosnippet>349</a>            </span><span class="macro">panic!</span>(<span class="string">"raw不分配DMA"</span>)
+<a href=#350 id=350 data-nosnippet>350</a>        }
+<a href=#351 id=351 data-nosnippet>351</a>        <span class="doccomment">/// 真实回收需要设备地址、CPU 原指针和原页数。测试中三项都用 `_` 忽略，误调触发 panic。
+<a href=#352 id=352 data-nosnippet>352</a>        ///
+<a href=#353 id=353 data-nosnippet>353</a>        /// # Safety
+<a href=#354 id=354 data-nosnippet>354</a>        /// 只有确认设备停止访问后，才能用同一次成功分配给出的三项信息归还内存。本替身不产生分配。
+<a href=#355 id=355 data-nosnippet>355</a>        </span><span class="kw">unsafe fn </span>dma_dealloc(<span class="kw">_</span>: u64, <span class="kw">_</span>: NonNull&lt;u8&gt;, <span class="kw">_</span>: usize) -&gt; i32 {
+<a href=#356 id=356 data-nosnippet>356</a>            <span class="comment">// 测试没有分配过页，不能把传入的地址交给真实分配器。
+<a href=#357 id=357 data-nosnippet>357</a>            </span><span class="macro">panic!</span>(<span class="string">"raw不释放DMA"</span>)
+<a href=#358 id=358 data-nosnippet>358</a>        }
+<a href=#359 id=359 data-nosnippet>359</a>        <span class="doccomment">/// 接口接收 MMIO 物理地址和字节数，返回 CPU 可访问的指针。
+<a href=#360 id=360 data-nosnippet>360</a>        /// 测试已经用数组提供寄存器，两个参数均用 `_` 忽略，误调触发 panic。
+<a href=#361 id=361 data-nosnippet>361</a>        ///
+<a href=#362 id=362 data-nosnippet>362</a>        /// # Safety
+<a href=#363 id=363 data-nosnippet>363</a>        /// 真实调用应提供已识别设备的完整区间并保证映射有效，不能把任意地址当作寄存器。
+<a href=#364 id=364 data-nosnippet>364</a>        </span><span class="kw">unsafe fn </span>mmio_phys_to_virt(<span class="kw">_</span>: u64, <span class="kw">_</span>: usize) -&gt; NonNull&lt;u8&gt; {
+<a href=#365 id=365 data-nosnippet>365</a>            <span class="comment">// 模拟寄存器已有可用的数组指针，无需建立新的地址映射。
+<a href=#366 id=366 data-nosnippet>366</a>            </span><span class="macro">panic!</span>(<span class="string">"不转换MMIO"</span>)
+<a href=#367 id=367 data-nosnippet>367</a>        }
+<a href=#368 id=368 data-nosnippet>368</a>        <span class="doccomment">/// 共享缓冲区时需传入切片指针和设备访问方向，得到设备地址。
+<a href=#369 id=369 data-nosnippet>369</a>        /// 原始会话不会提交描述符，这两个参数均用 `_` 忽略，误调触发 panic。
+<a href=#370 id=370 data-nosnippet>370</a>        ///
+<a href=#371 id=371 data-nosnippet>371</a>        /// # Safety
+<a href=#372 id=372 data-nosnippet>372</a>        /// 共享期间应保证原缓冲区存活，并按指定的方向约束读写。这个替身不发起共享。
+<a href=#373 id=373 data-nosnippet>373</a>        </span><span class="kw">unsafe fn </span>share(<span class="kw">_</span>: NonNull&lt;[u8]&gt;, <span class="kw">_</span>: BufferDirection) -&gt; u64 {
+<a href=#374 id=374 data-nosnippet>374</a>            <span class="comment">// 原始访问只操作寄存器，不该把内存地址写入设备队列。
+<a href=#375 id=375 data-nosnippet>375</a>            </span><span class="macro">panic!</span>(<span class="string">"raw不共享buffer"</span>)
+<a href=#376 id=376 data-nosnippet>376</a>        }
+<a href=#377 id=377 data-nosnippet>377</a>        <span class="doccomment">/// 结束共享需要原设备地址、切片指针和方向。三项均用 `_` 忽略，误调触发 panic。
+<a href=#378 id=378 data-nosnippet>378</a>        ///
+<a href=#379 id=379 data-nosnippet>379</a>        /// # Safety
+<a href=#380 id=380 data-nosnippet>380</a>        /// 只有设备已交回缓冲区，且三项与一次成功的共享相符时才能调用，不能重复解除。
+<a href=#381 id=381 data-nosnippet>381</a>        </span><span class="kw">unsafe fn </span>unshare(<span class="kw">_</span>: u64, <span class="kw">_</span>: NonNull&lt;[u8]&gt;, <span class="kw">_</span>: BufferDirection) {
+<a href=#382 id=382 data-nosnippet>382</a>            <span class="comment">// 本测试没有任何已交给设备的缓冲区，回收请求本身就说明流程有误。
+<a href=#383 id=383 data-nosnippet>383</a>            </span><span class="macro">panic!</span>(<span class="string">"raw不回收buffer"</span>)
+<a href=#384 id=384 data-nosnippet>384</a>        }
+<a href=#385 id=385 data-nosnippet>385</a>    }
+<a href=#386 id=386 data-nosnippet>386</a>    <span class="kw">impl </span>PollPlatform <span class="kw">for </span>NoDma {
+<a href=#387 id=387 data-nosnippet>387</a>        <span class="doccomment">/// 测试直接改写模拟寄存器，无须等待宿主处理请求，此回调立即返回。
+<a href=#388 id=388 data-nosnippet>388</a>        </span><span class="kw">fn </span>poll_yield() {
+<a href=#389 id=389 data-nosnippet>389</a>            <span class="comment">// 数组写入立即可见，此处无需切换到其他任务。
+<a href=#390 id=390 data-nosnippet>390</a>        </span>}
+<a href=#391 id=391 data-nosnippet>391</a>    }
+<a href=#392 id=392 data-nosnippet>392</a>
+<a href=#393 id=393 data-nosnippet>393</a>    <span class="doccomment">/// 初始空闲可重复停止，空设备地址不能启动原始或显示会话。
+<a href=#394 id=394 data-nosnippet>394</a>    </span><span class="attr">#[test]
+<a href=#395 id=395 data-nosnippet>395</a>    </span><span class="kw">fn </span>idle_stop_and_missing_device() {
+<a href=#396 id=396 data-nosnippet>396</a>        <span class="kw">let </span><span class="kw-2">mut </span>session = Session::&lt;NoDma&gt;::new();
+<a href=#397 id=397 data-nosnippet>397</a>        <span class="comment">// 连续停止两次验证空闲操作可重复，再用空指针模拟内核没有发现 GPU。
+<a href=#398 id=398 data-nosnippet>398</a>        </span><span class="macro">assert_eq!</span>(session.stop(), <span class="prelude-val">Ok</span>(()));
+<a href=#399 id=399 data-nosnippet>399</a>        <span class="macro">assert_eq!</span>(session.stop(), <span class="prelude-val">Ok</span>(()));
+<a href=#400 id=400 data-nosnippet>400</a>        <span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ session.open_raw(ptr::null_mut()) }, <span class="prelude-val">Err</span>(ENODEV));
+<a href=#401 id=401 data-nosnippet>401</a>        <span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ session.start(ptr::null_mut()) }, <span class="prelude-val">Err</span>(ENODEV));
+<a href=#402 id=402 data-nosnippet>402</a>    }
+<a href=#403 id=403 data-nosnippet>403</a>
+<a href=#404 id=404 data-nosnippet>404</a>    <span class="doccomment">/// 1024 个 32 位字模拟一页寄存器，检查抢占失败时原持有人不变。
+<a href=#405 id=405 data-nosnippet>405</a>    </span><span class="attr">#[test]
+<a href=#406 id=406 data-nosnippet>406</a>    </span><span class="kw">fn </span>raw_conflicts_preserve_the_owner() {
+<a href=#407 id=407 data-nosnippet>407</a>        <span class="kw">let </span><span class="kw-2">mut </span>regs = [<span class="number">0_u32</span>; <span class="number">1024</span>];
+<a href=#408 id=408 data-nosnippet>408</a>        <span class="kw">let </span>mmio = regs.as_mut_ptr();
+<a href=#409 id=409 data-nosnippet>409</a>        <span class="kw">let </span><span class="kw-2">mut </span>session = Session::&lt;NoDma&gt;::new();
+<a href=#410 id=410 data-nosnippet>410</a>        <span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ session.open_raw(mmio) }, <span class="prelude-val">Ok</span>(mmio));
+<a href=#411 id=411 data-nosnippet>411</a>        <span class="comment">// 显示启动、显示停止和第二次原始打开都不能夺走 mmio。传错地址也不能关闭它。
+<a href=#412 id=412 data-nosnippet>412</a>        </span><span class="macro">assert_eq!</span>(session.stop(), <span class="prelude-val">Err</span>(EBUSY));
+<a href=#413 id=413 data-nosnippet>413</a>        <span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ session.start(mmio) }, <span class="prelude-val">Err</span>(EBUSY));
+<a href=#414 id=414 data-nosnippet>414</a>        <span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ session.open_raw(mmio) }, <span class="prelude-val">Err</span>(EBUSY));
+<a href=#415 id=415 data-nosnippet>415</a>        <span class="macro">assert_eq!</span>(session.close_raw(ptr::null_mut()), EINVAL);
+<a href=#416 id=416 data-nosnippet>416</a>        <span class="comment">// 只有原窗口可以归还一次。成功后会话应回到空闲，第二次归还同一地址无效。
+<a href=#417 id=417 data-nosnippet>417</a>        </span><span class="macro">assert_eq!</span>(session.close_raw(mmio), <span class="number">0</span>);
+<a href=#418 id=418 data-nosnippet>418</a>        <span class="macro">assert_eq!</span>(session.stop(), <span class="prelude-val">Ok</span>(()));
+<a href=#419 id=419 data-nosnippet>419</a>        <span class="macro">assert_eq!</span>(session.close_raw(mmio), EINVAL);
+<a href=#420 id=420 data-nosnippet>420</a>    }
+<a href=#421 id=421 data-nosnippet>421</a>
+<a href=#422 id=422 data-nosnippet>422</a>    <span class="doccomment">/// Status 中 DRIVER_OK 的掩码为 4。状态未清零时，原始持有人无法交还设备。
+<a href=#423 id=423 data-nosnippet>423</a>    </span><span class="attr">#[test]
+<a href=#424 id=424 data-nosnippet>424</a>    </span><span class="kw">fn </span>unfinished_reset_keeps_raw_ownership() {
+<a href=#425 id=425 data-nosnippet>425</a>        <span class="kw">let </span><span class="kw-2">mut </span>regs = [<span class="number">0_u32</span>; <span class="number">1024</span>];
+<a href=#426 id=426 data-nosnippet>426</a>        <span class="kw">let </span>mmio = regs.as_mut_ptr();
+<a href=#427 id=427 data-nosnippet>427</a>        <span class="kw">let </span><span class="kw-2">mut </span>session = Session::&lt;NoDma&gt;::new();
+<a href=#428 id=428 data-nosnippet>428</a>        <span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ session.open_raw(mmio) }, <span class="prelude-val">Ok</span>(mmio));
+<a href=#429 id=429 data-nosnippet>429</a>        <span class="comment">// 用 0x70 字节偏移写入 DRIVER_OK，模拟设备仍在处理前一会话的工作。
+<a href=#430 id=430 data-nosnippet>430</a>        </span><span class="kw">unsafe </span>{ ptr::write_volatile(mmio.add(<span class="number">0x70 </span>/ <span class="number">4</span>), <span class="number">4</span>) };
+<a href=#431 id=431 data-nosnippet>431</a>        <span class="macro">assert_eq!</span>(session.close_raw(mmio), EBUSY);
+<a href=#432 id=432 data-nosnippet>432</a>        <span class="macro">assert_eq!</span>(session.stop(), <span class="prelude-val">Err</span>(EBUSY));
+<a href=#433 id=433 data-nosnippet>433</a>        <span class="comment">// 先前的关闭失败没有撤销原借用。将 Status 清零，才可以用同一地址成功归还。
+<a href=#434 id=434 data-nosnippet>434</a>        </span><span class="kw">unsafe </span>{ ptr::write_volatile(mmio.add(<span class="number">0x70 </span>/ <span class="number">4</span>), <span class="number">0</span>) };
+<a href=#435 id=435 data-nosnippet>435</a>        <span class="macro">assert_eq!</span>(session.close_raw(mmio), <span class="number">0</span>);
+<a href=#436 id=436 data-nosnippet>436</a>    }
+<a href=#437 id=437 data-nosnippet>437</a>
+<a href=#438 id=438 data-nosnippet>438</a>    <span class="doccomment">/// 在已独占的闭包中再次进入同一槽会报告 EBUSY，退出后仍可访问。
+<a href=#439 id=439 data-nosnippet>439</a>    </span><span class="attr">#[test]
+<a href=#440 id=440 data-nosnippet>440</a>    </span><span class="kw">fn </span>reentrant_call_returns_busy() {
+<a href=#441 id=441 data-nosnippet>441</a>        <span class="kw">let </span>slot = SessionSlot::&lt;NoDma&gt;::new();
+<a href=#442 id=442 data-nosnippet>442</a>        <span class="comment">// 外层拿到槽，内层立刻收到 EBUSY。外层返回后 Drop 清除标记，下一次调用能成功。
+<a href=#443 id=443 data-nosnippet>443</a>        </span><span class="macro">assert_eq!</span>(slot.with(|<span class="kw">_</span>| slot.with(|<span class="kw">_</span>| ())), <span class="prelude-val">Ok</span>(<span class="prelude-val">Err</span>(EBUSY)));
+<a href=#444 id=444 data-nosnippet>444</a>        <span class="macro">assert_eq!</span>(slot.with(|session| session.stop()), <span class="prelude-val">Ok</span>(<span class="prelude-val">Ok</span>(())));
+<a href=#445 id=445 data-nosnippet>445</a>    }
+<a href=#446 id=446 data-nosnippet>446</a>}
+</code></pre></div></section></main></body></html>

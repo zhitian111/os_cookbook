@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验三　下一条指令在哪里 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab3</div>
+  <div class="headline"><h1>实验三　下一条指令在哪里</h1><a class="primary" href="../../rustdoc/oslab_lab3/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel/stages/lab3</code></p>
+  <div class="columns"><article><p>同样从 U 态回到内核，遇到未知系统调用、时钟中断和 <code>exit</code>，三次返回该把 <code>sepc</code> 设成什么？</p>
+<h2>第一次进入用户态</h2>
+<p><a class="" href="#changes">上一阶段</a>已经建好了私有页表。那时我们用内核函数读用户地址。这次让处理器从用户页取指，沿三处源码走一遍。</p>
+<ol><li><a class="file" href="memory_api.rs.html">memory_api.rs</a> 中的 <code>oslab_space_execute</code> 接受已经建好的地址空间、入口和栈顶。<a class="file" href="user_entry.rs.html">user_entry.rs</a> 的 <code>execute_root</code> 另备一段内核栈，供从 U 态陷入时使用。
+</li><li><a class="file" href="raw_user.S.html">raw_user.S</a> 保存内核调用者的现场，换页表，准备用户栈，执行 <code>sret</code>。
+</li><li>陷入后，<a class="file" href="trap.S.html">trap.S</a> 把寄存器存进陷阱帧。跟着 <a class="file" href="trap.rs.html">trap.rs</a> 找到 <a class="file" href="user_entry.rs.html">user_entry.rs</a> 中的 <code>handle</code>，看它怎样改这份现场。</li></ol>
+<h2>三种去向</h2>
+<ul><li>遇到未知的系统调用，把 <code>-38</code> 写进 <code>a0</code>。<code>sepc</code> 加 4，跨过这条 <code>ecall</code>。如果漏了这一步，会发生什么？
+</li><li>收到时钟中断，解除本次定时，保持 <code>sepc</code> 原值。被打断的计算还要继续。
+</li><li>收到 <code>exit</code>，<code>finish</code> 换回原页表，把返回点改成 <code>oslab_raw_user_resume</code>。这次要接着执行的是调用者的内核代码。</li></ul>
+<p>在本目录执行 <code>make build</code>，再用 <code>make judge</code> 选实验三。六项都完成后，回到 <code>lab4</code>，把物理页和 Sv39 两组用例一起跑。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab4-map 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+15</span> <span class="less">−1</span> <a class="enhanced delta" href="diagnostic.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+12</span> <span class="less">−118</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="memory_api.rs.html">memory_api.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+25</span> <span class="less">−1</span> <a class="enhanced delta" href="memory_api.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+61</span> </div></li><li><div><a class="file" href="time.rs.html">time.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+13</span> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+43</span> <span class="less">−12</span> <a class="enhanced delta" href="trap.S.html#diff">看改动</a></div></li><li><div><a class="file" href="trap.rs.html">trap.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+18</span> <span class="less">−31</span> <a class="enhanced delta" href="trap.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="user_entry.rs.html">user_entry.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+169</span> </div></li><li><div><a class="file" href="physical_pages.rs.html">physical_pages.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="sv39.rs.html">sv39.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.rs.html">user_copy.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab4-map/index.html">上一步　实验四　同一个地址，两个字母</a><a class="" href="../lab4/index.html">下一步　实验四　页可以交给谁</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

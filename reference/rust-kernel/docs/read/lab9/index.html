@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验九　删掉 notes 以后 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab9</div>
+  <div class="headline"><h1>实验九　删掉 notes 以后</h1><a class="primary" href="../../rustdoc/oslab_lab9/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel/stages/lab9</code></p>
+  <div class="columns"><article><p>用户程序读到了刚写入的 19 个字节。删掉文件，再用原来的名字读一次，会得到空文件还是错误码？</p>
+<h2>先用一份可写的镜像</h2>
+<p>先让 <code>files</code> 写文件，等它退出再让 <code>cat</code> 读。<a class="file" href="main.rs.html">main.rs</a> 从 <code>__ramdisk_start</code> 取到可写镜像，长度只算到 <code>__ramdisk_used_end</code>。</p>
+<p>在本目录执行 <code>make build</code> 和 <code>make run</code>。第一次读回的是 <code>Hello from MiniFS!</code>，还有末尾的换行。删除后返回 <code>-2</code>。重新创建同名文件，才又能读到 19 个字节。</p>
+<h2>文件是空的，还是已经删了</h2>
+<p><a class="" href="#changes">和挂载练习对照</a>，这次把用户传来的文件名交给了 <a class="file" href="minifs_user.rs.html">文件调用</a>。想想这两次读的结果。先创建空文件，读到 0 字节。再删除它，原来的名字仍在用户内存里，再读却返回 <code>-2</code>。</p>
+<h2>同一个文件，再让 cat 读一次</h2>
+<p><code>files</code> 删除后又重建了 <code>notes</code>。在它退出后，我们用实验七的办法给 <code>cat</code> 传入文件名。这次 <code>cat</code> 能读到刚写的内容，退出值从实验五的 2 变成了 0。两次运行之间没有换过镜像。</p>
+<p>指导书还给了一种试法。把入口里的 <code>&quot;files&quot;</code> 换成 <code>&quot;files-rw&quot;</code>，保留后面的 <code>&quot;cat-notes&quot;</code>，重新构建并启动。这回写入者在第一次读回后就退出。串口上还能看到两行 <code>Hello from MiniFS!</code> 吗？观察“删除后再读”那行有没有消失。</p>
+<p>等 <code>cat</code> 也退出，入口才卸载课程镜像，调用实验九的测试。35 个基础用例中，26 个在上一步已经做过。新加的 8 个 C 程序和 1 个 Rust 程序各用一张小镜像，都调用同一个内核的文件接口。</p>
+<h2>选做　查文件、遍历目录和改名</h2>
+<p>这个阶段的参考内核在基础入口返回后，另调 <code>oslab_judge_lab_9_group_extensions_testcase()</code>。执行 <code>make judge</code>，选择整个实验九会看到 35 个基础用例和 11 个选做用例。只想查后面 11 项时，展开实验九，选“查询、遍历和改名（选做）”。</p>
+<p>先看 <code>dir.holes</code>。从槽号 1 开始找，如果这个槽空着，下一次应该从哪里接着查？再看 <code>rename.in-place</code>。把 <code>seed</code> 改成 <code>x</code> 以后，原先的三个字节为什么仍然能从同一个槽里读出来？</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab9-mount 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+24</span> <span class="less">−47</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="minifs.rs.html">minifs.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+128</span> <span class="less">−3</span> <a class="enhanced delta" href="minifs.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="minifs_user.rs.html">minifs_user.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+135</span> <span class="less">−2</span> <a class="enhanced delta" href="minifs_user.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="syscall.rs.html">syscall.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+5</span> <a class="enhanced delta" href="syscall.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="argv_stack.rs.html">argv_stack.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf_loader.rs.html">elf_loader.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf_validate.rs.html">elf_validate.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="kernel_api.rs.html">kernel_api.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory_api.rs.html">memory_api.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="mq.rs.html">mq.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.rs.html">physical_pages.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="sleep.rs.html">sleep.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="stdio.rs.html">stdio.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="sv39.rs.html">sv39.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.rs.html">task.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="time.rs.html">time.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.rs.html">trap.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_brk.rs.html">user_brk.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.rs.html">user_copy.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_entry.rs.html">user_entry.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab9-mount/index.html">上一步　实验九　先从内存盘里找到 cat</a><a class="" href="../lab10/index.html">下一步　实验十　同一个名字，两种打开方式</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

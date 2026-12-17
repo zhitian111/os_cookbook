@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验八　为什么收发双方各要一条队列 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab8</div>
+  <div class="headline"><h1>实验八　为什么收发双方各要一条队列</h1><a class="primary" href="../../rustdoc/oslab_lab8/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel/stages/lab8</code></p>
+  <div class="columns"><article><p>B 刚把 <code>ping</code> 放进队列，正好还有时间继续运行。如果它立刻从同一条队列里取应答，会取到谁发的消息？</p>
+<h2>一条队列也能收发</h2>
+<p>在本目录运行 <code>make build</code> 和 <code>make run</code>。<a class="file" href="main.rs.html">main.rs</a> 先跑 <code>mq-fifo</code>。这里始终只有一个任务，它先投进 A、B，再把它们依次取走。队列只管先后顺序，发送者也可以从里面收信。</p>
+<h2>让接收者先等</h2>
+<p>再看 <code>mq</code>。A 在第一条空队列上等 <code>ping</code>。B 发出 <code>ping</code>，去另一条队列等 <code>pong</code>。A 得到处理器后，才会读消息、发应答。两边的任务号可能变，消息的来处应该能对上。</p>
+<p>在 <a class="file" href="mq.rs.html">mq.rs</a> 中沿着 <code>receive</code> 找两处。队列空着时，接收者怎么把处理器让给 <a class="file" href="task.rs.html">task.rs</a> 中的其他任务？队列里有消息，但用户缓冲区放不下完整的 96 字节时，下一次再收还能不能拿到同一条消息？</p>
+<p><a class="" href="#changes">从实验四补验到这里</a>增加了消息队列。用 <code>make judge</code> 选实验八，六个用例各用 C、Rust 用户程序跑一次。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab4-abi 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+10</span> <span class="less">−4</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="mq.rs.html">mq.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+291</span> </div></li><li><div><a class="file" href="syscall.rs.html">syscall.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+2</span> <a class="enhanced delta" href="syscall.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="task.rs.html">task.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+17</span> <span class="less">−1</span> <a class="enhanced delta" href="task.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="argv_stack.rs.html">argv_stack.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf_loader.rs.html">elf_loader.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf_validate.rs.html">elf_validate.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="kernel_api.rs.html">kernel_api.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory_api.rs.html">memory_api.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.rs.html">physical_pages.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="sleep.rs.html">sleep.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="stdio.rs.html">stdio.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="sv39.rs.html">sv39.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="time.rs.html">time.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.rs.html">trap.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_brk.rs.html">user_brk.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.rs.html">user_copy.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_entry.rs.html">user_entry.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab4-abi/index.html">上一步　实验四　第二个字符去哪儿了</a><a class="" href="../lab9-mount/index.html">下一步　实验九　先从内存盘里找到 cat</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

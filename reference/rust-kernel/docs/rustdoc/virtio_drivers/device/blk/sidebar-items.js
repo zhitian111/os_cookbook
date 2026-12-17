@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["QUEUE","QUEUE_SIZE","SECTOR_SIZE","SUPPORTED_FEATURES"],"enum":["ReqType"],"struct":["BlkConfig","BlkFeature","BlkReq","BlkResp","RespStatus","VirtIOBlk"]};

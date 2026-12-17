@@ -1,0 +1,309 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Rust 固定堆的 C 实现: reference/rust-kernel/lib/heap/core/heap.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">Rust 固定堆的 C 实现
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('heap_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">heap.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>Rust 的固定堆通过 bindings.rs 调用这四个函数。内核入口使用上层的 heap 模块。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stdbool.h&gt;</code><br />
+<code>#include &lt;stddef.h&gt;</code><br />
+</div>
+<p><a href="heap_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:a3f7e116fefb894466d95113d115d8ade" id="r_a3f7e116fefb894466d95113d115d8ade"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a3f7e116fefb894466d95113d115d8ade">OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT</a>&#160;&#160;&#160;((size_t)16)</td></tr>
+<tr class="memdesc:a3f7e116fefb894466d95113d115d8ade"><td class="mdescLeft">&#160;</td><td class="mdescRight">传 0 时采用的默认对齐，也是 C 接口允许显式指定的最小对齐字节数。  <br /></td></tr>
+<tr class="memitem:ab1b4f46c8be9163e21b1f0b4c13215c4" id="r_ab1b4f46c8be9163e21b1f0b4c13215c4"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab1b4f46c8be9163e21b1f0b4c13215c4">OSLAB_KERNEL_HEAP_MAX_ALIGNMENT</a>&#160;&#160;&#160;((size_t)4096)</td></tr>
+<tr class="memdesc:ab1b4f46c8be9163e21b1f0b4c13215c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">对齐上限为一页，单位是字节。整块申请的长度本身可以大于一页。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:afa9887484e0702370281a7e983426a97" id="r_afa9887484e0702370281a7e983426a97"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#afa9887484e0702370281a7e983426a97">oslab_heap_initialize</a> (void)</td></tr>
+<tr class="memdesc:afa9887484e0702370281a7e983426a97"><td class="mdescLeft">&#160;</td><td class="mdescRight">启动汇编建立高半区映射后调用一次，从链接符号取得堆边界并建立空闲链表。  <br /></td></tr>
+<tr class="memitem:a0e30dbf7a583f2445ac3930c21dec4b9" id="r_a0e30dbf7a583f2445ac3930c21dec4b9"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#a0e30dbf7a583f2445ac3930c21dec4b9">oslab_heap_alloc</a> (size_t size, size_t alignment)</td></tr>
+<tr class="memdesc:a0e30dbf7a583f2445ac3930c21dec4b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">从链表头开始，找到第一个能容纳块头、对齐填充和请求内容的空闲块。  <br /></td></tr>
+<tr class="memitem:a29721d3fdff9c3a54c39e52a274064e6" id="r_a29721d3fdff9c3a54c39e52a274064e6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a29721d3fdff9c3a54c39e52a274064e6">oslab_heap_free</a> (void *pointer)</td></tr>
+<tr class="memdesc:a29721d3fdff9c3a54c39e52a274064e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">按原始分配记录归还整块内存，包括块头和两端的对齐填充。  <br /></td></tr>
+<tr class="memitem:aed49f542b771c320850c332c4ded0694" id="r_aed49f542b771c320850c332c4ded0694"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#aed49f542b771c320850c332c4ded0694">oslab_heap_usable_bytes</a> (void)</td></tr>
+<tr class="memdesc:aed49f542b771c320850c332c4ded0694"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询初始化时登记的堆总容量，分配、切块和合并都不改变它。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>Rust 的固定堆通过 bindings.rs 调用这四个函数。内核入口使用上层的 heap 模块。 </p>
+
+<p class="definition">在文件 <a class="el" href="heap_8h_source.html">heap.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a3f7e116fefb894466d95113d115d8ade" name="a3f7e116fefb894466d95113d115d8ade"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3f7e116fefb894466d95113d115d8ade">&#9670;&#160;</a></span>OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT&#160;&#160;&#160;((size_t)16)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>传 0 时采用的默认对齐，也是 C 接口允许显式指定的最小对齐字节数。 </p>
+
+<p class="definition">在文件 <a class="el" href="heap_8h_source.html">heap.h</a> 第 <a class="el" href="heap_8h_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab1b4f46c8be9163e21b1f0b4c13215c4" name="ab1b4f46c8be9163e21b1f0b4c13215c4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab1b4f46c8be9163e21b1f0b4c13215c4">&#9670;&#160;</a></span>OSLAB_KERNEL_HEAP_MAX_ALIGNMENT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_KERNEL_HEAP_MAX_ALIGNMENT&#160;&#160;&#160;((size_t)4096)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>对齐上限为一页，单位是字节。整块申请的长度本身可以大于一页。 </p>
+
+<p class="definition">在文件 <a class="el" href="heap_8h_source.html">heap.h</a> 第 <a class="el" href="heap_8h_source.html#l00013">13</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a0e30dbf7a583f2445ac3930c21dec4b9" name="a0e30dbf7a583f2445ac3930c21dec4b9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0e30dbf7a583f2445ac3930c21dec4b9">&#9670;&#160;</a></span>oslab_heap_alloc()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * oslab_heap_alloc </td>
+          <td>(</td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>alignment</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从链表头开始，找到第一个能容纳块头、对齐填充和请求内容的空闲块。 </p>
+<p>例如，块起点已经按 16 字节对齐，申请 13 字节，要求 16 字节对齐。 在 RV64 上，块头占 24 字节。按下面的偏移摆放，下一块仍从 16 的倍数开始。</p>
+<pre class="fragment">* 0       8                       32           45   48
+* |  pad  |        header         |  payload   |pad | next ...
+* </pre><p>返回的是偏移 32 的地址。释放时要从偏移 0 开始归还整整 48 字节。</p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">size</td><td>需要的字节数，必须大于零。返回的内存未经初始化。 </td></tr>
+    <tr><td class="paramname">alignment</td><td>返回地址的字节对齐。传 0 采用默认值 16，否则须为 16 到 4096 之间的 2 的幂。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回至少可用 size 字节的首指针。堆未就绪、参数无效或无块能容纳请求时返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00162">162</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a29721d3fdff9c3a54c39e52a274064e6" name="a29721d3fdff9c3a54c39e52a274064e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29721d3fdff9c3a54c39e52a274064e6">&#9670;&#160;</a></span>oslab_heap_free()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void oslab_heap_free </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>pointer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按原始分配记录归还整块内存，包括块头和两端的对齐填充。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pointer</td><td>本堆分配且尚未归还的原指针。NULL 无操作。归还后不可再访问原内存。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00300">300</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afa9887484e0702370281a7e983426a97" name="afa9887484e0702370281a7e983426a97"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa9887484e0702370281a7e983426a97">&#9670;&#160;</a></span>oslab_heap_initialize()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_heap_initialize </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>启动汇编建立高半区映射后调用一次，从链接符号取得堆边界并建立空闲链表。 </p>
+<dl class="section return"><dt>返回</dt><dd>首次初始化成功返回 true。布局错误或重复调用返回 false，保留原有分配。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00122">122</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aed49f542b771c320850c332c4ded0694" name="aed49f542b771c320850c332c4ded0694"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed49f542b771c320850c332c4ded0694">&#9670;&#160;</a></span>oslab_heap_usable_bytes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t oslab_heap_usable_bytes </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询初始化时登记的堆总容量，分配、切块和合并都不改变它。 </p>
+<dl class="section return"><dt>返回</dt><dd>初始化前返回 0，之后返回包含块头和填充开销在内的总字节数。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00335">335</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_c139510d3724d4980fc2172ecdbedc13.html">rust-kernel</a></li><li class="navelem"><a href="dir_2dd603a738e7581c98d4c397ec8bbc1e.html">lib</a></li><li class="navelem"><a href="dir_34ec28aa2b127776d3dac9b326084ab8.html">heap</a></li><li class="navelem"><a href="dir_952ae7a7d183a3cfeb353789209ad9d1.html">core</a></li><li class="navelem"><a href="heap_8h.html">heap.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

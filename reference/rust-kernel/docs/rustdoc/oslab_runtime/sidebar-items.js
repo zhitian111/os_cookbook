@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["oslab_kernel_panic","oslab_main","oslab_unimplemented"],"mod":["state"],"static":["oslab_firmware_dtb_phys"],"type":["OslabMain"]};

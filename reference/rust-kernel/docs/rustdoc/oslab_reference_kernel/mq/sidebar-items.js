@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["SLOTS"],"fn":["available","complete_task","create","destroy","dispatch","foreground_parent","live","on_task_exit","oslab_mq_create","oslab_mq_destroy","oslab_mq_send","receive","reserve_completion","send","user_message","validate_completion"],"static":["QUEUES"],"struct":["Completion","Queue"],"type":["Message","Queues","Record"]};

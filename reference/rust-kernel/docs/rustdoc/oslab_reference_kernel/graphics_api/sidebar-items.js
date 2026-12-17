@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["allocate","gpa","oslab_dma_ops","oslab_gpu_mmio","owner","pin","release","unpin","with_table","yield_now"],"static":["OPS","TABLE"],"struct":["Table"]};

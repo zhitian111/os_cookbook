@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_BUFFER_LEN","MIN_BUFFER_LEN","QUEUE_RECEIVE","QUEUE_TRANSMIT","SUPPORTED_FEATURES"],"mod":["dev","dev_raw","net_buf"],"struct":["Config","Features","Flags","GsoType","InterruptStatus","Status","VirtioNetHdr","VirtioNetHdrLegacy"],"type":["EthernetAddress"]};

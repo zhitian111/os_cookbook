@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Direction","Error"],"fn":["copy","copy_in","copy_out","validate"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["A","D","DEVICE_PAGES","LEAF","PPN","R","U","USER_END","USER_START","V","W","X"],"enum":["Error"],"fn":["activate_boot","activate_satp","alloc_table","empty","entry","free_table","pointer","read","table_physical","valid_user_page","vpn","write"],"static":["__boot_page_tables_start"],"struct":["PathEntry","Permissions","Space","Translation"]};

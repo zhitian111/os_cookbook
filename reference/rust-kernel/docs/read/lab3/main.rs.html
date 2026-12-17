@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab3 / main.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验三　下一条指令在哪里</a> / lab3</div>
+  <div class="headline"><h1>main.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab4-map 比较　<span class="more">+12</span> <span class="less">−118</span></span><nav aria-label="相邻版本"><a class="" href="../lab4-map/main.rs.html">上一步 lab4-map</a><a class="" href="../lab4/main.rs.html">下一步 lab4</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>#![no_std]
+</code></span><span class="line del comment" id="old2"><a href="#old2" tabindex="-1" data-n="2" aria-label="删除第 2 行"></a><code>//! 仍在 S 态。换一次根表，在两个空间里读同一地址，再试一次跨页写。
+</code></span><span class="line ins comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="新增第 2 行"></a><code>//! 用实验四的页表进入 U 态。每个短程序结束后都要回到内核调用处。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>extern crate alloc;
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>use core::panic::PanicInfo;
+</code></span><span class="line far" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>pub use oslab_abi as abi;
+</code></span><span class="line far" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>pub use oslab_console as console;
+</code></span><span class="line far" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>pub use oslab_kernel_heap as heap;
+</code></span><span class="line far" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>pub use oslab_runtime as runtime;
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>pub use oslab_sbi as sbi;
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>mod diagnostic;
+</code></span><span class="line del" id="old14"><a href="#old14" tabindex="-1" data-n="14" aria-label="删除第 14 行"></a><code>#[path = &quot;../../../lib/lab_api.rs&quot;]
+</code></span><span class="line del" id="old15"><a href="#old15" tabindex="-1" data-n="15" aria-label="删除第 15 行"></a><code>pub mod lab_api;
+</code></span><span class="line del" id="old16"><a href="#old16" tabindex="-1" data-n="16" aria-label="删除第 16 行"></a><code>#[path = &quot;../../../config/platform.rs&quot;]
+</code></span><span class="line del" id="old17"><a href="#old17" tabindex="-1" data-n="17" aria-label="删除第 17 行"></a><code>pub mod platform;
+</code></span><span class="line del" id="old18"><a href="#old18" tabindex="-1" data-n="18" aria-label="删除第 18 行"></a><code>mod uart;
+</code></span><span class="line del" id="old19"><a href="#old19" tabindex="-1" data-n="19" aria-label="删除第 19 行"></a><code>mod trap;
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>mod physical_pages;
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>pub mod pages {
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>    include!(concat!(env!(&quot;OSLAB_TEACHING_DIR&quot;), &quot;/pages-rust.rs&quot;));
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>}
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>mod sv39;
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>mod memory_api;
+</code></span><span class="line ins" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="新增第 20 行"></a><code>mod time;
+</code></span><span class="line ins" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="新增第 21 行"></a><code>mod trap;
+</code></span><span class="line ins" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="新增第 22 行"></a><code>mod uart;
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>mod user_copy;
+</code></span><span class="line ins" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="新增第 24 行"></a><code>mod user_entry;
+</code></span><span class="line ins" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="新增第 25 行"></a><code>#[path = &quot;../../../lib/lab_api.rs&quot;]
+</code></span><span class="line ins" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="新增第 26 行"></a><code>pub mod lab_api;
+</code></span><span class="line ins" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="新增第 27 行"></a><code>#[path = &quot;../../../config/platform.rs&quot;]
+</code></span><span class="line ins" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="新增第 28 行"></a><code>pub mod platform;
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>/// 把 `text` 的 UTF-8 字节依次送往串口。一个汉字可以占多个字节，函数不会自动换行。
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>fn uart_write(text: &amp;str) {
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>    // 用字节切片保留 UTF-8 的原始编码，串口无需识别字符边界。
+</code></span><span class="line far" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    uart::write(text.as_bytes());
+</code></span><span class="line far" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>}
+</code></span><span class="line far" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>
+</code></span><span class="line far comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>/// 等串口移出最后一个字节，保证紧接着关机也不会丢掉尾部日志。
+</code></span><span class="line far" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>fn uart_flush() {
+</code></span><span class="line far comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>    // 等待的是发送线路完全空闲，而非刚好又能写入一个字节。
+</code></span><span class="line far" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    uart::flush();
+</code></span><span class="line far" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>}
+</code></span><span class="line far" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>
+</code></span><span class="line far comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>/// 先排空输出再请固件关机。只有请求失败才会继续打印错误号的绝对值，并进入停机路径。
+</code></span><span class="line far" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>fn shutdown() -&gt; ! {
+</code></span><span class="line far" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>    uart_flush();
+</code></span><span class="line far comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>    // 请求正常关机。能执行到下一行说明固件已经返回，下面保留错误码供排查。
+</code></span><span class="line far" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    let result = sbi::oslab_sbi_system_reset(0, 0);
+</code></span><span class="line far" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    uart_write(&quot;OSLAB_SHUTDOWN_RETURNED error=&quot;);
+</code></span><span class="line far" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    diagnostic::decimal(result.error.unsigned_abs());
+</code></span><span class="line far" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    uart_write(&quot;\n&quot;);
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    uart_flush();
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    runtime::oslab_kernel_panic()
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>}
+</code></span><span class="line del" id="old51"><a href="#old51" tabindex="-1" data-n="51" aria-label="删除第 51 行"></a><code>use core::{ffi::c_void, ptr};
+</code></span><span class="line del" id="old52"><a href="#old52" tabindex="-1" data-n="52" aria-label="删除第 52 行"></a><code>use lab_api::{oslab_space_copy_in as read_bytes, oslab_space_copy_out as write_bytes};
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>
+</code></span><span class="line del comment" id="old54"><a href="#old54" tabindex="-1" data-n="54" aria-label="删除第 54 行"></a><code>/// 在相同地址写入两个字母，检查 `a` 和 `b` 各自读到自己的内容。
+</code></span><span class="line del comment" id="old55"><a href="#old55" tabindex="-1" data-n="55" aria-label="删除第 55 行"></a><code>///
+</code></span><span class="line del comment" id="old56"><a href="#old56" tabindex="-1" data-n="56" aria-label="删除第 56 行"></a><code>/// # Safety
+</code></span><span class="line del comment" id="old57"><a href="#old57" tabindex="-1" data-n="57" aria-label="删除第 57 行"></a><code>/// 两个句柄都必须存活，并分别在 0x20000 映射独立、可读写的用户页。
+</code></span><span class="line del" id="old58"><a href="#old58" tabindex="-1" data-n="58" aria-label="删除第 58 行"></a><code>unsafe fn compare_spaces(a: *mut c_void, b: *mut c_void) {
+</code></span><span class="line del" id="old59"><a href="#old59" tabindex="-1" data-n="59" aria-label="删除第 59 行"></a><code>    let mut first = lab_api::OslabMapping {
+</code></span><span class="line del" id="old60"><a href="#old60" tabindex="-1" data-n="60" aria-label="删除第 60 行"></a><code>        physical: 0,
+</code></span><span class="line del" id="old61"><a href="#old61" tabindex="-1" data-n="61" aria-label="删除第 61 行"></a><code>        permissions: 0,
+</code></span><span class="line del" id="old62"><a href="#old62" tabindex="-1" data-n="62" aria-label="删除第 62 行"></a><code>        page_bytes: 0
+</code></span><span class="line del" id="old63"><a href="#old63" tabindex="-1" data-n="63" aria-label="删除第 63 行"></a><code>    };
+</code></span><span class="line del" id="old64"><a href="#old64" tabindex="-1" data-n="64" aria-label="删除第 64 行"></a><code>    let mut second = first;
+</code></span><span class="line del" id="old65"><a href="#old65" tabindex="-1" data-n="65" aria-label="删除第 65 行"></a><code>    unsafe {
+</code></span><span class="line del" id="old66"><a href="#old66" tabindex="-1" data-n="66" aria-label="删除第 66 行"></a><code>        assert_eq!(lab_api::oslab_space_lookup(a, 0x20000, &amp;mut first), 0);
+</code></span><span class="line del" id="old67"><a href="#old67" tabindex="-1" data-n="67" aria-label="删除第 67 行"></a><code>        assert_eq!(lab_api::oslab_space_lookup(b, 0x20000, &amp;mut second), 0);
+</code></span><span class="line del" id="old68"><a href="#old68" tabindex="-1" data-n="68" aria-label="删除第 68 行"></a><code>    }
+</code></span><span class="line del" id="old69"><a href="#old69" tabindex="-1" data-n="69" aria-label="删除第 69 行"></a><code>    assert_ne!(first.physical, second.physical);
+</code></span><span class="line del" id="old70"><a href="#old70" tabindex="-1" data-n="70" aria-label="删除第 70 行"></a><code>
+</code></span><span class="line del" id="old71"><a href="#old71" tabindex="-1" data-n="71" aria-label="删除第 71 行"></a><code>    let (x, y) = (b&#x27;A&#x27;, b&#x27;B&#x27;);
+</code></span><span class="line del" id="old72"><a href="#old72" tabindex="-1" data-n="72" aria-label="删除第 72 行"></a><code>    let (mut p, mut q) = (0u8, 0u8);
+</code></span><span class="line del comment" id="old73"><a href="#old73" tabindex="-1" data-n="73" aria-label="删除第 73 行"></a><code>    // 两个空间都访问同一个虚拟地址，回读的字节取决于传入的空间句柄。
+</code></span><span class="line del" id="old74"><a href="#old74" tabindex="-1" data-n="74" aria-label="删除第 74 行"></a><code>    let counts = unsafe {
+</code></span><span class="line del" id="old75"><a href="#old75" tabindex="-1" data-n="75" aria-label="删除第 75 行"></a><code>        [
+</code></span><span class="line del" id="old76"><a href="#old76" tabindex="-1" data-n="76" aria-label="删除第 76 行"></a><code>            write_bytes(a, 0x20000, (&amp;raw const x).cast(), 1),
+</code></span><span class="line del" id="old77"><a href="#old77" tabindex="-1" data-n="77" aria-label="删除第 77 行"></a><code>            write_bytes(b, 0x20000, (&amp;raw const y).cast(), 1),
+</code></span><span class="line del" id="old78"><a href="#old78" tabindex="-1" data-n="78" aria-label="删除第 78 行"></a><code>            read_bytes(a, (&amp;raw mut p).cast(), 0x20000, 1),
+</code></span><span class="line del" id="old79"><a href="#old79" tabindex="-1" data-n="79" aria-label="删除第 79 行"></a><code>            read_bytes(b, (&amp;raw mut q).cast(), 0x20000, 1),
+</code></span><span class="line del" id="old80"><a href="#old80" tabindex="-1" data-n="80" aria-label="删除第 80 行"></a><code>        ]
+</code></span><span class="line del" id="old81"><a href="#old81" tabindex="-1" data-n="81" aria-label="删除第 81 行"></a><code>    };
+</code></span><span class="line del" id="old82"><a href="#old82" tabindex="-1" data-n="82" aria-label="删除第 82 行"></a><code>    assert_eq!(counts, [1; 4]);
+</code></span><span class="line del" id="old83"><a href="#old83" tabindex="-1" data-n="83" aria-label="删除第 83 行"></a><code>    let _ = console::oslab_println!(&quot;A 读到 {}，B 读到 {}&quot;, p as char, q as char);
+</code></span><span class="line del" id="old84"><a href="#old84" tabindex="-1" data-n="84" aria-label="删除第 84 行"></a><code>    assert_eq!((p, q), (x, y));
+</code></span><span class="line del" id="old85"><a href="#old85" tabindex="-1" data-n="85" aria-label="删除第 85 行"></a><code>}
+</code></span><span class="line del" id="old86"><a href="#old86" tabindex="-1" data-n="86" aria-label="删除第 86 行"></a><code>
+</code></span><span class="line del comment" id="old87"><a href="#old87" tabindex="-1" data-n="87" aria-label="删除第 87 行"></a><code>/// 尝试从 0x20ffe 跨页覆盖四字节，检查失败后第一页末尾仍为 AB。
+</code></span><span class="line del comment" id="old88"><a href="#old88" tabindex="-1" data-n="88" aria-label="删除第 88 行"></a><code>///
+</code></span><span class="line del comment" id="old89"><a href="#old89" tabindex="-1" data-n="89" aria-label="删除第 89 行"></a><code>/// # Safety
+</code></span><span class="line del comment" id="old90"><a href="#old90" tabindex="-1" data-n="90" aria-label="删除第 90 行"></a><code>/// `a` 必须是有效空间，首页面尾已写入 AB，第二页缺失或只读。
+</code></span><span class="line del" id="old91"><a href="#old91" tabindex="-1" data-n="91" aria-label="删除第 91 行"></a><code>unsafe fn try_blocked_write(a: *mut c_void) {
+</code></span><span class="line del comment" id="old92"><a href="#old92" tabindex="-1" data-n="92" aria-label="删除第 92 行"></a><code>    // 前两个字节落在可写页，但后两个不可写。复制失败必须保留原来的 AB。
+</code></span><span class="line del" id="old93"><a href="#old93" tabindex="-1" data-n="93" aria-label="删除第 93 行"></a><code>    let rc = unsafe { write_bytes(a, 0x20ffe, b&quot;WXYZ&quot;.as_ptr().cast(), 4) };
+</code></span><span class="line del" id="old94"><a href="#old94" tabindex="-1" data-n="94" aria-label="删除第 94 行"></a><code>    assert_eq!(rc, -14);
+</code></span><span class="line del" id="old95"><a href="#old95" tabindex="-1" data-n="95" aria-label="删除第 95 行"></a><code>    let mut first = [0u8; 2];
+</code></span><span class="line del" id="old96"><a href="#old96" tabindex="-1" data-n="96" aria-label="删除第 96 行"></a><code>    assert_eq!(
+</code></span><span class="line del" id="old97"><a href="#old97" tabindex="-1" data-n="97" aria-label="删除第 97 行"></a><code>        unsafe { read_bytes(a, first.as_mut_ptr().cast(), 0x20ffe, 2) },
+</code></span><span class="line del" id="old98"><a href="#old98" tabindex="-1" data-n="98" aria-label="删除第 98 行"></a><code>        2
+</code></span><span class="line del" id="old99"><a href="#old99" tabindex="-1" data-n="99" aria-label="删除第 99 行"></a><code>    );
+</code></span><span class="line del" id="old100"><a href="#old100" tabindex="-1" data-n="100" aria-label="删除第 100 行"></a><code>    assert_eq!(&amp;first, b&quot;AB&quot;);
+</code></span><span class="line del" id="old101"><a href="#old101" tabindex="-1" data-n="101" aria-label="删除第 101 行"></a><code>    let _ = console::oslab_println!(
+</code></span><span class="line del" id="old102"><a href="#old102" tabindex="-1" data-n="102" aria-label="删除第 102 行"></a><code>        &quot;跨页失败 {}，前两个字节仍是 {}{}&quot;,
+</code></span><span class="line del" id="old103"><a href="#old103" tabindex="-1" data-n="103" aria-label="删除第 103 行"></a><code>        rc,
+</code></span><span class="line del" id="old104"><a href="#old104" tabindex="-1" data-n="104" aria-label="删除第 104 行"></a><code>        first[0] as char,
+</code></span><span class="line del" id="old105"><a href="#old105" tabindex="-1" data-n="105" aria-label="删除第 105 行"></a><code>        first[1] as char
+</code></span><span class="line del" id="old106"><a href="#old106" tabindex="-1" data-n="106" aria-label="删除第 106 行"></a><code>    );
+</code></span><span class="line del" id="old107"><a href="#old107" tabindex="-1" data-n="107" aria-label="删除第 107 行"></a><code>}
+</code></span><span class="line del" id="old108"><a href="#old108" tabindex="-1" data-n="108" aria-label="删除第 108 行"></a><code>
+</code></span><span class="line del comment" id="old109"><a href="#old109" tabindex="-1" data-n="109" aria-label="删除第 109 行"></a><code>/// 用同一笔写入对照下一页缺失、只读、可写三种结果。
+</code></span><span class="line del comment" id="old110"><a href="#old110" tabindex="-1" data-n="110" aria-label="删除第 110 行"></a><code>///
+</code></span><span class="line del comment" id="old111"><a href="#old111" tabindex="-1" data-n="111" aria-label="删除第 111 行"></a><code>/// # Safety
+</code></span><span class="line del comment" id="old112"><a href="#old112" tabindex="-1" data-n="112" aria-label="删除第 112 行"></a><code>/// `a` 必须仍可独占操作，0x20000 可写且 0x21000 未映射。返回时两页可写。
+</code></span><span class="line del" id="old113"><a href="#old113" tabindex="-1" data-n="113" aria-label="删除第 113 行"></a><code>unsafe fn cross_page(a: *mut c_void) {
+</code></span><span class="line del" id="old114"><a href="#old114" tabindex="-1" data-n="114" aria-label="删除第 114 行"></a><code>    unsafe {
+</code></span><span class="line del" id="old115"><a href="#old115" tabindex="-1" data-n="115" aria-label="删除第 115 行"></a><code>        assert_eq!(write_bytes(a, 0x20ffe, b&quot;AB&quot;.as_ptr().cast(), 2), 2);
+</code></span><span class="line del" id="old116"><a href="#old116" tabindex="-1" data-n="116" aria-label="删除第 116 行"></a><code>        let _ = console::oslab_println!(&quot;第二页缺失&quot;);
+</code></span><span class="line del" id="old117"><a href="#old117" tabindex="-1" data-n="117" aria-label="删除第 117 行"></a><code>        try_blocked_write(a);
+</code></span><span class="line del" id="old118"><a href="#old118" tabindex="-1" data-n="118" aria-label="删除第 118 行"></a><code>
+</code></span><span class="line del" id="old119"><a href="#old119" tabindex="-1" data-n="119" aria-label="删除第 119 行"></a><code>        assert_eq!(lab_api::oslab_space_map_zeroed_range(a, 0x21000, 1, 9), 0);
+</code></span><span class="line del" id="old120"><a href="#old120" tabindex="-1" data-n="120" aria-label="删除第 120 行"></a><code>        let _ = console::oslab_println!(&quot;第二页只读&quot;);
+</code></span><span class="line del" id="old121"><a href="#old121" tabindex="-1" data-n="121" aria-label="删除第 121 行"></a><code>        try_blocked_write(a);
+</code></span><span class="line del" id="old122"><a href="#old122" tabindex="-1" data-n="122" aria-label="删除第 122 行"></a><code>
+</code></span><span class="line del comment" id="old123"><a href="#old123" tabindex="-1" data-n="123" aria-label="删除第 123 行"></a><code>        // 撤销后页归调用者。现在用可写权限把原页再交给 A。
+</code></span><span class="line del" id="old124"><a href="#old124" tabindex="-1" data-n="124" aria-label="删除第 124 行"></a><code>        let mut pa = 0;
+</code></span><span class="line del" id="old125"><a href="#old125" tabindex="-1" data-n="125" aria-label="删除第 125 行"></a><code>        assert_eq!(lab_api::oslab_space_unmap(a, 0x21000, &amp;mut pa), 0);
+</code></span><span class="line del" id="old126"><a href="#old126" tabindex="-1" data-n="126" aria-label="删除第 126 行"></a><code>        assert_eq!(lab_api::oslab_space_map(a, 0x21000, pa, 11), 0);
+</code></span><span class="line del" id="old127"><a href="#old127" tabindex="-1" data-n="127" aria-label="删除第 127 行"></a><code>        assert_eq!(write_bytes(a, 0x20ffe, b&quot;WXYZ&quot;.as_ptr().cast(), 4), 4);
+</code></span><span class="line del" id="old128"><a href="#old128" tabindex="-1" data-n="128" aria-label="删除第 128 行"></a><code>    }
+</code></span><span class="line del" id="old129"><a href="#old129" tabindex="-1" data-n="129" aria-label="删除第 129 行"></a><code>    let mut bytes = [0u8; 4];
+</code></span><span class="line del" id="old130"><a href="#old130" tabindex="-1" data-n="130" aria-label="删除第 130 行"></a><code>    assert_eq!(
+</code></span><span class="line del" id="old131"><a href="#old131" tabindex="-1" data-n="131" aria-label="删除第 131 行"></a><code>        unsafe { read_bytes(a, bytes.as_mut_ptr().cast(), 0x20ffe, 4) },
+</code></span><span class="line del" id="old132"><a href="#old132" tabindex="-1" data-n="132" aria-label="删除第 132 行"></a><code>        4
+</code></span><span class="line del" id="old133"><a href="#old133" tabindex="-1" data-n="133" aria-label="删除第 133 行"></a><code>    );
+</code></span><span class="line del" id="old134"><a href="#old134" tabindex="-1" data-n="134" aria-label="删除第 134 行"></a><code>    assert_eq!(&amp;bytes, b&quot;WXYZ&quot;);
+</code></span><span class="line del" id="old135"><a href="#old135" tabindex="-1" data-n="135" aria-label="删除第 135 行"></a><code>    let _ = console::oslab_println!(&quot;补上可写页后读到 {}&quot;, core::str::from_utf8(&amp;bytes).unwrap());
+</code></span><span class="line del" id="old136"><a href="#old136" tabindex="-1" data-n="136" aria-label="删除第 136 行"></a><code>}
+</code></span><span class="line del" id="old137"><a href="#old137" tabindex="-1" data-n="137" aria-label="删除第 137 行"></a><code>
+</code></span><span class="line del comment" id="old138"><a href="#old138" tabindex="-1" data-n="138" aria-label="删除第 138 行"></a><code>/// 建立两份地址空间，分别检查切换、相同虚拟地址的隔离和跨页复制。
+</code></span><span class="line ins comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="新增第 54 行"></a><code>/// 在能创建用户页表后验证第一次从用户态陷入、处理并返回内核。
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>pub extern &quot;C&quot; fn oslab_main() -&gt; ! {
+</code></span><span class="line del comment" id="old141"><a href="#old141" tabindex="-1" data-n="141" aria-label="删除第 141 行"></a><code>    // 先运行物理页和坏指针的内核侧检查。后面的两个空间用于观察地址翻译与权限。
+</code></span><span class="line ins comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="新增第 57 行"></a><code>    // 准备陷阱入口与物理页映射。用户代码发出 exit 后，内核要沿保存的调用链返回。
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>    trap::install();
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>    assert_eq!(unsafe { crate::pages::map_pool() }, 0);
+</code></span><span class="line del comment" id="old144"><a href="#old144" tabindex="-1" data-n="144" aria-label="删除第 144 行"></a><code>    // 下面只在单核关中断时使用两个句柄，最后都在启动页表上销毁。
+</code></span><span class="line del" id="old145"><a href="#old145" tabindex="-1" data-n="145" aria-label="删除第 145 行"></a><code>    let (mut a, mut b) = (ptr::null_mut(), ptr::null_mut());
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>    unsafe {
+</code></span><span class="line del" id="old147"><a href="#old147" tabindex="-1" data-n="147" aria-label="删除第 147 行"></a><code>        lab_api::oslab_judge_lab_4_group_physical_pages_testcase();
+</code></span><span class="line del comment" id="old148"><a href="#old148" tabindex="-1" data-n="148" aria-label="删除第 148 行"></a><code>        // 只检查内核里的复制。还不需要 sret 或用户态 read。
+</code></span><span class="line del" id="old149"><a href="#old149" tabindex="-1" data-n="149" aria-label="删除第 149 行"></a><code>        lab_api::oslab_judge_lab_4_case_vm_bad_pointer_testcase();
+</code></span><span class="line del" id="old150"><a href="#old150" tabindex="-1" data-n="150" aria-label="删除第 150 行"></a><code>
+</code></span><span class="line del" id="old151"><a href="#old151" tabindex="-1" data-n="151" aria-label="删除第 151 行"></a><code>        assert_eq!(lab_api::oslab_space_create(&amp;mut a), 0);
+</code></span><span class="line del" id="old152"><a href="#old152" tabindex="-1" data-n="152" aria-label="删除第 152 行"></a><code>        assert_eq!(lab_api::oslab_space_create(&amp;mut b), 0);
+</code></span><span class="line del" id="old153"><a href="#old153" tabindex="-1" data-n="153" aria-label="删除第 153 行"></a><code>
+</code></span><span class="line del comment" id="old154"><a href="#old154" tabindex="-1" data-n="154" aria-label="删除第 154 行"></a><code>        // 换到 A 之后，内核栈、代码和串口仍应可用。
+</code></span><span class="line del" id="old155"><a href="#old155" tabindex="-1" data-n="155" aria-label="删除第 155 行"></a><code>        assert_eq!(lab_api::oslab_space_activate(a), 0);
+</code></span><span class="line del" id="old156"><a href="#old156" tabindex="-1" data-n="156" aria-label="删除第 156 行"></a><code>        uart_write(&quot;已切到 A&quot;);
+</code></span><span class="line del" id="old157"><a href="#old157" tabindex="-1" data-n="157" aria-label="删除第 157 行"></a><code>        assert_eq!(lab_api::oslab_space_destroy(a), -16);
+</code></span><span class="line del" id="old158"><a href="#old158" tabindex="-1" data-n="158" aria-label="删除第 158 行"></a><code>        assert_eq!(lab_api::oslab_space_activate(ptr::null_mut()), 0);
+</code></span><span class="line del" id="old159"><a href="#old159" tabindex="-1" data-n="159" aria-label="删除第 159 行"></a><code>        uart_write(&quot;，回到内核根\n&quot;);
+</code></span><span class="line del" id="old160"><a href="#old160" tabindex="-1" data-n="160" aria-label="删除第 160 行"></a><code>
+</code></span><span class="line del" id="old161"><a href="#old161" tabindex="-1" data-n="161" aria-label="删除第 161 行"></a><code>        assert_eq!(lab_api::oslab_space_map_zeroed_range(a, 0x20000, 1, 11), 0);
+</code></span><span class="line del" id="old162"><a href="#old162" tabindex="-1" data-n="162" aria-label="删除第 162 行"></a><code>        assert_eq!(lab_api::oslab_space_map_zeroed_range(b, 0x20000, 1, 11), 0);
+</code></span><span class="line del" id="old163"><a href="#old163" tabindex="-1" data-n="163" aria-label="删除第 163 行"></a><code>        compare_spaces(a, b);
+</code></span><span class="line del" id="old164"><a href="#old164" tabindex="-1" data-n="164" aria-label="删除第 164 行"></a><code>        cross_page(a);
+</code></span><span class="line del" id="old165"><a href="#old165" tabindex="-1" data-n="165" aria-label="删除第 165 行"></a><code>        assert_eq!(lab_api::oslab_space_destroy(b), 0);
+</code></span><span class="line del" id="old166"><a href="#old166" tabindex="-1" data-n="166" aria-label="删除第 166 行"></a><code>        assert_eq!(lab_api::oslab_space_destroy(a), 0);
+</code></span><span class="line ins" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="新增第 61 行"></a><code>        lab_api::oslab_judge_lab_3_testcase();
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    }
+</code></span><span class="line del" id="old168"><a href="#old168" tabindex="-1" data-n="168" aria-label="删除第 168 行"></a><code>    assert_eq!(trap::count(), 0);
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>    shutdown()
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>}
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>/// 给 C 接口发送一个原始字节 `byte`。等到串口能接收再写，不负责补换行。
+</code></span><span class="line far" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line far" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>extern &quot;C&quot; fn oslab_uart_put(byte: u8) {
+</code></span><span class="line far comment" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    // C 已把参数缩到一个字节，这里不用字符转换，也不添加行尾。
+</code></span><span class="line far" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>    uart::put(byte);
+</code></span><span class="line far" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>}
+</code></span><span class="line far" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>
+</code></span><span class="line far comment" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>/// 把一次试读换成 C 接口的整数结果。有数据时返回 0 至 255，否则返回 -1。
+</code></span><span class="line far comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>/// 收到零字节时是 `Some(0)`，不能和无输入的 `None` 混在一起。
+</code></span><span class="line far" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line far" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>extern &quot;C&quot; fn oslab_uart_try_get() -&gt; i32 {
+</code></span><span class="line far comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>    // 先把无符号字节扩成 i32，再给 None 留出负值，0xff 就不会误报成无输入。
+</code></span><span class="line far" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>    uart::try_get().map(i32::from).unwrap_or(-1)
+</code></span><span class="line far" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>}
+</code></span><span class="line far" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>
+</code></span><span class="line far comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>/// 供 C 调用者等待串口排空。保持寄存器空时最后几位可能还在线路上。
+</code></span><span class="line far" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>#[unsafe(no_mangle)]
+</code></span><span class="line far" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>extern &quot;C&quot; fn oslab_uart_flush() {
+</code></span><span class="line far comment" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    // 复用同一份线路状态检查，C 和 Rust 调用者都要等最后一位移出。
+</code></span><span class="line far" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>    uart::flush();
+</code></span><span class="line far" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>}
+</code></span><span class="line far" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>
+</code></span><span class="line far comment" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>/// 不可恢复的错误会到这里。若 `info` 带有源码位置，先打印文件和行号，再关机。
+</code></span><span class="line far comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>/// 打印路径不依赖用户态任务，以便在调度器还没有启动时也能报告故障。
+</code></span><span class="line far" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>#[panic_handler]
+</code></span><span class="line far" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>fn panic(info: &amp;PanicInfo) -&gt; ! {
+</code></span><span class="line far" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>    uart_write(&quot;OSLAB_REFERENCE_KERNEL_PANIC&quot;);
+</code></span><span class="line far comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    // 并非每条 panic 信息都带源码位置。没有位置时仍输出标记，继续关机。
+</code></span><span class="line far" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    if let Some(location) = info.location() {
+</code></span><span class="line far" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>        uart_write(&quot; at=&quot;);
+</code></span><span class="line far" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>        uart_write(location.file());
+</code></span><span class="line far" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>        uart_write(&quot;:&quot;);
+</code></span><span class="line far" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>        diagnostic::decimal(location.line() as usize);
+</code></span><span class="line far" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>    }
+</code></span><span class="line far" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    uart_write(&quot;\n&quot;);
+</code></span><span class="line far" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    shutdown()
+</code></span><span class="line far" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

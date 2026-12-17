@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab6 / task.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验六　让出处理器以后，那个字节还在吗</a> / lab6</div>
+  <div class="headline"><h1>task.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab5 比较　<span class="more">+165</span> <span class="less">−37</span></span><nav aria-label="相邻版本"><a class="" href="../lab5/task.rs.html">上一步 lab5</a><a class="" href="../lab7/task.rs.html">下一步 lab7</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line del comment" id="old1"><a href="#old1" tabindex="-1" data-n="1" aria-label="删除第 1 行"></a><code>//! 一个程序运行到结束。退出时记下结果，join 时才把它用过的页归还。
+</code></span><span class="line ins comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="新增第 1 行"></a><code>//! 这里只有一个任务。用两份内核现场就能看清 yield 在哪里停下，又从哪里接着走。
+</code></span><span class="line" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>use crate::{elf_loader::LoadedProgram, runtime::KernelCell, sv39::Space};
+</code></span><span class="line ins" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="新增第 4 行"></a><code>use core::arch::{asm, global_asm};
+</code></span><span class="line ins" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="新增第 5 行"></a><code>
+</code></span><span class="line ins" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="新增第 6 行"></a><code>global_asm!(include_str!(&quot;task_switch.S&quot;));
+</code></span><span class="line ins" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="新增第 7 行"></a><code>
+</code></span><span class="line ins comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="新增第 8 行"></a><code>/// 每个任务的内核栈大小，单位为字节。32 KiB 中同时保留陷阱帧和未返回的内核调用。
+</code></span><span class="line ins" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="新增第 9 行"></a><code>const STACK_SIZE: usize = 32 * 1024;
+</code></span><span class="line ins" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="新增第 10 行"></a><code>
+</code></span><span class="line ins comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="新增第 11 行"></a><code>/// 换栈时保存的内核调用现场。字段顺序对应 `task_switch.S` 中的 `sd` 和 `ld`。
+</code></span><span class="line ins comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="新增第 12 行"></a><code>/// 用户寄存器保留在任务栈上的陷阱帧里，因此这里只需保存返回点、栈和跨调用保持的寄存器。
+</code></span><span class="line ins" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="新增第 13 行"></a><code>#[repr(C)]
+</code></span><span class="line ins" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="新增第 14 行"></a><code>struct KernelContext {
+</code></span><span class="line ins comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="新增第 15 行"></a><code>    /// `ret` 要跳到的内核地址。首次进入预设的函数，以后回到换栈指令序列的调用处。
+</code></span><span class="line ins" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="新增第 16 行"></a><code>    ra: usize,
+</code></span><span class="line ins comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="新增第 17 行"></a><code>    /// 与 `ra` 配套的内核栈指针。恢复后原来的局部变量仍在原处。
+</code></span><span class="line ins" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="新增第 18 行"></a><code>    sp: usize,
+</code></span><span class="line ins comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="新增第 19 行"></a><code>    /// 按调用约定由被调函数保持的 `s0` 到 `s11`，每项占 8 字节。
+</code></span><span class="line ins" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="新增第 20 行"></a><code>    s: [usize; 12],
+</code></span><span class="line ins" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="新增第 21 行"></a><code>}
+</code></span><span class="line ins" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="新增第 22 行"></a><code>
+</code></span><span class="line ins comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="新增第 23 行"></a><code>/// 在编译期核对汇编访问的布局。前两个双字保存 `ra` 和 `sp`，从偏移 16 起保存 `s0` 到 `s11`。
+</code></span><span class="line ins" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="新增第 24 行"></a><code>const _: () = {
+</code></span><span class="line ins" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="新增第 25 行"></a><code>    assert!(size_of::&lt;KernelContext&gt;() == 112);
+</code></span><span class="line ins" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="新增第 26 行"></a><code>    assert!(core::mem::offset_of!(KernelContext, ra) == 0);
+</code></span><span class="line ins" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="新增第 27 行"></a><code>    assert!(core::mem::offset_of!(KernelContext, sp) == 8);
+</code></span><span class="line ins" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="新增第 28 行"></a><code>    assert!(core::mem::offset_of!(KernelContext, s) == 16);
+</code></span><span class="line ins" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="新增第 29 行"></a><code>};
+</code></span><span class="line ins" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="新增第 30 行"></a><code>
+</code></span><span class="line ins" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="新增第 31 行"></a><code>impl KernelContext {
+</code></span><span class="line ins comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="新增第 32 行"></a><code>    /// 调用者第一次切出以前的空保存区。汇编写入有效返回点和栈指针后才能恢复。
+</code></span><span class="line ins" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="新增第 33 行"></a><code>    const EMPTY: Self = Self {
+</code></span><span class="line ins" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="新增第 34 行"></a><code>        ra: 0,
+</code></span><span class="line ins" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="新增第 35 行"></a><code>        sp: 0,
+</code></span><span class="line ins" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="新增第 36 行"></a><code>        s: [0; 12],
+</code></span><span class="line ins" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="新增第 37 行"></a><code>    };
+</code></span><span class="line ins" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="新增第 38 行"></a><code>
+</code></span><span class="line ins comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="新增第 39 行"></a><code>    /// 为尚未运行的任务构造第一份内核现场。`entry` 是不会返回的内核入口，
+</code></span><span class="line ins comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="新增第 40 行"></a><code>    /// `top` 是 16 字节对齐的内核栈顶。第一次恢复也执行 `ret`，借它跳到 `entry`。
+</code></span><span class="line ins" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="新增第 41 行"></a><code>    fn entry(entry: extern &quot;C&quot; fn() -&gt; !, top: usize) -&gt; Self {
+</code></span><span class="line ins comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="新增第 42 行"></a><code>        // 把函数地址作为返回地址。尚无上一次调用需要保留的寄存器，统一从零开始。
+</code></span><span class="line ins" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="新增第 43 行"></a><code>        Self {
+</code></span><span class="line ins" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="新增第 44 行"></a><code>            ra: entry as *const () as usize,
+</code></span><span class="line ins" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="新增第 45 行"></a><code>            sp: top,
+</code></span><span class="line ins" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="新增第 46 行"></a><code>            s: [0; 12],
+</code></span><span class="line ins" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="新增第 47 行"></a><code>        }
+</code></span><span class="line ins" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="新增第 48 行"></a><code>    }
+</code></span><span class="line ins" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="新增第 49 行"></a><code>}
+</code></span><span class="line ins" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="新增第 50 行"></a><code>
+</code></span><span class="line ins" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="新增第 51 行"></a><code>unsafe extern &quot;C&quot; {
+</code></span><span class="line ins comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="新增第 52 行"></a><code>    /// 把当前内核现场写入 `old`，再从 `next` 恢复另一张栈。原现场被重新选中时本次调用才返回。
+</code></span><span class="line ins comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="新增第 53 行"></a><code>    ///
+</code></span><span class="line ins comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="新增第 54 行"></a><code>    /// # Safety
+</code></span><span class="line ins comment" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="新增第 55 行"></a><code>    /// 两块保存区必须独立、对齐，在汇编使用期间保持地址有效。`old` 可写，`next` 已初始化，
+</code></span><span class="line ins comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="新增第 56 行"></a><code>    /// 其中的返回点和栈须在当前页表下可用。换栈前关中断并结束对任务表的借用。
+</code></span><span class="line ins" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="新增第 57 行"></a><code>    fn oslab_task_switch(old: *mut KernelContext, next: *const KernelContext);
+</code></span><span class="line ins" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="新增第 58 行"></a><code>
+</code></span><span class="line ins comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="新增第 59 行"></a><code>    /// 用 `sret` 开始执行用户代码。`entry` 写入 `sepc`，`sp` 装入用户栈指针。
+</code></span><span class="line ins comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="新增第 60 行"></a><code>    /// `argc` 放进 a0，a1 取 `sp + 8` 指向参数表。此函数不返回。
+</code></span><span class="line ins comment" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="新增第 61 行"></a><code>    ///
+</code></span><span class="line ins comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="新增第 62 行"></a><code>    /// # Safety
+</code></span><span class="line ins comment" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="新增第 63 行"></a><code>    /// 调用前激活本任务的页表，确保用户入口、初始栈和参数布局有效。`kernel_sp` 必须是
+</code></span><span class="line ins comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="新增第 64 行"></a><code>    /// 当前任务的内核栈顶，汇编将它放入 `sscratch`，供下一次陷入换栈使用。
+</code></span><span class="line ins" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="新增第 65 行"></a><code>    fn oslab_task_enter(entry: usize, sp: usize, kernel_sp: usize, argc: usize) -&gt; !;
+</code></span><span class="line ins" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="新增第 66 行"></a><code>}
+</code></span><span class="line ins" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="新增第 67 行"></a><code>
+</code></span><span class="line ins comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="新增第 68 行"></a><code>/// 独立的内核栈。内部字节数组以 16 字节对齐，使用高地址一端作为初始栈顶。
+</code></span><span class="line ins" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="新增第 69 行"></a><code>#[repr(align(16))]
+</code></span><span class="line ins" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="新增第 70 行"></a><code>struct Stack([u8; STACK_SIZE]);
+</code></span><span class="line ins" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="新增第 71 行"></a><code>
+</code></span><span class="line ins comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="新增第 72 行"></a><code>/// 任务内核栈放在静态区。即使临时借用结束，汇编保存的栈地址也始终有效。
+</code></span><span class="line ins" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="新增第 73 行"></a><code>static mut STACK: Stack = Stack([0; STACK_SIZE]);
+</code></span><span class="line ins" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="新增第 74 行"></a><code>
+</code></span><span class="line ins comment" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="新增第 75 行"></a><code>/// 返回唯一的任务内核栈起始地址，向上加 `STACK_SIZE` 才是栈顶。
+</code></span><span class="line ins comment" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="新增第 76 行"></a><code>/// 用裸指针取地址，避免为仍有活动帧的整张栈创建可变引用。
+</code></span><span class="line ins" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="新增第 77 行"></a><code>fn stack_base() -&gt; *mut u8 {
+</code></span><span class="line ins comment" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="新增第 78 行"></a><code>    // 元组字段 .0 是栈的字节数组。cast 取同一地址的字节指针，便于按字节加偏移。
+</code></span><span class="line ins" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="新增第 79 行"></a><code>    unsafe { (&amp;raw mut STACK.0).cast() }
+</code></span><span class="line ins" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="新增第 80 行"></a><code>}
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>
+</code></span><span class="line  comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>/// 创建、运行或等待任务时可能遇到的错误。`kernel_api` 将其转换为 S 态接口的负错误码。
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>#[derive(Clone, Copy, Debug)]
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>pub enum Error {
+</code></span><span class="line far comment" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>    /// 没有空槽。尚未被回收的退出任务仍占着位置。
+</code></span><span class="line far" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>    Full,
+</code></span><span class="line far comment" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>    /// 下一个编号超出有符号 64 位正整数范围，避免和错误码混淆。
+</code></span><span class="line far" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>    IdExhausted,
+</code></span><span class="line far comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>    /// 试图嵌套运行，可能覆盖调用者仍在使用的现场。
+</code></span><span class="line far" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    AlreadyRunning,
+</code></span><span class="line far comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>    /// 找不到这个任务号，可能未创建，也可能已经回收。
+</code></span><span class="line far" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>    NotJoinable,
+</code></span><span class="line far comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    /// 开始运行时没有可执行的任务。
+</code></span><span class="line far" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    NoRunnable,
+</code></span><span class="line far" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>}
+</code></span><span class="line far" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>
+</code></span><span class="line far comment" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>/// 一次成功创建所拥有的程序和执行状态。任务交出处理器后，记录仍保留到最终回收。
+</code></span><span class="line far" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>struct Task {
+</code></span><span class="line far comment" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>    /// 本次启动内从 1 开始分配的身份编号，复用槽时会换新号。
+</code></span><span class="line far" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    id: u64,
+</code></span><span class="line far comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    /// 任务拥有的私有地址空间和初次进入 U 态时所需的寄存器值。
+</code></span><span class="line far" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>    program: LoadedProgram,
+</code></span><span class="line  comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>    /// 当前是否正在执行这个用户程序或它触发的内核调用。
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    running: bool,
+</code></span><span class="line  comment" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>    /// 退出时保存给 `join` 的状态和原因。正常退出原因为 1，用户异常为 2，运行中为 `None`。
+</code></span><span class="line del comment" id="old29"><a href="#old29" tabindex="-1" data-n="29" aria-label="删除第 29 行"></a><code>    /// 本阶段沿用同步执行的结果，任务触发同步异常时状态为 `-EFAULT`。
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>    terminal: Option&lt;(i32, u32)&gt;,
+</code></span><span class="line ins comment" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="新增第 107 行"></a><code>    /// 下一次调入时恢复的内核现场，与任务专用的内核栈配套。
+</code></span><span class="line ins" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="新增第 108 行"></a><code>    context: KernelContext,
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>}
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>
+</code></span><span class="line  comment" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>/// 唯一任务槽和随内核保留的状态。取走任务时保留下一个可分配编号。
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>struct Slot {
+</code></span><span class="line far comment" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>    /// 下一次创建成功要发的任务号。只递增，不随任务回收而回退。
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>    next_id: u64,
+</code></span><span class="line  comment" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>    /// `None` 表示可创建。即使任务已经退出，回收前这里仍为 `Some`。
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>    task: Option&lt;Task&gt;,
+</code></span><span class="line ins comment" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="新增第 117 行"></a><code>    /// `run_once` 调用者的现场。任务让出或退出时从这里恢复。
+</code></span><span class="line ins" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="新增第 118 行"></a><code>    caller: KernelContext,
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>}
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>
+</code></span><span class="line  comment" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>/// 单核的任务存储。只在 `with` 闭包内借用，进入用户态前必须归还，系统调用还会用到它。
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>static SLOT: KernelCell&lt;Slot&gt; = KernelCell::new(Slot {
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>    next_id: 1,
+</code></span><span class="line" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    task: None,
+</code></span><span class="line ins" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="新增第 125 行"></a><code>    caller: KernelContext::EMPTY,
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>});
+</code></span><span class="line" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>
+</code></span><span class="line  comment" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>/// 检查空槽，返回可用的候选任务号。没有空槽报 `Full`，编号用尽报 `IdExhausted`。
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>/// 空槽可以复用，任务号只发一次。直到创建成功才递增计数，装载失败不会浪费编号。
+</code></span><span class="line far" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>pub fn available_id() -&gt; Result&lt;u64, Error&gt; {
+</code></span><span class="line far" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>    SLOT.with(|slot| {
+</code></span><span class="line far" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>        if slot.task.is_some() {
+</code></span><span class="line far" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>            return Err(Error::Full);
+</code></span><span class="line far" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>        }
+</code></span><span class="line far comment" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>        // 任务号将作为有符号返回值使用，高位不能占用。
+</code></span><span class="line far" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>        if slot.next_id &gt; i64::MAX as u64 {
+</code></span><span class="line far" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>            return Err(Error::IdExhausted);
+</code></span><span class="line far" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>        }
+</code></span><span class="line far" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>        Ok(slot.next_id)
+</code></span><span class="line far" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>    })
+</code></span><span class="line far" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>}
+</code></span><span class="line far" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>
+</code></span><span class="line far comment" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>/// 接管已装载的 `program`，成功返回非零任务号。退出后保留结果，等待 `join` 取走。
+</code></span><span class="line far comment" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>/// 槽满或编号用尽时释放程序资源并返回相应错误。
+</code></span><span class="line far" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>pub fn create_joinable(program: LoadedProgram) -&gt; Result&lt;u64, Error&gt; {
+</code></span><span class="line far" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>    let id = match available_id() {
+</code></span><span class="line far" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>        Ok(id) =&gt; id,
+</code></span><span class="line far" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>        Err(e) =&gt; {
+</code></span><span class="line far comment" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>            // 所有权还没交给任务槽，须由创建者收回程序页和页表。
+</code></span><span class="line far" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>            program.release().expect(&quot;回收未能启动的程序&quot;);
+</code></span><span class="line far" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>            return Err(e);
+</code></span><span class="line far" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>        }
+</code></span><span class="line far" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>    };
+</code></span><span class="line far" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>    SLOT.with(|slot| {
+</code></span><span class="line far comment" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>        // 确认可以创建之后才占用槽。成功记录任务后再消耗这个编号。
+</code></span><span class="line far" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>        slot.task = Some(Task {
+</code></span><span class="line far" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>            id,
+</code></span><span class="line" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>            program,
+</code></span><span class="line" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>            running: false,
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>            terminal: None,
+</code></span><span class="line ins" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="新增第 161 行"></a><code>            context: KernelContext::entry(task_entry, stack_base() as usize + STACK_SIZE),
+</code></span><span class="line" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>        });
+</code></span><span class="line" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>        slot.next_id += 1;
+</code></span><span class="line" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>    });
+</code></span><span class="line" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>    Ok(id)
+</code></span><span class="line del" id="old84"><a href="#old84" tabindex="-1" data-n="84" aria-label="删除第 84 行"></a><code>}
+</code></span><span class="line del" id="old85"><a href="#old85" tabindex="-1" data-n="85" aria-label="删除第 85 行"></a><code>
+</code></span><span class="line del comment" id="old86"><a href="#old86" tabindex="-1" data-n="86" aria-label="删除第 86 行"></a><code>/// 返回此刻持有处理器的任务号。尚未开始运行或已回到内核调用者时返回 `None`。
+</code></span><span class="line del" id="old87"><a href="#old87" tabindex="-1" data-n="87" aria-label="删除第 87 行"></a><code>pub fn current_id() -&gt; Option&lt;u64&gt; {
+</code></span><span class="line del" id="old88"><a href="#old88" tabindex="-1" data-n="88" aria-label="删除第 88 行"></a><code>    SLOT.with(|slot| {
+</code></span><span class="line del" id="old89"><a href="#old89" tabindex="-1" data-n="89" aria-label="删除第 89 行"></a><code>        let task = slot.task.as_ref()?;
+</code></span><span class="line del comment" id="old90"><a href="#old90" tabindex="-1" data-n="90" aria-label="删除第 90 行"></a><code>        // 存在任务记录也可能只是等着启动或回收。只有运行中才代表当前任务。
+</code></span><span class="line del" id="old91"><a href="#old91" tabindex="-1" data-n="91" aria-label="删除第 91 行"></a><code>        task.running.then_some(task.id)
+</code></span><span class="line del" id="old92"><a href="#old92" tabindex="-1" data-n="92" aria-label="删除第 92 行"></a><code>    })
+</code></span><span class="line" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>}
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>
+</code></span><span class="line  comment" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>/// 按任务号 `id` 借出 S 态地址空间句柄。查无此号时返回 `None`。
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>/// 可以在退出后、回收前检查程序最后写的内容。借用者不能销毁空间，任务回收后句柄立即失效。
+</code></span><span class="line far" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>pub fn address_space(id: u64) -&gt; Option&lt;*mut core::ffi::c_void&gt; {
+</code></span><span class="line far" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>    SLOT.with(|slot| {
+</code></span><span class="line far" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>        let task = slot.task.as_mut().filter(|t| t.id == id)?;
+</code></span><span class="line far comment" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>        // 取 Box 所指对象的地址。外层任务记录仍持有它，裸指针不会延长生命周期。
+</code></span><span class="line far" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>        Some((&amp;raw mut *task.program.space).cast())
+</code></span><span class="line" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code>    })
+</code></span><span class="line" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code>}
+</code></span><span class="line" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>
+</code></span><span class="line ins comment" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="新增第 178 行"></a><code>/// 让 `action` 短暂访问当前程序，例如调整 `brk`，返回闭包的结果。
+</code></span><span class="line ins comment" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="新增第 179 行"></a><code>/// 必须有正在运行的任务。借用期间不能换栈或再次借用任务表。
+</code></span><span class="line ins" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="新增第 180 行"></a><code>pub(crate) fn with_current_program&lt;T&gt;(action: impl FnOnce(&amp;mut LoadedProgram) -&gt; T) -&gt; T {
+</code></span><span class="line ins" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="新增第 181 行"></a><code>    SLOT.with(|slot| {
+</code></span><span class="line ins" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="新增第 182 行"></a><code>        let task = slot.task.as_mut().expect(&quot;用户程序已经装好&quot;);
+</code></span><span class="line ins" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="新增第 183 行"></a><code>        assert!(task.running);
+</code></span><span class="line ins comment" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="新增第 184 行"></a><code>        // 闭包结束后归还可变借用，任务仍持有自己的程序。
+</code></span><span class="line ins" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="新增第 185 行"></a><code>        action(&amp;mut task.program)
+</code></span><span class="line ins" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="新增第 186 行"></a><code>    })
+</code></span><span class="line ins" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="新增第 187 行"></a><code>}
+</code></span><span class="line ins" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="新增第 188 行"></a><code>
+</code></span><span class="line  comment" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code>/// 让 `action` 只读访问当前任务的地址空间，返回闭包的结果。
+</code></span><span class="line  comment" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="第 190 行"></a><code>/// 只能在任务运行中调用，闭包完成前不得换栈或再次借用任务表。
+</code></span><span class="line" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="第 191 行"></a><code>pub fn with_current_space&lt;T&gt;(action: impl FnOnce(&amp;Space) -&gt; T) -&gt; T {
+</code></span><span class="line del" id="old108"><a href="#old108" tabindex="-1" data-n="108" aria-label="删除第 108 行"></a><code>    SLOT.with(|slot| {
+</code></span><span class="line del" id="old109"><a href="#old109" tabindex="-1" data-n="109" aria-label="删除第 109 行"></a><code>        let task = slot.task.as_ref().expect(&quot;用户程序已经装好&quot;);
+</code></span><span class="line del" id="old110"><a href="#old110" tabindex="-1" data-n="110" aria-label="删除第 110 行"></a><code>        assert!(task.running);
+</code></span><span class="line del comment" id="old111"><a href="#old111" tabindex="-1" data-n="111" aria-label="删除第 111 行"></a><code>        // 只把空间借给本次操作，访问用户页时不必转移任务所有权。
+</code></span><span class="line del" id="old112"><a href="#old112" tabindex="-1" data-n="112" aria-label="删除第 112 行"></a><code>        action(&amp;task.program.space)
+</code></span><span class="line del" id="old113"><a href="#old113" tabindex="-1" data-n="113" aria-label="删除第 113 行"></a><code>    })
+</code></span><span class="line ins comment" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="新增第 192 行"></a><code>    // 仅把空间的共享引用交给回调，闭包返回时一并结束外层的程序借用。
+</code></span><span class="line ins" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="新增第 193 行"></a><code>    with_current_program(|program| action(&amp;program.space))
+</code></span><span class="line" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="第 194 行"></a><code>}
+</code></span><span class="line" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="第 195 行"></a><code>
+</code></span><span class="line del comment" id="old116"><a href="#old116" tabindex="-1" data-n="116" aria-label="删除第 116 行"></a><code>/// 同步执行唯一的任务到结束，保存状态和原因后返回 `Ok(())`。
+</code></span><span class="line del comment" id="old117"><a href="#old117" tabindex="-1" data-n="117" aria-label="删除第 117 行"></a><code>/// 空槽或任务已退出报 `NoRunnable`，重入报 `AlreadyRunning`。
+</code></span><span class="line del" id="old118"><a href="#old118" tabindex="-1" data-n="118" aria-label="删除第 118 行"></a><code>pub fn run() -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line del" id="old119"><a href="#old119" tabindex="-1" data-n="119" aria-label="删除第 119 行"></a><code>    let (root, entry, sp) = SLOT.with(|slot| {
+</code></span><span class="line ins comment" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="新增第 196 行"></a><code>/// 运行唯一的任务直至下次 `yield` 或退出，返回 `Ok(())`。首次从 `task_entry` 开始，
+</code></span><span class="line ins comment" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="新增第 197 行"></a><code>/// 以后接在 `return_to_caller` 换栈处。无可运行任务报 `NoRunnable`，重入报 `AlreadyRunning`。
+</code></span><span class="line ins" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="新增第 198 行"></a><code>pub fn run_once() -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line ins" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="新增第 199 行"></a><code>    let (caller, next) = SLOT.with(|slot| {
+</code></span><span class="line" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="第 200 行"></a><code>        let task = slot.task.as_mut().ok_or(Error::NoRunnable)?;
+</code></span><span class="line" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="第 201 行"></a><code>        if task.running {
+</code></span><span class="line" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="第 202 行"></a><code>            return Err(Error::AlreadyRunning);
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="第 203 行"></a><code>        }
+</code></span><span class="line far" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="第 204 行"></a><code>        if task.terminal.is_some() {
+</code></span><span class="line far" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="第 205 行"></a><code>            return Err(Error::NoRunnable);
+</code></span><span class="line" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="第 206 行"></a><code>        }
+</code></span><span class="line  comment" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="第 207 行"></a><code>        // 先标记为运行中，以便系统调用能找到本任务的地址空间。
+</code></span><span class="line" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="第 208 行"></a><code>        task.running = true;
+</code></span><span class="line del comment" id="old129"><a href="#old129" tabindex="-1" data-n="129" aria-label="删除第 129 行"></a><code>        // 进入用户态前只带走这三个值。处理 write 时还要重新借用任务槽。
+</code></span><span class="line del" id="old130"><a href="#old130" tabindex="-1" data-n="130" aria-label="删除第 130 行"></a><code>        let p = &amp;task.program;
+</code></span><span class="line del" id="old131"><a href="#old131" tabindex="-1" data-n="131" aria-label="删除第 131 行"></a><code>        Ok((p.space.root, p.entry, p.initial_sp))
+</code></span><span class="line ins" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="新增第 209 行"></a><code>        unsafe { task.program.space.activate() };
+</code></span><span class="line ins" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="新增第 210 行"></a><code>        Ok((&amp;raw mut slot.caller, &amp;raw const task.context))
+</code></span><span class="line" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="第 211 行"></a><code>    })?;
+</code></span><span class="line ins comment" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="新增第 212 行"></a><code>    // 两个地址在静态区，互不重叠。换栈前已经归还了 SLOT 的借用。
+</code></span><span class="line ins" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="新增第 213 行"></a><code>    unsafe { oslab_task_switch(caller, next) };
+</code></span><span class="line ins" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="新增第 214 行"></a><code>    Ok(())
+</code></span><span class="line ins" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="新增第 215 行"></a><code>}
+</code></span><span class="line" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="第 216 行"></a><code>
+</code></span><span class="line del" id="old134"><a href="#old134" tabindex="-1" data-n="134" aria-label="删除第 134 行"></a><code>    let mut result = crate::lab_api::OslabUserResult {
+</code></span><span class="line del" id="old135"><a href="#old135" tabindex="-1" data-n="135" aria-label="删除第 135 行"></a><code>        status: 0,
+</code></span><span class="line del" id="old136"><a href="#old136" tabindex="-1" data-n="136" aria-label="删除第 136 行"></a><code>        reason: 0,
+</code></span><span class="line del" id="old137"><a href="#old137" tabindex="-1" data-n="137" aria-label="删除第 137 行"></a><code>    };
+</code></span><span class="line del comment" id="old138"><a href="#old138" tabindex="-1" data-n="138" aria-label="删除第 138 行"></a><code>    // 任务仍持有根表，result 在内核栈上。执行完毕时已经换回原来的页表。
+</code></span><span class="line del" id="old139"><a href="#old139" tabindex="-1" data-n="139" aria-label="删除第 139 行"></a><code>    let rc = unsafe { crate::user_entry::execute_root(root, entry, sp, &amp;mut result) };
+</code></span><span class="line del" id="old140"><a href="#old140" tabindex="-1" data-n="140" aria-label="删除第 140 行"></a><code>    assert_eq!(rc, 0, &quot;装载好的程序应能进入用户态&quot;);
+</code></span><span class="line ins comment" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="新增第 217 行"></a><code>/// 反复运行到任务结束，取得终态后返回 `Ok(())`。若没有待运行任务或已经在运行，返回 `run_once` 的错误。
+</code></span><span class="line ins" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="新增第 218 行"></a><code>pub fn run() -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line ins" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="新增第 219 行"></a><code>    loop {
+</code></span><span class="line ins comment" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="新增第 220 行"></a><code>        // yield 只结束一轮。只有已保存退出结果时，才能离开循环。
+</code></span><span class="line ins" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="新增第 221 行"></a><code>        run_once()?;
+</code></span><span class="line ins" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="新增第 222 行"></a><code>        if SLOT.with(|slot| slot.task.as_ref().unwrap().terminal.is_some()) {
+</code></span><span class="line ins" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="新增第 223 行"></a><code>            return Ok(());
+</code></span><span class="line ins" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="新增第 224 行"></a><code>        }
+</code></span><span class="line ins" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="新增第 225 行"></a><code>    }
+</code></span><span class="line ins" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="新增第 226 行"></a><code>}
+</code></span><span class="line" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="第 227 行"></a><code>
+</code></span><span class="line ins comment" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="新增第 228 行"></a><code>/// 从任务内核栈回到 `run_once` 的调用者。启动栈和任务内核栈都在高半区，换回启动页表后仍可访问。
+</code></span><span class="line ins" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="新增第 229 行"></a><code>fn return_to_caller() {
+</code></span><span class="line ins" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="新增第 230 行"></a><code>    let (old, caller) = SLOT.with(|slot| {
+</code></span><span class="line ins" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="新增第 231 行"></a><code>        let task = slot.task.as_mut().unwrap();
+</code></span><span class="line ins" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="新增第 232 行"></a><code>        task.running = false;
+</code></span><span class="line ins" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="新增第 233 行"></a><code>        (&amp;raw mut task.context, &amp;raw const slot.caller)
+</code></span><span class="line ins" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="新增第 234 行"></a><code>    });
+</code></span><span class="line ins" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="新增第 235 行"></a><code>    unsafe { crate::sv39::activate_boot() };
+</code></span><span class="line ins comment" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="新增第 236 行"></a><code>    // 与 run_once 里的切换方向相反。等下一次调用 run_once 时，这里才返回。
+</code></span><span class="line ins" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="新增第 237 行"></a><code>    unsafe { oslab_task_switch(old, caller) };
+</code></span><span class="line ins" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="新增第 238 行"></a><code>}
+</code></span><span class="line ins" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="新增第 239 行"></a><code>
+</code></span><span class="line ins comment" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="新增第 240 行"></a><code>/// 主动交还处理器，下一次 `run_once` 恢复同一内核栈后，此调用才返回。
+</code></span><span class="line ins" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="新增第 241 行"></a><code>pub fn yield_current() {
+</code></span><span class="line ins comment" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="新增第 242 行"></a><code>    // 保留任务的内核现场，不写退出结果，下一轮仍可从这次调用后继续。
+</code></span><span class="line ins" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="新增第 243 行"></a><code>    return_to_caller();
+</code></span><span class="line ins" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="新增第 244 行"></a><code>}
+</code></span><span class="line ins" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="新增第 245 行"></a><code>
+</code></span><span class="line ins comment" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="新增第 246 行"></a><code>/// 结束当前任务，`status` 是系统调用从 a0 取出的低八位退出码，原因为 1。不再返回用户程序。
+</code></span><span class="line ins" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="新增第 247 行"></a><code>pub fn exit_current_with_status(status: i32) -&gt; ! {
+</code></span><span class="line ins comment" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="新增第 248 行"></a><code>    // 1 标记主动退出，允许 join 把 status 当作用户提供的退出码。
+</code></span><span class="line ins" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="新增第 249 行"></a><code>    exit(status, 1)
+</code></span><span class="line ins" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="新增第 250 行"></a><code>}
+</code></span><span class="line ins" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="新增第 251 行"></a><code>
+</code></span><span class="line ins comment" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="新增第 252 行"></a><code>/// 当前任务因同步异常终止，`status` 为 128 加异常码低八位，`join` 看到原因 2。不再返回。
+</code></span><span class="line ins" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="新增第 253 行"></a><code>pub fn exit_current_with_task_trap(status: i32) -&gt; ! {
+</code></span><span class="line ins comment" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="新增第 254 行"></a><code>    // 2 标记异常结束，即使 status 恰好落在正常退出码的范围内仍可区分。
+</code></span><span class="line ins" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="新增第 255 行"></a><code>    exit(status, 2)
+</code></span><span class="line ins" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="新增第 256 行"></a><code>}
+</code></span><span class="line ins" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="新增第 257 行"></a><code>
+</code></span><span class="line ins comment" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="新增第 258 行"></a><code>/// 将 `status` 留给 `join`，`reason` 区分正常退出和任务异常。
+</code></span><span class="line ins comment" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="新增第 259 行"></a><code>/// 永久交出处理器。此处还在任务栈上，回收工作留给换栈后的调用者。
+</code></span><span class="line ins" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="新增第 260 行"></a><code>fn exit(status: i32, reason: u32) -&gt; ! {
+</code></span><span class="line" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="第 261 行"></a><code>    SLOT.with(|slot| {
+</code></span><span class="line del" id="old143"><a href="#old143" tabindex="-1" data-n="143" aria-label="删除第 143 行"></a><code>        let task = slot.task.as_mut().unwrap();
+</code></span><span class="line del comment" id="old144"><a href="#old144" tabindex="-1" data-n="144" aria-label="删除第 144 行"></a><code>        // 即使用户执行失败也已结束本次任务，把原因和状态一并留给 join。
+</code></span><span class="line del" id="old145"><a href="#old145" tabindex="-1" data-n="145" aria-label="删除第 145 行"></a><code>        task.terminal = Some((result.status as i32, result.reason as u32));
+</code></span><span class="line del" id="old146"><a href="#old146" tabindex="-1" data-n="146" aria-label="删除第 146 行"></a><code>        task.running = false;
+</code></span><span class="line ins comment" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="新增第 262 行"></a><code>        // 先留下结果。返回调用者之后，run_once 会拒绝再次调度有终态的任务。
+</code></span><span class="line ins" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="新增第 263 行"></a><code>        slot.task.as_mut().unwrap().terminal = Some((status, reason));
+</code></span><span class="line" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="第 264 行"></a><code>    });
+</code></span><span class="line del" id="old148"><a href="#old148" tabindex="-1" data-n="148" aria-label="删除第 148 行"></a><code>    Ok(())
+</code></span><span class="line ins" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="新增第 265 行"></a><code>    return_to_caller();
+</code></span><span class="line ins" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="新增第 266 行"></a><code>    unreachable!(&quot;退出的任务不能再次运行&quot;)
+</code></span><span class="line ins" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="新增第 267 行"></a><code>}
+</code></span><span class="line ins" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="新增第 268 行"></a><code>
+</code></span><span class="line ins comment" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="新增第 269 行"></a><code>/// 首次从新任务预设的 `ra` 进入。把内核栈顶交给 `sscratch`，汇编使用入口和用户栈完成 `sret`，不返回。
+</code></span><span class="line ins" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="新增第 270 行"></a><code>extern &quot;C&quot; fn task_entry() -&gt; ! {
+</code></span><span class="line ins" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="新增第 271 行"></a><code>    let (pc, sp) = with_current_program(|p| (p.entry, p.initial_sp));
+</code></span><span class="line ins comment" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="新增第 272 行"></a><code>    // 读取内核栈指针供下一次陷入建帧。用户 sp 来自装载结果，无参任务的 argc 固定为 0。
+</code></span><span class="line ins" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="新增第 273 行"></a><code>    let kernel_sp: usize;
+</code></span><span class="line ins" id="L274"><a href="#L274" tabindex="-1" data-n="274" aria-label="新增第 274 行"></a><code>    unsafe { asm!(&quot;mv {}, sp&quot;, out(reg) kernel_sp, options(nostack)) };
+</code></span><span class="line ins" id="L275"><a href="#L275" tabindex="-1" data-n="275" aria-label="新增第 275 行"></a><code>    unsafe { oslab_task_enter(pc, sp, kernel_sp, 0) }
+</code></span><span class="line" id="L276"><a href="#L276" tabindex="-1" data-n="276" aria-label="第 276 行"></a><code>}
+</code></span><span class="line" id="L277"><a href="#L277" tabindex="-1" data-n="277" aria-label="第 277 行"></a><code>
+</code></span><span class="line  comment" id="L278"><a href="#L278" tabindex="-1" data-n="278" aria-label="第 278 行"></a><code>/// 等待任务 `id` 并回收它，成功返回状态和原因。可以在创建后直接等待，会先运行尚未退出的程序。
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L279"><a href="#L279" tabindex="-1" data-n="279" aria-label="第 279 行"></a><code>/// 未知或已回收的编号报 `NotJoinable`，无法继续运行时将调度错误交给调用者。
+</code></span><span class="line far" id="L280"><a href="#L280" tabindex="-1" data-n="280" aria-label="第 280 行"></a><code>pub fn join(id: u64) -&gt; Result&lt;(i32, u32), Error&gt; {
+</code></span><span class="line far comment" id="L281"><a href="#L281" tabindex="-1" data-n="281" aria-label="第 281 行"></a><code>    // 先核对编号，防止用已回收任务的旧号意外启动新程序。
+</code></span><span class="line far" id="L282"><a href="#L282" tabindex="-1" data-n="282" aria-label="第 282 行"></a><code>    let finished = SLOT.with(|slot| {
+</code></span><span class="line far" id="L283"><a href="#L283" tabindex="-1" data-n="283" aria-label="第 283 行"></a><code>        let task = slot
+</code></span><span class="line far" id="L284"><a href="#L284" tabindex="-1" data-n="284" aria-label="第 284 行"></a><code>            .task
+</code></span><span class="line far" id="L285"><a href="#L285" tabindex="-1" data-n="285" aria-label="第 285 行"></a><code>            .as_ref()
+</code></span><span class="line far" id="L286"><a href="#L286" tabindex="-1" data-n="286" aria-label="第 286 行"></a><code>            .filter(|t| t.id == id)
+</code></span><span class="line far" id="L287"><a href="#L287" tabindex="-1" data-n="287" aria-label="第 287 行"></a><code>            .ok_or(Error::NotJoinable)?;
+</code></span><span class="line far" id="L288"><a href="#L288" tabindex="-1" data-n="288" aria-label="第 288 行"></a><code>        Ok(task.terminal.is_some())
+</code></span><span class="line far" id="L289"><a href="#L289" tabindex="-1" data-n="289" aria-label="第 289 行"></a><code>    })?;
+</code></span><span class="line far" id="L290"><a href="#L290" tabindex="-1" data-n="290" aria-label="第 290 行"></a><code>    if !finished {
+</code></span><span class="line far" id="L291"><a href="#L291" tabindex="-1" data-n="291" aria-label="第 291 行"></a><code>        run()?;
+</code></span><span class="line far" id="L292"><a href="#L292" tabindex="-1" data-n="292" aria-label="第 292 行"></a><code>    }
+</code></span><span class="line  comment" id="L293"><a href="#L293" tabindex="-1" data-n="293" aria-label="第 293 行"></a><code>    // 取走整个任务，留下空槽和递增后的编号。此时已经切回内核页表。
+</code></span><span class="line" id="L294"><a href="#L294" tabindex="-1" data-n="294" aria-label="第 294 行"></a><code>    let task = SLOT.with(|slot| slot.task.take().unwrap());
+</code></span><span class="line" id="L295"><a href="#L295" tabindex="-1" data-n="295" aria-label="第 295 行"></a><code>    task.program.release().expect(&quot;换回内核页表后回收用户空间&quot;);
+</code></span><span class="line del" id="old169"><a href="#old169" tabindex="-1" data-n="169" aria-label="删除第 169 行"></a><code>
+</code></span><span class="line ins comment" id="L296"><a href="#L296" tabindex="-1" data-n="296" aria-label="新增第 296 行"></a><code>    // 已经回到调用者的栈，现在可以清掉旧的内核栈。
+</code></span><span class="line ins" id="L297"><a href="#L297" tabindex="-1" data-n="297" aria-label="新增第 297 行"></a><code>    unsafe { stack_base().write_bytes(0, STACK_SIZE) };
+</code></span><span class="line" id="L298"><a href="#L298" tabindex="-1" data-n="298" aria-label="第 298 行"></a><code>    Ok(task.terminal.unwrap())
+</code></span><span class="line" id="L299"><a href="#L299" tabindex="-1" data-n="299" aria-label="第 299 行"></a><code>}
+</code></span><span class="line" id="L300"><a href="#L300" tabindex="-1" data-n="300" aria-label="第 300 行"></a><code>
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L301"><a href="#L301" tabindex="-1" data-n="301" aria-label="第 301 行"></a><code>/// 把用户地址 `address` 起的 `count` 字节写到标准输出或标准错误，`fd` 分别为 1 或 2。
+</code></span><span class="line far comment" id="L302"><a href="#L302" tabindex="-1" data-n="302" aria-label="第 302 行"></a><code>/// 成功返回字节数。描述符无效返回 `EBADF`，读取用户内存失败返回对应正错误号。
+</code></span><span class="line far" id="L303"><a href="#L303" tabindex="-1" data-n="303" aria-label="第 303 行"></a><code>pub fn write(fd: usize, address: usize, count: usize) -&gt; Result&lt;usize, i64&gt; {
+</code></span><span class="line far" id="L304"><a href="#L304" tabindex="-1" data-n="304" aria-label="第 304 行"></a><code>    if fd != 1 &amp;&amp; fd != 2 {
+</code></span><span class="line far" id="L305"><a href="#L305" tabindex="-1" data-n="305" aria-label="第 305 行"></a><code>        return Err(crate::abi::EBADF);
+</code></span><span class="line far" id="L306"><a href="#L306" tabindex="-1" data-n="306" aria-label="第 306 行"></a><code>    }
+</code></span><span class="line far" id="L307"><a href="#L307" tabindex="-1" data-n="307" aria-label="第 307 行"></a><code>    with_current_space(|space| {
+</code></span><span class="line far comment" id="L308"><a href="#L308" tabindex="-1" data-n="308" aria-label="第 308 行"></a><code>        // 先核对完整源区间。后一页无效时，前一页的内容也不能先发出去。
+</code></span><span class="line far" id="L309"><a href="#L309" tabindex="-1" data-n="309" aria-label="第 309 行"></a><code>        crate::user_copy::validate(
+</code></span><span class="line far" id="L310"><a href="#L310" tabindex="-1" data-n="310" aria-label="第 310 行"></a><code>            space,
+</code></span><span class="line far" id="L311"><a href="#L311" tabindex="-1" data-n="311" aria-label="第 311 行"></a><code>            address,
+</code></span><span class="line far" id="L312"><a href="#L312" tabindex="-1" data-n="312" aria-label="第 312 行"></a><code>            count,
+</code></span><span class="line far" id="L313"><a href="#L313" tabindex="-1" data-n="313" aria-label="第 313 行"></a><code>            crate::user_copy::Direction::ReadFromUser,
+</code></span><span class="line far" id="L314"><a href="#L314" tabindex="-1" data-n="314" aria-label="第 314 行"></a><code>        )
+</code></span><span class="line far" id="L315"><a href="#L315" tabindex="-1" data-n="315" aria-label="第 315 行"></a><code>        .map_err(crate::user_copy::Error::errno)?;
+</code></span><span class="line far comment" id="L316"><a href="#L316" tabindex="-1" data-n="316" aria-label="第 316 行"></a><code>        // 用固定容量的内核数组分批中转，最后一批可能不足 128 字节。
+</code></span><span class="line far" id="L317"><a href="#L317" tabindex="-1" data-n="317" aria-label="第 317 行"></a><code>        let mut buffer = [0u8; 128];
+</code></span><span class="line far" id="L318"><a href="#L318" tabindex="-1" data-n="318" aria-label="第 318 行"></a><code>        let mut done = 0;
+</code></span><span class="line far" id="L319"><a href="#L319" tabindex="-1" data-n="319" aria-label="第 319 行"></a><code>        while done &lt; count {
+</code></span><span class="line far" id="L320"><a href="#L320" tabindex="-1" data-n="320" aria-label="第 320 行"></a><code>            let n = (count - done).min(buffer.len());
+</code></span><span class="line far" id="L321"><a href="#L321" tabindex="-1" data-n="321" aria-label="第 321 行"></a><code>            crate::user_copy::copy_in(space, address + done, &amp;mut buffer[..n])
+</code></span><span class="line far" id="L322"><a href="#L322" tabindex="-1" data-n="322" aria-label="第 322 行"></a><code>                .map_err(crate::user_copy::Error::errno)?;
+</code></span><span class="line far" id="L323"><a href="#L323" tabindex="-1" data-n="323" aria-label="第 323 行"></a><code>            crate::uart::write(&amp;buffer[..n]);
+</code></span><span class="line far" id="L324"><a href="#L324" tabindex="-1" data-n="324" aria-label="第 324 行"></a><code>            done += n;
+</code></span><span class="line far" id="L325"><a href="#L325" tabindex="-1" data-n="325" aria-label="第 325 行"></a><code>        }
+</code></span><span class="line far" id="L326"><a href="#L326" tabindex="-1" data-n="326" aria-label="第 326 行"></a><code>        Ok(count)
+</code></span><span class="line far" id="L327"><a href="#L327" tabindex="-1" data-n="327" aria-label="第 327 行"></a><code>    })
+</code></span><span class="line far" id="L328"><a href="#L328" tabindex="-1" data-n="328" aria-label="第 328 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

@@ -1,0 +1,684 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `lib/virtio/input/src/lib.rs`."><title>lib.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_virtio_input" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_virtio_input/</div>lib.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="attr">#![no_std]
+<a href=#2 id=2 data-nosnippet>2</a></span><span class="doccomment">//! 已提供的 Virtio 输入封装：消费 vendor 上游驱动的事件，按 SYN_REPORT 分组成完整更新。
+<a href=#3 id=3 data-nosnippet>3</a>//! 我们仍需提供 Hal、有效 MMIO transport、轮询/中断调用点和向用户缓冲安全复制的路径。
+<a href=#4 id=4 data-nosnippet>4</a>//! EventQueue 暂存实际设备记录，不替内核实现输入系统调用或进程唤醒。
+<a href=#5 id=5 data-nosnippet>5</a>
+<a href=#6 id=6 data-nosnippet>6</a></span><span class="kw">extern crate </span>alloc;
+<a href=#7 id=7 data-nosnippet>7</a>
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>core::marker::PhantomData;
+<a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span>virtio_drivers::{
+<a href=#10 id=10 data-nosnippet>10</a>    Hal,
+<a href=#11 id=11 data-nosnippet>11</a>    device::input::{InputConfigSelect, VirtIOInput},
+<a href=#12 id=12 data-nosnippet>12</a>    transport::Transport,
+<a href=#13 id=13 data-nosnippet>13</a>};
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a><span class="comment">// evdev 类型/键码及来源标识；一次设备更新以 EV_SYN/SYN_REPORT 结束。
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="doccomment">/// evdev 的同步事件类型编号。
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="kw">pub const </span>EV_SYN: u16 = <span class="number">0</span>;
+<a href=#18 id=18 data-nosnippet>18</a><span class="doccomment">/// EV_SYN 中结束一次完整设备更新的事件码。
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">pub const </span>SYN_REPORT: u16 = <span class="number">0</span>;
+<a href=#20 id=20 data-nosnippet>20</a><span class="doccomment">/// evdev 的按键事件类型编号。
+<a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">pub const </span>EV_KEY: u16 = <span class="number">1</span>;
+<a href=#22 id=22 data-nosnippet>22</a><span class="doccomment">/// Linux 输入键码表中物理 A 键的编号。
+<a href=#23 id=23 data-nosnippet>23</a></span><span class="kw">pub const </span>KEY_A: u16 = <span class="number">30</span>;
+<a href=#24 id=24 data-nosnippet>24</a><span class="doccomment">/// 课程 ABI 用来源零标识驱动合成的记录。
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">pub const </span>SYNTHETIC_SOURCE: u16 = <span class="number">0</span>;
+<a href=#26 id=26 data-nosnippet>26</a><span class="doccomment">/// 课程 ABI 为键盘分配的来源编号。
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub const </span>KEYBOARD_SOURCE: u16 = <span class="number">1</span>;
+<a href=#28 id=28 data-nosnippet>28</a><span class="doccomment">/// 课程 ABI 为平板指针分配的来源编号。
+<a href=#29 id=29 data-nosnippet>29</a></span><span class="kw">pub const </span>TABLET_SOURCE: u16 = <span class="number">2</span>;
+<a href=#30 id=30 data-nosnippet>30</a><span class="doccomment">/// 课程 ABI 用 16 位全一类型与真实 evdev 类型区分，报告输入溢出。
+<a href=#31 id=31 data-nosnippet>31</a></span><span class="kw">pub const </span>OVERFLOW_TYPE: u16 = u16::MAX;
+<a href=#32 id=32 data-nosnippet>32</a><span class="doccomment">/// 溢出类型内的标记编号，由课程输入 ABI 规定。
+<a href=#33 id=33 data-nosnippet>33</a></span><span class="kw">pub const </span>OVERFLOW_CODE: u16 = <span class="number">1</span>;
+<a href=#34 id=34 data-nosnippet>34</a><span class="doccomment">/// 课程 ABI 标志位 0 表示这是溢出记录。
+<a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">pub const </span>OVERFLOW_FLAG: u16 = <span class="number">1</span>;
+<a href=#36 id=36 data-nosnippet>36</a><span class="doccomment">/// 课程环形队列最多保留 64 条已提交记录。
+<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">pub const </span>QUEUE_CAPACITY: usize = <span class="number">64</span>;
+<a href=#38 id=38 data-nosnippet>38</a><span class="doccomment">/// 一个完整更新含 SYN_REPORT 最多允许 16 条记录。
+<a href=#39 id=39 data-nosnippet>39</a></span><span class="kw">pub const </span>MAX_UPDATE_RECORDS: usize = <span class="number">16</span>;
+<a href=#40 id=40 data-nosnippet>40</a><span class="doccomment">/// 单次 ABI 读取的记录数上限，按条而非按字节计。
+<a href=#41 id=41 data-nosnippet>41</a></span><span class="kw">pub const </span>MAX_READ_RECORDS: usize = <span class="number">16</span>;
+<a href=#42 id=42 data-nosnippet>42</a>
+<a href=#43 id=43 data-nosnippet>43</a><span class="attr">#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+<a href=#44 id=44 data-nosnippet>44</a></span><span class="doccomment">/// 内核使用的事件值。交给用户时由 `encode_le` 逐字段编码，从而让字节顺序和偏移独立于 Rust 内部布局。
+<a href=#45 id=45 data-nosnippet>45</a></span><span class="kw">pub struct </span>EventRecord {
+<a href=#46 id=46 data-nosnippet>46</a>    <span class="doccomment">/// evdev 事件类型，或溢出标记类型。
+<a href=#47 id=47 data-nosnippet>47</a>    </span><span class="kw">pub </span>event_type: u16,
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="doccomment">/// 类型内的事件编号，例如键码。
+<a href=#49 id=49 data-nosnippet>49</a>    </span><span class="kw">pub </span>code: u16,
+<a href=#50 id=50 data-nosnippet>50</a>    <span class="doccomment">/// 设备上报的有符号值。对按键，1 和 0 分别表示按下和释放。溢出标记中表示丢弃的记录数。
+<a href=#51 id=51 data-nosnippet>51</a>    </span><span class="kw">pub </span>value: i32,
+<a href=#52 id=52 data-nosnippet>52</a>    <span class="doccomment">/// 键盘/指针等来源，合成溢出事件使用 SYNTHETIC_SOURCE。
+<a href=#53 id=53 data-nosnippet>53</a>    </span><span class="kw">pub </span>source: u16,
+<a href=#54 id=54 data-nosnippet>54</a>    <span class="doccomment">/// 普通记录为零，溢出标记带 OVERFLOW_FLAG。
+<a href=#55 id=55 data-nosnippet>55</a>    </span><span class="kw">pub </span>flags: u16,
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="doccomment">/// 记录序号，按 u32 回绕，包含丢弃期间的推进。
+<a href=#57 id=57 data-nosnippet>57</a>    </span><span class="kw">pub </span>sequence: u32,
+<a href=#58 id=58 data-nosnippet>58</a>}
+<a href=#59 id=59 data-nosnippet>59</a>
+<a href=#60 id=60 data-nosnippet>60</a><span class="kw">impl </span>EventRecord {
+<a href=#61 id=61 data-nosnippet>61</a>    <span class="doccomment">/// 把当前事件编码为用户接口规定的小端记录。
+<a href=#62 id=62 data-nosnippet>62</a>    ///
+<a href=#63 id=63 data-nosnippet>63</a>    /// - `out`（写出）  恰好 16 字节。依次写入类型、编号、值、来源、标志和序号，覆盖整个数组。
+<a href=#64 id=64 data-nosnippet>64</a>    </span><span class="kw">pub fn </span>encode_le(<span class="self">self</span>, out: <span class="kw-2">&amp;mut </span>[u8; <span class="number">16</span>]) {
+<a href=#65 id=65 data-nosnippet>65</a>        <span class="comment">// 前三个字段沿用设备的 8 字节布局，后 8 字节是内核补充的来源、标志和序号。
+<a href=#66 id=66 data-nosnippet>66</a>        </span>out[<span class="number">0</span>..<span class="number">2</span>].copy_from_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.event_type.to_le_bytes());
+<a href=#67 id=67 data-nosnippet>67</a>        out[<span class="number">2</span>..<span class="number">4</span>].copy_from_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.code.to_le_bytes());
+<a href=#68 id=68 data-nosnippet>68</a>        out[<span class="number">4</span>..<span class="number">8</span>].copy_from_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.value.to_le_bytes());
+<a href=#69 id=69 data-nosnippet>69</a>        out[<span class="number">8</span>..<span class="number">10</span>].copy_from_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.source.to_le_bytes());
+<a href=#70 id=70 data-nosnippet>70</a>        out[<span class="number">10</span>..<span class="number">12</span>].copy_from_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.flags.to_le_bytes());
+<a href=#71 id=71 data-nosnippet>71</a>        out[<span class="number">12</span>..<span class="number">16</span>].copy_from_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.sequence.to_le_bytes());
+<a href=#72 id=72 data-nosnippet>72</a>    }
+<a href=#73 id=73 data-nosnippet>73</a>}
+<a href=#74 id=74 data-nosnippet>74</a>
+<a href=#75 id=75 data-nosnippet>75</a><span class="doccomment">/// 表示设备能力、调用者缓冲容量或消费边界不满足约定。
+<a href=#76 id=76 data-nosnippet>76</a></span><span class="attr">#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+<a href=#77 id=77 data-nosnippet>77</a></span><span class="kw">pub enum </span>InputError {
+<a href=#78 id=78 data-nosnippet>78</a>    <span class="doccomment">/// 设备能力查询失败或不支持所需键码。
+<a href=#79 id=79 data-nosnippet>79</a>    </span>UnsupportedKeyboard,
+<a href=#80 id=80 data-nosnippet>80</a>    <span class="doccomment">/// 读取缓冲区长度不在 1 到 16 条之间。它以记录计数，每条编码后占 16 字节。
+<a href=#81 id=81 data-nosnippet>81</a>    </span>InvalidCapacity,
+<a href=#82 id=82 data-nosnippet>82</a>    <span class="doccomment">/// 消费数量超出快照或切断一次完整更新。
+<a href=#83 id=83 data-nosnippet>83</a>    </span>InvalidCommit,
+<a href=#84 id=84 data-nosnippet>84</a>}
+<a href=#85 id=85 data-nosnippet>85</a>
+<a href=#86 id=86 data-nosnippet>86</a><span class="doccomment">/// 固定容量的事件队列。只有收到 SYN_REPORT 才公开一组更新，读取方不会看到半组事件。
+<a href=#87 id=87 data-nosnippet>87</a>/// 单次更新过长或队列空间不足时，撤下旧记录并以一条合成标记报告损失，随后继续接收。
+<a href=#88 id=88 data-nosnippet>88</a></span><span class="kw">pub struct </span>EventQueue {
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="doccomment">/// 只保存已提交的完整更新与合成溢出标记的环形存储。
+<a href=#90 id=90 data-nosnippet>90</a>    </span>records: [EventRecord; QUEUE_CAPACITY],
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="doccomment">/// 下一个尚未交付的记录在环中的位置。
+<a href=#92 id=92 data-nosnippet>92</a>    </span>head: usize,
+<a href=#93 id=93 data-nosnippet>93</a>    <span class="doccomment">/// 已提交、尚未消费的有效条数。
+<a href=#94 id=94 data-nosnippet>94</a>    </span>len: usize,
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="doccomment">/// 下一条事件使用的序号，达到上界后按 32 位回绕。
+<a href=#96 id=96 data-nosnippet>96</a>    </span>sequence: u32,
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="doccomment">/// 尚未收到终止标记的更新暂存在这里。
+<a href=#98 id=98 data-nosnippet>98</a>    </span>update: [EventRecord; MAX_UPDATE_RECORDS],
+<a href=#99 id=99 data-nosnippet>99</a>    <span class="doccomment">/// 暂存区中的有效记录数，包含已收到的同步记录。
+<a href=#100 id=100 data-nosnippet>100</a>    </span>update_len: usize,
+<a href=#101 id=101 data-nosnippet>101</a>    <span class="doccomment">/// 当前更新过长，需丢弃到下一个 SYN_REPORT 为止。
+<a href=#102 id=102 data-nosnippet>102</a>    </span>dropping_update: bool,
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="doccomment">/// 溢出标记要报告的丢弃数量，以 i32 上界饱和。
+<a href=#104 id=104 data-nosnippet>104</a>    </span>dropped_in_update: i32,
+<a href=#105 id=105 data-nosnippet>105</a>}
+<a href=#106 id=106 data-nosnippet>106</a>
+<a href=#107 id=107 data-nosnippet>107</a><span class="kw">impl </span>EventQueue {
+<a href=#108 id=108 data-nosnippet>108</a>    <span class="doccomment">/// 创建并返回空队列。暂存区和可读区都内嵌在对象中，适用于静态初始化，无需堆分配。
+<a href=#109 id=109 data-nosnippet>109</a>    </span><span class="kw">pub const fn </span>new() -&gt; <span class="self">Self </span>{
+<a href=#110 id=110 data-nosnippet>110</a>        <span class="comment">// 两个数组的空位都先填零。是否存在有效记录只看各自的长度，不能用零值判断，同步记录也可能全为零。
+<a href=#111 id=111 data-nosnippet>111</a>        </span><span class="self">Self </span>{
+<a href=#112 id=112 data-nosnippet>112</a>            records: [EventRecord {
+<a href=#113 id=113 data-nosnippet>113</a>                event_type: <span class="number">0</span>,
+<a href=#114 id=114 data-nosnippet>114</a>                code: <span class="number">0</span>,
+<a href=#115 id=115 data-nosnippet>115</a>                value: <span class="number">0</span>,
+<a href=#116 id=116 data-nosnippet>116</a>                source: <span class="number">0</span>,
+<a href=#117 id=117 data-nosnippet>117</a>                flags: <span class="number">0</span>,
+<a href=#118 id=118 data-nosnippet>118</a>                sequence: <span class="number">0</span>,
+<a href=#119 id=119 data-nosnippet>119</a>            }; QUEUE_CAPACITY],
+<a href=#120 id=120 data-nosnippet>120</a>            head: <span class="number">0</span>,
+<a href=#121 id=121 data-nosnippet>121</a>            len: <span class="number">0</span>,
+<a href=#122 id=122 data-nosnippet>122</a>            sequence: <span class="number">0</span>,
+<a href=#123 id=123 data-nosnippet>123</a>            <span class="comment">// 将尚未结束的一组放在单独的暂存区。后续 poll 可以接着填，peek 仍只能读取已完成的组。
+<a href=#124 id=124 data-nosnippet>124</a>            </span>update: [EventRecord {
+<a href=#125 id=125 data-nosnippet>125</a>                event_type: <span class="number">0</span>,
+<a href=#126 id=126 data-nosnippet>126</a>                code: <span class="number">0</span>,
+<a href=#127 id=127 data-nosnippet>127</a>                value: <span class="number">0</span>,
+<a href=#128 id=128 data-nosnippet>128</a>                source: <span class="number">0</span>,
+<a href=#129 id=129 data-nosnippet>129</a>                flags: <span class="number">0</span>,
+<a href=#130 id=130 data-nosnippet>130</a>                sequence: <span class="number">0</span>,
+<a href=#131 id=131 data-nosnippet>131</a>            }; MAX_UPDATE_RECORDS],
+<a href=#132 id=132 data-nosnippet>132</a>            update_len: <span class="number">0</span>,
+<a href=#133 id=133 data-nosnippet>133</a>            dropping_update: <span class="bool-val">false</span>,
+<a href=#134 id=134 data-nosnippet>134</a>            dropped_in_update: <span class="number">0</span>,
+<a href=#135 id=135 data-nosnippet>135</a>        }
+<a href=#136 id=136 data-nosnippet>136</a>    }
+<a href=#137 id=137 data-nosnippet>137</a>
+<a href=#138 id=138 data-nosnippet>138</a>    <span class="doccomment">/// 按原顺序接收一条真实设备事件，收到 SYN_REPORT 时发布整组更新。
+<a href=#139 id=139 data-nosnippet>139</a>    ///
+<a href=#140 id=140 data-nosnippet>140</a>    /// - `event_type`  设备事件类型，如 1 表示按键，0 表示同步。
+<a href=#141 id=141 data-nosnippet>141</a>    /// - `code`  该类型内的 16 位编号，A 键编号为 30。类型和编号都为 0 表示本组结束。
+<a href=#142 id=142 data-nosnippet>142</a>    /// - `value`  设备报告的 32 位有符号值，具体含义由类型和编号决定。
+<a href=#143 id=143 data-nosnippet>143</a>    /// - `source`  键盘用 1，指针设备用 2。0 留给合成记录，此方法只记录传入的来源值。
+<a href=#144 id=144 data-nosnippet>144</a>    ///
+<a href=#145 id=145 data-nosnippet>145</a>    /// 一组含结束记录最多 16 条。超长时丢弃到本组末尾，用溢出记录报告损失。
+<a href=#146 id=146 data-nosnippet>146</a>    </span><span class="kw">pub fn </span>push_source(<span class="kw-2">&amp;mut </span><span class="self">self</span>, event_type: u16, code: u16, value: i32, source: u16) {
+<a href=#147 id=147 data-nosnippet>147</a>        <span class="comment">// record 保存设备原始类型、码和值，再附加来源与全局序号。
+<a href=#148 id=148 data-nosnippet>148</a>        </span><span class="kw">let </span>record = EventRecord {
+<a href=#149 id=149 data-nosnippet>149</a>            event_type,
+<a href=#150 id=150 data-nosnippet>150</a>            code,
+<a href=#151 id=151 data-nosnippet>151</a>            value,
+<a href=#152 id=152 data-nosnippet>152</a>            source,
+<a href=#153 id=153 data-nosnippet>153</a>            flags: <span class="number">0</span>,
+<a href=#154 id=154 data-nosnippet>154</a>            sequence: <span class="self">self</span>.sequence,
+<a href=#155 id=155 data-nosnippet>155</a>        };
+<a href=#156 id=156 data-nosnippet>156</a>        <span class="self">self</span>.sequence = <span class="self">self</span>.sequence.wrapping_add(<span class="number">1</span>);
+<a href=#157 id=157 data-nosnippet>157</a>        <span class="comment">// 丢弃过程中仍推进 sequence 和丢弃计数，遇终止标记才恢复。
+<a href=#158 id=158 data-nosnippet>158</a>        </span><span class="kw">if </span><span class="self">self</span>.dropping_update {
+<a href=#159 id=159 data-nosnippet>159</a>            <span class="self">self</span>.dropped_in_update = <span class="self">self</span>.dropped_in_update.saturating_add(<span class="number">1</span>);
+<a href=#160 id=160 data-nosnippet>160</a>            <span class="kw">if </span>event_type == EV_SYN &amp;&amp; code == SYN_REPORT {
+<a href=#161 id=161 data-nosnippet>161</a>                <span class="self">self</span>.finish_overflow();
+<a href=#162 id=162 data-nosnippet>162</a>            }
+<a href=#163 id=163 data-nosnippet>163</a>            <span class="kw">return</span>;
+<a href=#164 id=164 data-nosnippet>164</a>        }
+<a href=#165 id=165 data-nosnippet>165</a>        <span class="comment">// 暂存已满又来一条，此时需报告旧可见记录和这整组的损失。
+<a href=#166 id=166 data-nosnippet>166</a>        </span><span class="kw">if </span><span class="self">self</span>.update_len == MAX_UPDATE_RECORDS {
+<a href=#167 id=167 data-nosnippet>167</a>            <span class="self">self</span>.dropping_update = <span class="bool-val">true</span>;
+<a href=#168 id=168 data-nosnippet>168</a>            <span class="self">self</span>.dropped_in_update = <span class="self">self
+<a href=#169 id=169 data-nosnippet>169</a>                </span>.len
+<a href=#170 id=170 data-nosnippet>170</a>                .saturating_add(<span class="self">self</span>.update_len + <span class="number">1</span>)
+<a href=#171 id=171 data-nosnippet>171</a>                .min(i32::MAX <span class="kw">as </span>usize) <span class="kw">as </span>i32;
+<a href=#172 id=172 data-nosnippet>172</a>            <span class="comment">// 计入丢弃总数后立即撤下旧记录。等 SYN 时也不能再被读走。
+<a href=#173 id=173 data-nosnippet>173</a>            </span><span class="self">self</span>.head = <span class="number">0</span>;
+<a href=#174 id=174 data-nosnippet>174</a>            <span class="self">self</span>.len = <span class="number">0</span>;
+<a href=#175 id=175 data-nosnippet>175</a>            <span class="self">self</span>.update_len = <span class="number">0</span>;
+<a href=#176 id=176 data-nosnippet>176</a>            <span class="comment">// 本条若恰好是同步标记，可立即结束丢弃，无须再等一组。
+<a href=#177 id=177 data-nosnippet>177</a>            </span><span class="kw">if </span>event_type == EV_SYN &amp;&amp; code == SYN_REPORT {
+<a href=#178 id=178 data-nosnippet>178</a>                <span class="self">self</span>.finish_overflow();
+<a href=#179 id=179 data-nosnippet>179</a>            }
+<a href=#180 id=180 data-nosnippet>180</a>            <span class="kw">return</span>;
+<a href=#181 id=181 data-nosnippet>181</a>        }
+<a href=#182 id=182 data-nosnippet>182</a>        <span class="self">self</span>.update[<span class="self">self</span>.update_len] = record;
+<a href=#183 id=183 data-nosnippet>183</a>        <span class="self">self</span>.update_len += <span class="number">1</span>;
+<a href=#184 id=184 data-nosnippet>184</a>        <span class="comment">// 收到 SYN_REPORT 才能把暂存记录发布为完整更新。
+<a href=#185 id=185 data-nosnippet>185</a>        </span><span class="kw">if </span>event_type == EV_SYN &amp;&amp; code == SYN_REPORT {
+<a href=#186 id=186 data-nosnippet>186</a>            <span class="self">self</span>.commit_update();
+<a href=#187 id=187 data-nosnippet>187</a>        }
+<a href=#188 id=188 data-nosnippet>188</a>    }
+<a href=#189 id=189 data-nosnippet>189</a>
+<a href=#190 id=190 data-nosnippet>190</a>    <span class="doccomment">/// 在收齐 SYN_REPORT 后，将暂存的更新一次性放到队尾。若剩余位置不够，旧记录和新组都计入损失。
+<a href=#191 id=191 data-nosnippet>191</a>    </span><span class="kw">fn </span>commit_update(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#192 id=192 data-nosnippet>192</a>        <span class="comment">// 剩余容量不够整组时，用一条溢出通知代替排队中的旧记录和新组。
+<a href=#193 id=193 data-nosnippet>193</a>        </span><span class="kw">if </span><span class="self">self</span>.len + <span class="self">self</span>.update_len &gt; QUEUE_CAPACITY {
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="self">self</span>.dropped_in_update = <span class="self">self
+<a href=#195 id=195 data-nosnippet>195</a>                </span>.len
+<a href=#196 id=196 data-nosnippet>196</a>                .saturating_add(<span class="self">self</span>.update_len)
+<a href=#197 id=197 data-nosnippet>197</a>                .min(i32::MAX <span class="kw">as </span>usize) <span class="kw">as </span>i32;
+<a href=#198 id=198 data-nosnippet>198</a>            <span class="self">self</span>.len = <span class="number">0</span>;
+<a href=#199 id=199 data-nosnippet>199</a>            <span class="self">self</span>.head = <span class="number">0</span>;
+<a href=#200 id=200 data-nosnippet>200</a>            <span class="self">self</span>.update_len = <span class="number">0</span>;
+<a href=#201 id=201 data-nosnippet>201</a>            <span class="self">self</span>.finish_overflow();
+<a href=#202 id=202 data-nosnippet>202</a>            <span class="kw">return</span>;
+<a href=#203 id=203 data-nosnippet>203</a>        }
+<a href=#204 id=204 data-nosnippet>204</a>        <span class="comment">// index 顺序走过暂存区，保持设备的事件次序。
+<a href=#205 id=205 data-nosnippet>205</a>        </span><span class="kw">for </span>index <span class="kw">in </span><span class="number">0</span>..<span class="self">self</span>.update_len {
+<a href=#206 id=206 data-nosnippet>206</a>            <span class="self">self</span>.append(<span class="self">self</span>.update[index]);
+<a href=#207 id=207 data-nosnippet>207</a>        }
+<a href=#208 id=208 data-nosnippet>208</a>        <span class="self">self</span>.update_len = <span class="number">0</span>;
+<a href=#209 id=209 data-nosnippet>209</a>    }
+<a href=#210 id=210 data-nosnippet>210</a>
+<a href=#211 id=211 data-nosnippet>211</a>    <span class="doccomment">/// 在被丢弃的更新结束时生成一条合成溢出记录。清空丢弃状态，允许下一组从头接收。
+<a href=#212 id=212 data-nosnippet>212</a>    </span><span class="kw">fn </span>finish_overflow(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#213 id=213 data-nosnippet>213</a>        <span class="comment">// 旧记录和无法保留的更新一起作废。溢出记录独自成组，不需要在其后追加 SYN_REPORT。
+<a href=#214 id=214 data-nosnippet>214</a>        </span><span class="self">self</span>.len = <span class="number">0</span>;
+<a href=#215 id=215 data-nosnippet>215</a>        <span class="self">self</span>.head = <span class="number">0</span>;
+<a href=#216 id=216 data-nosnippet>216</a>        <span class="self">self</span>.append(EventRecord {
+<a href=#217 id=217 data-nosnippet>217</a>            event_type: OVERFLOW_TYPE,
+<a href=#218 id=218 data-nosnippet>218</a>            code: OVERFLOW_CODE,
+<a href=#219 id=219 data-nosnippet>219</a>            value: <span class="self">self</span>.dropped_in_update,
+<a href=#220 id=220 data-nosnippet>220</a>            source: SYNTHETIC_SOURCE,
+<a href=#221 id=221 data-nosnippet>221</a>            flags: OVERFLOW_FLAG,
+<a href=#222 id=222 data-nosnippet>222</a>            sequence: <span class="self">self</span>.sequence,
+<a href=#223 id=223 data-nosnippet>223</a>        });
+<a href=#224 id=224 data-nosnippet>224</a>        <span class="comment">// 丢弃的原始记录已经各自占用了序号，报告损失的合成记录也要再占用一个。
+<a href=#225 id=225 data-nosnippet>225</a>        </span><span class="self">self</span>.sequence = <span class="self">self</span>.sequence.wrapping_add(<span class="number">1</span>);
+<a href=#226 id=226 data-nosnippet>226</a>        <span class="self">self</span>.dropping_update = <span class="bool-val">false</span>;
+<a href=#227 id=227 data-nosnippet>227</a>        <span class="self">self</span>.dropped_in_update = <span class="number">0</span>;
+<a href=#228 id=228 data-nosnippet>228</a>    }
+<a href=#229 id=229 data-nosnippet>229</a>
+<a href=#230 id=230 data-nosnippet>230</a>    <span class="doccomment">/// 把 `record` 追加到环形队尾，保留原有来源和序号。调用者先确认尚有空间。
+<a href=#231 id=231 data-nosnippet>231</a>    </span><span class="kw">fn </span>append(<span class="kw-2">&amp;mut </span><span class="self">self</span>, record: EventRecord) {
+<a href=#232 id=232 data-nosnippet>232</a>        <span class="comment">// 例如队首为 63 且已有一条记录，下一条要写到 0 号槽。用余数处理跨越数组末尾的情况。
+<a href=#233 id=233 data-nosnippet>233</a>        </span><span class="kw">let </span>index = (<span class="self">self</span>.head + <span class="self">self</span>.len) % QUEUE_CAPACITY;
+<a href=#234 id=234 data-nosnippet>234</a>        <span class="self">self</span>.records[index] = record;
+<a href=#235 id=235 data-nosnippet>235</a>        <span class="self">self</span>.len += <span class="number">1</span>;
+<a href=#236 id=236 data-nosnippet>236</a>    }
+<a href=#237 id=237 data-nosnippet>237</a>
+<a href=#238 id=238 data-nosnippet>238</a>    <span class="doccomment">/// 从队首复制完整的更新，不移除记录，不等待新事件。
+<a href=#239 id=239 data-nosnippet>239</a>    ///
+<a href=#240 id=240 data-nosnippet>240</a>    /// - `out`（写出）  可写切片，长度为 1 到 16 条记录。每条编码后 16 字节，最多 256 字节。
+<a href=#241 id=241 data-nosnippet>241</a>    ///
+<a href=#242 id=242 data-nosnippet>242</a>    /// 返回 `Ok(实际条数)`。队列为空或第一组装不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+<a href=#243 id=243 data-nosnippet>243</a>    ///
+<a href=#244 id=244 data-nosnippet>244</a>    /// 复制给用户前先保留队列，成功后再调用 [`Self::commit`]。期间不要再次轮询、添加事件或修改队首。
+<a href=#245 id=245 data-nosnippet>245</a>    </span><span class="kw">pub fn </span>peek(<span class="kw-2">&amp;</span><span class="self">self</span>, out: <span class="kw-2">&amp;mut </span>[EventRecord]) -&gt; <span class="prelude-ty">Result</span>&lt;usize, InputError&gt; {
+<a href=#246 id=246 data-nosnippet>246</a>        <span class="comment">// 空缓冲或超出 16 条上限都无效。
+<a href=#247 id=247 data-nosnippet>247</a>        </span><span class="kw">if </span>out.is_empty() || out.len() &gt; MAX_READ_RECORDS {
+<a href=#248 id=248 data-nosnippet>248</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(InputError::InvalidCapacity);
+<a href=#249 id=249 data-nosnippet>249</a>        }
+<a href=#250 id=250 data-nosnippet>250</a>        <span class="comment">// copied 是目标中已填条数，offset 是相对队首的扫描进度。
+<a href=#251 id=251 data-nosnippet>251</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>copied = <span class="number">0</span>;
+<a href=#252 id=252 data-nosnippet>252</a>        <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0</span>;
+<a href=#253 id=253 data-nosnippet>253</a>        <span class="kw">while </span>offset &lt; <span class="self">self</span>.len &amp;&amp; copied &lt; out.len() {
+<a href=#254 id=254 data-nosnippet>254</a>            <span class="comment">// first 若为溢出标记，本身就是可独立交付的一条记录。
+<a href=#255 id=255 data-nosnippet>255</a>            </span><span class="kw">let </span>first = <span class="self">self</span>.records[(<span class="self">self</span>.head + offset) % QUEUE_CAPACITY];
+<a href=#256 id=256 data-nosnippet>256</a>            <span class="kw">if </span>first.event_type == OVERFLOW_TYPE {
+<a href=#257 id=257 data-nosnippet>257</a>                out[copied] = first;
+<a href=#258 id=258 data-nosnippet>258</a>                copied += <span class="number">1</span>;
+<a href=#259 id=259 data-nosnippet>259</a>                offset += <span class="number">1</span>;
+<a href=#260 id=260 data-nosnippet>260</a>                <span class="kw">continue</span>;
+<a href=#261 id=261 data-nosnippet>261</a>            }
+<a href=#262 id=262 data-nosnippet>262</a>            <span class="comment">// update_len 是到同步终止符的条数，含终止符。未结束或目标放不下则留待下次。
+<a href=#263 id=263 data-nosnippet>263</a>            </span><span class="kw">let </span>update_len = <span class="self">self</span>.update_len_from(offset);
+<a href=#264 id=264 data-nosnippet>264</a>            <span class="kw">if </span>update_len == <span class="number">0 </span>|| copied + update_len &gt; out.len() {
+<a href=#265 id=265 data-nosnippet>265</a>                <span class="kw">break</span>;
+<a href=#266 id=266 data-nosnippet>266</a>            }
+<a href=#267 id=267 data-nosnippet>267</a>            <span class="comment">// index 给出当前完整更新内的位置，按环容量取模跨越物理环尾。
+<a href=#268 id=268 data-nosnippet>268</a>            </span><span class="kw">for </span>index <span class="kw">in </span><span class="number">0</span>..update_len {
+<a href=#269 id=269 data-nosnippet>269</a>                out[copied + index] = <span class="self">self</span>.records[(<span class="self">self</span>.head + offset + index) % QUEUE_CAPACITY];
+<a href=#270 id=270 data-nosnippet>270</a>            }
+<a href=#271 id=271 data-nosnippet>271</a>            copied += update_len;
+<a href=#272 id=272 data-nosnippet>272</a>            offset += update_len;
+<a href=#273 id=273 data-nosnippet>273</a>        }
+<a href=#274 id=274 data-nosnippet>274</a>        <span class="prelude-val">Ok</span>(copied)
+<a href=#275 id=275 data-nosnippet>275</a>    }
+<a href=#276 id=276 data-nosnippet>276</a>
+<a href=#277 id=277 data-nosnippet>277</a>    <span class="doccomment">/// 成功交付后，从同一队列移除完整更新和溢出标记。
+<a href=#278 id=278 data-nosnippet>278</a>    ///
+<a href=#279 id=279 data-nosnippet>279</a>    /// - `count`  传 [`Self::peek`] 返回并且实际交付的条数，允许为 0。两步之间不能修改队列。
+<a href=#280 id=280 data-nosnippet>280</a>    ///
+<a href=#281 id=281 data-nosnippet>281</a>    /// 成功返回 `Ok(())`。越过已有记录或拆开整组更新返回 [`InputError::InvalidCommit`]，队列不变。
+<a href=#282 id=282 data-nosnippet>282</a>    </span><span class="kw">pub fn </span>commit(<span class="kw-2">&amp;mut </span><span class="self">self</span>, count: usize) -&gt; <span class="prelude-ty">Result</span>&lt;(), InputError&gt; {
+<a href=#283 id=283 data-nosnippet>283</a>        <span class="comment">// count 不能越过可见尾部，之后再验证它不会把完整更新切开。
+<a href=#284 id=284 data-nosnippet>284</a>        </span><span class="kw">if </span>count &gt; <span class="self">self</span>.len {
+<a href=#285 id=285 data-nosnippet>285</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(InputError::InvalidCommit);
+<a href=#286 id=286 data-nosnippet>286</a>        }
+<a href=#287 id=287 data-nosnippet>287</a>        <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0</span>;
+<a href=#288 id=288 data-nosnippet>288</a>        <span class="kw">while </span>offset &lt; count {
+<a href=#289 id=289 data-nosnippet>289</a>            <span class="comment">// event 若是溢出标记可单条消费，其余记录要一直走到 SYN_REPORT。
+<a href=#290 id=290 data-nosnippet>290</a>            </span><span class="kw">let </span>event = <span class="self">self</span>.records[(<span class="self">self</span>.head + offset) % QUEUE_CAPACITY];
+<a href=#291 id=291 data-nosnippet>291</a>            <span class="kw">if </span>event.event_type == OVERFLOW_TYPE {
+<a href=#292 id=292 data-nosnippet>292</a>                offset += <span class="number">1</span>;
+<a href=#293 id=293 data-nosnippet>293</a>                <span class="kw">continue</span>;
+<a href=#294 id=294 data-nosnippet>294</a>            }
+<a href=#295 id=295 data-nosnippet>295</a>            <span class="kw">let </span>update_len = <span class="self">self</span>.update_len_from(offset);
+<a href=#296 id=296 data-nosnippet>296</a>            <span class="kw">if </span>update_len == <span class="number">0 </span>|| offset + update_len &gt; count {
+<a href=#297 id=297 data-nosnippet>297</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(InputError::InvalidCommit);
+<a href=#298 id=298 data-nosnippet>298</a>            }
+<a href=#299 id=299 data-nosnippet>299</a>            offset += update_len;
+<a href=#300 id=300 data-nosnippet>300</a>        }
+<a href=#301 id=301 data-nosnippet>301</a>        <span class="comment">// 全部更新边界都核对完才移动队首，避免前几组已取走后才发现最后一组只有一半。
+<a href=#302 id=302 data-nosnippet>302</a>        </span><span class="self">self</span>.consume(count);
+<a href=#303 id=303 data-nosnippet>303</a>        <span class="prelude-val">Ok</span>(())
+<a href=#304 id=304 data-nosnippet>304</a>    }
+<a href=#305 id=305 data-nosnippet>305</a>
+<a href=#306 id=306 data-nosnippet>306</a>    <span class="doccomment">/// 直接把完整记录交给内核切片，写入后立即从队列移除。
+<a href=#307 id=307 data-nosnippet>307</a>    ///
+<a href=#308 id=308 data-nosnippet>308</a>    /// - `out`（写出）  可写切片，长度 1 到 16 条。只有写入成功的记录才可读取。
+<a href=#309 id=309 data-nosnippet>309</a>    ///
+<a href=#310 id=310 data-nosnippet>310</a>    /// 成功返回 `Ok(实际条数)`，队列为空或首组放不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+<a href=#311 id=311 data-nosnippet>311</a>    ///
+<a href=#312 id=312 data-nosnippet>312</a>    /// 若后续写用户内存可能失败，改用 [`Self::peek`] 和 [`Self::commit`] 分两步操作。
+<a href=#313 id=313 data-nosnippet>313</a>    </span><span class="kw">pub fn </span>read(<span class="kw-2">&amp;mut </span><span class="self">self</span>, out: <span class="kw-2">&amp;mut </span>[EventRecord]) -&gt; <span class="prelude-ty">Result</span>&lt;usize, InputError&gt; {
+<a href=#314 id=314 data-nosnippet>314</a>        <span class="comment">// out 是内核可写切片，peek 已经完成交付。两次调用之间没有加入事件，可以立即提交相同的条数。
+<a href=#315 id=315 data-nosnippet>315</a>        </span><span class="kw">let </span>count = <span class="self">self</span>.peek(out)<span class="question-mark">?</span>;
+<a href=#316 id=316 data-nosnippet>316</a>        <span class="self">self</span>.commit(count)<span class="question-mark">?</span>;
+<a href=#317 id=317 data-nosnippet>317</a>        <span class="prelude-val">Ok</span>(count)
+<a href=#318 id=318 data-nosnippet>318</a>    }
+<a href=#319 id=319 data-nosnippet>319</a>
+<a href=#320 id=320 data-nosnippet>320</a>    <span class="doccomment">/// 从相对队首的记录偏移 `offset` 开始查找一组普通事件，返回包含 SYN_REPORT 的长度。
+<a href=#321 id=321 data-nosnippet>321</a>    /// 未找到结束记录时返回 0，合成溢出标记由调用者另行处理。
+<a href=#322 id=322 data-nosnippet>322</a>    </span><span class="kw">fn </span>update_len_from(<span class="kw-2">&amp;</span><span class="self">self</span>, offset: usize) -&gt; usize {
+<a href=#323 id=323 data-nosnippet>323</a>        <span class="kw">for </span>index <span class="kw">in </span>offset..<span class="self">self</span>.len {
+<a href=#324 id=324 data-nosnippet>324</a>            <span class="comment">// event 对应相对位置 index。遇终止项时加一将它也包含在长度内。
+<a href=#325 id=325 data-nosnippet>325</a>            </span><span class="kw">let </span>event = <span class="self">self</span>.records[(<span class="self">self</span>.head + index) % QUEUE_CAPACITY];
+<a href=#326 id=326 data-nosnippet>326</a>            <span class="kw">if </span>event.event_type == EV_SYN &amp;&amp; event.code == SYN_REPORT {
+<a href=#327 id=327 data-nosnippet>327</a>                <span class="kw">return </span>index - offset + <span class="number">1</span>;
+<a href=#328 id=328 data-nosnippet>328</a>            }
+<a href=#329 id=329 data-nosnippet>329</a>        }
+<a href=#330 id=330 data-nosnippet>330</a>        <span class="number">0
+<a href=#331 id=331 data-nosnippet>331</a>    </span>}
+<a href=#332 id=332 data-nosnippet>332</a>
+<a href=#333 id=333 data-nosnippet>333</a>    <span class="doccomment">/// 移除队首 `count` 条记录，调用者已验证条数及完整组边界。传 0 时队列不变。
+<a href=#334 id=334 data-nosnippet>334</a>    </span><span class="kw">fn </span>consume(<span class="kw-2">&amp;mut </span><span class="self">self</span>, count: usize) {
+<a href=#335 id=335 data-nosnippet>335</a>        <span class="comment">// 只推进队首并减少可读条数，被移除的槽随后可复用，无需搬动其余记录。
+<a href=#336 id=336 data-nosnippet>336</a>        </span><span class="self">self</span>.head = (<span class="self">self</span>.head + count) % QUEUE_CAPACITY;
+<a href=#337 id=337 data-nosnippet>337</a>        <span class="self">self</span>.len -= count;
+<a href=#338 id=338 data-nosnippet>338</a>    }
+<a href=#339 id=339 data-nosnippet>339</a>
+<a href=#340 id=340 data-nosnippet>340</a>    <span class="doccomment">/// 返回已提交但未消费的记录数，包含合成溢出记录，未收到 SYN_REPORT 的暂存组不计入。
+<a href=#341 id=341 data-nosnippet>341</a>    </span><span class="kw">pub const fn </span>pending(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<a href=#342 id=342 data-nosnippet>342</a>        <span class="comment">// 当前组的 update_len 可能非零，只有 len 对应可交付的完整记录。
+<a href=#343 id=343 data-nosnippet>343</a>        </span><span class="self">self</span>.len
+<a href=#344 id=344 data-nosnippet>344</a>    }
+<a href=#345 id=345 data-nosnippet>345</a>}
+<a href=#346 id=346 data-nosnippet>346</a>
+<a href=#347 id=347 data-nosnippet>347</a><span class="kw">impl </span>Default <span class="kw">for </span>EventQueue {
+<a href=#348 id=348 data-nosnippet>348</a>    <span class="doccomment">/// 默认值与 new 相同，暂存和可见队列均为空。
+<a href=#349 id=349 data-nosnippet>349</a>    </span><span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+<a href=#350 id=350 data-nosnippet>350</a>        <span class="comment">// 沿用开机时的空队列布局，序号也从零开始。
+<a href=#351 id=351 data-nosnippet>351</a>        </span><span class="self">Self</span>::new()
+<a href=#352 id=352 data-nosnippet>352</a>    }
+<a href=#353 id=353 data-nosnippet>353</a>}
+<a href=#354 id=354 data-nosnippet>354</a>
+<a href=#355 id=355 data-nosnippet>355</a><span class="doccomment">/// 把上游驱动与本地事件队列放在同一适配器中。`H` 提供 DMA 操作，`T` 负责与设备传输。
+<a href=#356 id=356 data-nosnippet>356</a>/// 内核须维持设备映射和 DMA 资源，使驱动在整个使用期间能访问队列。
+<a href=#357 id=357 data-nosnippet>357</a></span><span class="kw">pub struct </span>InputAdapter&lt;H: Hal, T: Transport&gt; {
+<a href=#358 id=358 data-nosnippet>358</a>    <span class="doccomment">/// 持有上游设备，负责从 Virtio 队列取出原始事件。
+<a href=#359 id=359 data-nosnippet>359</a>    </span>device: VirtIOInput&lt;H, T&gt;,
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="doccomment">/// 对读取方发布完整更新的本地队列。
+<a href=#361 id=361 data-nosnippet>361</a>    </span>queue: EventQueue,
+<a href=#362 id=362 data-nosnippet>362</a>    <span class="doccomment">/// 附加在这台设备每条真实事件中的来源编号。
+<a href=#363 id=363 data-nosnippet>363</a>    </span>source: u16,
+<a href=#364 id=364 data-nosnippet>364</a>    <span class="doccomment">/// 在类型中保留 DMA HAL 的关联。
+<a href=#365 id=365 data-nosnippet>365</a>    </span>_hal: PhantomData&lt;H&gt;,
+<a href=#366 id=366 data-nosnippet>366</a>}
+<a href=#367 id=367 data-nosnippet>367</a>
+<a href=#368 id=368 data-nosnippet>368</a><span class="kw">impl</span>&lt;H: Hal, T: Transport&gt; InputAdapter&lt;H, T&gt; {
+<a href=#369 id=369 data-nosnippet>369</a>    <span class="doccomment">/// 取得已初始化的输入驱动，并检查该设备能否作为键盘使用。
+<a href=#370 id=370 data-nosnippet>370</a>    ///
+<a href=#371 id=371 data-nosnippet>371</a>    /// - `device`  驱动的所有权转入此方法，设备映射和 DMA 资源必须仍然有效。
+<a href=#372 id=372 data-nosnippet>372</a>    /// - `source`  此设备的真实事件来源标记。键盘传 [`KEYBOARD_SOURCE`]（1），0 留给合成记录。此方法会沿用传入的值。
+<a href=#373 id=373 data-nosnippet>373</a>    ///
+<a href=#374 id=374 data-nosnippet>374</a>    /// 成功返回适配器。无法查询按键或同步能力、或没有 A 键时返回 [`InputError::UnsupportedKeyboard`]。同步位图本身允许为空。
+<a href=#375 id=375 data-nosnippet>375</a>    </span><span class="kw">pub fn </span>attach(<span class="kw-2">mut </span>device: VirtIOInput&lt;H, T&gt;, source: u16) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, InputError&gt; {
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="comment">// key_bits 是设备报告的键能力图，KEY_A 未设置时不能当作所需键盘。
+<a href=#377 id=377 data-nosnippet>377</a>        </span><span class="kw">let </span>key_bits = device
+<a href=#378 id=378 data-nosnippet>378</a>            .ev_bits(EV_KEY <span class="kw">as </span>u8)
+<a href=#379 id=379 data-nosnippet>379</a>            .map_err(|<span class="kw">_</span>| InputError::UnsupportedKeyboard)<span class="question-mark">?</span>;
+<a href=#380 id=380 data-nosnippet>380</a>        <span class="kw">if </span>!bit_is_set(<span class="kw-2">&amp;</span>key_bits, KEY_A <span class="kw">as </span>usize) {
+<a href=#381 id=381 data-nosnippet>381</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(InputError::UnsupportedKeyboard);
+<a href=#382 id=382 data-nosnippet>382</a>        }
+<a href=#383 id=383 data-nosnippet>383</a>        <span class="comment">// 固定 QEMU 10.2.1 可能报告空 EV_SYN 能力位图，但仍发送 SYN_REPORT。
+<a href=#384 id=384 data-nosnippet>384</a>        // 因此不能只因 SYN 位图为空就拒绝设备。
+<a href=#385 id=385 data-nosnippet>385</a>        </span><span class="kw">let </span>_syn_bits = device
+<a href=#386 id=386 data-nosnippet>386</a>            .ev_bits(EV_SYN <span class="kw">as </span>u8)
+<a href=#387 id=387 data-nosnippet>387</a>            .map_err(|<span class="kw">_</span>| InputError::UnsupportedKeyboard)<span class="question-mark">?</span>;
+<a href=#388 id=388 data-nosnippet>388</a>        <span class="prelude-val">Ok</span>(<span class="self">Self </span>{
+<a href=#389 id=389 data-nosnippet>389</a>            device,
+<a href=#390 id=390 data-nosnippet>390</a>            queue: EventQueue::new(),
+<a href=#391 id=391 data-nosnippet>391</a>            source,
+<a href=#392 id=392 data-nosnippet>392</a>            _hal: PhantomData,
+<a href=#393 id=393 data-nosnippet>393</a>        })
+<a href=#394 id=394 data-nosnippet>394</a>    }
+<a href=#395 id=395 data-nosnippet>395</a>
+<a href=#396 id=396 data-nosnippet>396</a>    <span class="doccomment">/// 从设备取出已有事件，交给内部队列，按完整更新发布。
+<a href=#397 id=397 data-nosnippet>397</a>    ///
+<a href=#398 id=398 data-nosnippet>398</a>    /// 返回本次收取的原始事件数，0 到 32。没有输入立即返回 0。可交付条数要另看 [`Self::peek`]。
+<a href=#399 id=399 data-nosnippet>399</a>    </span><span class="kw">pub fn </span>poll(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; usize {
+<a href=#400 id=400 data-nosnippet>400</a>        <span class="comment">// seen 累加实际取得数。设备已无待取 event 时提前结束。
+<a href=#401 id=401 data-nosnippet>401</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>seen = <span class="number">0</span>;
+<a href=#402 id=402 data-nosnippet>402</a>        <span class="comment">// 一轮最多处理 32 条，防止持续输入占满调用时间。若停在一组中间，下一轮沿用暂存区。
+<a href=#403 id=403 data-nosnippet>403</a>        </span><span class="kw">while </span>seen &lt; <span class="number">32 </span>{
+<a href=#404 id=404 data-nosnippet>404</a>            <span class="kw">let </span><span class="prelude-val">Some</span>(event) = <span class="self">self</span>.device.pop_pending_event() <span class="kw">else </span>{
+<a href=#405 id=405 data-nosnippet>405</a>                <span class="kw">break</span>;
+<a href=#406 id=406 data-nosnippet>406</a>            };
+<a href=#407 id=407 data-nosnippet>407</a>            <span class="comment">// 把设备的 32 位值按有符号数解释，保留原始位模式，并为所有记录补上这台设备的来源。
+<a href=#408 id=408 data-nosnippet>408</a>            </span><span class="self">self</span>.queue.push_source(
+<a href=#409 id=409 data-nosnippet>409</a>                event.event_type,
+<a href=#410 id=410 data-nosnippet>410</a>                event.code,
+<a href=#411 id=411 data-nosnippet>411</a>                event.value <span class="kw">as </span>i32,
+<a href=#412 id=412 data-nosnippet>412</a>                <span class="self">self</span>.source,
+<a href=#413 id=413 data-nosnippet>413</a>            );
+<a href=#414 id=414 data-nosnippet>414</a>            seen += <span class="number">1</span>;
+<a href=#415 id=415 data-nosnippet>415</a>        }
+<a href=#416 id=416 data-nosnippet>416</a>        seen
+<a href=#417 id=417 data-nosnippet>417</a>    }
+<a href=#418 id=418 data-nosnippet>418</a>
+<a href=#419 id=419 data-nosnippet>419</a>    <span class="doccomment">/// 直接把完整记录交给内核切片，写入后立即从队列移除。
+<a href=#420 id=420 data-nosnippet>420</a>    ///
+<a href=#421 id=421 data-nosnippet>421</a>    /// - `out`（写出）  可写切片，长度 1 到 16 条。只有写入成功的记录才可读取。
+<a href=#422 id=422 data-nosnippet>422</a>    ///
+<a href=#423 id=423 data-nosnippet>423</a>    /// 成功返回 `Ok(实际条数)`，队列为空或首组放不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+<a href=#424 id=424 data-nosnippet>424</a>    ///
+<a href=#425 id=425 data-nosnippet>425</a>    /// 若后续写用户内存可能失败，改用 [`Self::peek`] 和 [`Self::commit`] 分两步操作。
+<a href=#426 id=426 data-nosnippet>426</a>    </span><span class="kw">pub fn </span>read(<span class="kw-2">&amp;mut </span><span class="self">self</span>, out: <span class="kw-2">&amp;mut </span>[EventRecord]) -&gt; <span class="prelude-ty">Result</span>&lt;usize, InputError&gt; {
+<a href=#427 id=427 data-nosnippet>427</a>        <span class="comment">// 这里只读取本地队列。若要接收新到的事件，调用者需先 poll。
+<a href=#428 id=428 data-nosnippet>428</a>        </span><span class="self">self</span>.queue.read(out)
+<a href=#429 id=429 data-nosnippet>429</a>    }
+<a href=#430 id=430 data-nosnippet>430</a>
+<a href=#431 id=431 data-nosnippet>431</a>    <span class="doccomment">/// 从队首复制完整的更新，不移除记录，不等待新事件。
+<a href=#432 id=432 data-nosnippet>432</a>    ///
+<a href=#433 id=433 data-nosnippet>433</a>    /// - `out`（写出）  可写切片，长度为 1 到 16 条记录。每条编码后 16 字节，最多 256 字节。
+<a href=#434 id=434 data-nosnippet>434</a>    ///
+<a href=#435 id=435 data-nosnippet>435</a>    /// 返回 `Ok(实际条数)`。队列为空或第一组装不下返回 `Ok(0)`。容量非法返回 [`InputError::InvalidCapacity`]。
+<a href=#436 id=436 data-nosnippet>436</a>    ///
+<a href=#437 id=437 data-nosnippet>437</a>    /// 复制给用户前先保留队列，成功后再调用 [`Self::commit`]。期间不要再次轮询、添加事件或修改队首。
+<a href=#438 id=438 data-nosnippet>438</a>    </span><span class="kw">pub fn </span>peek(<span class="kw-2">&amp;mut </span><span class="self">self</span>, out: <span class="kw-2">&amp;mut </span>[EventRecord]) -&gt; <span class="prelude-ty">Result</span>&lt;usize, InputError&gt; {
+<a href=#439 id=439 data-nosnippet>439</a>        <span class="comment">// 保留队首，让上层先尝试复制给用户。若复制失败，仍能再次预览同一批记录。
+<a href=#440 id=440 data-nosnippet>440</a>        </span><span class="self">self</span>.queue.peek(out)
+<a href=#441 id=441 data-nosnippet>441</a>    }
+<a href=#442 id=442 data-nosnippet>442</a>
+<a href=#443 id=443 data-nosnippet>443</a>    <span class="doccomment">/// 成功交付后，从同一队列移除完整更新和溢出标记。
+<a href=#444 id=444 data-nosnippet>444</a>    ///
+<a href=#445 id=445 data-nosnippet>445</a>    /// - `count`  传 [`Self::peek`] 返回并且实际交付的条数，允许为 0。两步之间不能修改队列。
+<a href=#446 id=446 data-nosnippet>446</a>    ///
+<a href=#447 id=447 data-nosnippet>447</a>    /// 成功返回 `Ok(())`。越过已有记录或拆开整组更新返回 [`InputError::InvalidCommit`]，队列不变。
+<a href=#448 id=448 data-nosnippet>448</a>    </span><span class="kw">pub fn </span>commit(<span class="kw-2">&amp;mut </span><span class="self">self</span>, count: usize) -&gt; <span class="prelude-ty">Result</span>&lt;(), InputError&gt; {
+<a href=#449 id=449 data-nosnippet>449</a>        <span class="comment">// 只移除已交付的完整组。条数和边界由内部事件队列检查。
+<a href=#450 id=450 data-nosnippet>450</a>        </span><span class="self">self</span>.queue.commit(count)
+<a href=#451 id=451 data-nosnippet>451</a>    }
+<a href=#452 id=452 data-nosnippet>452</a>    <span class="doccomment">/// 返回已提交且未消费的记录条数。
+<a href=#453 id=453 data-nosnippet>453</a>    </span><span class="kw">pub fn </span>pending(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<a href=#454 id=454 data-nosnippet>454</a>        <span class="comment">// 这里只读取本地计数，不轮询设备，也不把半组更新算进去。
+<a href=#455 id=455 data-nosnippet>455</a>        </span><span class="self">self</span>.queue.pending()
+<a href=#456 id=456 data-nosnippet>456</a>    }
+<a href=#457 id=457 data-nosnippet>457</a>    <span class="doccomment">/// 向这个输入设备确认中断，不取走事件。内核仍需分派平台中断并唤醒等待任务。
+<a href=#458 id=458 data-nosnippet>458</a>    </span><span class="kw">pub fn </span>ack_interrupt(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#459 id=459 data-nosnippet>459</a>        <span class="comment">// 只确认设备中断，忽略上游返回值。真正取走事件要等 poll。
+<a href=#460 id=460 data-nosnippet>460</a>        </span><span class="kw">let _ </span>= <span class="self">self</span>.device.ack_interrupt();
+<a href=#461 id=461 data-nosnippet>461</a>    }
+<a href=#462 id=462 data-nosnippet>462</a>    <span class="doccomment">/// 查询某一事件类型的能力位图。
+<a href=#463 id=463 data-nosnippet>463</a>    ///
+<a href=#464 id=464 data-nosnippet>464</a>    /// - `event_type`  设备事件类别，取值为一个无符号字节。0 表示同步，1 表示按键。
+<a href=#465 id=465 data-nosnippet>465</a>    /// - `out`（写出）  可写的字节切片，最多复制切片能装下的部分。传空切片可只查长度。
+<a href=#466 id=466 data-nosnippet>466</a>    ///
+<a href=#467 id=467 data-nosnippet>467</a>    /// 成功返回设备报告的完整字节数，它可以大于切片长度。读取时取两者的较小值。查询失败返回 [`InputError::UnsupportedKeyboard`]。
+<a href=#468 id=468 data-nosnippet>468</a>    </span><span class="kw">pub fn </span>query_event_codes(<span class="kw-2">&amp;mut </span><span class="self">self</span>, event_type: u8, out: <span class="kw-2">&amp;mut </span>[u8]) -&gt; <span class="prelude-ty">Result</span>&lt;u8, InputError&gt; {
+<a href=#469 id=469 data-nosnippet>469</a>        <span class="comment">// 选择事件能力位图，再指定事件类别。沿用上游报告的完整长度，让调用者能发现输出区是否过短。
+<a href=#470 id=470 data-nosnippet>470</a>        </span><span class="self">self</span>.device
+<a href=#471 id=471 data-nosnippet>471</a>            .query_config_select(InputConfigSelect::EvBits, event_type, out)
+<a href=#472 id=472 data-nosnippet>472</a>            .map_err(|<span class="kw">_</span>| InputError::UnsupportedKeyboard)
+<a href=#473 id=473 data-nosnippet>473</a>    }
+<a href=#474 id=474 data-nosnippet>474</a>}
+<a href=#475 id=475 data-nosnippet>475</a>
+<a href=#476 id=476 data-nosnippet>476</a><span class="doccomment">/// 检查 `bitmap` 中从 0 编号的第 `bit` 位。只有位图包含对应字节且目标位为 1 时才返回 `true`。
+<a href=#477 id=477 data-nosnippet>477</a></span><span class="kw">fn </span>bit_is_set(bitmap: <span class="kw-2">&amp;</span>[u8], bit: usize) -&gt; bool {
+<a href=#478 id=478 data-nosnippet>478</a>    <span class="comment">// 例如键码 30 位于下标 3 的字节中，从最低位起数是编号为 6 的位。get 避免位图过短时越界。
+<a href=#479 id=479 data-nosnippet>479</a>    </span>bitmap
+<a href=#480 id=480 data-nosnippet>480</a>        .get(bit / <span class="number">8</span>)
+<a href=#481 id=481 data-nosnippet>481</a>        .is_some_and(|byte| byte &amp; (<span class="number">1 </span>&lt;&lt; (bit % <span class="number">8</span>)) != <span class="number">0</span>)
+<a href=#482 id=482 data-nosnippet>482</a>}
+<a href=#483 id=483 data-nosnippet>483</a>
+<a href=#484 id=484 data-nosnippet>484</a><span class="attr">#[cfg(test)]
+<a href=#485 id=485 data-nosnippet>485</a></span><span class="kw">extern crate </span>std;
+<a href=#486 id=486 data-nosnippet>486</a>
+<a href=#487 id=487 data-nosnippet>487</a><span class="attr">#[cfg(test)]
+<a href=#488 id=488 data-nosnippet>488</a></span><span class="kw">mod </span>tests {
+<a href=#489 id=489 data-nosnippet>489</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#490 id=490 data-nosnippet>490</a>    <span class="kw">use </span>std::vec::Vec;
+<a href=#491 id=491 data-nosnippet>491</a>
+<a href=#492 id=492 data-nosnippet>492</a>    <span class="doccomment">/// 向测试队列 `q` 依次放入值为 `value` 的 A 键事件和 SYN_REPORT，构成一组两条记录的完整更新。
+<a href=#493 id=493 data-nosnippet>493</a>    </span><span class="kw">fn </span>update(q: <span class="kw-2">&amp;mut </span>EventQueue, value: i32) {
+<a href=#494 id=494 data-nosnippet>494</a>        q.push_source(EV_KEY, KEY_A, value, KEYBOARD_SOURCE);
+<a href=#495 id=495 data-nosnippet>495</a>        <span class="comment">// 收到同步标记后，前面的按键才会和它一起对读取方可见。
+<a href=#496 id=496 data-nosnippet>496</a>        </span>q.push_source(EV_SYN, SYN_REPORT, <span class="number">0</span>, KEYBOARD_SOURCE);
+<a href=#497 id=497 data-nosnippet>497</a>    }
+<a href=#498 id=498 data-nosnippet>498</a>
+<a href=#499 id=499 data-nosnippet>499</a>    <span class="doccomment">/// 两组按下/释放各有两条，读出四条并检查原始值和相邻序号。
+<a href=#500 id=500 data-nosnippet>500</a>    </span><span class="attr">#[test]
+<a href=#501 id=501 data-nosnippet>501</a>    </span><span class="kw">fn </span>empty_nonblocking_and_ordered_key_pair() {
+<a href=#502 id=502 data-nosnippet>502</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#503 id=503 data-nosnippet>503</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#504 id=504 data-nosnippet>504</a>        <span class="comment">// 空队列应立即返回 0。随后一次读完按下、释放两组，检查同步记录仍紧跟它所属的按键。
+<a href=#505 id=505 data-nosnippet>505</a>        </span><span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">0</span>));
+<a href=#506 id=506 data-nosnippet>506</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#507 id=507 data-nosnippet>507</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">0</span>);
+<a href=#508 id=508 data-nosnippet>508</a>        <span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">4</span>));
+<a href=#509 id=509 data-nosnippet>509</a>        <span class="macro">assert_eq!</span>(
+<a href=#510 id=510 data-nosnippet>510</a>            (out[<span class="number">0</span>].event_type, out[<span class="number">0</span>].code, out[<span class="number">0</span>].value),
+<a href=#511 id=511 data-nosnippet>511</a>            (EV_KEY, KEY_A, <span class="number">1</span>)
+<a href=#512 id=512 data-nosnippet>512</a>        );
+<a href=#513 id=513 data-nosnippet>513</a>        <span class="macro">assert_eq!</span>((out[<span class="number">1</span>].event_type, out[<span class="number">1</span>].code), (EV_SYN, SYN_REPORT));
+<a href=#514 id=514 data-nosnippet>514</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].sequence.wrapping_add(<span class="number">1</span>), out[<span class="number">1</span>].sequence);
+<a href=#515 id=515 data-nosnippet>515</a>        <span class="macro">assert_eq!</span>(
+<a href=#516 id=516 data-nosnippet>516</a>            (out[<span class="number">2</span>].event_type, out[<span class="number">2</span>].code, out[<span class="number">2</span>].value),
+<a href=#517 id=517 data-nosnippet>517</a>            (EV_KEY, KEY_A, <span class="number">0</span>)
+<a href=#518 id=518 data-nosnippet>518</a>        );
+<a href=#519 id=519 data-nosnippet>519</a>    }
+<a href=#520 id=520 data-nosnippet>520</a>
+<a href=#521 id=521 data-nosnippet>521</a>    <span class="doccomment">/// 32 组恰好占满 64 条，下一组使丢弃数成为 66，随后应可重新接收。
+<a href=#522 id=522 data-nosnippet>522</a>    </span><span class="attr">#[test]
+<a href=#523 id=523 data-nosnippet>523</a>    </span><span class="kw">fn </span>overflow_discards_pending_whole_updates_and_recovers() {
+<a href=#524 id=524 data-nosnippet>524</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#525 id=525 data-nosnippet>525</a>        <span class="comment">// 每组两条，先恰好填满环。第 33 组不能拆开，交付时只剩一条报告 66 条损失的标记。
+<a href=#526 id=526 data-nosnippet>526</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..<span class="number">32 </span>{
+<a href=#527 id=527 data-nosnippet>527</a>            update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#528 id=528 data-nosnippet>528</a>        }
+<a href=#529 id=529 data-nosnippet>529</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">0</span>);
+<a href=#530 id=530 data-nosnippet>530</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#531 id=531 data-nosnippet>531</a>        <span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">1</span>));
+<a href=#532 id=532 data-nosnippet>532</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].event_type, OVERFLOW_TYPE);
+<a href=#533 id=533 data-nosnippet>533</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].flags, OVERFLOW_FLAG);
+<a href=#534 id=534 data-nosnippet>534</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].value, <span class="number">66</span>);
+<a href=#535 id=535 data-nosnippet>535</a>        <span class="comment">// 读走溢出标记后，新到的按键和同步事件应当能照常成组交付。
+<a href=#536 id=536 data-nosnippet>536</a>        </span>update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#537 id=537 data-nosnippet>537</a>        <span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">2</span>));
+<a href=#538 id=538 data-nosnippet>538</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].event_type, EV_KEY);
+<a href=#539 id=539 data-nosnippet>539</a>        <span class="macro">assert_eq!</span>(out[<span class="number">1</span>].event_type, EV_SYN);
+<a href=#540 id=540 data-nosnippet>540</a>    }
+<a href=#541 id=541 data-nosnippet>541</a>
+<a href=#542 id=542 data-nosnippet>542</a>    <span class="doccomment">/// 验证超长更新立即撤下旧记录，并在同步标记到达后一次报告整组损失。
+<a href=#543 id=543 data-nosnippet>543</a>
+<a href=#544 id=544 data-nosnippet>544</a>    </span><span class="attr">#[test]
+<a href=#545 id=545 data-nosnippet>545</a>    </span><span class="kw">fn </span>discard_previous_updates_as_soon_as_current_one_is_too_long() {
+<a href=#546 id=546 data-nosnippet>546</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#547 id=547 data-nosnippet>547</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#548 id=548 data-nosnippet>548</a>        <span class="comment">// 先保留一组两条旧记录，再送入 17 个没有同步标记的按键。第 17 个按键会使暂存区溢出。
+<a href=#549 id=549 data-nosnippet>549</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..<span class="number">17 </span>{
+<a href=#550 id=550 data-nosnippet>550</a>            q.push_source(EV_KEY, KEY_A, <span class="number">1</span>, KEYBOARD_SOURCE);
+<a href=#551 id=551 data-nosnippet>551</a>        }
+<a href=#552 id=552 data-nosnippet>552</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#553 id=553 data-nosnippet>553</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out).unwrap(), <span class="number">0</span>);
+<a href=#554 id=554 data-nosnippet>554</a>        <span class="comment">// 到这里才收到新组的结束标记。2 条旧记录、17 条按键和 1 条同步记录共占用前 20 个序号。
+<a href=#555 id=555 data-nosnippet>555</a>        </span>q.push_source(EV_SYN, SYN_REPORT, <span class="number">0</span>, KEYBOARD_SOURCE);
+<a href=#556 id=556 data-nosnippet>556</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out).unwrap(), <span class="number">1</span>);
+<a href=#557 id=557 data-nosnippet>557</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].value, <span class="number">20</span>);
+<a href=#558 id=558 data-nosnippet>558</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].sequence, <span class="number">20</span>);
+<a href=#559 id=559 data-nosnippet>559</a>    }
+<a href=#560 id=560 data-nosnippet>560</a>
+<a href=#561 id=561 data-nosnippet>561</a>    <span class="doccomment">/// 同步记录本身恰好是第 17 条时，也要丢弃整组，随后能正常接收下一组。
+<a href=#562 id=562 data-nosnippet>562</a>    </span><span class="attr">#[test]
+<a href=#563 id=563 data-nosnippet>563</a>    </span><span class="kw">fn </span>overlong_source_update_is_discarded_until_terminator() {
+<a href=#564 id=564 data-nosnippet>564</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#565 id=565 data-nosnippet>565</a>        <span class="comment">// 16 个按键已经用满暂存区，最后的同步记录既触发超长判定又结束本组丢弃。
+<a href=#566 id=566 data-nosnippet>566</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..<span class="number">16 </span>{
+<a href=#567 id=567 data-nosnippet>567</a>            q.push_source(EV_KEY, KEY_A, <span class="number">1</span>, KEYBOARD_SOURCE);
+<a href=#568 id=568 data-nosnippet>568</a>        }
+<a href=#569 id=569 data-nosnippet>569</a>        q.push_source(EV_SYN, SYN_REPORT, <span class="number">0</span>, KEYBOARD_SOURCE);
+<a href=#570 id=570 data-nosnippet>570</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#571 id=571 data-nosnippet>571</a>        <span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">1</span>));
+<a href=#572 id=572 data-nosnippet>572</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].event_type, OVERFLOW_TYPE);
+<a href=#573 id=573 data-nosnippet>573</a>        <span class="macro">assert_eq!</span>(out[<span class="number">0</span>].value, <span class="number">17</span>);
+<a href=#574 id=574 data-nosnippet>574</a>        <span class="comment">// 这里不应再等另一个同步标记来结束丢弃，下一组应能立即交付。
+<a href=#575 id=575 data-nosnippet>575</a>        </span>update(<span class="kw-2">&amp;mut </span>q, <span class="number">0</span>);
+<a href=#576 id=576 data-nosnippet>576</a>        <span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">2</span>));
+<a href=#577 id=577 data-nosnippet>577</a>    }
+<a href=#578 id=578 data-nosnippet>578</a>
+<a href=#579 id=579 data-nosnippet>579</a>    <span class="doccomment">/// 用非对称字节的序号和负事件值验证每个字段的小端偏移。
+<a href=#580 id=580 data-nosnippet>580</a>    </span><span class="attr">#[test]
+<a href=#581 id=581 data-nosnippet>581</a>    </span><span class="kw">fn </span>record_layout_is_explicit_little_endian() {
+<a href=#582 id=582 data-nosnippet>582</a>        <span class="kw">let </span>event = EventRecord {
+<a href=#583 id=583 data-nosnippet>583</a>            event_type: <span class="number">1</span>,
+<a href=#584 id=584 data-nosnippet>584</a>            code: <span class="number">30</span>,
+<a href=#585 id=585 data-nosnippet>585</a>            value: -<span class="number">1</span>,
+<a href=#586 id=586 data-nosnippet>586</a>            source: <span class="number">1</span>,
+<a href=#587 id=587 data-nosnippet>587</a>            flags: <span class="number">0</span>,
+<a href=#588 id=588 data-nosnippet>588</a>            sequence: <span class="number">0x12345678</span>,
+<a href=#589 id=589 data-nosnippet>589</a>        };
+<a href=#590 id=590 data-nosnippet>590</a>        <span class="kw">let </span><span class="kw-2">mut </span>bytes = [<span class="number">0</span>; <span class="number">16</span>];
+<a href=#591 id=591 data-nosnippet>591</a>        event.encode_le(<span class="kw-2">&amp;mut </span>bytes);
+<a href=#592 id=592 data-nosnippet>592</a>        <span class="comment">// 逐字节比较，-1 的四个字节都为 255，序号的最低字节 0x78 应放在最后四字节的开头。
+<a href=#593 id=593 data-nosnippet>593</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#594 id=594 data-nosnippet>594</a>            <span class="kw-2">&amp;</span>bytes,
+<a href=#595 id=595 data-nosnippet>595</a>            <span class="kw-2">&amp;</span>[
+<a href=#596 id=596 data-nosnippet>596</a>                <span class="number">1</span>, <span class="number">0</span>, <span class="number">30</span>, <span class="number">0</span>, <span class="number">255</span>, <span class="number">255</span>, <span class="number">255</span>, <span class="number">255</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0x78</span>, <span class="number">0x56</span>, <span class="number">0x34</span>, <span class="number">0x12
+<a href=#597 id=597 data-nosnippet>597</a>            </span>]
+<a href=#598 id=598 data-nosnippet>598</a>        );
+<a href=#599 id=599 data-nosnippet>599</a>    }
+<a href=#600 id=600 data-nosnippet>600</a>
+<a href=#601 id=601 data-nosnippet>601</a>    <span class="doccomment">/// 容量不足放不下完整两条时保留队列，容量为零则拒绝请求。
+<a href=#602 id=602 data-nosnippet>602</a>    </span><span class="attr">#[test]
+<a href=#603 id=603 data-nosnippet>603</a>    </span><span class="kw">fn </span>event_queue_reports_bounded_complete_output() {
+<a href=#604 id=604 data-nosnippet>604</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#605 id=605 data-nosnippet>605</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#606 id=606 data-nosnippet>606</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">1</span>];
+<a href=#607 id=607 data-nosnippet>607</a>        <span class="comment">// 一条的位置放不下两条组成的更新，应返回 0 并保留队首。空切片则直接报告容量错误。
+<a href=#608 id=608 data-nosnippet>608</a>        </span><span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">0</span>));
+<a href=#609 id=609 data-nosnippet>609</a>        <span class="macro">assert_eq!</span>(q.pending(), <span class="number">2</span>);
+<a href=#610 id=610 data-nosnippet>610</a>        <span class="macro">assert_eq!</span>(q.read(<span class="kw-2">&amp;mut </span>[]), <span class="prelude-val">Err</span>(InputError::InvalidCapacity));
+<a href=#611 id=611 data-nosnippet>611</a>        <span class="kw">let </span><span class="kw-2">mut </span>records = Vec::new();
+<a href=#612 id=612 data-nosnippet>612</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#613 id=613 data-nosnippet>613</a>        <span class="comment">// 换成足够大的缓冲区后再读，只取返回条数对应的有效前缀。
+<a href=#614 id=614 data-nosnippet>614</a>        </span><span class="kw">let </span>count = q.read(<span class="kw-2">&amp;mut </span>out).unwrap();
+<a href=#615 id=615 data-nosnippet>615</a>        records.extend_from_slice(<span class="kw-2">&amp;</span>out[..count]);
+<a href=#616 id=616 data-nosnippet>616</a>        <span class="macro">assert_eq!</span>(records.len(), <span class="number">2</span>);
+<a href=#617 id=617 data-nosnippet>617</a>    }
+<a href=#618 id=618 data-nosnippet>618</a>
+<a href=#619 id=619 data-nosnippet>619</a>    <span class="doccomment">/// 连续窥看应得到同一组四条记录，显式提交后队列才变空。
+<a href=#620 id=620 data-nosnippet>620</a>    </span><span class="attr">#[test]
+<a href=#621 id=621 data-nosnippet>621</a>    </span><span class="kw">fn </span>peek_is_repeatable_until_caller_commits_complete_updates() {
+<a href=#622 id=622 data-nosnippet>622</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#623 id=623 data-nosnippet>623</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#624 id=624 data-nosnippet>624</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">0</span>);
+<a href=#625 id=625 data-nosnippet>625</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#626 id=626 data-nosnippet>626</a>
+<a href=#627 id=627 data-nosnippet>627</a>        <span class="comment">// 第一次预览后仍有四条待取。第二次可以原样重试，直到明确提交才释放队首。
+<a href=#628 id=628 data-nosnippet>628</a>        </span><span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">4</span>));
+<a href=#629 id=629 data-nosnippet>629</a>        <span class="macro">assert_eq!</span>(q.pending(), <span class="number">4</span>);
+<a href=#630 id=630 data-nosnippet>630</a>        <span class="macro">assert_eq!</span>(
+<a href=#631 id=631 data-nosnippet>631</a>            (out[<span class="number">0</span>].event_type, out[<span class="number">0</span>].code, out[<span class="number">0</span>].value),
+<a href=#632 id=632 data-nosnippet>632</a>            (EV_KEY, KEY_A, <span class="number">1</span>)
+<a href=#633 id=633 data-nosnippet>633</a>        );
+<a href=#634 id=634 data-nosnippet>634</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">4</span>));
+<a href=#635 id=635 data-nosnippet>635</a>        <span class="macro">assert_eq!</span>(q.commit(<span class="number">4</span>), <span class="prelude-val">Ok</span>(()));
+<a href=#636 id=636 data-nosnippet>636</a>        <span class="macro">assert_eq!</span>(q.pending(), <span class="number">0</span>);
+<a href=#637 id=637 data-nosnippet>637</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">0</span>));
+<a href=#638 id=638 data-nosnippet>638</a>    }
+<a href=#639 id=639 data-nosnippet>639</a>
+<a href=#640 id=640 data-nosnippet>640</a>    <span class="doccomment">/// 一组由按键和同步记录组成。只提交按键应失败，两条记录仍能完整取走。
+<a href=#641 id=641 data-nosnippet>641</a>
+<a href=#642 id=642 data-nosnippet>642</a>    </span><span class="attr">#[test]
+<a href=#643 id=643 data-nosnippet>643</a>    </span><span class="kw">fn </span>commit_rejects_a_partial_update_without_consuming_it() {
+<a href=#644 id=644 data-nosnippet>644</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#645 id=645 data-nosnippet>645</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#646 id=646 data-nosnippet>646</a>
+<a href=#647 id=647 data-nosnippet>647</a>        <span class="comment">// 先故意把更新拆开，再检查失败没有推进队首，最后一次性提交同一组。
+<a href=#648 id=648 data-nosnippet>648</a>        </span><span class="macro">assert_eq!</span>(q.commit(<span class="number">1</span>), <span class="prelude-val">Err</span>(InputError::InvalidCommit));
+<a href=#649 id=649 data-nosnippet>649</a>        <span class="macro">assert_eq!</span>(q.pending(), <span class="number">2</span>);
+<a href=#650 id=650 data-nosnippet>650</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#651 id=651 data-nosnippet>651</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">2</span>));
+<a href=#652 id=652 data-nosnippet>652</a>        <span class="macro">assert_eq!</span>(q.commit(<span class="number">2</span>), <span class="prelude-val">Ok</span>(()));
+<a href=#653 id=653 data-nosnippet>653</a>    }
+<a href=#654 id=654 data-nosnippet>654</a>
+<a href=#655 id=655 data-nosnippet>655</a>    <span class="doccomment">/// 33 组共 66 条触发一个可重复窥看、仅可消费一次的溢出标记。
+<a href=#656 id=656 data-nosnippet>656</a>    </span><span class="attr">#[test]
+<a href=#657 id=657 data-nosnippet>657</a>    </span><span class="kw">fn </span>overflow_marker_remains_one_shot_only_after_commit() {
+<a href=#658 id=658 data-nosnippet>658</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = EventQueue::new();
+<a href=#659 id=659 data-nosnippet>659</a>        <span class="comment">// 33 组共 66 条，前 32 组占满环，最后一组使它们全部变成一条损失报告。
+<a href=#660 id=660 data-nosnippet>660</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..<span class="number">33 </span>{
+<a href=#661 id=661 data-nosnippet>661</a>            update(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>);
+<a href=#662 id=662 data-nosnippet>662</a>        }
+<a href=#663 id=663 data-nosnippet>663</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = [EventRecord::default(); <span class="number">16</span>];
+<a href=#664 id=664 data-nosnippet>664</a>
+<a href=#665 id=665 data-nosnippet>665</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">1</span>));
+<a href=#666 id=666 data-nosnippet>666</a>        <span class="macro">assert_eq!</span>(
+<a href=#667 id=667 data-nosnippet>667</a>            (out[<span class="number">0</span>].event_type, out[<span class="number">0</span>].code, out[<span class="number">0</span>].value, out[<span class="number">0</span>].flags),
+<a href=#668 id=668 data-nosnippet>668</a>            (OVERFLOW_TYPE, OVERFLOW_CODE, <span class="number">66</span>, OVERFLOW_FLAG)
+<a href=#669 id=669 data-nosnippet>669</a>        );
+<a href=#670 id=670 data-nosnippet>670</a>        <span class="comment">// 预览损失报告不会消费它。提交后才能确认队列为空，并继续验证普通按键的交付。
+<a href=#671 id=671 data-nosnippet>671</a>        </span><span class="macro">assert_eq!</span>(q.pending(), <span class="number">1</span>);
+<a href=#672 id=672 data-nosnippet>672</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">1</span>));
+<a href=#673 id=673 data-nosnippet>673</a>        <span class="macro">assert_eq!</span>(q.commit(<span class="number">1</span>), <span class="prelude-val">Ok</span>(()));
+<a href=#674 id=674 data-nosnippet>674</a>        <span class="macro">assert_eq!</span>(q.pending(), <span class="number">0</span>);
+<a href=#675 id=675 data-nosnippet>675</a>        update(<span class="kw-2">&amp;mut </span>q, <span class="number">0</span>);
+<a href=#676 id=676 data-nosnippet>676</a>        <span class="macro">assert_eq!</span>(q.peek(<span class="kw-2">&amp;mut </span>out), <span class="prelude-val">Ok</span>(<span class="number">2</span>));
+<a href=#677 id=677 data-nosnippet>677</a>        <span class="macro">assert_eq!</span>(
+<a href=#678 id=678 data-nosnippet>678</a>            (out[<span class="number">0</span>].event_type, out[<span class="number">0</span>].code, out[<span class="number">0</span>].value),
+<a href=#679 id=679 data-nosnippet>679</a>            (EV_KEY, KEY_A, <span class="number">0</span>)
+<a href=#680 id=680 data-nosnippet>680</a>        );
+<a href=#681 id=681 data-nosnippet>681</a>        <span class="macro">assert_eq!</span>(q.commit(<span class="number">2</span>), <span class="prelude-val">Ok</span>(()));
+<a href=#682 id=682 data-nosnippet>682</a>    }
+<a href=#683 id=683 data-nosnippet>683</a>}
+</code></pre></div></section></main></body></html>

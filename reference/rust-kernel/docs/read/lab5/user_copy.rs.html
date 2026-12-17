@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab5 / user_copy.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验五　两个正常退出的程序</a> / lab5</div>
+  <div class="headline"><h1>user_copy.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab4 比较　<span class="more">+11</span></span><nav aria-label="相邻版本"><a class="" href="../lab4/user_copy.rs.html">上一步 lab4</a><a class="" href="../lab6/user_copy.rs.html">下一步 lab6</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! 先检查整个用户缓冲区，再分段复制。内核始终用高半区映射读写物理页。
+</code></span><span class="line far" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>
+</code></span><span class="line far" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>use crate::{physical_pages as pages, sv39::{self, Space}};
+</code></span><span class="line far" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line far comment" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>/// 把无效的用户输入和检查通过后出现的内部异常分开，便于上层选择错误码。
+</code></span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+</code></span><span class="line far" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>pub enum Error {
+</code></span><span class="line far comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>    /// 用户起点加字节数超出地址能表示的范围。
+</code></span><span class="line far" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>    Overflow,
+</code></span><span class="line far comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>    /// 越出用户区、缺页、权限不足，或物理页不属于这个空间。
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>    Fault,
+</code></span><span class="line  comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>    /// 检查通过后再次翻译或借页失败，违反复制期间映射稳定的约定。
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>    Internal,
+</code></span><span class="line ins" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="新增第 14 行"></a><code>}
+</code></span><span class="line ins" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="新增第 15 行"></a><code>impl Error {
+</code></span><span class="line ins comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="新增第 16 行"></a><code>    /// 将 `self` 转成系统调用使用的正错误号。溢出返回 `EOVERFLOW`，其余返回 `EFAULT`。
+</code></span><span class="line ins comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="新增第 17 行"></a><code>    /// 这里保留正号，由系统调用返回路径决定何时取负。
+</code></span><span class="line ins" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="新增第 18 行"></a><code>    pub fn errno(self) -&gt; i64 {
+</code></span><span class="line ins comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="新增第 19 行"></a><code>        // 系统调用把复制失败视为用户地址不可访问，C 接口则会另行区分内部错误。
+</code></span><span class="line ins" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="新增第 20 行"></a><code>        match self {
+</code></span><span class="line ins" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="新增第 21 行"></a><code>            Self::Overflow =&gt; crate::abi::EOVERFLOW,
+</code></span><span class="line ins" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="新增第 22 行"></a><code>            _ =&gt; crate::abi::EFAULT,
+</code></span><span class="line ins" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="新增第 23 行"></a><code>        }
+</code></span><span class="line ins" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="新增第 24 行"></a><code>    }
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>}
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>/// 数值直接对应 PTE 的 R 和 W 位。读写方向从用户页一侧看。
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+</code></span><span class="line far" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>pub enum Direction {
+</code></span><span class="line far comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>    /// 内核把用户字节读到内核缓冲区。用户叶项须置 U、R。
+</code></span><span class="line far" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>    ReadFromUser = 2,
+</code></span><span class="line far comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>    /// 内核把缓冲区写入用户页。用户叶项须置 U、W。
+</code></span><span class="line far" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    WriteToUser = 4,
+</code></span><span class="line far" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>}
+</code></span><span class="line far" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>
+</code></span><span class="line far comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>/// 不接触数据。确认范围不回绕，每一页都属于这个空间，而且都允许这次访问。
+</code></span><span class="line far comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>/// 在 `space` 内从用户虚拟地址 `ptr` 起检查 `length` 字节，`direction` 指定读或写。
+</code></span><span class="line far comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>/// 空区间直接成功，否则所有覆盖页都合格才返回 `Ok(())`。末端回绕返回 `Overflow`，
+</code></span><span class="line far comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>/// 范围、翻译、权限或归属不符返回 `Fault`，此时目的区仍保持原样。
+</code></span><span class="line far" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>pub fn validate(
+</code></span><span class="line far" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    space: &amp;Space,
+</code></span><span class="line far" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    ptr: usize,
+</code></span><span class="line far" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>    length: usize,
+</code></span><span class="line far" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>    direction: Direction,
+</code></span><span class="line far" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line far" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    if length == 0 {
+</code></span><span class="line far" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>        return Ok(());
+</code></span><span class="line far" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    }
+</code></span><span class="line far comment" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    // end 指向区间之后的第一个字节。先检查加法，不能让回绕后的地址通过上界检查。
+</code></span><span class="line far" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    let end = ptr.checked_add(length).ok_or(Error::Overflow)?;
+</code></span><span class="line far" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    if ptr &lt; sv39::USER_START || end &gt; sv39::USER_END {
+</code></span><span class="line far" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>        return Err(Error::Fault);
+</code></span><span class="line far" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    }
+</code></span><span class="line far" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>
+</code></span><span class="line far comment" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>    // U 只说明用户能访问这张页。要往里写，还得看 W 位。
+</code></span><span class="line far" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>    let required = direction as u8;
+</code></span><span class="line far comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>    // 起点向下取整到页首。end 恰好对齐时，最后一次只查它前面的那页。
+</code></span><span class="line far" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>    for va in ((ptr &amp; !4095)..end).step_by(pages::PAGE_SIZE) {
+</code></span><span class="line far" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>        let t = space
+</code></span><span class="line far" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>            .lookup_user(va)
+</code></span><span class="line far" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>            .map_err(|_| Error::Fault)?
+</code></span><span class="line far" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>            .ok_or(Error::Fault)?;
+</code></span><span class="line far" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        if !t.user || t.permissions.bits() &amp; required == 0 {
+</code></span><span class="line far" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>            return Err(Error::Fault);
+</code></span><span class="line far" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>        }
+</code></span><span class="line far comment" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>        // 查询的是页首，结果也对齐，可直接与物理页池的归属记录核对。
+</code></span><span class="line far" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>        pages::check_owner(t.physical, space.owner()).map_err(|_| Error::Fault)?;
+</code></span><span class="line far" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    }
+</code></span><span class="line far" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    Ok(())
+</code></span><span class="line far" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>}
+</code></span><span class="line far" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>
+</code></span><span class="line far comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>/// 在 `space` 中按 `direction` 检查从 `ptr` 起的 `length` 字节，随后逐页调用 `action`。
+</code></span><span class="line far comment" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>/// 闭包收到当前用户页的一段以及已处理的字节数，按约定方向复制，不可重入页池。
+</code></span><span class="line far comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>/// 完成或长度为零返回 `Ok(())`。验证失败不调用闭包，验证后映射意外失效返回 `Internal`。
+</code></span><span class="line far" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>fn copy(
+</code></span><span class="line far" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>    space: &amp;Space,
+</code></span><span class="line far" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>    ptr: usize,
+</code></span><span class="line far" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>    length: usize,
+</code></span><span class="line far" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>    direction: Direction,
+</code></span><span class="line far" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    mut action: impl FnMut(&amp;mut [u8], usize),
+</code></span><span class="line far" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line far comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>    // 单核上一直留在这次内核调用里。时钟处理函数不会修改当前空间的映射。
+</code></span><span class="line far" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    validate(space, ptr, length, direction)?;
+</code></span><span class="line far" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    let mut done = 0;
+</code></span><span class="line far" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>    while done &lt; length {
+</code></span><span class="line far" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>        let t = space
+</code></span><span class="line far" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>            .lookup_user(ptr + done)
+</code></span><span class="line far" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>            .map_err(|_| Error::Internal)?
+</code></span><span class="line far" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>            .ok_or(Error::Internal)?;
+</code></span><span class="line far" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>
+</code></span><span class="line far comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>        // 从 0x20ffe 复制四个字节，第一轮只能复制两个，余下的要重新查表。
+</code></span><span class="line far" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>        let offset = t.physical % pages::PAGE_SIZE;
+</code></span><span class="line far" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>        let n = (length - done).min(pages::PAGE_SIZE - offset);
+</code></span><span class="line far comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>        // 先减去页内偏移借到整页，只让闭包看到本轮涉及的那一段。
+</code></span><span class="line far" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>        pages::with_owned(t.physical - offset, space.owner(), |page| {
+</code></span><span class="line far" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>            action(&amp;mut page[offset..offset + n], done)
+</code></span><span class="line far" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>        })
+</code></span><span class="line far" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>        .map_err(|_| Error::Internal)?;
+</code></span><span class="line far" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>        done += n;
+</code></span><span class="line far" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    }
+</code></span><span class="line far" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    Ok(())
+</code></span><span class="line far" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>}
+</code></span><span class="line far" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>
+</code></span><span class="line far comment" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>/// 读用户页，写入内核的 out。
+</code></span><span class="line far comment" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>/// 从 `space` 的用户地址 `ptr` 读取 `out.len()` 个字节。全部复制完返回 `Ok(())`。
+</code></span><span class="line far comment" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>/// 长度为零不查地址。范围或权限验证失败时返回错误，保留整个 `out`。
+</code></span><span class="line far" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>pub fn copy_in(space: &amp;Space, ptr: usize, out: &amp;mut [u8]) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line far" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>    copy(
+</code></span><span class="line far" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>        space,
+</code></span><span class="line far" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>        ptr,
+</code></span><span class="line far" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>        out.len(),
+</code></span><span class="line far" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>        Direction::ReadFromUser,
+</code></span><span class="line far" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>        |page, offset| {
+</code></span><span class="line far comment" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>            // offset 是内核缓冲区的累计偏移。page 已经切到了用户页内正确的位置。
+</code></span><span class="line far" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>            out[offset..offset + page.len()].copy_from_slice(page);
+</code></span><span class="line far" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>        },
+</code></span><span class="line far" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>    )
+</code></span><span class="line far" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>}
+</code></span><span class="line far" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>
+</code></span><span class="line far comment" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>/// 读内核的 input，写进用户页。
+</code></span><span class="line far comment" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>/// 从 `space` 的用户地址 `ptr` 开始写入 `input` 的全部字节，完成返回 `Ok(())`。
+</code></span><span class="line far comment" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>/// 空切片不查地址。范围或权限验证失败时返回错误，保留整个用户目的区。
+</code></span><span class="line far" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>pub fn copy_out(space: &amp;Space, ptr: usize, input: &amp;[u8]) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line far" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    copy(
+</code></span><span class="line far" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>        space,
+</code></span><span class="line far" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>        ptr,
+</code></span><span class="line far" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>        input.len(),
+</code></span><span class="line far" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>        Direction::WriteToUser,
+</code></span><span class="line far" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>        |page, offset| {
+</code></span><span class="line far comment" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>            // 用户页和内核切片的起点可以不同，本轮两边只复制同样长的一段。
+</code></span><span class="line far" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>            page.copy_from_slice(&amp;input[offset..offset + page.len()]);
+</code></span><span class="line far" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>        },
+</code></span><span class="line far" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>    )
+</code></span><span class="line far" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

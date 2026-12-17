@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["virtio_drivers",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"virtio_drivers/queue/struct.InputOutputIter.html\" title=\"struct virtio_drivers::queue::InputOutputIter\">InputOutputIter</a>&lt;'_, '_&gt;",0],["impl&lt;C: <a class=\"trait\" href=\"virtio_drivers/transport/pci/bus/trait.ConfigurationAccess.html\" title=\"trait virtio_drivers::transport::pci::bus::ConfigurationAccess\">ConfigurationAccess</a>&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"virtio_drivers/transport/pci/bus/struct.BusDeviceIterator.html\" title=\"struct virtio_drivers::transport::pci::bus::BusDeviceIterator\">BusDeviceIterator</a>&lt;C&gt;",0],["impl&lt;C: <a class=\"trait\" href=\"virtio_drivers/transport/pci/bus/trait.ConfigurationAccess.html\" title=\"trait virtio_drivers::transport::pci::bus::ConfigurationAccess\">ConfigurationAccess</a>&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"virtio_drivers/transport/pci/bus/struct.CapabilityIterator.html\" title=\"struct virtio_drivers::transport::pci::bus::CapabilityIterator\">CapabilityIterator</a>&lt;'_, C&gt;",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1556]}

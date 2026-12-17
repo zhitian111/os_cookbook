@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab10 / minifs.rs · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十　同一个名字，两种打开方式</a> / lab10</div>
+  <div class="headline"><h1>minifs.rs</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab9/minifs.rs.html">上一步 lab9</a><a class="" href="../lab11/minifs.rs.html">下一步 lab11</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>//! MiniFS 直接在借来的镜像上操作。每个文件项有 64 字节，最后 8 字节记录数据槽的起点和容量。
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code>//! 删除文件时要留下这两个数，下一次创建还得靠它们找到空位。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code>
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>use oslab_abi as abi;
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>/// 镜像头的字节数。只有镜像至少有这么长，才能访问各个头字段。
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>const HEADER: usize = abi::MINIFS_HEADER_SIZE as usize;
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>/// 第 0 个文件项相对于镜像起点的字节偏移。
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>const TABLE: usize = abi::MINIFS_ENTRY_TABLE_OFFSET as usize;
+</code></span><span class="line  comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>/// 文件项表的步长，每个项固定占 64 字节，空项也计入。
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>const ENTRY: usize = abi::MINIFS_ENTRY_SIZE as usize;
+</code></span><span class="line  comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>/// 名称区上限，单位为字节。长度单独保存，满 48 字节仍能表示。
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>const NAME: usize = abi::MINIFS_NAME_BYTES as usize;
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>/// 数据区起点偏移和各槽容量的对齐单位，均为 4096 字节的整数倍。
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>const ALIGN: usize = abi::MINIFS_DATA_ALIGNMENT as usize;
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>
+</code></span><span class="line  comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>/// 选做接口共用的 56 字节记录。按小端序逐字段填入，再按字节写给用户，允许目的地址未对齐。
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>pub(crate) type FileInfoBytes = [u8; size_of::&lt;abi::oslab_file_info&gt;()];
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>
+</code></span><span class="line  comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>// 下列偏移都从当前文件项的第 0 字节算起。
+</code></span><span class="line  comment" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>/// 文件实际长度的起点，字段占 4 字节，以小端序记录字节数。
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>const FILE_LENGTH: usize = 4;
+</code></span><span class="line  comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>/// 名称区起点。有效长度由文件项第 1 字节给出，其余位置填零。
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>const FILE_NAME: usize = 8;
+</code></span><span class="line  comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>/// 槽起点字段的偏移。这里的 32 位数表示槽首相对于镜像首地址的字节偏移。
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>const SLOT_OFFSET: usize = 56;
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>/// 槽容量字段的偏移。这里的 32 位字节数决定该文件能增长到多大。
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>const SLOT_CAPACITY: usize = 60;
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>/// MiniFS 识别出的错误。挂载入口统一报告镜像无效，文件操作按错误种类选择错误号。
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>pub enum Error {
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    /// 头、填充、文件项状态或槽边界不符合格式，无法安全使用整张镜像。
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    Image,
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    /// 挂载遇到重名文件，或创建、改名时目标名已被其他文件占用。
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    Duplicate,
+</code></span><span class="line  comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>    /// 名称的长度、字符或镜像中名称区的补零不符合格式。
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>    Name,
+</code></span><span class="line  comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    /// 没有容量符合要求的空闲普通槽，无法新建文件。
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>    NoSpace,
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    /// 名称合法，但当前根中没有对应的已用文件项。
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    NotFound,
+</code></span><span class="line  comment" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>    /// 新文件内容超过这个文件自己的槽容量，不能继续写入。
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>    TooLarge,
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>}
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>
+</code></span><span class="line  comment" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>/// 一次文件操作所用的镜像及布局。生命周期 `&#x27;a` 限定这份独占借用，镜像仍归挂载者所有。
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>pub struct MiniFs&lt;&#x27;a&gt; {
+</code></span><span class="line  comment" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    /// 从头部到最后一个数据槽末尾的可写字节，修改会直接保留在这份镜像中。
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    pub(crate) image: &amp;&#x27;a mut [u8],
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    /// 文件项总数，包含空项。合法槽号从 0 开始，小于 `count`。
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>    pub(crate) count: usize,
+</code></span><span class="line  comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    /// 镜像头规定的普通槽容量，单位为字节。新建文件时按此值挑选空槽。
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    pub(crate) ordinary_capacity: usize,
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>}
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>
+</code></span><span class="line  comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>// 镜像可能不对齐，按字节读出小端整数。
+</code></span><span class="line  comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>/// 从 `bytes` 的字节偏移 `at` 开始解码小端 16 位数。调用者先确认还剩两个可读字节。
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>fn le16(bytes: &amp;[u8], at: usize) -&gt; u16 {
+</code></span><span class="line  comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>    // 先取得恰好两个字节，再把切片转换成解码需要的定长数组。
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>    u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap())
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>}
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>
+</code></span><span class="line  comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>/// 从 `bytes` 中 `at` 处读取小端 32 位数，扩宽成 RV64 上可作下标的 `usize`。须有四个可读字节。
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>fn le32(bytes: &amp;[u8], at: usize) -&gt; usize {
+</code></span><span class="line  comment" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>    // 此处用偏移常量 FILE_LENGTH 的数值 4 作为宽度。切片长度确定，转换成四字节数组必定成功。
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>    u32::from_le_bytes(bytes[at..at + FILE_LENGTH].try_into().unwrap()) as usize
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>}
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>
+</code></span><span class="line  comment" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>/// 从 `bytes` 中 `at` 处读取小端 64 位数，返回镜像中的偏移或总长度。须有八个可读字节。
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>fn le64(bytes: &amp;[u8], at: usize) -&gt; u64 {
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>    // FILE_NAME 的数值为 8。这里取满八个字节，不要求原地址按 u64 对齐。
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>    u64::from_le_bytes(bytes[at..at + FILE_NAME].try_into().unwrap())
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>}
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>
+</code></span><span class="line  comment" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>/// 检查 `name` 整段字节是否可作文件名。长度为 1 到 48 字节，首字节只收 ASCII 字母或数字，
+</code></span><span class="line  comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>/// 后面还允许点、下划线和短横线时返回 `true`。名称中不能包含 NUL。
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>pub(crate) fn valid_name(name: &amp;[u8]) -&gt; bool {
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>    // 逻辑与从左到右短路。空名称不会执行 name[0] 或 name[1..]。
+</code></span><span class="line" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    !name.is_empty()
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>        &amp;&amp; name.len() &lt;= NAME
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>        &amp;&amp; name[0].is_ascii_alphanumeric()
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>        &amp;&amp; name[1..]
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>            .iter()
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b&#x27;.&#x27; | b&#x27;_&#x27; | b&#x27;-&#x27;))
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>}
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>
+</code></span><span class="line  comment" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>/// 把从零开始的槽号 `index` 换算为镜像内的文件项字节偏移。调用者先确认整张表有效且槽号在表内。
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>fn entry_at(index: usize) -&gt; usize {
+</code></span><span class="line  comment" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    // 第 0 项紧跟在镜像头后面。返回相对镜像起点的字节偏移，后面再用它截取切片。
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>    TABLE + index * ENTRY
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>}
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>
+</code></span><span class="line  comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>/// 从 `image` 的第 `index` 个文件项借出有效名称，跳过末尾补零。只传入已检查长度的已用项。
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>fn used_name(image: &amp;[u8], index: usize) -&gt; &amp;[u8] {
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    let at = entry_at(index);
+</code></span><span class="line  comment" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    // 第 1 字节给出名称长度。名称恰好填满整个字段时，末尾也没有额外的 NUL。
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>    &amp;image[at + FILE_NAME..at + FILE_NAME + image[at + 1] as usize]
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>}
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>impl&lt;&#x27;a&gt; MiniFs&lt;&#x27;a&gt; {
+</code></span><span class="line  comment" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>    /// 按镜像头、项表、数据槽的顺序检查 `image`，全程不改动内容。
+</code></span><span class="line  comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>    /// 成功返回独占这段内存的 `MiniFs`，由挂载入口决定何时替换原来的根。
+</code></span><span class="line  comment" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    /// 布局错误返回 `Image`，非法名称或重名分别返回 `Name`、`Duplicate`。
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>    pub fn init(image: &amp;&#x27;a mut [u8]) -&gt; Result&lt;Self, Error&gt; {
+</code></span><span class="line  comment" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>        // 先确认固定头完整，后面才可以直接取出各个小端字段和末尾的保留区。
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>        if image.len() &lt; HEADER {
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>            return Err(Error::Image);
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>        }
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>        if image[..8] != abi::MINIFS_MAGIC
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>            || u32::from(le16(image, 8)) != abi::MINIFS_VERSION
+</code></span><span class="line" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>            || le16(image, 10) as usize != HEADER
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>            || le16(image, 12) as usize != ENTRY
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>            || le16(image, 14) as usize != NAME
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>            || le64(image, 24) != TABLE as u64
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>            || image[48..64].iter().any(|byte| *byte != 0)
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>        {
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>            return Err(Error::Image);
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>        }
+</code></span><span class="line  comment" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>        // 总项数和普通槽容量来自镜像头，不能用课程镜像的固定项数推断这张表的大小。
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>        let count = le32(image, 16);
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>        let ordinary_capacity = le32(image, 20);
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>        if count == 0 || ordinary_capacity &lt; ALIGN || ordinary_capacity % ALIGN != 0 {
+</code></span><span class="line" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>            return Err(Error::Image);
+</code></span><span class="line" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>        }
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>
+</code></span><span class="line  comment" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>        // 先算表的末尾，再向上对齐。表后、数据区前的填充也属于这份镜像。
+</code></span><span class="line" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>        let table_end = count
+</code></span><span class="line" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>            .checked_mul(ENTRY)
+</code></span><span class="line" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>            .and_then(|bytes| TABLE.checked_add(bytes))
+</code></span><span class="line" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>            .ok_or(Error::Image)?;
+</code></span><span class="line" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>        let data = table_end.checked_add(ALIGN - 1).ok_or(Error::Image)? / ALIGN * ALIGN;
+</code></span><span class="line  comment" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>        // 以实际切片长度为边界独立算出数据区位置，再与头部声明比对。核对完才能读取填充。
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>        if data &gt; image.len()
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>            || le64(image, 32) != data as u64
+</code></span><span class="line" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>            || le64(image, 40) != image.len() as u64
+</code></span><span class="line" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>        {
+</code></span><span class="line" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>            return Err(Error::Image);
+</code></span><span class="line" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>        }
+</code></span><span class="line" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>        if image[table_end..data].iter().any(|byte| *byte != 0) {
+</code></span><span class="line" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>            return Err(Error::Image);
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>        }
+</code></span><span class="line" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>
+</code></span><span class="line  comment" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>        // next 是下一槽应该开始的位置。每走一项都向前推进该项自己的容量。
+</code></span><span class="line" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>        let mut next = data;
+</code></span><span class="line" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>        for index in 0..count {
+</code></span><span class="line" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>            let at = entry_at(index);
+</code></span><span class="line" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>            let entry = &amp;image[at..at + ENTRY];
+</code></span><span class="line" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>            let start = le32(entry, SLOT_OFFSET);
+</code></span><span class="line" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>            let capacity = le32(entry, SLOT_CAPACITY);
+</code></span><span class="line  comment" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>            // 起点必须紧接前一槽，不能留下空洞或与之重叠。用 checked_add 防止末地址回绕。
+</code></span><span class="line" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>            if start != next || capacity &lt; ALIGN || capacity % ALIGN != 0 {
+</code></span><span class="line" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>                return Err(Error::Image);
+</code></span><span class="line" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>            }
+</code></span><span class="line" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>            next = start.checked_add(capacity).ok_or(Error::Image)?;
+</code></span><span class="line" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>            if next &gt; image.len() {
+</code></span><span class="line" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>                return Err(Error::Image);
+</code></span><span class="line" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>            }
+</code></span><span class="line  comment" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>            // 空闲项仍有固定的数据槽。只要求前 56 字节归零，最后 8 字节继续标明槽的位置和容量。
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>            if entry[0] == abi::MINIFS_ENTRY_STATE_FREE as u8 {
+</code></span><span class="line" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>                if entry[..SLOT_OFFSET].iter().any(|byte| *byte != 0) {
+</code></span><span class="line" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>                    return Err(Error::Image);
+</code></span><span class="line" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>                }
+</code></span><span class="line" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>                continue;
+</code></span><span class="line" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>            }
+</code></span><span class="line  comment" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>            // 后续查找会直接按文件长度截取数据，这里先保证它不会越过本槽末尾。
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>            if entry[0] != abi::MINIFS_ENTRY_STATE_USED as u8
+</code></span><span class="line" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>                || entry[2..4].iter().any(|byte| *byte != 0)
+</code></span><span class="line" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>                || le32(entry, FILE_LENGTH) &gt; capacity
+</code></span><span class="line" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>            {
+</code></span><span class="line" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>                return Err(Error::Image);
+</code></span><span class="line" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>            }
+</code></span><span class="line  comment" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>            // 先验证长度再创建切片。比较文件名时只看有效字节，名称区其余位置必须为零。
+</code></span><span class="line" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>            let length = entry[1] as usize;
+</code></span><span class="line" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code>            if length == 0
+</code></span><span class="line" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code>                || length &gt; NAME
+</code></span><span class="line" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>                || !valid_name(&amp;entry[FILE_NAME..FILE_NAME + length])
+</code></span><span class="line" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="第 178 行"></a><code>                || entry[FILE_NAME + length..SLOT_OFFSET]
+</code></span><span class="line" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="第 179 行"></a><code>                    .iter()
+</code></span><span class="line" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="第 180 行"></a><code>                    .any(|byte| *byte != 0)
+</code></span><span class="line" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="第 181 行"></a><code>            {
+</code></span><span class="line" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="第 182 行"></a><code>                return Err(Error::Name);
+</code></span><span class="line" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="第 183 行"></a><code>            }
+</code></span><span class="line  comment" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="第 184 行"></a><code>            // 前面各项的名称长度都已查过，逐项比较就能发现重名。
+</code></span><span class="line" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="第 185 行"></a><code>            for prior in 0..index {
+</code></span><span class="line" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="第 186 行"></a><code>                if image[entry_at(prior)] == abi::MINIFS_ENTRY_STATE_USED as u8
+</code></span><span class="line" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="第 187 行"></a><code>                    &amp;&amp; used_name(image, prior) == &amp;entry[FILE_NAME..FILE_NAME + length]
+</code></span><span class="line" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="第 188 行"></a><code>                {
+</code></span><span class="line" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code>                    return Err(Error::Duplicate);
+</code></span><span class="line" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="第 190 行"></a><code>                }
+</code></span><span class="line" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="第 191 行"></a><code>            }
+</code></span><span class="line" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="第 192 行"></a><code>        }
+</code></span><span class="line" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="第 193 行"></a><code>
+</code></span><span class="line  comment" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="第 194 行"></a><code>        // 每个槽都在镜像内还不够。最后一个槽后面也不能多出字节。
+</code></span><span class="line" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="第 195 行"></a><code>        if next != image.len() {
+</code></span><span class="line" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="第 196 行"></a><code>            return Err(Error::Image);
+</code></span><span class="line" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="第 197 行"></a><code>        }
+</code></span><span class="line" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="第 198 行"></a><code>        Ok(Self {
+</code></span><span class="line" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="第 199 行"></a><code>            image,
+</code></span><span class="line" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="第 200 行"></a><code>            count,
+</code></span><span class="line" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="第 201 行"></a><code>            ordinary_capacity,
+</code></span><span class="line" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="第 202 行"></a><code>        })
+</code></span><span class="line" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="第 203 行"></a><code>    }
+</code></span><span class="line" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="第 204 行"></a><code>
+</code></span><span class="line  comment" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="第 205 行"></a><code>    /// 在当前根中查找 `name`。非法名称返回 `Err(Error::Name)`，合法但不存在返回 `Ok(None)`，
+</code></span><span class="line  comment" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="第 206 行"></a><code>    /// 找到则返回 `Ok(Some(index))`，其中 `index` 是槽号，空槽也占编号。
+</code></span><span class="line" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="第 207 行"></a><code>    fn find(&amp;self, name: &amp;[u8]) -&gt; Result&lt;Option&lt;usize&gt;, Error&gt; {
+</code></span><span class="line" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="第 208 行"></a><code>        if !valid_name(name) {
+</code></span><span class="line" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="第 209 行"></a><code>            return Err(Error::Name);
+</code></span><span class="line" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="第 210 行"></a><code>        }
+</code></span><span class="line  comment" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="第 211 行"></a><code>        // 只比较已用项。切片相等要求长度和内容全部相同，cat 不会匹配 cat-notes。
+</code></span><span class="line" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="第 212 行"></a><code>        Ok((0..self.count).find(|&amp;index| {
+</code></span><span class="line" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="第 213 行"></a><code>            self.image[entry_at(index)] == abi::MINIFS_ENTRY_STATE_USED as u8
+</code></span><span class="line" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="第 214 行"></a><code>                &amp;&amp; used_name(self.image, index) == name
+</code></span><span class="line" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="第 215 行"></a><code>        }))
+</code></span><span class="line" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="第 216 行"></a><code>    }
+</code></span><span class="line" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="第 217 行"></a><code>
+</code></span><span class="line  comment" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="第 218 行"></a><code>    /// 按已用槽号 `index` 生成文件信息副本。前两个小端 32 位数分别是名称字节数和文件字节数，
+</code></span><span class="line  comment" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="第 219 行"></a><code>    /// 接着存放名称。用户只看到这条记录，无法从中得知槽首地址。
+</code></span><span class="line" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="第 220 行"></a><code>    fn info(&amp;self, index: usize) -&gt; FileInfoBytes {
+</code></span><span class="line" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="第 221 行"></a><code>        let name = used_name(self.image, index);
+</code></span><span class="line" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="第 222 行"></a><code>        let at = entry_at(index);
+</code></span><span class="line  comment" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="第 223 行"></a><code>        // 整条记录以零填充。文件长度在镜像里已经是小端格式，可以原样复制。
+</code></span><span class="line" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="第 224 行"></a><code>        let mut result = [0; size_of::&lt;abi::oslab_file_info&gt;()];
+</code></span><span class="line" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="第 225 行"></a><code>        result[..4].copy_from_slice(&amp;(name.len() as u32).to_le_bytes());
+</code></span><span class="line" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="第 226 行"></a><code>        result[4..8].copy_from_slice(&amp;self.image[at + FILE_LENGTH..at + FILE_NAME]);
+</code></span><span class="line" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="第 227 行"></a><code>        result[8..8 + name.len()].copy_from_slice(name);
+</code></span><span class="line" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="第 228 行"></a><code>        result
+</code></span><span class="line" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="第 229 行"></a><code>    }
+</code></span><span class="line" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="第 230 行"></a><code>
+</code></span><span class="line  comment" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="第 231 行"></a><code>    /// 从 `cursor` 指定的槽开始，返回下一次应传的槽号和本次找到的文件信息。
+</code></span><span class="line  comment" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="第 232 行"></a><code>    /// 跳过空槽，直到表尾都没有文件时返回 `None`。大于项数的游标由系统调用层拒绝。
+</code></span><span class="line" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="第 233 行"></a><code>    pub fn next_file(&amp;self, cursor: usize) -&gt; Option&lt;(usize, FileInfoBytes)&gt; {
+</code></span><span class="line  comment" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="第 234 行"></a><code>        // 以零为初始游标。每次返回命中位置加一，连续调用就不会一直读到同一项。
+</code></span><span class="line" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="第 235 行"></a><code>        let index = (cursor..self.count)
+</code></span><span class="line" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="第 236 行"></a><code>            .find(|&amp;i| self.image[entry_at(i)] == abi::MINIFS_ENTRY_STATE_USED as u8)?;
+</code></span><span class="line" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="第 237 行"></a><code>        Some((index + 1, self.info(index)))
+</code></span><span class="line" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="第 238 行"></a><code>    }
+</code></span><span class="line" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="第 239 行"></a><code>
+</code></span><span class="line  comment" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="第 240 行"></a><code>    /// 按 `name` 取得文件信息副本，空文件也有一条完整记录。非法名称返回 `Name`，无此文件返回 `NotFound`。
+</code></span><span class="line" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="第 241 行"></a><code>    pub fn stat(&amp;self, name: &amp;[u8]) -&gt; Result&lt;FileInfoBytes, Error&gt; {
+</code></span><span class="line  comment" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="第 242 行"></a><code>        // 先把“查无此名”转换成错误，保证 info 只会接收已用项的槽号。
+</code></span><span class="line" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="第 243 行"></a><code>        let index = self.find(name)?.ok_or(Error::NotFound)?;
+</code></span><span class="line" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="第 244 行"></a><code>        Ok(self.info(index))
+</code></span><span class="line" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="第 245 行"></a><code>    }
+</code></span><span class="line" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="第 246 行"></a><code>
+</code></span><span class="line  comment" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="第 247 行"></a><code>    /// 将已校验的 `name` 写入有效槽号 `index` 对应的名称区。只更新名称及名称长度，保留文件内容和槽位置。
+</code></span><span class="line" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="第 248 行"></a><code>    fn set_name(&amp;mut self, index: usize, name: &amp;[u8]) {
+</code></span><span class="line" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="第 249 行"></a><code>        let at = entry_at(index);
+</code></span><span class="line" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="第 250 行"></a><code>        self.image[at + 1] = name.len() as u8;
+</code></span><span class="line" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="第 251 行"></a><code>        self.image[at + FILE_NAME..at + FILE_NAME + name.len()].copy_from_slice(name);
+</code></span><span class="line  comment" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="第 252 行"></a><code>        // 短名替换长名时抹掉旧后缀，否则下次挂载会发现名称区有非零填充。
+</code></span><span class="line" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="第 253 行"></a><code>        self.image[at + FILE_NAME + name.len()..at + SLOT_OFFSET].fill(0);
+</code></span><span class="line" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="第 254 行"></a><code>    }
+</code></span><span class="line" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="第 255 行"></a><code>
+</code></span><span class="line  comment" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="第 256 行"></a><code>    /// 将 `old` 改为 `new`。同一个文件改回原名也成功，成功返回 `Ok(())`。
+</code></span><span class="line  comment" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="第 257 行"></a><code>    /// 非法名称、原文件不存在或目标名被占用分别返回 `Name`、`NotFound`、`Duplicate`，原项保持不变。
+</code></span><span class="line" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="第 258 行"></a><code>    pub fn rename(&amp;mut self, old: &amp;[u8], new: &amp;[u8]) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line  comment" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="第 259 行"></a><code>        // 先核对两个名称再判断源文件是否存在，避免把错误的新名称掩盖成“源文件不存在”。
+</code></span><span class="line" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="第 260 行"></a><code>        let source = self.find(old)?;
+</code></span><span class="line" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="第 261 行"></a><code>        let target = self.find(new)?;
+</code></span><span class="line" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="第 262 行"></a><code>        let index = source.ok_or(Error::NotFound)?;
+</code></span><span class="line  comment" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="第 263 行"></a><code>        // 目标就是源文件时无需改写，只有占用另一个槽的同名文件才算冲突。
+</code></span><span class="line" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="第 264 行"></a><code>        if target == Some(index) {
+</code></span><span class="line" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="第 265 行"></a><code>            return Ok(());
+</code></span><span class="line" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="第 266 行"></a><code>        }
+</code></span><span class="line" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="第 267 行"></a><code>        if target.is_some() {
+</code></span><span class="line" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="第 268 行"></a><code>            return Err(Error::Duplicate);
+</code></span><span class="line" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="第 269 行"></a><code>        }
+</code></span><span class="line" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="第 270 行"></a><code>        self.set_name(index, new);
+</code></span><span class="line" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="第 271 行"></a><code>        Ok(())
+</code></span><span class="line" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="第 272 行"></a><code>    }
+</code></span><span class="line" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="第 273 行"></a><code>
+</code></span><span class="line  comment" id="L274"><a href="#L274" tabindex="-1" data-n="274" aria-label="第 274 行"></a><code>    /// 按 `name` 借用镜像内的文件内容，返回切片的有效期受当前借用限制。
+</code></span><span class="line  comment" id="L275"><a href="#L275" tabindex="-1" data-n="275" aria-label="第 275 行"></a><code>    /// 名称非法返回 `Err(Error::Name)`，查无此项返回 `Ok(None)`，空文件则返回包含空切片的 `Ok(Some(...))`。
+</code></span><span class="line" id="L276"><a href="#L276" tabindex="-1" data-n="276" aria-label="第 276 行"></a><code>    pub fn lookup(&amp;self, name: &amp;[u8]) -&gt; Result&lt;Option&lt;&amp;[u8]&gt;, Error&gt; {
+</code></span><span class="line" id="L277"><a href="#L277" tabindex="-1" data-n="277" aria-label="第 277 行"></a><code>        let Some(index) = self.find(name)? else {
+</code></span><span class="line" id="L278"><a href="#L278" tabindex="-1" data-n="278" aria-label="第 278 行"></a><code>            return Ok(None);
+</code></span><span class="line" id="L279"><a href="#L279" tabindex="-1" data-n="279" aria-label="第 279 行"></a><code>        };
+</code></span><span class="line" id="L280"><a href="#L280" tabindex="-1" data-n="280" aria-label="第 280 行"></a><code>        let at = entry_at(index);
+</code></span><span class="line  comment" id="L281"><a href="#L281" tabindex="-1" data-n="281" aria-label="第 281 行"></a><code>        // 用实际文件长度截取。即使底层槽中还存有文件缩短前的旧字节，调用者也看不到它们。
+</code></span><span class="line" id="L282"><a href="#L282" tabindex="-1" data-n="282" aria-label="第 282 行"></a><code>        let start = le32(self.image, at + SLOT_OFFSET);
+</code></span><span class="line" id="L283"><a href="#L283" tabindex="-1" data-n="283" aria-label="第 283 行"></a><code>        let length = le32(self.image, at + FILE_LENGTH);
+</code></span><span class="line" id="L284"><a href="#L284" tabindex="-1" data-n="284" aria-label="第 284 行"></a><code>        Ok(Some(&amp;self.image[start..start + length]))
+</code></span><span class="line" id="L285"><a href="#L285" tabindex="-1" data-n="285" aria-label="第 285 行"></a><code>    }
+</code></span><span class="line" id="L286"><a href="#L286" tabindex="-1" data-n="286" aria-label="第 286 行"></a><code>
+</code></span><span class="line  comment" id="L287"><a href="#L287" tabindex="-1" data-n="287" aria-label="第 287 行"></a><code>    /// 按 `name` 查询该文件自己的槽容量，返回可写的最大字节数。名称非法或无此文件分别返回 `Name`、`NotFound`。
+</code></span><span class="line" id="L288"><a href="#L288" tabindex="-1" data-n="288" aria-label="第 288 行"></a><code>    pub fn capacity(&amp;self, name: &amp;[u8]) -&gt; Result&lt;usize, Error&gt; {
+</code></span><span class="line  comment" id="L289"><a href="#L289" tabindex="-1" data-n="289" aria-label="第 289 行"></a><code>        // 大文件可能占用比普通槽更大的空间，要读这个项里的容量字段。
+</code></span><span class="line" id="L290"><a href="#L290" tabindex="-1" data-n="290" aria-label="第 290 行"></a><code>        let index = self.find(name)?.ok_or(Error::NotFound)?;
+</code></span><span class="line" id="L291"><a href="#L291" tabindex="-1" data-n="291" aria-label="第 291 行"></a><code>        Ok(le32(self.image, entry_at(index) + SLOT_CAPACITY))
+</code></span><span class="line" id="L292"><a href="#L292" tabindex="-1" data-n="292" aria-label="第 292 行"></a><code>    }
+</code></span><span class="line" id="L293"><a href="#L293" tabindex="-1" data-n="293" aria-label="第 293 行"></a><code>
+</code></span><span class="line  comment" id="L294"><a href="#L294" tabindex="-1" data-n="294" aria-label="第 294 行"></a><code>    /// 按 `name` 新建空文件，成功返回 `Ok(())`。非法名称、文件已存在、没有普通空槽分别返回
+</code></span><span class="line  comment" id="L295"><a href="#L295" tabindex="-1" data-n="295" aria-label="第 295 行"></a><code>    /// `Name`、`Duplicate`、`NoSpace`。失败时不占用文件项。
+</code></span><span class="line" id="L296"><a href="#L296" tabindex="-1" data-n="296" aria-label="第 296 行"></a><code>    pub fn create(&amp;mut self, name: &amp;[u8]) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line" id="L297"><a href="#L297" tabindex="-1" data-n="297" aria-label="第 297 行"></a><code>        if self.find(name)?.is_some() {
+</code></span><span class="line" id="L298"><a href="#L298" tabindex="-1" data-n="298" aria-label="第 298 行"></a><code>            return Err(Error::Duplicate);
+</code></span><span class="line" id="L299"><a href="#L299" tabindex="-1" data-n="299" aria-label="第 299 行"></a><code>        }
+</code></span><span class="line  comment" id="L300"><a href="#L300" tabindex="-1" data-n="300" aria-label="第 300 行"></a><code>        // 从低槽号向后找，须同时满足空闲和容量相等。空出来的大文件槽也要跳过。
+</code></span><span class="line" id="L301"><a href="#L301" tabindex="-1" data-n="301" aria-label="第 301 行"></a><code>        let index = (0..self.count)
+</code></span><span class="line" id="L302"><a href="#L302" tabindex="-1" data-n="302" aria-label="第 302 行"></a><code>            .find(|&amp;index| {
+</code></span><span class="line" id="L303"><a href="#L303" tabindex="-1" data-n="303" aria-label="第 303 行"></a><code>                let at = entry_at(index);
+</code></span><span class="line" id="L304"><a href="#L304" tabindex="-1" data-n="304" aria-label="第 304 行"></a><code>                self.image[at] == abi::MINIFS_ENTRY_STATE_FREE as u8
+</code></span><span class="line" id="L305"><a href="#L305" tabindex="-1" data-n="305" aria-label="第 305 行"></a><code>                    &amp;&amp; le32(self.image, at + SLOT_CAPACITY) == self.ordinary_capacity
+</code></span><span class="line" id="L306"><a href="#L306" tabindex="-1" data-n="306" aria-label="第 306 行"></a><code>            })
+</code></span><span class="line" id="L307"><a href="#L307" tabindex="-1" data-n="307" aria-label="第 307 行"></a><code>            .ok_or(Error::NoSpace)?;
+</code></span><span class="line  comment" id="L308"><a href="#L308" tabindex="-1" data-n="308" aria-label="第 308 行"></a><code>        // 空项的长度在挂载或删除时已保证为零，标记占用并写好名称即可。
+</code></span><span class="line" id="L309"><a href="#L309" tabindex="-1" data-n="309" aria-label="第 309 行"></a><code>        let at = entry_at(index);
+</code></span><span class="line" id="L310"><a href="#L310" tabindex="-1" data-n="310" aria-label="第 310 行"></a><code>        self.image[at] = abi::MINIFS_ENTRY_STATE_USED as u8;
+</code></span><span class="line" id="L311"><a href="#L311" tabindex="-1" data-n="311" aria-label="第 311 行"></a><code>        self.set_name(index, name);
+</code></span><span class="line" id="L312"><a href="#L312" tabindex="-1" data-n="312" aria-label="第 312 行"></a><code>        Ok(())
+</code></span><span class="line" id="L313"><a href="#L313" tabindex="-1" data-n="313" aria-label="第 313 行"></a><code>    }
+</code></span><span class="line" id="L314"><a href="#L314" tabindex="-1" data-n="314" aria-label="第 314 行"></a><code>
+</code></span><span class="line  comment" id="L315"><a href="#L315" tabindex="-1" data-n="315" aria-label="第 315 行"></a><code>    /// 按 `name` 删除一个文件，成功返回 `Ok(())`。名称非法或文件不存在分别返回 `Name`、`NotFound`，镜像不变。
+</code></span><span class="line" id="L316"><a href="#L316" tabindex="-1" data-n="316" aria-label="第 316 行"></a><code>    pub fn delete(&amp;mut self, name: &amp;[u8]) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line" id="L317"><a href="#L317" tabindex="-1" data-n="317" aria-label="第 317 行"></a><code>        let index = self.find(name)?.ok_or(Error::NotFound)?;
+</code></span><span class="line" id="L318"><a href="#L318" tabindex="-1" data-n="318" aria-label="第 318 行"></a><code>        let at = entry_at(index);
+</code></span><span class="line  comment" id="L319"><a href="#L319" tabindex="-1" data-n="319" aria-label="第 319 行"></a><code>        // 只清除状态、名称和长度，保留最后 8 字节的槽布局。数据区未擦除，复用时新文件的初始长度仍为零。
+</code></span><span class="line" id="L320"><a href="#L320" tabindex="-1" data-n="320" aria-label="第 320 行"></a><code>        self.image[at..at + SLOT_OFFSET].fill(0);
+</code></span><span class="line" id="L321"><a href="#L321" tabindex="-1" data-n="321" aria-label="第 321 行"></a><code>        Ok(())
+</code></span><span class="line" id="L322"><a href="#L322" tabindex="-1" data-n="322" aria-label="第 322 行"></a><code>    }
+</code></span><span class="line" id="L323"><a href="#L323" tabindex="-1" data-n="323" aria-label="第 323 行"></a><code>
+</code></span><span class="line  comment" id="L324"><a href="#L324" tabindex="-1" data-n="324" aria-label="第 324 行"></a><code>    /// 用 `length` 字节整体覆盖 `name` 对应的文件。调用者先验证全部源页，提供能一次写满目标切片的 `copy`。
+</code></span><span class="line  comment" id="L325"><a href="#L325" tabindex="-1" data-n="325" aria-label="第 325 行"></a><code>    /// 名称非法、无此文件、长度超出该槽容量时分别返回 `Name`、`NotFound`、`TooLarge`，不会调用 `copy`。
+</code></span><span class="line  comment" id="L326"><a href="#L326" tabindex="-1" data-n="326" aria-label="第 326 行"></a><code>    /// 复制完毕并更新长度后返回 `Ok(())`。传入 0 可以将文件截为空文件。
+</code></span><span class="line" id="L327"><a href="#L327" tabindex="-1" data-n="327" aria-label="第 327 行"></a><code>    pub(crate) fn write_validated(
+</code></span><span class="line" id="L328"><a href="#L328" tabindex="-1" data-n="328" aria-label="第 328 行"></a><code>        &amp;mut self,
+</code></span><span class="line" id="L329"><a href="#L329" tabindex="-1" data-n="329" aria-label="第 329 行"></a><code>        name: &amp;[u8],
+</code></span><span class="line" id="L330"><a href="#L330" tabindex="-1" data-n="330" aria-label="第 330 行"></a><code>        length: usize,
+</code></span><span class="line" id="L331"><a href="#L331" tabindex="-1" data-n="331" aria-label="第 331 行"></a><code>        copy: impl FnOnce(&amp;mut [u8]),
+</code></span><span class="line" id="L332"><a href="#L332" tabindex="-1" data-n="332" aria-label="第 332 行"></a><code>    ) -&gt; Result&lt;(), Error&gt; {
+</code></span><span class="line" id="L333"><a href="#L333" tabindex="-1" data-n="333" aria-label="第 333 行"></a><code>        let index = self.find(name)?.ok_or(Error::NotFound)?;
+</code></span><span class="line" id="L334"><a href="#L334" tabindex="-1" data-n="334" aria-label="第 334 行"></a><code>        let at = entry_at(index);
+</code></span><span class="line" id="L335"><a href="#L335" tabindex="-1" data-n="335" aria-label="第 335 行"></a><code>        if length &gt; le32(self.image, at + SLOT_CAPACITY) {
+</code></span><span class="line" id="L336"><a href="#L336" tabindex="-1" data-n="336" aria-label="第 336 行"></a><code>            return Err(Error::TooLarge);
+</code></span><span class="line" id="L337"><a href="#L337" tabindex="-1" data-n="337" aria-label="第 337 行"></a><code>        }
+</code></span><span class="line" id="L338"><a href="#L338" tabindex="-1" data-n="338" aria-label="第 338 行"></a><code>        let start = le32(self.image, at + SLOT_OFFSET);
+</code></span><span class="line  comment" id="L339"><a href="#L339" tabindex="-1" data-n="339" aria-label="第 339 行"></a><code>        // 只借出本次要填满的范围。回调没有报告部分失败的途径，所以验证必须在开始写入前完成。
+</code></span><span class="line" id="L340"><a href="#L340" tabindex="-1" data-n="340" aria-label="第 340 行"></a><code>        copy(&amp;mut self.image[start..start + length]);
+</code></span><span class="line  comment" id="L341"><a href="#L341" tabindex="-1" data-n="341" aria-label="第 341 行"></a><code>        // 容量字段本身是 32 位，前面的上限检查保证 length 转成 u32 不丢信息。
+</code></span><span class="line" id="L342"><a href="#L342" tabindex="-1" data-n="342" aria-label="第 342 行"></a><code>        self.image[at + FILE_LENGTH..at + FILE_NAME]
+</code></span><span class="line" id="L343"><a href="#L343" tabindex="-1" data-n="343" aria-label="第 343 行"></a><code>            .copy_from_slice(&amp;(length as u32).to_le_bytes());
+</code></span><span class="line" id="L344"><a href="#L344" tabindex="-1" data-n="344" aria-label="第 344 行"></a><code>        Ok(())
+</code></span><span class="line" id="L345"><a href="#L345" tabindex="-1" data-n="345" aria-label="第 345 行"></a><code>    }
+</code></span><span class="line" id="L346"><a href="#L346" tabindex="-1" data-n="346" aria-label="第 346 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["VirtQueueLayout"],"fn":["queue_part_sizes","take_first","take_first_mut"],"mod":["owning"],"struct":["AvailRing","DescFlags","Descriptor","InputOutputIter","UsedElem","UsedRing","VirtQueue"]};

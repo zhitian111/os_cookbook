@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验五　两个正常退出的程序 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab5</div>
+  <div class="headline"><h1>实验五　两个正常退出的程序</h1><a class="primary" href="../../rustdoc/oslab_lab5/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel/stages/lab5</code></p>
+  <div class="columns"><article><p><code>hello</code> 和 <code>cat</code> 都运行到了 <code>exit</code>，一个返回 0，一个返回 2。光看退出值，能判断 ELF 有没有装好吗？</p>
+<h2>读三列结果</h2>
+<p>在本目录执行 <code>make build</code>、<code>make run</code>，找这几行。</p>
+<pre>[hello] join=0 reason=1 status=0
+usage: cat NAME
+[cat] join=0 reason=1 status=2</pre>
+<p>两个 <code>join=0</code> 都说明内核取回了任务结果。<code>reason=1</code> 表示程序主动退出。<code>cat</code> 没拿到文件名，打印用法后选择了退出值 2。实验七会练习传参。等实验九有了文件，我们再试一次 <code>cat notes</code>。</p>
+<h2>从文件偏移到虚拟地址</h2>
+<p>从 <a class="file" href="main.rs.html">main.rs</a> 里的 <code>hello</code> 出发，在 <a class="file" href="kernel_api.rs.html">kernel_api.rs</a> 中找到 <code>oslab_task_create</code>。调用者把 ELF 缓冲区还给堆以后，用户程序的指令还在哪里？</p>
+<p>沿着 <a class="file" href="elf_loader.rs.html">elf_loader.rs</a> 的 <code>load</code> 找到 <a class="file" href="elf_validate.rs.html">elf_validate.rs</a> 的 <code>parse</code>。选一个文件长度非零的 <code>PT_LOAD</code> 段。用 <code>p_filesz</code> 找到最后一个要从文件里复制的字节，再用 <code>p_memsz</code> 算出这个段在内存里占到哪里。两者之间的字节从哪里得到初值？</p>
+<h2>第一个程序退出以后</h2>
+<p><a class="file" href="task.rs.html">task.rs</a> 里只有一个任务槽。<code>hello</code> 退出时，槽里还留着什么？等 <code>join</code> 把结果取走，<code>cat</code> 就能用这个槽了。试着找出给 <code>cat</code> 分配新号码的那一行，再看看清空任务槽为什么不会把下一个号码一起清零。</p>
+<p>用 <code>make judge</code> 选实验五。在 <code>elf.oom-rollback</code> 中，分别给装载器留下 1 页、0 页和 15 页。光是用户栈就要 16 页，哪次都不够。<a class="" href="#changes">对照新增代码</a>，看最后一轮分给程序的页、建页表的页，出了错各由谁归还。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab4 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="elf_loader.rs.html">elf_loader.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+109</span> </div></li><li><div><a class="file" href="elf_validate.rs.html">elf_validate.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+174</span> </div></li><li><div><a class="file" href="kernel_api.rs.html">kernel_api.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+114</span> </div></li><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+13</span> <span class="less">−6</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="memory_api.rs.html">memory_api.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+10</span> <span class="less">−2</span> <a class="enhanced delta" href="memory_api.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+4</span> <span class="less">−3</span> <a class="enhanced delta" href="raw_user.S.html#diff">看改动</a></div></li><li><div><a class="file" href="sv39.rs.html">sv39.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+10</span> <span class="less">−1</span> <a class="enhanced delta" href="sv39.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="task.rs.html">task.rs</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+200</span> </div></li><li><div><a class="file" href="user_copy.rs.html">user_copy.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+11</span> <a class="enhanced delta" href="user_copy.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="user_entry.rs.html">user_entry.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+23</span> <span class="less">−4</span> <a class="enhanced delta" href="user_entry.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.rs.html">physical_pages.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="time.rs.html">time.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.rs.html">trap.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab4/index.html">上一步　实验四　页可以交给谁</a><a class="" href="../lab6/index.html">下一步　实验六　让出处理器以后，那个字节还在吗</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

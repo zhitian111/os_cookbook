@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["QUEUE_RECEIVEQ_PORT_0","QUEUE_SIZE","QUEUE_TRANSMITQ_PORT_0","SUPPORTED_FEATURES"],"struct":["Config","Features","Size","VirtIOConsole"]};

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>start.S · OSLab Rust</title>
+  <link rel="stylesheet" href="../../../../guide.css">
+  <script defer src="../../../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../../../index.html#chapters">实验导读</a>
+    <a class="" href="../../../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../../../index.html#libraries">库与启动代码</a></div><h1>start.S</h1><p class="muted">reference/rust-kernel/boot/start.S</p><div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief OpenSBI 从物理入口 _start 交出控制权，最后一条 call 进入 oslab_main。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> *
+</code></span><span class="line  comment" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code> * 初读时可以沿三处标号往下看。
+</code></span><span class="line  comment" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code> *   _start                  先借一页做临时栈。
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code> *   oslab_boot_after_entry  填写 Sv39 页表，开启分页，跳到高半区。
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code> *   oslab_boot_after_paging 换正式栈，设置早期异常入口，清 BSS，初始化内核堆。
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code> *
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code> * 同一段代码有两个地址。链接器用高半区的虚拟地址排布，固件从较低的物理地址
+</code></span><span class="line  comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code> * 进入。跳到高半区之前使用相对 PC 的地址，这样不用先建立页表就能找到本镜像的符号。
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code> */
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>/* 终端里“框架启动”的字来自固件的 DBCN Console Write Byte。
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code> * 此时还用不上实验一的串口函数。这里甚至可以在设置 sp 以前打印，
+</code></span><span class="line  comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code> * 因为 lla 用 PC 寻址，a3 留着返回地址，整个过程都不用栈。
+</code></span><span class="line  comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code> * https://github.com/riscv-non-isa/riscv-sbi-doc/blob/master/src/ext-debug-console.adoc
+</code></span><span class="line  comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code> */
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>.macro OSLAB_BOOT_LOG message
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    .option push
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    .option norelax
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>    lla a2, \message
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    lla a3, .Loslab_boot_puts
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    jalr a3, 0(a3)
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>    .option pop
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>.endm
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>/* 物理入口。临时栈按 16 字节对齐，分页以后还会换一次栈。 */
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>.section .text.entry,&quot;ax&quot;,@progbits
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>.balign 4
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>.globl _start
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>.globl __kernel_entry
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>.type _start,@function
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>/** @brief 固件从物理入口进入。_start 与 __kernel_entry 指向同一条指令。
+</code></span><span class="line  comment" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code> * a0 为启动硬件线程号，a1 为设备树物理地址。栈还未就绪，不能直接调用普通函数。
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code> */
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>_start:
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>__kernel_entry:
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>  OSLAB_BOOT_LOG .Lboot_log_entry
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>  la sp, __boot_temp_stack_top
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>  andi sp, sp, -16
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>.globl __boot_entry_stack_ready
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>__boot_entry_stack_ready:
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>  OSLAB_BOOT_LOG .Lboot_log_stack
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>  jal zero, oslab_boot_after_entry
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>.size _start, .-_start
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>
+</code></span><span class="line  comment" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>/* 每张表有 512 项，每项 8 字节。L0 叶子映射 4 KiB，L1 叶子映射 2 MiB。 */
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    .equ OSLAB_PAGE_SIZE,              4096  /* 普通页长 4096 字节。分配下一级页表也按这个步长前进。 */
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    .equ OSLAB_PTE_V,                  0x001  /* 第 0 位，有效。只置这一位的表项指向下一级页表。 */
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    .equ OSLAB_PTE_R,                  0x002  /* 第 1 位，允许从映射的页面读数据。 */
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>    .equ OSLAB_PTE_W,                  0x004  /* 第 2 位，允许写入。可写映射还要同时允许读取。 */
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    .equ OSLAB_PTE_X,                  0x008  /* 第 3 位，允许处理器从本页取指。 */
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    .equ OSLAB_PTE_A,                  0x040  /* 第 6 位，已访问。启动阶段直接置位，不依赖缺页处理程序。 */
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>    .equ OSLAB_PTE_D,                  0x080  /* 第 7 位，脏页标志。对启动时允许写入的页预先置位。 */
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>
+</code></span><span class="line  comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>    /* 启动页表提前置 A，可写页再置 D。此时还没有能处理缺页的内核。 */
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>    .equ OSLAB_PTE_R_ONLY,             0x043  /* V、R、A。适合常量等只读数据，不允许写入或执行。 */
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>    .equ OSLAB_PTE_RX,                 0x04b  /* V、R、X、A。内核代码可读可执行，不可写。 */
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>    .equ OSLAB_PTE_RW,                 0x0c7  /* V、R、W、A、D。栈和可写数据不需要取指权限。 */
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    .equ OSLAB_SATP_MODE_SV39,         8  /* 写入 satp 的第 63 至 60 位，值 8 选择 Sv39 三级页表。 */
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>    .equ OSLAB_DESCRIPTOR_BYTES,       40  /* 一条映射描述符有五个双字。下一项就在 40 字节之后。 */
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>    .equ OSLAB_LEAF_SHIFT_4K,          12  /* 4 KiB 叶项保留 12 位页内偏移，从最下一级页表取得。 */
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>    .equ OSLAB_LEAF_SHIFT_2M,          21  /* 2 MiB 叶项保留 21 位页内偏移，地址翻译在中间级结束。 */
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>    .equ OSLAB_LARGE_PAGE_SIZE,        0x00200000  /* 一次大页映射覆盖的字节数。虚拟起点和物理起点都必须按它对齐。 */
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    .section .text.physical_entry,&quot;ax&quot;,@progbits
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    .option push
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>    .option norelax
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>    .option norvc
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>    .balign 4
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>    .globl oslab_boot_after_entry
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>    .type oslab_boot_after_entry, @function
+</code></span><span class="line  comment" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>/** @brief 临时栈已就绪。按链接脚本的描述符逐段建表，再写 satp。
+</code></span><span class="line  comment" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code> * 成功后以高地址继续取指。描述符非法或表空间不够时打印失败消息并停留在这里。
+</code></span><span class="line  comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code> */
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>oslab_boot_after_entry:
+</code></span><span class="line" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    /* s0 指向根页表。此处的 lla 得到物理地址，无需再减 DIRECT_MAP_OFFSET。
+</code></span><span class="line  comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>     * 把预留的 64 KiB 全部清零后，s1 指向根页之后的第一张空闲页。 */
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>    lla   s0, __boot_page_tables_start
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    lla   t0, __boot_page_tables_end
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    mv    t1, s0
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>.Lzero_tables:
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>    sd    zero, 0(t1)
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>    addi  t1, t1, 8
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>    bltu  t1, t0, .Lzero_tables
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_zero
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    li    t0, OSLAB_PAGE_SIZE
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>    add   s1, s0, t0
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>    lla   s2, __oslab_boot_map_begin
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    lla   s3, __oslab_boot_map_end
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>
+</code></span><span class="line  comment" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>/* tools/page_table.py 读取本次链接的 PT_LOAD，生成 page_table_map.S。
+</code></span><span class="line  comment" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code> * s2 指向一条 40 字节的描述符，s3 指向整张表的末尾。 */
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>.Lnext_descriptor:
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>    bgeu  s2, s3, .Lactivate_sv39
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>    ld    s4, 0(s2)       /* 虚拟起址 */
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    ld    s5, 8(s2)       /* 物理起址 */
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    ld    s6, 16(s2)      /* 虚拟结束地址，不含该地址 */
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>    ld    s7, 24(s2)      /* 叶子权限和 A、D 位 */
+</code></span><span class="line" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>    ld    s8, 32(s2)      /* 最大页内偏移位数，取 12 或 21 */
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    li    t0, OSLAB_LEAF_SHIFT_4K
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>    beq   s8, t0, .Lmax_leaf_shift_valid
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>    li    t0, OSLAB_LEAF_SHIFT_2M
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>    bne   s8, t0, .Lmapping_failure
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>.Lmax_leaf_shift_valid:
+</code></span><span class="line  comment" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>/* s4 和 s5 分别跟踪虚拟地址和物理地址，s9 是本轮要映射的长度。 */
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>.Lmap_range:
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>    bgeu  s4, s6, .Ldescriptor_done
+</code></span><span class="line  comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>    /* 两个地址已经按 4 KiB 对齐。只有它们的第 20 到 12 位也全为零，
+</code></span><span class="line  comment" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>     * 剩余长度够 2 MiB，并且描述符允许大页时，才改用 L1 叶子。 */
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>    li    s9, OSLAB_PAGE_SIZE
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>    li    t5, OSLAB_LEAF_SHIFT_2M
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>    bne   s8, t5, .Lselect_leaf_done
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>    li    t5, OSLAB_LARGE_PAGE_SIZE
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>    or    t6, s4, s5
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>    srli  t6, t6, 12
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>    andi  t6, t6, 0x1ff
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>    bnez  t6, .Lselect_leaf_done
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>    sub   t6, s6, s4
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>    bltu  t6, t5, .Lselect_leaf_done
+</code></span><span class="line" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    mv    s9, t5
+</code></span><span class="line" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>.Lselect_leaf_done:
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>
+</code></span><span class="line  comment" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>    /* 取 VA 的第 38 到 30 位选根表项。左移 3 位就是该项在表内的字节偏移。 */
+</code></span><span class="line" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>    srli  t0, s4, 30
+</code></span><span class="line" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>    andi  t0, t0, 511
+</code></span><span class="line" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>    slli  t0, t0, 3
+</code></span><span class="line" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>    add   t0, s0, t0
+</code></span><span class="line" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>    ld    t1, 0(t0)
+</code></span><span class="line" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>    bnez  t1, .Lroot_present
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>    lla   t3, __boot_page_tables_end
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>    bgeu  s1, t3, .Lmapping_failure
+</code></span><span class="line  comment" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>    /* 根表项还空着，分一页给 L1。把物理页号放到 PTE 的第 10 位起，只置 V。 */
+</code></span><span class="line" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>    mv    t2, s1
+</code></span><span class="line" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>    li    t3, OSLAB_PAGE_SIZE
+</code></span><span class="line" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>    add   s1, s1, t3
+</code></span><span class="line" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>    srli  t1, t2, 12
+</code></span><span class="line" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>    slli  t1, t1, 10
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>    ori   t1, t1, OSLAB_PTE_V
+</code></span><span class="line" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>    sd    t1, 0(t0)
+</code></span><span class="line" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>.Lroot_present:
+</code></span><span class="line  comment" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>    /* 要继续向下走，表项就不能是叶子。 */
+</code></span><span class="line" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>    andi  t2, t1, OSLAB_PTE_R | OSLAB_PTE_W | OSLAB_PTE_X
+</code></span><span class="line" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>    bnez  t2, .Lmapping_failure
+</code></span><span class="line" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>    srli  t2, t1, 10
+</code></span><span class="line" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>    slli  t2, t2, 12
+</code></span><span class="line" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>    srli  t0, s4, 21
+</code></span><span class="line" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>    andi  t0, t0, 511
+</code></span><span class="line" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>    slli  t0, t0, 3
+</code></span><span class="line" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>    add   t0, t2, t0  /* 第 29 到 21 位选出的 L1 表项地址。 */
+</code></span><span class="line" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>    li    t5, OSLAB_LARGE_PAGE_SIZE
+</code></span><span class="line  comment" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>    /* 大页到 L1 为止。若这里已有映射，不能再写一个新叶子覆盖它。 */
+</code></span><span class="line" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>    bne   s9, t5, .Lsmall_leaf
+</code></span><span class="line" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>    ld    t1, 0(t0)
+</code></span><span class="line" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>    bnez  t1, .Lmapping_failure
+</code></span><span class="line" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>    srli  t1, s5, 12
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>    slli  t1, t1, 10
+</code></span><span class="line" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>    or    t1, t1, s7
+</code></span><span class="line" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>    sd    t1, 0(t0)
+</code></span><span class="line" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>    j     .Ladvance_mapping
+</code></span><span class="line" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>
+</code></span><span class="line" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>.Lsmall_leaf:
+</code></span><span class="line" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>    ld    t1, 0(t0)
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>    bnez  t1, .Llevel_zero_present
+</code></span><span class="line" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>
+</code></span><span class="line  comment" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>    /* 工具先列高半区映射，再列恒等映射。内核镜像、栈、堆和启动页表
+</code></span><span class="line  comment" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>     * 各自的两种地址指向同一批物理页，权限也相同。因此可以找到高半区
+</code></span><span class="line  comment" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>     * 已经建好的 L0 表，直接把同一个表项放进低地址一侧的 L1。
+</code></span><span class="line  comment" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>     * 两边的 L1 仍然分开，只有高半区需要的资源就不会跟着出现在低地址。 */
+</code></span><span class="line" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>    bne   s4, s5, .Lallocate_level_zero
+</code></span><span class="line" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>    lla   t3, __kernel_image_start
+</code></span><span class="line" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code>    bltu  s4, t3, .Lallocate_level_zero
+</code></span><span class="line" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code>    lla   t4, __boot_page_tables_end
+</code></span><span class="line" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>    bgeu  s4, t4, .Lallocate_level_zero
+</code></span><span class="line" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="第 178 行"></a><code>    lla   t3, .Ldirect_offset
+</code></span><span class="line" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="第 179 行"></a><code>    ld    t3, 0(t3)
+</code></span><span class="line" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="第 180 行"></a><code>    add   t4, s4, t3
+</code></span><span class="line" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="第 181 行"></a><code>    srli  t3, t4, 30
+</code></span><span class="line" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="第 182 行"></a><code>    andi  t3, t3, 511
+</code></span><span class="line" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="第 183 行"></a><code>    slli  t3, t3, 3
+</code></span><span class="line" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="第 184 行"></a><code>    add   t3, s0, t3
+</code></span><span class="line" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="第 185 行"></a><code>    ld    t3, 0(t3)
+</code></span><span class="line" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="第 186 行"></a><code>    beqz  t3, .Lmapping_failure
+</code></span><span class="line" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="第 187 行"></a><code>    andi  t1, t3, OSLAB_PTE_R | OSLAB_PTE_W | OSLAB_PTE_X
+</code></span><span class="line" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="第 188 行"></a><code>    bnez  t1, .Lmapping_failure
+</code></span><span class="line" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code>    srli  t3, t3, 10
+</code></span><span class="line" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="第 190 行"></a><code>    slli  t3, t3, 12
+</code></span><span class="line" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="第 191 行"></a><code>    srli  t4, t4, 21
+</code></span><span class="line" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="第 192 行"></a><code>    andi  t4, t4, 511
+</code></span><span class="line" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="第 193 行"></a><code>    slli  t4, t4, 3
+</code></span><span class="line" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="第 194 行"></a><code>    add   t3, t3, t4
+</code></span><span class="line" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="第 195 行"></a><code>    ld    t1, 0(t3)
+</code></span><span class="line" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="第 196 行"></a><code>    beqz  t1, .Lmapping_failure
+</code></span><span class="line" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="第 197 行"></a><code>    sd    t1, 0(t0)
+</code></span><span class="line" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="第 198 行"></a><code>    j     .Llevel_zero_present
+</code></span><span class="line  comment" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="第 199 行"></a><code>/* 其余区间需要新的 L0 表。分配之前先核对页表区的右边界。 */
+</code></span><span class="line" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="第 200 行"></a><code>.Lallocate_level_zero:
+</code></span><span class="line" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="第 201 行"></a><code>    lla   t4, __boot_page_tables_end
+</code></span><span class="line" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="第 202 行"></a><code>    bgeu  s1, t4, .Lmapping_failure
+</code></span><span class="line" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="第 203 行"></a><code>    mv    t3, s1
+</code></span><span class="line" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="第 204 行"></a><code>    li    t4, OSLAB_PAGE_SIZE
+</code></span><span class="line" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="第 205 行"></a><code>    add   s1, s1, t4
+</code></span><span class="line" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="第 206 行"></a><code>    srli  t1, t3, 12
+</code></span><span class="line" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="第 207 行"></a><code>    slli  t1, t1, 10
+</code></span><span class="line" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="第 208 行"></a><code>    ori   t1, t1, OSLAB_PTE_V
+</code></span><span class="line" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="第 209 行"></a><code>    sd    t1, 0(t0)
+</code></span><span class="line" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="第 210 行"></a><code>.Llevel_zero_present:
+</code></span><span class="line" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="第 211 行"></a><code>    andi  t3, t1, OSLAB_PTE_R | OSLAB_PTE_W | OSLAB_PTE_X
+</code></span><span class="line" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="第 212 行"></a><code>    bnez  t3, .Lmapping_failure
+</code></span><span class="line" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="第 213 行"></a><code>    srli  t3, t1, 10
+</code></span><span class="line" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="第 214 行"></a><code>    slli  t3, t3, 12
+</code></span><span class="line  comment" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="第 215 行"></a><code>    /* 第 20 到 12 位选 L0 表项。共享表时可能第二次遇到同一页，
+</code></span><span class="line  comment" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="第 216 行"></a><code>     * 这时只有物理页号和权限全部相同，才能接受已有表项。 */
+</code></span><span class="line" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="第 217 行"></a><code>    srli  t0, s4, 12
+</code></span><span class="line" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="第 218 行"></a><code>    andi  t0, t0, 511
+</code></span><span class="line" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="第 219 行"></a><code>    slli  t0, t0, 3
+</code></span><span class="line" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="第 220 行"></a><code>    add   t0, t3, t0
+</code></span><span class="line" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="第 221 行"></a><code>    ld    t1, 0(t0)
+</code></span><span class="line" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="第 222 行"></a><code>    srli  t4, s5, 12
+</code></span><span class="line" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="第 223 行"></a><code>    slli  t4, t4, 10
+</code></span><span class="line" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="第 224 行"></a><code>    or    t4, t4, s7
+</code></span><span class="line" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="第 225 行"></a><code>    beq   t1, t4, .Ladvance_mapping
+</code></span><span class="line" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="第 226 行"></a><code>    bnez  t1, .Lmapping_failure
+</code></span><span class="line" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="第 227 行"></a><code>    sd    t4, 0(t0)
+</code></span><span class="line" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="第 228 行"></a><code>
+</code></span><span class="line" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="第 229 行"></a><code>.Ladvance_mapping:
+</code></span><span class="line" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="第 230 行"></a><code>    add   s4, s4, s9
+</code></span><span class="line" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="第 231 行"></a><code>    add   s5, s5, s9
+</code></span><span class="line" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="第 232 行"></a><code>    j     .Lmap_range
+</code></span><span class="line" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="第 233 行"></a><code>
+</code></span><span class="line" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="第 234 行"></a><code>.Ldescriptor_done:
+</code></span><span class="line" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="第 235 行"></a><code>    addi  s2, s2, OSLAB_DESCRIPTOR_BYTES
+</code></span><span class="line" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="第 236 行"></a><code>    j     .Lnext_descriptor
+</code></span><span class="line" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="第 237 行"></a><code>
+</code></span><span class="line" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="第 238 行"></a><code>.Lactivate_sv39:
+</code></span><span class="line" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="第 239 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_maps
+</code></span><span class="line" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="第 240 行"></a><code>    lla   t0, __boot_page_tables_end
+</code></span><span class="line" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="第 241 行"></a><code>    bgtu  s1, t0, .Lmapping_failure
+</code></span><span class="line  comment" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="第 242 行"></a><code>    /* satp 的高 4 位选 Sv39，低位填根页表的物理页号，ASID 取 0。 */
+</code></span><span class="line" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="第 243 行"></a><code>    srli  t0, s0, 12
+</code></span><span class="line" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="第 244 行"></a><code>    li    t1, OSLAB_SATP_MODE_SV39
+</code></span><span class="line" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="第 245 行"></a><code>    slli  t1, t1, 60
+</code></span><span class="line" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="第 246 行"></a><code>    or    t0, t0, t1
+</code></span><span class="line" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="第 247 行"></a><code>    sfence.vma zero, zero
+</code></span><span class="line" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="第 248 行"></a><code>    csrw  satp, t0
+</code></span><span class="line" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="第 249 行"></a><code>    sfence.vma zero, zero
+</code></span><span class="line" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="第 250 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_satp
+</code></span><span class="line  comment" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="第 251 行"></a><code>    /* 写 satp 并不会改变 PC。恒等映射让紧随其后的指令仍能取到。
+</code></span><span class="line  comment" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="第 252 行"></a><code>     * 从 .quad 读出链接时确定的高地址，跳过去以后，PC 才落在高半区。 */
+</code></span><span class="line" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="第 253 行"></a><code>    lla   t0, .Lhigh_target
+</code></span><span class="line" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="第 254 行"></a><code>    ld    t0, 0(t0)
+</code></span><span class="line" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="第 255 行"></a><code>    jalr  zero, 0(t0)
+</code></span><span class="line" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="第 256 行"></a><code>
+</code></span><span class="line" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="第 257 行"></a><code>.Lmapping_failure:
+</code></span><span class="line" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="第 258 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_map_failed
+</code></span><span class="line" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="第 259 行"></a><code>
+</code></span><span class="line" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="第 260 行"></a><code>.Lmapping_park:
+</code></span><span class="line" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="第 261 行"></a><code>    wfi
+</code></span><span class="line" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="第 262 行"></a><code>    jal   zero, .Lmapping_park
+</code></span><span class="line" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="第 263 行"></a><code>
+</code></span><span class="line  comment" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="第 264 行"></a><code>/* SBI 返回时会改写 a0 和 a1。先把它们留在 s10、s11，
+</code></span><span class="line  comment" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="第 265 行"></a><code> * 后面的启动代码还要用到 OpenSBI 放在 a1 里的设备树物理地址。
+</code></span><span class="line  comment" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="第 266 行"></a><code> * a2 按字节遍历 UTF-8 字符串，遇到结尾的 0 就恢复寄存器并返回。 */
+</code></span><span class="line" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="第 267 行"></a><code>.Loslab_boot_puts:
+</code></span><span class="line" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="第 268 行"></a><code>    mv s10, a0
+</code></span><span class="line" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="第 269 行"></a><code>    mv s11, a1
+</code></span><span class="line  comment" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="第 270 行"></a><code>    /* a7 选择 SBI 调试控制台扩展 DBCN，a6 选择逐字节输出。每次 ecall 从 a0 取一个字节。 */
+</code></span><span class="line" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="第 271 行"></a><code>    li a6, 2
+</code></span><span class="line" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="第 272 行"></a><code>    li a7, 0x4442434e
+</code></span><span class="line" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="第 273 行"></a><code>.Loslab_boot_next_byte:
+</code></span><span class="line" id="L274"><a href="#L274" tabindex="-1" data-n="274" aria-label="第 274 行"></a><code>    lbu a0, 0(a2)
+</code></span><span class="line" id="L275"><a href="#L275" tabindex="-1" data-n="275" aria-label="第 275 行"></a><code>    beqz a0, .Loslab_boot_log_done
+</code></span><span class="line" id="L276"><a href="#L276" tabindex="-1" data-n="276" aria-label="第 276 行"></a><code>    ecall
+</code></span><span class="line" id="L277"><a href="#L277" tabindex="-1" data-n="277" aria-label="第 277 行"></a><code>    addi a2, a2, 1
+</code></span><span class="line" id="L278"><a href="#L278" tabindex="-1" data-n="278" aria-label="第 278 行"></a><code>    j .Loslab_boot_next_byte
+</code></span><span class="line" id="L279"><a href="#L279" tabindex="-1" data-n="279" aria-label="第 279 行"></a><code>.Loslab_boot_log_done:
+</code></span><span class="line" id="L280"><a href="#L280" tabindex="-1" data-n="280" aria-label="第 280 行"></a><code>    mv a0, s10
+</code></span><span class="line" id="L281"><a href="#L281" tabindex="-1" data-n="281" aria-label="第 281 行"></a><code>    mv a1, s11
+</code></span><span class="line" id="L282"><a href="#L282" tabindex="-1" data-n="282" aria-label="第 282 行"></a><code>    jalr zero, 0(a3)
+</code></span><span class="line" id="L283"><a href="#L283" tabindex="-1" data-n="283" aria-label="第 283 行"></a><code>
+</code></span><span class="line" id="L284"><a href="#L284" tabindex="-1" data-n="284" aria-label="第 284 行"></a><code>    .balign 8
+</code></span><span class="line" id="L285"><a href="#L285" tabindex="-1" data-n="285" aria-label="第 285 行"></a><code>.Lhigh_target:
+</code></span><span class="line" id="L286"><a href="#L286" tabindex="-1" data-n="286" aria-label="第 286 行"></a><code>    .quad oslab_boot_after_paging
+</code></span><span class="line" id="L287"><a href="#L287" tabindex="-1" data-n="287" aria-label="第 287 行"></a><code>.Ldirect_offset:
+</code></span><span class="line" id="L288"><a href="#L288" tabindex="-1" data-n="288" aria-label="第 288 行"></a><code>    .quad DIRECT_MAP_OFFSET
+</code></span><span class="line" id="L289"><a href="#L289" tabindex="-1" data-n="289" aria-label="第 289 行"></a><code>
+</code></span><span class="line" id="L290"><a href="#L290" tabindex="-1" data-n="290" aria-label="第 290 行"></a><code>    .option pop
+</code></span><span class="line" id="L291"><a href="#L291" tabindex="-1" data-n="291" aria-label="第 291 行"></a><code>    .size oslab_boot_after_entry, . - oslab_boot_after_entry
+</code></span><span class="line" id="L292"><a href="#L292" tabindex="-1" data-n="292" aria-label="第 292 行"></a><code>
+</code></span><span class="line  comment" id="L293"><a href="#L293" tabindex="-1" data-n="293" aria-label="第 293 行"></a><code>/* 现在 PC 在高半区，lla 也就能直接得到正式栈顶的虚拟地址。 */
+</code></span><span class="line" id="L294"><a href="#L294" tabindex="-1" data-n="294" aria-label="第 294 行"></a><code>.section .text.oslab_runtime,&quot;ax&quot;,@progbits
+</code></span><span class="line" id="L295"><a href="#L295" tabindex="-1" data-n="295" aria-label="第 295 行"></a><code>    .option push
+</code></span><span class="line" id="L296"><a href="#L296" tabindex="-1" data-n="296" aria-label="第 296 行"></a><code>    .option norelax
+</code></span><span class="line" id="L297"><a href="#L297" tabindex="-1" data-n="297" aria-label="第 297 行"></a><code>    .option norvc
+</code></span><span class="line" id="L298"><a href="#L298" tabindex="-1" data-n="298" aria-label="第 298 行"></a><code>    .balign 4
+</code></span><span class="line" id="L299"><a href="#L299" tabindex="-1" data-n="299" aria-label="第 299 行"></a><code>    .globl oslab_boot_after_paging
+</code></span><span class="line" id="L300"><a href="#L300" tabindex="-1" data-n="300" aria-label="第 300 行"></a><code>    .type oslab_boot_after_paging, @function
+</code></span><span class="line  comment" id="L301"><a href="#L301" tabindex="-1" data-n="301" aria-label="第 301 行"></a><code>/** @brief 在高地址准备正式栈、全局指针和堆，再把控制权交给内核。
+</code></span><span class="line  comment" id="L302"><a href="#L302" tabindex="-1" data-n="302" aria-label="第 302 行"></a><code> * a1 仍是固件交来的设备树物理地址。切换地址空间不会自动转换寄存器里的地址。
+</code></span><span class="line  comment" id="L303"><a href="#L303" tabindex="-1" data-n="303" aria-label="第 303 行"></a><code> */
+</code></span><span class="line" id="L304"><a href="#L304" tabindex="-1" data-n="304" aria-label="第 304 行"></a><code>oslab_boot_after_paging:
+</code></span><span class="line" id="L305"><a href="#L305" tabindex="-1" data-n="305" aria-label="第 305 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_high
+</code></span><span class="line" id="L306"><a href="#L306" tabindex="-1" data-n="306" aria-label="第 306 行"></a><code>    lla   sp, __kernel_stack_top
+</code></span><span class="line" id="L307"><a href="#L307" tabindex="-1" data-n="307" aria-label="第 307 行"></a><code>
+</code></span><span class="line  comment" id="L308"><a href="#L308" tabindex="-1" data-n="308" aria-label="第 308 行"></a><code>    /* .option norelax 防止链接器在 gp 还没设好时就用它来寻址。 */
+</code></span><span class="line" id="L309"><a href="#L309" tabindex="-1" data-n="309" aria-label="第 309 行"></a><code>    lla   gp, __global_pointer$
+</code></span><span class="line" id="L310"><a href="#L310" tabindex="-1" data-n="310" aria-label="第 310 行"></a><code>    addi  tp, zero, 0
+</code></span><span class="line" id="L311"><a href="#L311" tabindex="-1" data-n="311" aria-label="第 311 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_abi
+</code></span><span class="line" id="L312"><a href="#L312" tabindex="-1" data-n="312" aria-label="第 312 行"></a><code>
+</code></span><span class="line  comment" id="L313"><a href="#L313" tabindex="-1" data-n="313" aria-label="第 313 行"></a><code>    /* 先让异常有处可去。清空中断源使能位，关闭 sstatus.SIE。
+</code></span><span class="line  comment" id="L314"><a href="#L314" tabindex="-1" data-n="314" aria-label="第 314 行"></a><code>     * 实验三安装自己的入口以后，再按需开放中断。 */
+</code></span><span class="line" id="L315"><a href="#L315" tabindex="-1" data-n="315" aria-label="第 315 行"></a><code>    lla   t0, oslab_early_trap
+</code></span><span class="line" id="L316"><a href="#L316" tabindex="-1" data-n="316" aria-label="第 316 行"></a><code>    csrw  stvec, t0
+</code></span><span class="line" id="L317"><a href="#L317" tabindex="-1" data-n="317" aria-label="第 317 行"></a><code>    csrw  sie, zero
+</code></span><span class="line" id="L318"><a href="#L318" tabindex="-1" data-n="318" aria-label="第 318 行"></a><code>    csrci sstatus, 2
+</code></span><span class="line" id="L319"><a href="#L319" tabindex="-1" data-n="319" aria-label="第 319 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_bss
+</code></span><span class="line" id="L320"><a href="#L320" tabindex="-1" data-n="320" aria-label="第 320 行"></a><code>
+</code></span><span class="line  comment" id="L321"><a href="#L321" tabindex="-1" data-n="321" aria-label="第 321 行"></a><code>    /* 只清链接脚本标出的普通 BSS，已装入的文件和刚建好的页表都要保留。 */
+</code></span><span class="line" id="L322"><a href="#L322" tabindex="-1" data-n="322" aria-label="第 322 行"></a><code>    lla   t0, __bss_start
+</code></span><span class="line" id="L323"><a href="#L323" tabindex="-1" data-n="323" aria-label="第 323 行"></a><code>    lla   t1, __bss_end
+</code></span><span class="line" id="L324"><a href="#L324" tabindex="-1" data-n="324" aria-label="第 324 行"></a><code>.Lclear_bss:
+</code></span><span class="line" id="L325"><a href="#L325" tabindex="-1" data-n="325" aria-label="第 325 行"></a><code>    bgeu  t0, t1, .Lbss_ready
+</code></span><span class="line" id="L326"><a href="#L326" tabindex="-1" data-n="326" aria-label="第 326 行"></a><code>    sb    zero, 0(t0)
+</code></span><span class="line" id="L327"><a href="#L327" tabindex="-1" data-n="327" aria-label="第 327 行"></a><code>    addi  t0, t0, 1
+</code></span><span class="line" id="L328"><a href="#L328" tabindex="-1" data-n="328" aria-label="第 328 行"></a><code>    j     .Lclear_bss
+</code></span><span class="line" id="L329"><a href="#L329" tabindex="-1" data-n="329" aria-label="第 329 行"></a><code>
+</code></span><span class="line" id="L330"><a href="#L330" tabindex="-1" data-n="330" aria-label="第 330 行"></a><code>.Lbss_ready:
+</code></span><span class="line" id="L331"><a href="#L331" tabindex="-1" data-n="331" aria-label="第 331 行"></a><code>
+</code></span><span class="line  comment" id="L332"><a href="#L332" tabindex="-1" data-n="332" aria-label="第 332 行"></a><code>    /* 下一次函数调用可以改写 a1，先保存设备树物理地址。
+</code></span><span class="line  comment" id="L333"><a href="#L333" tabindex="-1" data-n="333" aria-label="第 333 行"></a><code>     * 启动页表未必映射了设备树，不能在这里直接解引用。 */
+</code></span><span class="line" id="L334"><a href="#L334" tabindex="-1" data-n="334" aria-label="第 334 行"></a><code>    lla   t0, oslab_firmware_dtb_phys
+</code></span><span class="line" id="L335"><a href="#L335" tabindex="-1" data-n="335" aria-label="第 335 行"></a><code>    sd    a1, 0(t0)
+</code></span><span class="line" id="L336"><a href="#L336" tabindex="-1" data-n="336" aria-label="第 336 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_heap
+</code></span><span class="line" id="L337"><a href="#L337" tabindex="-1" data-n="337" aria-label="第 337 行"></a><code>
+</code></span><span class="line  comment" id="L338"><a href="#L338" tabindex="-1" data-n="338" aria-label="第 338 行"></a><code>    /* 堆如果没有建好，oslab_main 里的第一次分配就不可靠。 */
+</code></span><span class="line" id="L339"><a href="#L339" tabindex="-1" data-n="339" aria-label="第 339 行"></a><code>    call  oslab_heap_initialize
+</code></span><span class="line" id="L340"><a href="#L340" tabindex="-1" data-n="340" aria-label="第 340 行"></a><code>    beqz  a0, oslab_heap_init_failed
+</code></span><span class="line" id="L341"><a href="#L341" tabindex="-1" data-n="341" aria-label="第 341 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_main
+</code></span><span class="line" id="L342"><a href="#L342" tabindex="-1" data-n="342" aria-label="第 342 行"></a><code>    call  oslab_main
+</code></span><span class="line" id="L343"><a href="#L343" tabindex="-1" data-n="343" aria-label="第 343 行"></a><code>
+</code></span><span class="line  comment" id="L344"><a href="#L344" tabindex="-1" data-n="344" aria-label="第 344 行"></a><code>    /* 只有违反入口的不返回约定才会走到这里。 */
+</code></span><span class="line" id="L345"><a href="#L345" tabindex="-1" data-n="345" aria-label="第 345 行"></a><code>    .globl oslab_kernel_returned
+</code></span><span class="line" id="L346"><a href="#L346" tabindex="-1" data-n="346" aria-label="第 346 行"></a><code>oslab_kernel_returned:
+</code></span><span class="line" id="L347"><a href="#L347" tabindex="-1" data-n="347" aria-label="第 347 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_returned
+</code></span><span class="line" id="L348"><a href="#L348" tabindex="-1" data-n="348" aria-label="第 348 行"></a><code>.Lreturned_park:
+</code></span><span class="line" id="L349"><a href="#L349" tabindex="-1" data-n="349" aria-label="第 349 行"></a><code>    wfi
+</code></span><span class="line" id="L350"><a href="#L350" tabindex="-1" data-n="350" aria-label="第 350 行"></a><code>    j     .Lreturned_park
+</code></span><span class="line" id="L351"><a href="#L351" tabindex="-1" data-n="351" aria-label="第 351 行"></a><code>
+</code></span><span class="line" id="L352"><a href="#L352" tabindex="-1" data-n="352" aria-label="第 352 行"></a><code>    .globl oslab_heap_init_failed
+</code></span><span class="line  comment" id="L353"><a href="#L353" tabindex="-1" data-n="353" aria-label="第 353 行"></a><code>/** @brief 堆初始化失败，不能再调用可能分配内存的打印函数。沿用无栈的固件日志路径。
+</code></span><span class="line  comment" id="L354"><a href="#L354" tabindex="-1" data-n="354" aria-label="第 354 行"></a><code> */
+</code></span><span class="line" id="L355"><a href="#L355" tabindex="-1" data-n="355" aria-label="第 355 行"></a><code>oslab_heap_init_failed:
+</code></span><span class="line" id="L356"><a href="#L356" tabindex="-1" data-n="356" aria-label="第 356 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_heap_failed
+</code></span><span class="line" id="L357"><a href="#L357" tabindex="-1" data-n="357" aria-label="第 357 行"></a><code>.Lheap_failed_park:
+</code></span><span class="line" id="L358"><a href="#L358" tabindex="-1" data-n="358" aria-label="第 358 行"></a><code>    wfi
+</code></span><span class="line" id="L359"><a href="#L359" tabindex="-1" data-n="359" aria-label="第 359 行"></a><code>    j     .Lheap_failed_park
+</code></span><span class="line" id="L360"><a href="#L360" tabindex="-1" data-n="360" aria-label="第 360 行"></a><code>    .size oslab_boot_after_paging, . - oslab_boot_after_paging
+</code></span><span class="line" id="L361"><a href="#L361" tabindex="-1" data-n="361" aria-label="第 361 行"></a><code>
+</code></span><span class="line" id="L362"><a href="#L362" tabindex="-1" data-n="362" aria-label="第 362 行"></a><code>    .section .data.oslab_boot,&quot;aw&quot;,@progbits
+</code></span><span class="line" id="L363"><a href="#L363" tabindex="-1" data-n="363" aria-label="第 363 行"></a><code>    .balign 8
+</code></span><span class="line" id="L364"><a href="#L364" tabindex="-1" data-n="364" aria-label="第 364 行"></a><code>    .globl oslab_firmware_dtb_phys
+</code></span><span class="line" id="L365"><a href="#L365" tabindex="-1" data-n="365" aria-label="第 365 行"></a><code>    .type oslab_firmware_dtb_phys, @object
+</code></span><span class="line  comment" id="L366"><a href="#L366" tabindex="-1" data-n="366" aria-label="第 366 行"></a><code>/** @brief 保存固件传入的设备树物理地址，占一个双字。读取内容前还要核对对应映射。
+</code></span><span class="line  comment" id="L367"><a href="#L367" tabindex="-1" data-n="367" aria-label="第 367 行"></a><code> */
+</code></span><span class="line" id="L368"><a href="#L368" tabindex="-1" data-n="368" aria-label="第 368 行"></a><code>oslab_firmware_dtb_phys:
+</code></span><span class="line" id="L369"><a href="#L369" tabindex="-1" data-n="369" aria-label="第 369 行"></a><code>    .quad 0
+</code></span><span class="line" id="L370"><a href="#L370" tabindex="-1" data-n="370" aria-label="第 370 行"></a><code>    .size oslab_firmware_dtb_phys, 8
+</code></span><span class="line" id="L371"><a href="#L371" tabindex="-1" data-n="371" aria-label="第 371 行"></a><code>
+</code></span><span class="line" id="L372"><a href="#L372" tabindex="-1" data-n="372" aria-label="第 372 行"></a><code>    .section .text.oslab_runtime,&quot;ax&quot;,@progbits
+</code></span><span class="line" id="L373"><a href="#L373" tabindex="-1" data-n="373" aria-label="第 373 行"></a><code>    .balign 4
+</code></span><span class="line" id="L374"><a href="#L374" tabindex="-1" data-n="374" aria-label="第 374 行"></a><code>    .globl oslab_early_trap
+</code></span><span class="line" id="L375"><a href="#L375" tabindex="-1" data-n="375" aria-label="第 375 行"></a><code>    .type oslab_early_trap, @function
+</code></span><span class="line  comment" id="L376"><a href="#L376" tabindex="-1" data-n="376" aria-label="第 376 行"></a><code>/** @brief 正式陷阱入口安装前的故障出口。此时尚不能假定栈和堆可靠，记录后停机等待。
+</code></span><span class="line  comment" id="L377"><a href="#L377" tabindex="-1" data-n="377" aria-label="第 377 行"></a><code> */
+</code></span><span class="line" id="L378"><a href="#L378" tabindex="-1" data-n="378" aria-label="第 378 行"></a><code>oslab_early_trap:
+</code></span><span class="line  comment" id="L379"><a href="#L379" tabindex="-1" data-n="379" aria-label="第 379 行"></a><code>    /* 此时还没有正式异常处理程序。保留 sepc、scause、stval 供调试。
+</code></span><span class="line  comment" id="L380"><a href="#L380" tabindex="-1" data-n="380" aria-label="第 380 行"></a><code>     * 如果在这里执行 ebreak，下一次异常就会覆盖它们，再回到同一个入口。 */
+</code></span><span class="line" id="L381"><a href="#L381" tabindex="-1" data-n="381" aria-label="第 381 行"></a><code>    OSLAB_BOOT_LOG .Lboot_log_early_trap
+</code></span><span class="line" id="L382"><a href="#L382" tabindex="-1" data-n="382" aria-label="第 382 行"></a><code>
+</code></span><span class="line" id="L383"><a href="#L383" tabindex="-1" data-n="383" aria-label="第 383 行"></a><code>.Learly_trap_park:
+</code></span><span class="line" id="L384"><a href="#L384" tabindex="-1" data-n="384" aria-label="第 384 行"></a><code>    wfi
+</code></span><span class="line" id="L385"><a href="#L385" tabindex="-1" data-n="385" aria-label="第 385 行"></a><code>    j     .Learly_trap_park
+</code></span><span class="line" id="L386"><a href="#L386" tabindex="-1" data-n="386" aria-label="第 386 行"></a><code>    .size oslab_early_trap, . - oslab_early_trap
+</code></span><span class="line" id="L387"><a href="#L387" tabindex="-1" data-n="387" aria-label="第 387 行"></a><code>    .option pop
+</code></span><span class="line" id="L388"><a href="#L388" tabindex="-1" data-n="388" aria-label="第 388 行"></a><code>
+</code></span><span class="line  comment" id="L389"><a href="#L389" tabindex="-1" data-n="389" aria-label="第 389 行"></a><code>/* 这里先留一页给根表。kernel.ld 预留整个 64 KiB 页表区。 */
+</code></span><span class="line" id="L390"><a href="#L390" tabindex="-1" data-n="390" aria-label="第 390 行"></a><code>.section .boot_page_tables,&quot;aw&quot;,@nobits
+</code></span><span class="line" id="L391"><a href="#L391" tabindex="-1" data-n="391" aria-label="第 391 行"></a><code>    .balign 4096
+</code></span><span class="line" id="L392"><a href="#L392" tabindex="-1" data-n="392" aria-label="第 392 行"></a><code>    .space 4096
+</code></span><span class="line" id="L393"><a href="#L393" tabindex="-1" data-n="393" aria-label="第 393 行"></a><code>
+</code></span><span class="line  comment" id="L394"><a href="#L394" tabindex="-1" data-n="394" aria-label="第 394 行"></a><code>/* .incbin 在构建时把文件装进内核。ramdisk 可写，测试输入只读。
+</code></span><span class="line  comment" id="L395"><a href="#L395" tabindex="-1" data-n="395" aria-label="第 395 行"></a><code> * 测试函数由构建工具链接进可执行段。run 和 judge 用同一个 ELF，
+</code></span><span class="line  comment" id="L396"><a href="#L396" tabindex="-1" data-n="396" aria-label="第 396 行"></a><code> * 菜单选择只影响宿主统计哪些结果。各段的地址、容量见 kernel.ld。 */
+</code></span><span class="line" id="L397"><a href="#L397" tabindex="-1" data-n="397" aria-label="第 397 行"></a><code>#ifdef OSLAB_RAMDISK_PATH
+</code></span><span class="line" id="L398"><a href="#L398" tabindex="-1" data-n="398" aria-label="第 398 行"></a><code>    .section .ramdisk,&quot;aw&quot;,@progbits
+</code></span><span class="line" id="L399"><a href="#L399" tabindex="-1" data-n="399" aria-label="第 399 行"></a><code>    .incbin OSLAB_RAMDISK_PATH
+</code></span><span class="line" id="L400"><a href="#L400" tabindex="-1" data-n="400" aria-label="第 400 行"></a><code>#endif
+</code></span><span class="line" id="L401"><a href="#L401" tabindex="-1" data-n="401" aria-label="第 401 行"></a><code>#ifdef OSLAB_TESTCASE_ELF_PATH
+</code></span><span class="line" id="L402"><a href="#L402" tabindex="-1" data-n="402" aria-label="第 402 行"></a><code>    .section .testcase_elf,&quot;a&quot;,@progbits
+</code></span><span class="line" id="L403"><a href="#L403" tabindex="-1" data-n="403" aria-label="第 403 行"></a><code>    .incbin OSLAB_TESTCASE_ELF_PATH
+</code></span><span class="line" id="L404"><a href="#L404" tabindex="-1" data-n="404" aria-label="第 404 行"></a><code>#endif
+</code></span><span class="line" id="L405"><a href="#L405" tabindex="-1" data-n="405" aria-label="第 405 行"></a><code>
+</code></span><span class="line" id="L406"><a href="#L406" tabindex="-1" data-n="406" aria-label="第 406 行"></a><code>    .section .rodata.oslab_boot_log,&quot;a&quot;,@progbits
+</code></span><span class="line" id="L407"><a href="#L407" tabindex="-1" data-n="407" aria-label="第 407 行"></a><code>.Lboot_log_entry:
+</code></span><span class="line" id="L408"><a href="#L408" tabindex="-1" data-n="408" aria-label="第 408 行"></a><code>    .asciz &quot;[框架启动 01] 到达物理入口，准备临时栈。\n&quot;
+</code></span><span class="line" id="L409"><a href="#L409" tabindex="-1" data-n="409" aria-label="第 409 行"></a><code>.Lboot_log_stack:
+</code></span><span class="line" id="L410"><a href="#L410" tabindex="-1" data-n="410" aria-label="第 410 行"></a><code>    .asciz &quot;[框架启动 02] 临时栈已按 16 字节对齐，开始清空页表区。\n&quot;
+</code></span><span class="line" id="L411"><a href="#L411" tabindex="-1" data-n="411" aria-label="第 411 行"></a><code>.Lboot_log_zero:
+</code></span><span class="line" id="L412"><a href="#L412" tabindex="-1" data-n="412" aria-label="第 412 行"></a><code>    .asciz &quot;[框架启动 03] 页表区已清零，开始建立映射。\n&quot;
+</code></span><span class="line" id="L413"><a href="#L413" tabindex="-1" data-n="413" aria-label="第 413 行"></a><code>.Lboot_log_maps:
+</code></span><span class="line" id="L414"><a href="#L414" tabindex="-1" data-n="414" aria-label="第 414 行"></a><code>    .asciz &quot;[框架启动 04] 映射已建好，准备启用 Sv39。\n&quot;
+</code></span><span class="line" id="L415"><a href="#L415" tabindex="-1" data-n="415" aria-label="第 415 行"></a><code>.Lboot_log_satp:
+</code></span><span class="line" id="L416"><a href="#L416" tabindex="-1" data-n="416" aria-label="第 416 行"></a><code>    .asciz &quot;[框架启动 05] Sv39 已启用，下一步跳到高半区。\n&quot;
+</code></span><span class="line" id="L417"><a href="#L417" tabindex="-1" data-n="417" aria-label="第 417 行"></a><code>.Lboot_log_high:
+</code></span><span class="line" id="L418"><a href="#L418" tabindex="-1" data-n="418" aria-label="第 418 行"></a><code>    .asciz &quot;[框架启动 06] 已在高半区执行，准备换用正式内核栈。\n&quot;
+</code></span><span class="line" id="L419"><a href="#L419" tabindex="-1" data-n="419" aria-label="第 419 行"></a><code>.Lboot_log_abi:
+</code></span><span class="line" id="L420"><a href="#L420" tabindex="-1" data-n="420" aria-label="第 420 行"></a><code>    .asciz &quot;[框架启动 07] 正式栈、gp 和 tp 已就绪，开始设置早期异常入口。\n&quot;
+</code></span><span class="line" id="L421"><a href="#L421" tabindex="-1" data-n="421" aria-label="第 421 行"></a><code>.Lboot_log_bss:
+</code></span><span class="line" id="L422"><a href="#L422" tabindex="-1" data-n="422" aria-label="第 422 行"></a><code>    .asciz &quot;[框架启动 08] 早期异常入口已就绪，S 态中断已关闭，开始清空 BSS。\n&quot;
+</code></span><span class="line" id="L423"><a href="#L423" tabindex="-1" data-n="423" aria-label="第 423 行"></a><code>.Lboot_log_heap:
+</code></span><span class="line" id="L424"><a href="#L424" tabindex="-1" data-n="424" aria-label="第 424 行"></a><code>    .asciz &quot;[框架启动 09] BSS 已清零，设备树地址已保存，开始初始化内核堆。\n&quot;
+</code></span><span class="line" id="L425"><a href="#L425" tabindex="-1" data-n="425" aria-label="第 425 行"></a><code>.Lboot_log_main:
+</code></span><span class="line" id="L426"><a href="#L426" tabindex="-1" data-n="426" aria-label="第 426 行"></a><code>    .asciz &quot;[框架启动 10] 内核堆已就绪，准备调用 oslab_main。\n&quot;
+</code></span><span class="line" id="L427"><a href="#L427" tabindex="-1" data-n="427" aria-label="第 427 行"></a><code>.Lboot_log_map_failed:
+</code></span><span class="line" id="L428"><a href="#L428" tabindex="-1" data-n="428" aria-label="第 428 行"></a><code>    .asciz &quot;[框架启动失败] 建立映射失败，请检查页表区大小和映射范围、权限。\n&quot;
+</code></span><span class="line" id="L429"><a href="#L429" tabindex="-1" data-n="429" aria-label="第 429 行"></a><code>.Lboot_log_heap_failed:
+</code></span><span class="line" id="L430"><a href="#L430" tabindex="-1" data-n="430" aria-label="第 430 行"></a><code>    .asciz &quot;[框架启动失败] 内核堆初始化失败，请核对链接脚本和堆的地址范围。\n&quot;
+</code></span><span class="line" id="L431"><a href="#L431" tabindex="-1" data-n="431" aria-label="第 431 行"></a><code>.Lboot_log_returned:
+</code></span><span class="line" id="L432"><a href="#L432" tabindex="-1" data-n="432" aria-label="第 432 行"></a><code>    .asciz &quot;[框架启动失败] oslab_main 意外返回，请检查入口末尾的关机或等待代码。\n&quot;
+</code></span><span class="line" id="L433"><a href="#L433" tabindex="-1" data-n="433" aria-label="第 433 行"></a><code>.Lboot_log_early_trap:
+</code></span><span class="line" id="L434"><a href="#L434" tabindex="-1" data-n="434" aria-label="第 434 行"></a><code>    .asciz &quot;[框架启动失败] 正式入口接管前发生异常，已保留 sepc、scause 和 stval。\n&quot;
+</code></span><span class="line" id="L435"><a href="#L435" tabindex="-1" data-n="435" aria-label="第 435 行"></a><code>
+</code></span><span class="line" id="L436"><a href="#L436" tabindex="-1" data-n="436" aria-label="第 436 行"></a><code>    .section .note.GNU-stack,&quot;&quot;,@progbits
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

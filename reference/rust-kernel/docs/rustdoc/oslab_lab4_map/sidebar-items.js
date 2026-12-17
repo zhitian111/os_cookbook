@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["compare_spaces","cross_page","oslab_main","oslab_uart_flush","oslab_uart_put","oslab_uart_try_get","panic","shutdown","try_blocked_write","uart_flush","uart_write"],"mod":["diagnostic","lab_api","memory_api","pages","physical_pages","platform","sv39","trap","uart","user_copy"]};

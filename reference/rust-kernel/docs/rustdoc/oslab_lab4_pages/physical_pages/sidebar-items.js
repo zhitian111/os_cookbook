@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["END","FIRST","PAGE_COUNT","PAGE_SIZE"],"fn":["kernel_ptr","oslab_page_alloc","oslab_page_free"],"static":["POOL"],"struct":["Pool"]};

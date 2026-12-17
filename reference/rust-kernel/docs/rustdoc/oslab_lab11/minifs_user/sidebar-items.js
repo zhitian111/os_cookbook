@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["NAME_MAX"],"fn":["copy_info","copy_name","dispatch","fs_error","oslab_minifs_lookup","oslab_minifs_mount","oslab_minifs_unmount","with_root"],"static":["ROOT"],"struct":["MountedImage"]};

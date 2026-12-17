@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Error"],"fn":["address_space","available_id","create_joinable","current_id","join","run","with_current_space","write"],"static":["SLOT"],"struct":["Slot","Task"]};

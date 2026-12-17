@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/argv_stack.rs`."><title>argv_stack.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_lab9" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_lab9/</div>argv_stack.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! 先在内核堆里拼好参数帧。写入指针表的地址都属于用户，不能指向这个 Vec。
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! 以 `cat notes` 为例，设 T 是栈顶。两个字符串加上结尾的 NUL 共占十个字节。
+<a href=#4 id=4 data-nosnippet>4</a>//! 从 sp 起的五个八字节字依次是 2、T-10、T-6、0、0。总计 50 字节，按 16 字节
+<a href=#5 id=5 data-nosnippet>5</a>//! 向下对齐后 sp 为 T-64，表与字符串之间留出 14 个字节的填充。
+<a href=#6 id=6 data-nosnippet>6</a>
+<a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">use </span><span class="kw">crate</span>::abi;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>alloc::{vec, vec::Vec};
+<a href=#9 id=9 data-nosnippet>9</a>
+<a href=#10 id=10 data-nosnippet>10</a><span class="doccomment">/// 用户栈的虚拟地址上界。栈向低地址生长，所以栈顶本身不占一个可写字节。
+<a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">pub const </span>STACK_TOP: usize = abi::USER_STACK_TOP <span class="kw">as </span>usize;
+<a href=#12 id=12 data-nosnippet>12</a><span class="doccomment">/// 最低可写的用户栈页起点，它的下一张低地址页保留作保护页。
+<a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">pub const </span>STACK_LOW: usize = STACK_TOP - abi::USER_STACK_SIZE <span class="kw">as </span>usize;
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a><span class="doccomment">/// 用户程序入口所需的栈帧副本。把它复制到目标栈后即可释放内核中的副本。
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">pub struct </span>Frame {
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="doccomment">/// 入口栈指针，按 16 字节对齐，指向存有 argc 的第一个八字节字。
+<a href=#18 id=18 data-nosnippet>18</a>    </span><span class="kw">pub </span>sp: usize,
+<a href=#19 id=19 data-nosnippet>19</a>    <span class="doccomment">/// 对应用户区间 `sp..STACK_TOP` 的字节，依次含参数个数、指针、两个空指针、填充和字符串。
+<a href=#20 id=20 data-nosnippet>20</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) bytes: Vec&lt;u8&gt;,
+<a href=#21 id=21 data-nosnippet>21</a>}
+<a href=#22 id=22 data-nosnippet>22</a>
+<a href=#23 id=23 data-nosnippet>23</a><span class="doccomment">/// 判断 `bytes` 是否是不含 NUL 的 UTF-8。空切片是合法空串，返回 true。
+<a href=#24 id=24 data-nosnippet>24</a>/// 这里不检查长度，长度和字符串末尾另加的 NUL 由组装参数帧的一方处理。
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">pub fn </span>valid_argument(bytes: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#26 id=26 data-nosnippet>26</a>    <span class="comment">// 参数以零结尾，内容中的零会让用户程序提前停止。随后才检查整个字符串的编码。
+<a href=#27 id=27 data-nosnippet>27</a>    </span>!bytes.contains(<span class="kw-2">&amp;</span><span class="number">0</span>) &amp;&amp; core::str::from_utf8(bytes).is_ok()
+<a href=#28 id=28 data-nosnippet>28</a>}
+<a href=#29 id=29 data-nosnippet>29</a>
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">impl </span>Frame {
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="doccomment">/// 计算用户地址时从栈顶往下走，访问临时副本时要减去 sp。
+<a href=#32 id=32 data-nosnippet>32</a>    /// `args` 按 argv 顺序提供参数原文，不带结尾 NUL。成功返回拥有全部内容的 `Frame`，
+<a href=#33 id=33 data-nosnippet>33</a>    /// 不再借用参数。个数、单项长度、编码、总长度或对齐后的帧大小不合要求时返回 `Err(())`。
+<a href=#34 id=34 data-nosnippet>34</a>    </span><span class="kw">pub fn </span>prepare(args: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span>[u8]]) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, ()&gt; {
+<a href=#35 id=35 data-nosnippet>35</a>        <span class="kw">if </span>args.len() &gt; abi::USER_ARGC_MAX <span class="kw">as </span>usize {
+<a href=#36 id=36 data-nosnippet>36</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(());
+<a href=#37 id=37 data-nosnippet>37</a>        }
+<a href=#38 id=38 data-nosnippet>38</a>        <span class="comment">// 每个字符串都要在栈上另占一个 NUL。即使参数是空串，也要计一个字节。
+<a href=#39 id=39 data-nosnippet>39</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>total = <span class="number">0</span>;
+<a href=#40 id=40 data-nosnippet>40</a>        <span class="kw">for </span>arg <span class="kw">in </span>args {
+<a href=#41 id=41 data-nosnippet>41</a>            <span class="kw">if </span>arg.len() &gt; abi::USER_ARG_BYTES_MAX <span class="kw">as </span>usize || !valid_argument(arg) {
+<a href=#42 id=42 data-nosnippet>42</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(());
+<a href=#43 id=43 data-nosnippet>43</a>            }
+<a href=#44 id=44 data-nosnippet>44</a>            total += arg.len() + <span class="number">1</span>;
+<a href=#45 id=45 data-nosnippet>45</a>        }
+<a href=#46 id=46 data-nosnippet>46</a>        <span class="kw">if </span>total &gt; abi::USER_ARG_TOTAL_BYTES_MAX <span class="kw">as </span>usize {
+<a href=#47 id=47 data-nosnippet>47</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(());
+<a href=#48 id=48 data-nosnippet>48</a>        }
+<a href=#49 id=49 data-nosnippet>49</a>
+<a href=#50 id=50 data-nosnippet>50</a>        <span class="comment">// 三个额外的字分别放 argc、argv 的结束指针和空 envp 的结束指针。
+<a href=#51 id=51 data-nosnippet>51</a>        </span><span class="kw">let </span>sp = (STACK_TOP - total - (args.len() + <span class="number">3</span>) * <span class="number">8</span>) &amp; !<span class="number">15</span>;
+<a href=#52 id=52 data-nosnippet>52</a>        <span class="comment">// 向下对齐最多增加 15 个字节，所以要用对齐后的实际大小检查栈帧限制。
+<a href=#53 id=53 data-nosnippet>53</a>        </span><span class="kw">if </span>STACK_TOP - sp &gt; abi::SPAWN_MAXIMUM_INITIAL_FRAME_BYTES <span class="kw">as </span>usize {
+<a href=#54 id=54 data-nosnippet>54</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(());
+<a href=#55 id=55 data-nosnippet>55</a>        }
+<a href=#56 id=56 data-nosnippet>56</a>        <span class="comment">// 先清零，两个结束指针、对齐空隙和各个 NUL 无需再逐个填入。
+<a href=#57 id=57 data-nosnippet>57</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>bytes = <span class="macro">vec!</span>[<span class="number">0</span>; STACK_TOP - sp];
+<a href=#58 id=58 data-nosnippet>58</a>        bytes[..<span class="number">8</span>].copy_from_slice(<span class="kw-2">&amp;</span>(args.len() <span class="kw">as </span>u64).to_le_bytes());
+<a href=#59 id=59 data-nosnippet>59</a>
+<a href=#60 id=60 data-nosnippet>60</a>        <span class="comment">// 第 i 个字符串从高地址向下放。对应的指针始终写在第 i+1 个字。
+<a href=#61 id=61 data-nosnippet>61</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>cursor = STACK_TOP;
+<a href=#62 id=62 data-nosnippet>62</a>        <span class="kw">for </span>(i, arg) <span class="kw">in </span>args.iter().enumerate().rev() {
+<a href=#63 id=63 data-nosnippet>63</a>            cursor -= arg.len() + <span class="number">1</span>;
+<a href=#64 id=64 data-nosnippet>64</a>            <span class="comment">// start 是临时数组的下标，写给用户的指针必须是完整的用户虚拟地址 cursor。
+<a href=#65 id=65 data-nosnippet>65</a>            </span><span class="kw">let </span>start = cursor - sp;
+<a href=#66 id=66 data-nosnippet>66</a>            bytes[start..start + arg.len()].copy_from_slice(arg);
+<a href=#67 id=67 data-nosnippet>67</a>            <span class="kw">let </span>pointer = (i + <span class="number">1</span>) * <span class="number">8</span>;
+<a href=#68 id=68 data-nosnippet>68</a>            bytes[pointer..pointer + <span class="number">8</span>].copy_from_slice(<span class="kw-2">&amp;</span>(cursor <span class="kw">as </span>u64).to_le_bytes());
+<a href=#69 id=69 data-nosnippet>69</a>        }
+<a href=#70 id=70 data-nosnippet>70</a>        <span class="prelude-val">Ok</span>(<span class="self">Self </span>{ sp, bytes })
+<a href=#71 id=71 data-nosnippet>71</a>    }
+<a href=#72 id=72 data-nosnippet>72</a>}
+</code></pre></div></section></main></body></html>

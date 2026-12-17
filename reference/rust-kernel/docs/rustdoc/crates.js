@@ -1,0 +1,2 @@
+window.ALL_CRATES = ["oslab_abi","oslab_console","oslab_kernel_heap","oslab_lab0","oslab_lab1","oslab_lab10","oslab_lab11","oslab_lab12","oslab_lab2","oslab_lab3","oslab_lab3_s","oslab_lab4","oslab_lab4_abi","oslab_lab4_map","oslab_lab4_pages","oslab_lab5","oslab_lab6","oslab_lab7","oslab_lab8","oslab_lab9","oslab_lab9_mount","oslab_reference_kernel","oslab_runtime","oslab_sbi","oslab_virtio_gpu","oslab_virtio_input","virtio_drivers"];
+//{"start":21,"fragment_lengths":[11,16,20,13,13,14,14,14,13,13,15,13,17,17,19,13,13,13,13,13,19,25,16,12,19,21,17]}

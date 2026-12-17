@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/resources.rs`."><title>resources.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_lab11" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_lab11/</div>resources.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! 从链接脚本找到本次开机的可写 MiniFS 镜像。shell 自己也在这份镜像里。
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use crate</span>::{diagnostic, elf_loader, minifs_user, sleep, stdio, task, time, uart_write};
+<a href=#4 id=4 data-nosnippet>4</a>
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#6 id=6 data-nosnippet>6</a>    <span class="doccomment">/// 链接脚本标出的内存盘第一个字节。取符号地址就是传给挂载函数的缓冲区起点。
+<a href=#7 id=7 data-nosnippet>7</a>    </span><span class="kw">static </span>__ramdisk_start: u8;
+<a href=#8 id=8 data-nosnippet>8</a>    <span class="doccomment">/// 有效镜像结束后的第一个地址，不包括链接脚本为整块内存盘预留的余量。
+<a href=#9 id=9 data-nosnippet>9</a>    </span><span class="kw">static </span>__ramdisk_used_end: u8;
+<a href=#10 id=10 data-nosnippet>10</a>}
+<a href=#11 id=11 data-nosnippet>11</a>
+<a href=#12 id=12 data-nosnippet>12</a><span class="doccomment">/// 用例卸载各自的镜像后，挂上供交互程序共用的课程镜像。
+<a href=#13 id=13 data-nosnippet>13</a>/// 起止地址颠倒或挂载失败会停止启动，否则后续程序都在这块内存上读写。
+<a href=#14 id=14 data-nosnippet>14</a></span><span class="kw">pub fn </span>mount_course() {
+<a href=#15 id=15 data-nosnippet>15</a>    <span class="kw">let </span>start = <span class="kw-2">&amp;</span><span class="kw">raw const </span>__ramdisk_start <span class="kw">as </span>usize;
+<a href=#16 id=16 data-nosnippet>16</a>    <span class="kw">let </span>end = <span class="kw-2">&amp;</span><span class="kw">raw const </span>__ramdisk_used_end <span class="kw">as </span>usize;
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="kw">let </span>length = end.checked_sub(start).expect(<span class="string">"镜像末端应在起点之后"</span>);
+<a href=#18 id=18 data-nosnippet>18</a>    <span class="comment">// 链接脚本给镜像留出可写内存，挂载期间由文件系统独占。
+<a href=#19 id=19 data-nosnippet>19</a>    </span><span class="kw">let </span>rc = <span class="kw">unsafe </span>{ minifs_user::oslab_minifs_mount(start <span class="kw">as </span><span class="kw-2">*mut </span>u8, length <span class="kw">as </span>u64) };
+<a href=#20 id=20 data-nosnippet>20</a>    <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>, <span class="string">"挂载课程镜像失败"</span>);
+<a href=#21 id=21 data-nosnippet>21</a>}
+<a href=#22 id=22 data-nosnippet>22</a>
+<a href=#23 id=23 data-nosnippet>23</a><span class="doccomment">/// 从当前根取出 `shell` 并把串口输入交给它。这个首任务由内核启动，后续命令才走 `spawn`。
+<a href=#24 id=24 data-nosnippet>24</a>/// 运行到任务退出，回收后请求关机。镜像、任务槽或定时器等启动条件不满足时报告错误并停止。
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">pub fn </span>run_shell() -&gt; ! {
+<a href=#26 id=26 data-nosnippet>26</a>    <span class="comment">// 只在闭包里借用文件字节。装载器将各段放进新地址空间，运行程序时不再持有文件借用。
+<a href=#27 id=27 data-nosnippet>27</a>    </span><span class="kw">let </span>id = minifs_user::with_root(|fs| {
+<a href=#28 id=28 data-nosnippet>28</a>        <span class="kw">let </span>elf = fs
+<a href=#29 id=29 data-nosnippet>29</a>            .lookup(<span class="string">b"shell"</span>)
+<a href=#30 id=30 data-nosnippet>30</a>            .expect(<span class="string">"文件名应当合法"</span>)
+<a href=#31 id=31 data-nosnippet>31</a>            .expect(<span class="string">"课程镜像里缺少 shell"</span>);
+<a href=#32 id=32 data-nosnippet>32</a>        task::available_id().expect(<span class="string">"没有空闲任务槽或任务号"</span>);
+<a href=#33 id=33 data-nosnippet>33</a>        <span class="kw">let </span>program = elf_loader::load(elf, <span class="kw-2">&amp;</span>[<span class="string">b"shell"</span>]).expect(<span class="string">"装载 shell 失败"</span>);
+<a href=#34 id=34 data-nosnippet>34</a>        <span class="prelude-val">Ok</span>(task::create_joinable(program).expect(<span class="string">"创建 shell 任务失败"</span>))
+<a href=#35 id=35 data-nosnippet>35</a>    })
+<a href=#36 id=36 data-nosnippet>36</a>    .expect(<span class="string">"还没有挂载课程镜像"</span>);
+<a href=#37 id=37 data-nosnippet>37</a>
+<a href=#38 id=38 data-nosnippet>38</a>    <span class="comment">// 在调度前登记输入所有者，shell 第一次读命令时才有权限取字符。
+<a href=#39 id=39 data-nosnippet>39</a>    </span>stdio::set_stdin_owner(id).expect(<span class="string">"无法把标准输入交给 shell"</span>);
+<a href=#40 id=40 data-nosnippet>40</a>    sleep::start_production_preemption();
+<a href=#41 id=41 data-nosnippet>41</a>    uart_write(<span class="string">"OSLAB_INITIAL_TASK_READY\n"</span>);
+<a href=#42 id=42 data-nosnippet>42</a>    task::run().expect(<span class="string">"运行 shell 失败"</span>);
+<a href=#43 id=43 data-nosnippet>43</a>    <span class="comment">// 调度已经结束，先停止时钟打断，再回收首任务并读取它的退出状态。
+<a href=#44 id=44 data-nosnippet>44</a>    </span>time::disable_interrupts();
+<a href=#45 id=45 data-nosnippet>45</a>    time::set_absolute(u64::MAX).expect(<span class="string">"停止定时器失败"</span>);
+<a href=#46 id=46 data-nosnippet>46</a>    <span class="kw">let </span>(status, <span class="kw">_</span>) = task::join(id).expect(<span class="string">"回收 shell 失败"</span>);
+<a href=#47 id=47 data-nosnippet>47</a>    uart_write(<span class="string">"OSLAB_REFERENCE_EXIT status="</span>);
+<a href=#48 id=48 data-nosnippet>48</a>    diagnostic::decimal(status.unsigned_abs() <span class="kw">as </span>usize);
+<a href=#49 id=49 data-nosnippet>49</a>    uart_write(<span class="string">"\n"</span>);
+<a href=#50 id=50 data-nosnippet>50</a>    <span class="kw">crate</span>::shutdown()
+<a href=#51 id=51 data-nosnippet>51</a>}
+</code></pre></div></section></main></body></html>

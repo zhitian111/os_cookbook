@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["oslab_main","oslab_uart_flush","oslab_uart_put","oslab_uart_try_get","panic","shutdown","uart_flush","uart_write"],"mod":["diagnostic","lab_api","pages","physical_pages","platform","trap","uart"]};

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验二　回调拿到的数是多少 · OSLab Rust</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>Rust</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab2</div>
+  <div class="headline"><h1>实验二　回调拿到的数是多少</h1><a class="primary" href="../../rustdoc/oslab_lab2/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/rust-kernel/stages/lab2</code></p>
+  <div class="columns"><article><p>把 7 传给外部函数，回调里的三倍运算为什么得出了 24？我们可以再换一个输入检验自己的猜想。</p>
+<h2>顺着一次调用算一遍</h2>
+<p>在 <a class="file" href="main.rs.html">main.rs</a> 的 <code>try_input</code> 中，同一个数走了两条路。第一条把数加 5 就返回。第二条先加 1，再交给我们的 <code>triple</code> 乘 3。等 <code>triple</code> 返回，外部函数还要加 2。把计数器写在回调里，才能知道这段代码实际走了几次。</p>
+<p>在本目录执行 <code>make build</code>，再执行 <code>make run</code>。对照这两行，预测换成自己选的数会看到什么。</p>
+<pre>x=7 direct=12 callback=26 calls=1
+x=9 direct=14 callback=32 calls=1</pre>
+<h2>再看两个返回值</h2>
+<p><code>oslab_main</code> 接着探测 SBI 的 TIME 扩展。调用成功和扩展可用分别由 <code>error</code>、<code>value</code> 表示。这里设好期限就把它推到最远，下一步实验才会打开时钟中断。</p>
+<p>最后分配 32 字节，按 16 字节对齐。<code>bytes[31]=90</code> 是释放前读回的数。若把下标写成 32，访问的已经是对象外面的字节了。</p>
+<p><a class="" href="#changes">与实验一对照</a>后，用 <code>make judge</code> 选实验二做自测。自己的实验记录还应写下换输入前的预测、实测结果和回调怎么算。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab1 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="main.rs.html">main.rs</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+69</span> <span class="less">−4</span> <a class="enhanced delta" href="main.rs.html#diff">看改动</a></div></li><li><div><a class="file" href="diagnostic.rs.html">diagnostic.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="uart.rs.html">uart.rs</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab1/index.html">上一步　实验一　最后一个字节发完了吗</a><a class="" href="../lab3-s/index.html">下一步　实验三　时钟中断从哪里返回</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

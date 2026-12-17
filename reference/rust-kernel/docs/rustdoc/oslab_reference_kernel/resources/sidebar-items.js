@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["mount_course","run_shell"],"static":["__ramdisk_start","__ramdisk_used_end"]};

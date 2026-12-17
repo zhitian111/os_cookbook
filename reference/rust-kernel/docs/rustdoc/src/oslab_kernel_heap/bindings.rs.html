@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `lib/heap/src/../bindings.rs`."><title>bindings.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="oslab_kernel_heap" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (0dfb098f3 2026-08-31)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">oslab_kernel_heap/</div>bindings.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">// Rust 侧与 core/heap.h 相对应的声明。启动汇编在进入 oslab_main 之前调用初始化函数。
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="doccomment">/// 块边界默认按 16 字节对齐。
+<a href=#4 id=4 data-nosnippet>4</a>/// 直接用 C 接口时，传 0 采用此默认值。Rust 的 `Layout` 则要求非零对齐。
+<a href=#5 id=5 data-nosnippet>5</a></span><span class="kw">pub const </span>KERNEL_HEAP_DEFAULT_ALIGNMENT: usize = <span class="number">16</span>;
+<a href=#6 id=6 data-nosnippet>6</a><span class="doccomment">/// 支持的最大对齐为一页。
+<a href=#7 id=7 data-nosnippet>7</a>/// 以字节计。超过这一上限的布局即使所需字节很少，也无法由当前分配器满足。
+<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">pub const </span>KERNEL_HEAP_MAX_ALIGNMENT: usize = <span class="number">4096</span>;
+<a href=#9 id=9 data-nosnippet>9</a><span class="doccomment">/// 链接脚本为内核堆保留 16 MiB。
+<a href=#10 id=10 data-nosnippet>10</a>/// 这个总数包含分配器自己的块头和填充，不能作为单次申请必定能得到的长度。
+<a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">pub const </span>HEAP_RESERVED_BYTES: usize = <span class="number">16 </span>* <span class="number">1024 </span>* <span class="number">1024</span>;
+<a href=#12 id=12 data-nosnippet>12</a>
+<a href=#13 id=13 data-nosnippet>13</a><span class="kw">unsafe extern </span><span class="string">"C" </span>{
+<a href=#14 id=14 data-nosnippet>14</a>    <span class="doccomment">/// 启动汇编建立高半区映射后调用一次，准备内核堆。
+<a href=#15 id=15 data-nosnippet>15</a>    ///
+<a href=#16 id=16 data-nosnippet>16</a>    /// 首次成功返回 `true`。布局无效或重复调用返回 `false`，已有分配保持原样。
+<a href=#17 id=17 data-nosnippet>17</a>    ///
+<a href=#18 id=18 data-nosnippet>18</a>    /// # Safety
+<a href=#19 id=19 data-nosnippet>19</a>    /// 仅在本课单 hart 的 S 态启动阶段使用。须先设置好栈、清零 BSS 并建立可写的堆映射。
+<a href=#20 id=20 data-nosnippet>20</a>    </span><span class="kw">pub fn </span>oslab_heap_initialize() -&gt; bool;
+<a href=#21 id=21 data-nosnippet>21</a>    <span class="doccomment">/// 从内核堆申请一块尚未初始化的连续内存。
+<a href=#22 id=22 data-nosnippet>22</a>    ///
+<a href=#23 id=23 data-nosnippet>23</a>    /// - `size`  需要的字节数，至少为 1。空闲块还要能容纳块头和对齐填充。
+<a href=#24 id=24 data-nosnippet>24</a>    /// - `alignment`  首地址的字节对齐。传 0 使用默认的 16，也可传 16 到 4096 之间的 2 的幂，含两端。
+<a href=#25 id=25 data-nosnippet>25</a>    ///
+<a href=#26 id=26 data-nosnippet>26</a>    /// 成功返回首地址，可用范围为从这里起的 `size` 字节。堆未就绪、长度为 0、对齐无效、计算溢出或空间不足返回空指针。
+<a href=#27 id=27 data-nosnippet>27</a>    ///
+<a href=#28 id=28 data-nosnippet>28</a>    /// 用完把原首地址交回 `oslab_heap_free`，不要交回块内地址。
+<a href=#29 id=29 data-nosnippet>29</a>    ///
+<a href=#30 id=30 data-nosnippet>30</a>    /// # Safety
+<a href=#31 id=31 data-nosnippet>31</a>    /// 在本课的单 hart 内核中调用，保证堆的高半区映射有效，允许临时关闭中断。
+<a href=#32 id=32 data-nosnippet>32</a>    /// 非空结果指向未初始化的字节，首次读取前要写入有效内容。
+<a href=#33 id=33 data-nosnippet>33</a>    </span><span class="kw">pub fn </span>oslab_heap_alloc(size: usize, alignment: usize) -&gt; <span class="kw-2">*mut </span>u8;
+<a href=#34 id=34 data-nosnippet>34</a>    <span class="doccomment">/// 归还整块内核堆内存，块头记录了需要收回的范围。
+<a href=#35 id=35 data-nosnippet>35</a>    ///
+<a href=#36 id=36 data-nosnippet>36</a>    /// - `pointer`  本堆分配且尚未释放的原首地址。传空指针无操作。
+<a href=#37 id=37 data-nosnippet>37</a>    ///
+<a href=#38 id=38 data-nosnippet>38</a>    /// # Safety
+<a href=#39 id=39 data-nosnippet>39</a>    /// 不传块内地址，不重复释放。调用后不再通过任何指针访问该块。
+<a href=#40 id=40 data-nosnippet>40</a>    </span><span class="kw">pub fn </span>oslab_heap_free(pointer: <span class="kw-2">*mut </span>u8);
+<a href=#41 id=41 data-nosnippet>41</a>    <span class="doccomment">/// 查询堆区总字节数。
+<a href=#42 id=42 data-nosnippet>42</a>    ///
+<a href=#43 id=43 data-nosnippet>43</a>    /// 初始化前为 0，随后返回整个堆区的长度，包含分配器的管理空间。分配和释放都不会改变它。
+<a href=#44 id=44 data-nosnippet>44</a>    ///
+<a href=#45 id=45 data-nosnippet>45</a>    /// # Safety
+<a href=#46 id=46 data-nosnippet>46</a>    /// 在能读写 sstatus 的 S 态内核中调用。这个查询也会在读取边界时临时关闭中断。
+<a href=#47 id=47 data-nosnippet>47</a>    </span><span class="kw">pub fn </span>oslab_heap_usable_bytes() -&gt; usize;
+<a href=#48 id=48 data-nosnippet>48</a>}
+</code></pre></div></section></main></body></html>

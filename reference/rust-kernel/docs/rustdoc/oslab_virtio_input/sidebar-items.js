@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["EV_KEY","EV_SYN","KEYBOARD_SOURCE","KEY_A","MAX_READ_RECORDS","MAX_UPDATE_RECORDS","OVERFLOW_CODE","OVERFLOW_FLAG","OVERFLOW_TYPE","QUEUE_CAPACITY","SYNTHETIC_SOURCE","SYN_REPORT","TABLET_SOURCE"],"enum":["InputError"],"fn":["bit_is_set"],"struct":["EventQueue","EventRecord","InputAdapter"]};
