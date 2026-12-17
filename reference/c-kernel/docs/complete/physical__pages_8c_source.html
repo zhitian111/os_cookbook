@@ -1,0 +1,335 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/src/physical_pages.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('physical__pages_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">physical_pages.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="physical__pages_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 刚分配的一张页归调用者。映射到用户空间时换一次归属，撤销映射时再换回来。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;<a class="code" href="src_2memory_8h.html">memory.h</a>&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment"></span> </div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment">/** @brief 普通页池第一张页的物理地址。更低的内存不参与这里的分配。 */</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#a492c6ccf2bde2bebcd32e73e0933ee92">    7</a></span><span class="preprocessor">#define FIRST UINT64_C(0x86023000)</span><span class="comment"></span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment">/** @brief 普通页池的物理地址上界，最后一张页从 END - PAGE_BYTES 开始。 */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#a29fd18bed01c4d836c7ebfe73a125c3f">    9</a></span><span class="preprocessor">#define END UINT64_C(0x90000000)</span><span class="comment"></span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment">/** @brief 物理区间 [FIRST, END) 能容纳的整页数，也是归属表的长度。 */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">   11</a></span><span class="preprocessor">#define PAGE_COUNT ((END - FIRST) / PAGE_BYTES)</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment"></span> </div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment">/** @brief 每张页对应一个非零归属编号或 0（空闲）。启动时 BSS 清零，整池可用。 */</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">   14</a></span><span class="keyword">static</span> uint32_t <a class="code hl_variable" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a>[<a class="code hl_define" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a>];<span class="comment"></span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment">/** @brief 下次搜索的起始下标，开机时为 0。它是提示，所指的页仍可能在用。 */</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">   16</a></span><span class="keyword">static</span> <span class="keywordtype">size_t</span> <a class="code hl_variable" href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">next</a>;</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment"></span> </div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment"> * @brief 把物理页首换成内核可直接读写的高半区地址。</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="comment"> * @param pa 普通页池中的页首物理地址，单位为字节。</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="comment"> * @return 越界或未按页对齐返回 NULL。非空只说明存在常驻映射，使用前还得核对归属。</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00023" data-start="{" data-end="}">
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno"><a class="line" href="src_2memory_8h.html#a744de7ad8b1d739e1a54f0e1aae14db3">   23</a></span><span class="keywordtype">void</span> *<a class="code hl_function" href="src_2memory_8h.html#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a>(uintptr_t pa) {</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    <span class="keywordflow">if</span> (pa &lt; FIRST || pa &gt;= <a class="code hl_define" href="physical__pages_8c.html#a29fd18bed01c4d836c7ebfe73a125c3f">END</a> || pa % <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a> != 0)</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>        <span class="keywordflow">return</span> NULL;</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    <span class="comment">/* 沿用启动时建立的高半区常驻映射，同一张物理页在各空间下都有这个内核地址。 */</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>    <span class="keywordflow">return</span> (<span class="keywordtype">void</span> *)(pa + <a class="code hl_define" href="kernel_8h.html#a55d0c3475cc452ccbd6e0c8dd1c68bd7">KERNEL_OFFSET</a>);</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>}</div>
+</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment"></span> </div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"> * @brief 把地址换成归属表的下标，池中第一页对应第 0 格。</span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment"> * @param pa 已经确认在池内且按页对齐的物理地址。</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment"> * @return 从 FIRST 到 pa 跨过的整页数。</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00035" data-start="{" data-end="}">
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#a83a0087f6329ca5831a00ad1fa999f57">   35</a></span><span class="keyword">static</span> <span class="keywordtype">size_t</span> <a class="code hl_function" href="physical__pages_8c.html#a83a0087f6329ca5831a00ad1fa999f57">index_of</a>(uint64_t pa) {</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="comment">/* 先扣掉池首之前的保留内存，这样第一张可分配页正好对应下标 0。 */</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">return</span> (pa - <a class="code hl_define" href="physical__pages_8c.html#a492c6ccf2bde2bebcd32e73e0933ee92">FIRST</a>) / <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>;</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>}</div>
+</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment"></span> </div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment"> * @brief 只检查一页的登记状态，不占用也不移交该页。</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment"> * @param pa 待核对的页首物理地址。</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"> * @param owner 预期的非零归属编号。</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"> * @return 地址有效、页已分配且编号吻合时返回 true。传 0 不能用来查空闲页。</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00046" data-start="{" data-end="}">
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno"><a class="line" href="src_2memory_8h.html#a33ac169d60838e1e2f0307ec499ef3e3">   46</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="src_2memory_8h.html#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a>(uint64_t pa, uint32_t owner) {</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="comment">/* 先验证地址再求下标，防止小于 FIRST 的无符号地址相减后回绕。 */</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="keywordflow">return</span> owner != 0 &amp;&amp; <a class="code hl_function" href="src_2memory_8h.html#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a>(pa) != NULL &amp;&amp; <a class="code hl_variable" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a>[<a class="code hl_function" href="physical__pages_8c.html#a83a0087f6329ca5831a00ad1fa999f57">index_of</a>(pa)] == owner;</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>}</div>
+</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="comment"></span> </div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment"> * @brief 从游标处查找一段对齐的连续页，找到后统一登记并清零。</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"> * @param owner 整段共用的非零归属编号。</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment"> * @param count 所需的物理页数，从 1 到 PAGE_COUNT。</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"> * @param alignment 段首物理地址的对齐要求，按字节计，至少一页。</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment"> * @param out 成功时接收第一张页的物理地址，失败保留原值。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> * @return 成功返回 0。参数不合法返回 -22，找不到足够长的空闲段返回 -12。</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00059" data-start="{" data-end="}">
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno"><a class="line" href="src_2memory_8h.html#afeadd7628de789ab9f6cbf771657403b">   59</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="src_2memory_8h.html#afeadd7628de789ab9f6cbf771657403b">physical_alloc_run</a>(uint32_t owner, <span class="keywordtype">size_t</span> count, <span class="keywordtype">size_t</span> alignment, uint64_t *out) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordflow">if</span> (owner == 0 || !out || !count || count &gt; <a class="code hl_define" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a> || alignment &lt; <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>)</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="comment">/* 游标可以绕回池首，每个候选起点至多试一次。连续页本身不能跨过池尾。 */</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> checked = 0; checked &lt; <a class="code hl_define" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a>; ++checked) {</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keywordtype">size_t</span> i = <a class="code hl_variable" href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">next</a>;</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>        <a class="code hl_variable" href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">next</a> = (<a class="code hl_variable" href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">next</a> + 1) % <a class="code hl_define" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a>;</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>        uint64_t pa = <a class="code hl_define" href="physical__pages_8c.html#a492c6ccf2bde2bebcd32e73e0933ee92">FIRST</a> + i * <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>        <span class="keywordflow">if</span> (pa % alignment != 0 || count &gt; <a class="code hl_define" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a> - i)</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>            <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span> </div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>        <span class="comment">/* 只读归属表。中途碰到占用页就换起点，前面数过的空闲页仍归页池。 */</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>        <span class="keywordtype">size_t</span> n = 0;</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>        <span class="keywordflow">while</span> (n &lt; count &amp;&amp; <a class="code hl_variable" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a>[i + n] == 0)</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>            ++n;</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        <span class="keywordflow">if</span> (n != count)</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>            <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span> </div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        <span class="comment">/* 整段都可用才改归属。高半区里对应的虚拟地址也连续。 */</span></div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>        <span class="keywordflow">for</span> (n = 0; n &lt; count; ++n)</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>            <a class="code hl_variable" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a>[i + n] = owner;</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>        <a class="code hl_function" href="framework_8h.html#adf0ec6061f28e650638b22b6391cef89">memset</a>(<a class="code hl_function" href="src_2memory_8h.html#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a>(pa), 0, count * <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>);</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>        <span class="comment">/* 下一次从整段之后继续，避免逐张重查刚分出去的页。 */</span></div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        <a class="code hl_variable" href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">next</a> = (i + count) % <a class="code hl_define" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a>;</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>        *out = pa;</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    }</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    <span class="keywordflow">return</span> -12;</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>}</div>
+</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span><span class="comment"></span> </div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="comment"> * @brief 取一张已经清零的普通页，按页大小对齐。</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span><span class="comment"> * @param owner 新页的非零归属编号，归还或移交时需要用它核对。</span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span><span class="comment"> * @param out 成功时接收页首物理地址，失败保留原值。</span></div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span><span class="comment"> * @return 成功返回 0。编号为零或输出为空返回 -22，池中无空闲页返回 -12。</span></div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00096" data-start="{" data-end="}">
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno"><a class="line" href="src_2memory_8h.html#a8c6ad3be99aece7fb42cb41ef0e35f6e">   96</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="src_2memory_8h.html#a8c6ad3be99aece7fb42cb41ef0e35f6e">physical_alloc</a>(uint32_t owner, uint64_t *out) {</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="comment">/* 单页也是一段连续页。长度传一页，对齐参数则按字节传。 */</span></div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="src_2memory_8h.html#afeadd7628de789ab9f6cbf771657403b">physical_alloc_run</a>(owner, 1, <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>, out);</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>}</div>
+</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="comment"></span> </div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span><span class="comment"> * @brief 整段核对完毕再释放，即使只有末页归属不符也保留全部页面。</span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="comment"> * @param pa 第一张待归还页的页首物理地址。</span></div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment"> * @param count 连续页数，至少一张，末页也要在池内。</span></div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment"> * @param owner 每张页原有的非零编号。调用者须先停止对整段的访问。</span></div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span><span class="comment"> * @return 成功返回 0。范围或归属不对返回 -22。</span></div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00108" data-start="{" data-end="}">
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno"><a class="line" href="src_2memory_8h.html#af8727cad18c5c394a164049232724b10">  108</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="src_2memory_8h.html#af8727cad18c5c394a164049232724b10">physical_free_run</a>(uint64_t pa, <span class="keywordtype">size_t</span> count, uint32_t owner) {</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    <span class="keywordflow">if</span> (!count || !<a class="code hl_function" href="src_2memory_8h.html#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a>(pa, owner))</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    <span class="keywordtype">size_t</span> first = <a class="code hl_function" href="physical__pages_8c.html#a83a0087f6329ca5831a00ad1fa999f57">index_of</a>(pa);</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    <span class="keywordflow">if</span> (count &gt; <a class="code hl_define" href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a> - first)</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>        <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="comment">/* 首页已由 physical_owned 检查。现在核对余下的页，期间不改变任何记录。 */</span></div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> n = 1; n &lt; count; ++n)</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>        <span class="keywordflow">if</span> (<a class="code hl_variable" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a>[first + n] != owner)</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>            <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="comment">/* 标成空闲后旧指针立即失效，页内容留待下一次分配时清零。 */</span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> n = 0; n &lt; count; ++n)</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>        <a class="code hl_variable" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a>[first + n] = 0;</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <a class="code hl_variable" href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">next</a> = first;</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>}</div>
+</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span><span class="comment"></span> </div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span><span class="comment"> * @brief 归还一张页，让下一次分配先尝试它。</span></div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span><span class="comment"> * @param pa 不再使用的页首物理地址。</span></div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span><span class="comment"> * @param owner 页当前的非零归属编号。</span></div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span><span class="comment"> * @return 成功返回 0。地址非法、已释放或归属不符返回 -22。</span></div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00131" data-start="{" data-end="}">
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno"><a class="line" href="src_2memory_8h.html#a8568d44a989e52109e5656b85f8233f5">  131</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="src_2memory_8h.html#a8568d44a989e52109e5656b85f8233f5">physical_free</a>(uint64_t pa, uint32_t owner) {</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>    <span class="comment">/* 归还一页也要核对所属者，不能只凭地址在池内就释放。 */</span></div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="src_2memory_8h.html#af8727cad18c5c394a164049232724b10">physical_free_run</a>(pa, 1, owner);</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>}</div>
+</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span><span class="comment"></span> </div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span><span class="comment"> * @brief 只改一格归属，保留页中原有的字节。</span></div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span><span class="comment"> * @param pa 要移交的页首物理地址。</span></div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span><span class="comment"> * @param before 必须与当前记录相符的非零编号。</span></div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span><span class="comment"> * @param after 接手这张页的非零编号。</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span><span class="comment"> * @return 成功返回 0。地址或编号不合法返回 -22，不改记录。</span></div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00143" data-start="{" data-end="}">
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno"><a class="line" href="src_2memory_8h.html#a34724626b875a193dbd0668b9d4e4377">  143</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="src_2memory_8h.html#a34724626b875a193dbd0668b9d4e4377">physical_transfer</a>(uint64_t pa, uint32_t before, uint32_t after) {</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>    <span class="keywordflow">if</span> (after == 0 || !<a class="code hl_function" href="src_2memory_8h.html#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a>(pa, before))</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>        <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="comment">/* 若先释放再分配，清零时就会抹掉已经装进来的指令。 */</span></div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <a class="code hl_variable" href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a>[<a class="code hl_function" href="physical__pages_8c.html#a83a0087f6329ca5831a00ad1fa999f57">index_of</a>(pa)] = after;</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>}</div>
+</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span><span class="comment"></span> </div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span><span class="comment"> * @brief 给接口调用者分配一张 4 KiB 的零页。</span></div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span><span class="comment"> * @param out 对齐、可写的内核变量地址，成功时接收物理页首，失败不改。</span></div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span><span class="comment"> * @return 成功返回 0。空输出返回 -22，页池耗尽返回 -12。</span></div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00156" data-start="{" data-end="}">
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#a02cdcfea8280b1492582e1a479b86050">  156</a></span>int32_t <a class="code hl_function" href="physical__pages_8c.html#a02cdcfea8280b1492582e1a479b86050">oslab_page_alloc</a>(uint64_t *out) {</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>    <span class="comment">/* 公开接口把新页记在调用者名下，建立用户映射时才把归属转给空间。 */</span></div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="src_2memory_8h.html#a8c6ad3be99aece7fb42cb41ef0e35f6e">physical_alloc</a>(<a class="code hl_define" href="src_2memory_8h.html#a3e4e18c07657e6bcfb4b330dedacdb2e">PAGE_CALLER</a>, out);</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>}</div>
+</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span><span class="comment"></span> </div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span><span class="comment"> * @brief 归还调用者手里的普通页。已映射的页要先撤销映射拿回归属。</span></div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span><span class="comment"> * @param pa 从分配或撤销映射接口获得的页首物理地址，成功归还后停止访问。</span></div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span><span class="comment"> * @return 成功返回 0。非法地址、重复归还或页不归调用者时返回 -22。</span></div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00166" data-start="{" data-end="}">
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno"><a class="line" href="physical__pages_8c.html#a01cc6372410d64499da8d5d43ed066dc">  166</a></span>int32_t <a class="code hl_function" href="physical__pages_8c.html#a01cc6372410d64499da8d5d43ed066dc">oslab_page_free</a>(uint64_t pa) {</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>    <span class="comment">/* 只接收已归调用者的页，仍挂在用户页表上的数据页不能直接归还。 */</span></div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="src_2memory_8h.html#a8568d44a989e52109e5656b85f8233f5">physical_free</a>(pa, <a class="code hl_define" href="src_2memory_8h.html#a3e4e18c07657e6bcfb4b330dedacdb2e">PAGE_CALLER</a>);</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>}</div>
+</div>
+<div class="ttc" id="aframework_8h_html_adf0ec6061f28e650638b22b6391cef89"><div class="ttname"><a href="framework_8h.html#adf0ec6061f28e650638b22b6391cef89">memset</a></div><div class="ttdeci">void * memset(void *destination, int value, size_t bytes)</div><div class="ttdoc">把同一个字节重复写入连续的内核内存。</div><div class="ttdef"><b>定义</b> <a href="lib_2runtime_2memory_8c_source.html#l00015">memory.c:15</a></div></div>
+<div class="ttc" id="akernel_8h_html_a55d0c3475cc452ccbd6e0c8dd1c68bd7"><div class="ttname"><a href="kernel_8h.html#a55d0c3475cc452ccbd6e0c8dd1c68bd7">KERNEL_OFFSET</a></div><div class="ttdeci">#define KERNEL_OFFSET</div><div class="ttdoc">物理地址加这个字节偏移得到内核高半区别名。访问前仍须确认该页已映射。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00022">kernel.h:22</a></div></div>
+<div class="ttc" id="akernel_8h_html_a72bea4f22ef86dd67bedb901e1f39034"><div class="ttname"><a href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a></div><div class="ttdeci">#define PAGE_BYTES</div><div class="ttdoc">Sv39 最小页的字节数。页内偏移占低 12 位。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00019">kernel.h:19</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a01cc6372410d64499da8d5d43ed066dc"><div class="ttname"><a href="physical__pages_8c.html#a01cc6372410d64499da8d5d43ed066dc">oslab_page_free</a></div><div class="ttdeci">int32_t oslab_page_free(uint64_t pa)</div><div class="ttdoc">归还调用者手里的普通页。已映射的页要先撤销映射拿回归属。</div><div class="ttdef"><b>定义</b> <a href="#l00166">physical_pages.c:166</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a02cdcfea8280b1492582e1a479b86050"><div class="ttname"><a href="physical__pages_8c.html#a02cdcfea8280b1492582e1a479b86050">oslab_page_alloc</a></div><div class="ttdeci">int32_t oslab_page_alloc(uint64_t *out)</div><div class="ttdoc">给接口调用者分配一张 4 KiB 的零页。</div><div class="ttdef"><b>定义</b> <a href="#l00156">physical_pages.c:156</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a29fd18bed01c4d836c7ebfe73a125c3f"><div class="ttname"><a href="physical__pages_8c.html#a29fd18bed01c4d836c7ebfe73a125c3f">END</a></div><div class="ttdeci">#define END</div><div class="ttdoc">普通页池的物理地址上界，最后一张页从 END - PAGE_BYTES 开始。</div><div class="ttdef"><b>定义</b> <a href="#l00009">physical_pages.c:9</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a492c6ccf2bde2bebcd32e73e0933ee92"><div class="ttname"><a href="physical__pages_8c.html#a492c6ccf2bde2bebcd32e73e0933ee92">FIRST</a></div><div class="ttdeci">#define FIRST</div><div class="ttdoc">普通页池第一张页的物理地址。更低的内存不参与这里的分配。</div><div class="ttdef"><b>定义</b> <a href="#l00007">physical_pages.c:7</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a782f22e23dde7fc39ed8d5e1f4c9b141"><div class="ttname"><a href="physical__pages_8c.html#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a></div><div class="ttdeci">#define PAGE_COUNT</div><div class="ttdoc">物理区间 [FIRST, END) 能容纳的整页数，也是归属表的长度。</div><div class="ttdef"><b>定义</b> <a href="#l00011">physical_pages.c:11</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a83a0087f6329ca5831a00ad1fa999f57"><div class="ttname"><a href="physical__pages_8c.html#a83a0087f6329ca5831a00ad1fa999f57">index_of</a></div><div class="ttdeci">static size_t index_of(uint64_t pa)</div><div class="ttdoc">把地址换成归属表的下标，池中第一页对应第 0 格。</div><div class="ttdef"><b>定义</b> <a href="#l00035">physical_pages.c:35</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_acb9288ee27572f70b41050a8616bbc2a"><div class="ttname"><a href="physical__pages_8c.html#acb9288ee27572f70b41050a8616bbc2a">owners</a></div><div class="ttdeci">static uint32_t owners[((UINT64_C(0x90000000) - UINT64_C(0x86023000))/UINT64_C(4096))]</div><div class="ttdoc">每张页对应一个非零归属编号或 0（空闲）。启动时 BSS 清零，整池可用。</div><div class="ttdef"><b>定义</b> <a href="#l00014">physical_pages.c:14</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_aecb4d4b187a80f849ed46f7eed1bb57d"><div class="ttname"><a href="physical__pages_8c.html#aecb4d4b187a80f849ed46f7eed1bb57d">next</a></div><div class="ttdeci">static size_t next</div><div class="ttdoc">下次搜索的起始下标，开机时为 0。它是提示，所指的页仍可能在用。</div><div class="ttdef"><b>定义</b> <a href="#l00016">physical_pages.c:16</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html"><div class="ttname"><a href="src_2memory_8h.html">memory.h</a></div><div class="ttdoc">用高半区的管理地址读写物理页，用各空间的页表解释用户地址。</div></div>
+<div class="ttc" id="asrc_2memory_8h_html_a33ac169d60838e1e2f0307ec499ef3e3"><div class="ttname"><a href="src_2memory_8h.html#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a></div><div class="ttdeci">bool physical_owned(uint64_t pa, uint32_t owner)</div><div class="ttdoc">只检查一页的登记状态，不占用也不移交该页。</div><div class="ttdef"><b>定义</b> <a href="#l00046">physical_pages.c:46</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_a34724626b875a193dbd0668b9d4e4377"><div class="ttname"><a href="src_2memory_8h.html#a34724626b875a193dbd0668b9d4e4377">physical_transfer</a></div><div class="ttdeci">int physical_transfer(uint64_t pa, uint32_t before, uint32_t after)</div><div class="ttdoc">只改一格归属，保留页中原有的字节。</div><div class="ttdef"><b>定义</b> <a href="#l00143">physical_pages.c:143</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_a3e4e18c07657e6bcfb4b330dedacdb2e"><div class="ttname"><a href="src_2memory_8h.html#a3e4e18c07657e6bcfb4b330dedacdb2e">PAGE_CALLER</a></div><div class="ttdeci">#define PAGE_CALLER</div><div class="ttdoc">普通页仍归接口调用者所有。映射成功后改记为相应空间的编号。</div><div class="ttdef"><b>定义</b> <a href="src_2memory_8h_source.html#l00009">memory.h:9</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_a744de7ad8b1d739e1a54f0e1aae14db3"><div class="ttname"><a href="src_2memory_8h.html#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a></div><div class="ttdeci">void * kernel_ptr(uintptr_t pa)</div><div class="ttdoc">把物理页首换成内核可直接读写的高半区地址。</div><div class="ttdef"><b>定义</b> <a href="#l00023">physical_pages.c:23</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_a8568d44a989e52109e5656b85f8233f5"><div class="ttname"><a href="src_2memory_8h.html#a8568d44a989e52109e5656b85f8233f5">physical_free</a></div><div class="ttdeci">int physical_free(uint64_t pa, uint32_t owner)</div><div class="ttdoc">归还一张页，让下一次分配先尝试它。</div><div class="ttdef"><b>定义</b> <a href="#l00131">physical_pages.c:131</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_a8c6ad3be99aece7fb42cb41ef0e35f6e"><div class="ttname"><a href="src_2memory_8h.html#a8c6ad3be99aece7fb42cb41ef0e35f6e">physical_alloc</a></div><div class="ttdeci">int physical_alloc(uint32_t owner, uint64_t *out)</div><div class="ttdoc">取一张已经清零的普通页，按页大小对齐。</div><div class="ttdef"><b>定义</b> <a href="#l00096">physical_pages.c:96</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_af8727cad18c5c394a164049232724b10"><div class="ttname"><a href="src_2memory_8h.html#af8727cad18c5c394a164049232724b10">physical_free_run</a></div><div class="ttdeci">int physical_free_run(uint64_t pa, size_t count, uint32_t owner)</div><div class="ttdoc">整段核对完毕再释放，即使只有末页归属不符也保留全部页面。</div><div class="ttdef"><b>定义</b> <a href="#l00108">physical_pages.c:108</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_afeadd7628de789ab9f6cbf771657403b"><div class="ttname"><a href="src_2memory_8h.html#afeadd7628de789ab9f6cbf771657403b">physical_alloc_run</a></div><div class="ttdeci">int physical_alloc_run(uint32_t owner, size_t count, size_t alignment, uint64_t *out)</div><div class="ttdoc">从游标处查找一段对齐的连续页，找到后统一登记并清零。</div><div class="ttdef"><b>定义</b> <a href="#l00059">physical_pages.c:59</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_e9045b0fec41af2a6c5c36708c6555c0.html">src</a></li><li class="navelem"><a href="physical__pages_8c.html">physical_pages.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

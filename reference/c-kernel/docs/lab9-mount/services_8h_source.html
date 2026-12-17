@@ -1,0 +1,175 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab9-mount: reference/c-kernel/stages/lab9-mount/src/services.h 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab9-mount
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('services_8h_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">services.h</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="services_8h.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 串口和队列各自解释系统调用参数。任务退出时，队列还要清理等待关系。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#ifndef REFERENCE_SERVICES_H</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#define REFERENCE_SERVICES_H</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &quot;<a class="code" href="kernel_8h.html">kernel.h</a>&quot;</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &quot;<a class="code" href="stages_2lab9-mount_2src_2memory_8h.html">memory.h</a>&quot;</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#include &quot;<a class="code" href="task_8h.html">task.h</a>&quot;</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"></span> </div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment"> * @brief 按当前任务的身份操作消息队列。发送不阻塞，空队列上的接收可能阻塞。</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"> * @param frame 保存调用号 a7、已有队列号 a0 和收发缓冲区的用户地址 a1。</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment"> * @return 创建成功返回新队列号，其他操作成功返回 0，失败返回负错误码。</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>int64_t <a class="code hl_function" href="mq_8c.html#a0b59d574e9b52d4fd2efdc072509606c">mq_syscall</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *frame);</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment"></span> </div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment"> * @brief 撤掉退出者在各队列中的等待，销毁它创建的队列并唤醒仍在等待的接收者。</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="comment"> * @param id 刚退出的任务号。其他任务创建的队列继续保留。</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="keywordtype">void</span> <a class="code hl_function" href="mq_8c.html#ad69a4cd5aa4c0ef37feb774edc8e5f10">mq_task_exit</a>(uint64_t <span class="keywordtype">id</span>);</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="comment"></span> </div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment"> * @brief 把当前任务提供的字节全部发往串口。验证整段源缓冲区后才发送第一批。</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment"> * @param fd 标准输出 1 或标准错误 2。</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="comment"> * @param address 用户源地址，长度为 0 时不访问。</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment"> * @param count 要写出的字节数。</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment"> * @return 成功返回 count，描述符错误返回 -EBADF，用户地址无效返回负错误码。</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>int64_t <a class="code hl_function" href="services_8c.html#a49e562c5eb1500bfb103835bcf015f72">write_output</a>(uint64_t fd, uint64_t address, <span class="keywordtype">size_t</span> count);</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment"></span> </div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment"> * @brief 由前台任务读取串口。非空请求在没有可读字节时阻塞，换人会使原请求失败。</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment"> * @param fd 只接受标准输入 0。</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment"> * @param address 用户目的地址，须能容纳整个请求。</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"> * @param count 缓冲区容量，单位为字节。0 只检查身份，不取走输入。</span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment"> * @return 成功返回实际读取的 1 字节或零长度请求的 0，身份、描述符或地址无效时返回负错误码。</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>int64_t <a class="code hl_function" href="services_8c.html#a901bdfd6f8031ef6d380fe1febb1554e">read_input</a>(uint64_t fd, uint64_t address, <span class="keywordtype">size_t</span> count);</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="akernel_8h_html"><div class="ttname"><a href="kernel_8h.html">kernel.h</a></div><div class="ttdoc">内核里的地址、寄存器和陷阱帧。汇编按相同的字节偏移读写这份现场。</div></div>
+<div class="ttc" id="amq_8c_html_a0b59d574e9b52d4fd2efdc072509606c"><div class="ttname"><a href="mq_8c.html#a0b59d574e9b52d4fd2efdc072509606c">mq_syscall</a></div><div class="ttdeci">int64_t mq_syscall(struct trap_frame *f)</div><div class="ttdoc">处理用户的创建、删除、发送或接收请求，身份只取当前任务号。</div><div class="ttdef"><b>定义</b> <a href="mq_8c_source.html#l00268">mq.c:268</a></div></div>
+<div class="ttc" id="amq_8c_html_ad69a4cd5aa4c0ef37feb774edc8e5f10"><div class="ttname"><a href="mq_8c.html#ad69a4cd5aa4c0ef37feb774edc8e5f10">mq_task_exit</a></div><div class="ttdeci">void mq_task_exit(uint64_t owner)</div><div class="ttdoc">撤掉退出者在所有队列的等待，销毁它创建的队列并唤醒其他接收者。</div><div class="ttdef"><b>定义</b> <a href="mq_8c_source.html#l00105">mq.c:105</a></div></div>
+<div class="ttc" id="aservices_8c_html_a49e562c5eb1500bfb103835bcf015f72"><div class="ttname"><a href="services_8c.html#a49e562c5eb1500bfb103835bcf015f72">write_output</a></div><div class="ttdeci">int64_t write_output(uint64_t fd, uint64_t address, size_t count)</div><div class="ttdoc">把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。</div><div class="ttdef"><b>定义</b> <a href="services_8c_source.html#l00078">services.c:78</a></div></div>
+<div class="ttc" id="aservices_8c_html_a901bdfd6f8031ef6d380fe1febb1554e"><div class="ttname"><a href="services_8c.html#a901bdfd6f8031ef6d380fe1febb1554e">read_input</a></div><div class="ttdeci">int64_t read_input(uint64_t fd, uint64_t address, size_t count)</div><div class="ttdoc">前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。</div><div class="ttdef"><b>定义</b> <a href="services_8c_source.html#l00108">services.c:108</a></div></div>
+<div class="ttc" id="astages_2lab9-mount_2src_2memory_8h_html"><div class="ttname"><a href="stages_2lab9-mount_2src_2memory_8h.html">memory.h</a></div><div class="ttdoc">用高半区的管理地址读写物理页，用各空间的页表解释用户地址。</div></div>
+<div class="ttc" id="astructtrap__frame_html"><div class="ttname"><a href="structtrap__frame.html">trap_frame</a></div><div class="ttdoc">trap.S 在内核栈上留出 304 字节。系统调用的 a0、a7 分别在偏移 80、136。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00035">kernel.h:35</a></div></div>
+<div class="ttc" id="atask_8h_html"><div class="ttname"><a href="task_8h.html">task.h</a></div><div class="ttdoc">用户程序有自己的栈。陷入内核以后，还有另一份栈要随任务一起保留。</div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_a43992cb2fed1f418f8671f34f22e55c.html">lab9-mount</a></li><li class="navelem"><a href="dir_743197cf96aebb50937ffb481e8009af.html">src</a></li><li class="navelem"><a href="services_8h.html">services.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

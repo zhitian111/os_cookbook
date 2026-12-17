@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab7 / argv_stack.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验七　谁让 B 先算了一会儿</a> / lab7</div>
+  <div class="headline"><h1>argv_stack.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>新增</span><nav aria-label="相邻版本"><a class="" href="../lab4-abi/argv_stack.c.html">下一步 lab4-abi</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 假定要执行 cat notes。表中第二个指针必须指向新程序栈上的 notes。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> *
+</code></span><span class="line  comment" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code> * 设 T 是用户栈顶。两个字符串连同结尾的 NUL 共占十个字节，分别从 T-10、T-6 开始。
+</code></span><span class="line  comment" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code> * 五个八字节的表项依次是 2、T-10、T-6、0、0。共需 50 字节，向下对齐后 sp 是 T-64。
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code> * 指针表和字符串之间因此还隔着 14 字节，不要把这一段填充算进字符串长度。
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code> */
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>#include &quot;argv_stack.h&quot;
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>
+</code></span><span class="line  comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>/**
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code> * @brief 验证单个参数长度和 UTF-8 编码。允许空串，字符串内部不许出现 NUL。
+</code></span><span class="line  comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code> * @param s 调用者提供的原始字节，长度为零时允许 NULL。
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code> * @param n 字节数，不含将来由内核补上的结尾零字节。
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code> * @return 长度在限制内且每个码点都有效时返回 true。
+</code></span><span class="line  comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code> */
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>bool valid_argument(const uint8_t *s, size_t n) {
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    if (n &gt; OSLAB_USER_ARG_BYTES_MAX || (n &amp;&amp; !s))
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>        return false;
+</code></span><span class="line  comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    /* 每轮消费一个码点。i 指向下一个尚未读取的字节。 */
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    for (size_t i = 0; i &lt; n;) {
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>        uint32_t c = s[i++], minimum = 0;
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>        unsigned more = 0;
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>        if (!c)
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>            return false;
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>        if (c &lt; 128)
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>            continue;
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>        /* 首字节给出续字节数和码点的高几位。minimum 记录这种长度能表示的最小合法码点。 */
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>        if (c &gt;= 0xc2 &amp;&amp; c &lt;= 0xdf) {
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>            more = 1;
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>            c &amp;= 31;
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>            minimum = 0x80;
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>        } else if (c &gt;= 0xe0 &amp;&amp; c &lt;= 0xef) {
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>            more = 2;
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>            c &amp;= 15;
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>            minimum = 0x800;
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>        } else if (c &gt;= 0xf0 &amp;&amp; c &lt;= 0xf4) {
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>            more = 3;
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>            c &amp;= 7;
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>            minimum = 0x10000;
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>        } else
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>            return false;
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>        /* 必须把这一组续字节全部读完。先查剩余长度，再逐个取出 10xxxxxx 的低六位。 */
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>        if (n - i &lt; more)
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>            return false;
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>        while (more--) {
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>            uint32_t b = s[i++];
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>            if ((b &amp; 0xc0) != 0x80)
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>                return false;
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>            c = (c &lt;&lt; 6) | (b &amp; 63);
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>        }
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>        /* 排除过长编码、超出 Unicode 的值和代理码点。 */
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>        if (c &lt; minimum || c &gt; 0x10ffff || (c &gt;= 0xd800 &amp;&amp; c &lt;= 0xdfff))
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>            return false;
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    }
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>    return true;
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>}
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>
+</code></span><span class="line  comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>/**
+</code></span><span class="line  comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code> * @brief 在内核里暂存最多 35 个八字节的表项，等栈页就绪再复制字符串。
+</code></span><span class="line  comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code> * @param frame 可写的临时布局，成功后保存入口 sp 和指针表。
+</code></span><span class="line  comment" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code> * @param argc 参数个数，可以为 0，至多 OSLAB_USER_ARGC_MAX 个。
+</code></span><span class="line  comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code> * @param args 按 argv 顺序提供的参数数组。非空时要保留到 stack_write 结束。
+</code></span><span class="line  comment" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code> * @return 各项及总大小均符合限制时返回 true。失败时不能使用部分填好的布局。
+</code></span><span class="line  comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code> */
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>bool stack_layout(struct initial_stack *frame, size_t argc, const struct oslab_argument *args) {
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>    if (argc &gt; OSLAB_USER_ARGC_MAX || (argc &amp;&amp; !args))
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>        return false;
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    memset(frame, 0, sizeof(*frame));
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>    frame-&gt;words[0] = argc;
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>    uint64_t cursor = USER_STACK_TOP;
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>    /* 从末项向下放，每项多留一字节给 NUL。倒着分配空间，表中仍按原先次序排列。 */
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>    for (size_t i = argc; i--;) {
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>        if (!valid_argument(args[i].bytes, args[i].length))
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>            return false;
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>        cursor -= args[i].length + 1;
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>        frame-&gt;words[i + 1] = cursor;
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>    }
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>    /* 总字节限制包含每个结尾零字节，指针表和对齐空隙另按整个栈帧的上限检查。 */
+</code></span><span class="line" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    if (USER_STACK_TOP - cursor &gt; OSLAB_USER_ARG_TOTAL_BYTES_MAX)
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>        return false;
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>
+</code></span><span class="line  comment" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    /* 最后两个空指针已清零。再把 sp 向下对齐，可能在指针表和字符串之间留出空隙。 */
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    frame-&gt;sp = (cursor - (argc + 3) * sizeof(uint64_t)) &amp; ~UINT64_C(15);
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>    return USER_STACK_TOP - frame-&gt;sp &lt;= OSLAB_SPAWN_MAXIMUM_INITIAL_FRAME_BYTES;
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>}
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>
+</code></span><span class="line  comment" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>/**
+</code></span><span class="line  comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code> * @brief 在全零的用户栈上先写指针表，再填各个字符串。
+</code></span><span class="line  comment" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code> * @param space 已经建立可写用户栈的空间。
+</code></span><span class="line  comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code> * @param frame 由 stack_layout 成功算出的地址和表项。
+</code></span><span class="line  comment" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code> * @param args 计算布局时那组参数，字节和长度须保持不变。
+</code></span><span class="line  comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code> * @return 成功返回 0。遇到第一个复制错误就停止，返回负值，由装载者回收整个未完成的空间。
+</code></span><span class="line  comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code> */
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>int stack_write(Space *space, const struct initial_stack *frame, const struct oslab_argument *args) {
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    size_t argc = frame-&gt;words[0];
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    int rc = user_copy_out(space, frame-&gt;sp, frame-&gt;words, (argc + 3) * sizeof(uint64_t));
+</code></span><span class="line  comment" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>    /* 栈刚按零页建立。每个字符串末尾留出的那个字节已经是 NUL，空串也占一字节。 */
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>    for (size_t i = 0; i &lt; argc &amp;&amp; !rc; ++i)
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>        rc = user_copy_out(space, frame-&gt;words[i + 1], args[i].bytes, args[i].length);
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    return rc;
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

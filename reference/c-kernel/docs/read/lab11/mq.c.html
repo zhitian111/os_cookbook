@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab11 / mq.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十一　第二条命令还管用吗</a> / lab11</div>
+  <div class="headline"><h1>mq.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab10/mq.c.html">上一步 lab10</a><a class="" href="../lab12/mq.c.html">下一步 lab12</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 一条队列里有两种先后顺序。records 保存发来的消息，waiters 记下等消息的任务号。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> * 发送唤醒一个人，删除则要唤醒所有人。
+</code></span><span class="line  comment" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code> */
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>#include &quot;services.h&quot;
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>/** @brief 全内核共享的队列槽数。队列号低 32 位的合法范围是 0 到 SLOTS - 1。 */
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>#define SLOTS OSLAB_MQ_QUEUE_SLOTS
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>/** @brief 一条队列最多保存的完整记录数，也是环形数组回绕的模数。 */
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>#define RECORDS OSLAB_MQ_RECORDS_PER_QUEUE
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>/** @brief 一个可反复使用的队列槽。删除时丢弃消息和等待关系，代次一直保留到下次创建。 */
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>struct queue {
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>    uint32_t generation; /**&lt; 第几次使用这个槽。初值 0，首次分配变为 1，达到 31 位上限后不再复用。 */
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    bool active, bound, completed; /**&lt; active 表示已占用，bound 表示已预约，completed 表示通知已入队尚未领走。 */
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    uint64_t owner, child; /**&lt; owner 是创建者任务号，0 代表内核。child 仅在 bound 时有效，记录预约的子任务号。 */
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    struct oslab_mq_record records[RECORDS]; /**&lt; 存放完整记录副本的环形数组，只有从 head 开始的 count 条有效。 */
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    size_t head, count, waiting; /**&lt; head 是队首下标，count 是未读记录数，waiting 是仍登记在册的等待人数。 */
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>    uint64_t waiters[TASK_CAPACITY]; /**&lt; 前 waiting 项按登记顺序保存接收者任务号，每个任务至多登记一次。 */
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>};
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>/** @brief 全局队列表。开机时所有槽为空，后续按槽号和代次一起判断一个队列号是否仍然有效。 */
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>static struct queue queues[SLOTS];
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>/**
+</code></span><span class="line  comment" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code> * @brief 编码占用中队列的标识，最高位留给负错误码。
+</code></span><span class="line  comment" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code> * @param i 已确认有效的槽号，范围为 0 到 SLOTS - 1。
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code> * @return 第 32 至 62 位是代次，低 32 位是槽号，结果一定是正数。
+</code></span><span class="line  comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code> */
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>static uint64_t queue_id(size_t i) {
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    /* 先扩宽至 64 位再左移，否则会丢掉要放进高半部的代次。 */
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    return (uint64_t)queues[i].generation &lt;&lt; 32 | i;
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>}
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>
+</code></span><span class="line  comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>/**
+</code></span><span class="line  comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code> * @brief 检查队列号编码，再核对这个槽是否还属于原来的队列。
+</code></span><span class="line  comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code> * @param id 同时包含槽号和代次的队列号。
+</code></span><span class="line  comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code> * @param slot 成功时接收数组下标，失败时保持不变。
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code> * @return 有效返回 0，编码越界返回 -EINVAL，槽已空闲或代次过期返回 -EIDRM。
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code> */
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>static int live(uint64_t id, size_t *slot) {
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>    uint32_t i = (uint32_t)id, generation = (uint32_t)(id &gt;&gt; 32);
+</code></span><span class="line  comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>    /* 只有低 32 位落在表内才能取 queues[i]。代次为零或符号位置位也不是合法编码。 */
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    if (i &gt;= SLOTS || !generation || generation &gt; OSLAB_MQ_QUEUE_GENERATION_MAX)
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    if (!queues[i].active || queues[i].generation != generation)
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>        return -OSLAB_EIDRM;
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    *slot = i;
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    return 0;
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>}
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>/**
+</code></span><span class="line  comment" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code> * @brief 从 0 号槽开始寻找可用位置。代次耗尽的槽不再分配，防止旧编号重新生效。
+</code></span><span class="line  comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code> * @param owner 已验证的创建者任务号，0 表示内核。
+</code></span><span class="line  comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code> * @param out 成功时接收新队列号的可写内核地址，失败时不改。
+</code></span><span class="line  comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code> * @return 成功返回 0，没有可分配的槽返回 -ENOSPC。
+</code></span><span class="line  comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code> */
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>static int create(uint64_t owner, uint64_t *out) {
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>    for (size_t i = 0; i &lt; SLOTS; i++) {
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>        struct queue *q = &amp;queues[i];
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        if (q-&gt;active || q-&gt;generation == OSLAB_MQ_QUEUE_GENERATION_MAX)
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>            continue;
+</code></span><span class="line  comment" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>        /* 开机或删除时已经将消息和等待人数清零。先增加代次，再把新编号交给创建者。 */
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>        q-&gt;generation++;
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>        q-&gt;active = true;
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>        q-&gt;owner = owner;
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>        *out = queue_id(i);
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>        return 0;
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>    }
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>    return -OSLAB_ENOSPC;
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>}
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>
+</code></span><span class="line  comment" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>/**
+</code></span><span class="line  comment" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code> * @brief 删除自己创建的队列，丢弃未读记录并唤醒所有等待者。
+</code></span><span class="line  comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code> * @param owner 发起删除的任务号，0 代表内核。
+</code></span><span class="line  comment" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code> * @param id 要删除的队列号，必须仍指向原来的队列。
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code> * @return 成功返回 0。编码错误、队列已删除、非创建者分别返回 -EINVAL、-EIDRM、-EPERM。
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code> */
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>static int destroy(uint64_t owner, uint64_t id) {
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>    size_t i;
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    int rc = live(id, &amp;i);
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    if (rc)
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>        return rc;
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>    struct queue *q = &amp;queues[i];
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>    if (q-&gt;owner != owner)
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>        return -OSLAB_EPERM;
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>    uint64_t waiters[TASK_CAPACITY];
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    size_t n = q-&gt;waiting;
+</code></span><span class="line  comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>    /* 要清空槽内的等待表，先复制还要唤醒的人。 */
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>    memcpy(waiters, q-&gt;waiters, n * sizeof(*waiters));
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    bool bound = q-&gt;bound;
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    uint64_t child = q-&gt;child;
+</code></span><span class="line  comment" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>    /* 先使旧编号失效再唤醒。即使同一槽立即被复用，等待者重新检查原编号也会得到 -EIDRM。 */
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    q-&gt;active = false;
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    q-&gt;count = q-&gt;head = q-&gt;waiting = 0;
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>    q-&gt;bound = q-&gt;completed = false;
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>    for (size_t j = 0; j &lt; n; j++)
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>        task_wake(waiters[j]);
+</code></span><span class="line  comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    /* 销毁队列也会撤销完成通知。保留的子任务号用于判断是否需要归还前台。 */
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>    if (bound)
+</code></span><span class="line" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>        services_completion_cancelled(owner, child);
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    return 0;
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>}
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>
+</code></span><span class="line  comment" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>/**
+</code></span><span class="line  comment" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code> * @brief 撤掉退出者在所有队列的等待，销毁它创建的队列并唤醒其他接收者。
+</code></span><span class="line  comment" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code> * @param owner 正在退出的任务号。它可能创建了甲队列，同时在乙队列等待。
+</code></span><span class="line  comment" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code> */
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>void mq_task_exit(uint64_t owner) {
+</code></span><span class="line" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>    for (size_t i = 0; i &lt; SLOTS; i++) {
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>        struct queue *q = &amp;queues[i];
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>        for (size_t j = 0; j &lt; q-&gt;waiting;) {
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>            if (q-&gt;waiters[j] != owner) {
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>                j++;
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>                continue;
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>            }
+</code></span><span class="line  comment" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>            /* 空出的下标由后面的人递补。两段内存重叠，移动后还要检查同一个 j。 */
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>            memmove(q-&gt;waiters + j, q-&gt;waiters + j + 1, (--q-&gt;waiting - j) * sizeof(uint64_t));
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>        }
+</code></span><span class="line  comment" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>        /* 只有主人退出才删除队列。 */
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>        if (q-&gt;active &amp;&amp; q-&gt;owner == owner)
+</code></span><span class="line" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>            (void)destroy(owner, queue_id(i));
+</code></span><span class="line" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    }
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>}
+</code></span><span class="line" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>
+</code></span><span class="line  comment" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>/**
+</code></span><span class="line  comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code> * @brief 只检查能否为子任务预留队列。此时尚未占用，装载失败无需撤销。
+</code></span><span class="line  comment" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code> * @param owner 要收取退出结果的父任务号。
+</code></span><span class="line  comment" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code> * @param id 父任务自己的空队列号。
+</code></span><span class="line  comment" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code> * @return 可用返回 0，队列无效沿用 live 的错误码，非创建者返回 -EPERM，非空或已有预约返回 -EBUSY。
+</code></span><span class="line  comment" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code> */
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>int mq_validate_completion(uint64_t owner, uint64_t id) {
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>    size_t i;
+</code></span><span class="line" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>    int rc = live(id, &amp;i);
+</code></span><span class="line" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>    if (rc)
+</code></span><span class="line" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>        return rc;
+</code></span><span class="line" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>    struct queue *q = &amp;queues[i];
+</code></span><span class="line" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>    if (q-&gt;owner != owner)
+</code></span><span class="line" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>        return -OSLAB_EPERM;
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>    if (q-&gt;count || q-&gt;bound)
+</code></span><span class="line" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>        return -OSLAB_EBUSY;
+</code></span><span class="line  comment" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>    /* 父任务可能换了一个空队列来申请。只要它在任何槽中还有未解除的预约，都不能再预约。 */
+</code></span><span class="line" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>    for (size_t j = 0; j &lt; SLOTS; j++)
+</code></span><span class="line" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>        if (queues[j].bound &amp;&amp; queues[j].owner == owner)
+</code></span><span class="line" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>            return -OSLAB_EBUSY;
+</code></span><span class="line" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>    return 0;
+</code></span><span class="line" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>}
+</code></span><span class="line" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>
+</code></span><span class="line  comment" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>/**
+</code></span><span class="line  comment" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code> * @brief 让一个孩子的退出结果独占一个队列，直到成功收取或队列被删。
+</code></span><span class="line  comment" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code> * @param owner 接收通知的父任务号。
+</code></span><span class="line  comment" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code> * @param id 父任务创建的空队列号。
+</code></span><span class="line  comment" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code> * @param child 已就绪的孩子，或 spawn 装好程序后即将分配给孩子的任务号。
+</code></span><span class="line  comment" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code> * @return 成功返回 0，孩子已有预约返回 -EBUSY，其他错误沿用队列检查结果。失败不改变队列。
+</code></span><span class="line  comment" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code> */
+</code></span><span class="line" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>int mq_reserve_completion(uint64_t owner, uint64_t id, uint64_t child) {
+</code></span><span class="line" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>    int rc = mq_validate_completion(owner, id);
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>    if (rc)
+</code></span><span class="line" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>        return rc;
+</code></span><span class="line" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>    for (size_t j = 0; j &lt; SLOTS; j++)
+</code></span><span class="line  comment" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>        /* 同一个孩子只向一个队列报告退出。 */
+</code></span><span class="line" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>        if (queues[j].bound &amp;&amp; queues[j].child == child)
+</code></span><span class="line" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>            return -OSLAB_EBUSY;
+</code></span><span class="line  comment" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>    /* 从资格检查到写入预约之间没有切换任务。若此时队列失效，说明内核内部状态出错。 */
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>    size_t i;
+</code></span><span class="line" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>    if (live(id, &amp;i))
+</code></span><span class="line" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>        kernel_fail(&quot;完成队列在事务内失效&quot;);
+</code></span><span class="line  comment" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>    /* 先进入“已预约、未投递”状态。普通发送从此刻起就不能占用这个槽。 */
+</code></span><span class="line" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>    queues[i].bound = true;
+</code></span><span class="line" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>    queues[i].completed = false;
+</code></span><span class="line" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>    queues[i].child = child;
+</code></span><span class="line" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>    return 0;
+</code></span><span class="line" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code>}
+</code></span><span class="line" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code>
+</code></span><span class="line  comment" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>/**
+</code></span><span class="line  comment" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="第 178 行"></a><code> * @brief 在前台子任务退出时查找仍保留通知预约的父任务。
+</code></span><span class="line  comment" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="第 179 行"></a><code> * @param child 准备交还标准输入的子任务号。
+</code></span><span class="line  comment" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="第 180 行"></a><code> * @return 返回关联的父任务号。父任务已退出、撤销通知或从未预约时返回 0。
+</code></span><span class="line  comment" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="第 181 行"></a><code> */
+</code></span><span class="line" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="第 182 行"></a><code>uint64_t mq_foreground_parent(uint64_t child) {
+</code></span><span class="line  comment" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="第 183 行"></a><code>    /* 只有 bound 为真时 child 字段才有效。已经解除预约的槽可能仍保留旧编号。 */
+</code></span><span class="line" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="第 184 行"></a><code>    for (size_t i = 0; i &lt; SLOTS; i++)
+</code></span><span class="line" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="第 185 行"></a><code>        if (queues[i].bound &amp;&amp; queues[i].child == child)
+</code></span><span class="line" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="第 186 行"></a><code>            return queues[i].owner;
+</code></span><span class="line" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="第 187 行"></a><code>    return 0;
+</code></span><span class="line" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="第 188 行"></a><code>}
+</code></span><span class="line" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code>
+</code></span><span class="line  comment" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="第 190 行"></a><code>/**
+</code></span><span class="line  comment" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="第 191 行"></a><code> * @brief 把完整记录复制到队尾，再请调度器唤醒最早登记的一名接收者。
+</code></span><span class="line  comment" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="第 192 行"></a><code> * @param i 已确认有效的队列槽号。
+</code></span><span class="line  comment" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="第 193 行"></a><code> * @param record 指向已构造好的内核记录，只在本次调用中借用。
+</code></span><span class="line  comment" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="第 194 行"></a><code> * @return 成功返回 0。队满返回 -EAGAIN，不改变队列或唤醒任务。
+</code></span><span class="line  comment" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="第 195 行"></a><code> */
+</code></span><span class="line" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="第 196 行"></a><code>static int publish(size_t i, const struct oslab_mq_record *record) {
+</code></span><span class="line" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="第 197 行"></a><code>    struct queue *q = &amp;queues[i];
+</code></span><span class="line" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="第 198 行"></a><code>    if (q-&gt;count == RECORDS)
+</code></span><span class="line" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="第 199 行"></a><code>        return -OSLAB_EAGAIN;
+</code></span><span class="line  comment" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="第 200 行"></a><code>    /* 队尾在队首之后 count 个位置。用余数回到数组开头，单独的 count 能区分满和空。 */
+</code></span><span class="line" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="第 201 行"></a><code>    q-&gt;records[(q-&gt;head + q-&gt;count) % RECORDS] = *record;
+</code></span><span class="line" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="第 202 行"></a><code>    q-&gt;count++;
+</code></span><span class="line  comment" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="第 203 行"></a><code>    /* 这里只取走等待者的编号。记录还在，等真正收取成功才出队。 */
+</code></span><span class="line" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="第 204 行"></a><code>    if (q-&gt;waiting) {
+</code></span><span class="line" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="第 205 行"></a><code>        uint64_t waiter = q-&gt;waiters[0];
+</code></span><span class="line" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="第 206 行"></a><code>        memmove(q-&gt;waiters, q-&gt;waiters + 1, --q-&gt;waiting * sizeof(uint64_t));
+</code></span><span class="line" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="第 207 行"></a><code>        task_wake(waiter);
+</code></span><span class="line" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="第 208 行"></a><code>    }
+</code></span><span class="line" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="第 209 行"></a><code>    return 0;
+</code></span><span class="line" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="第 210 行"></a><code>}
+</code></span><span class="line" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="第 211 行"></a><code>
+</code></span><span class="line  comment" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="第 212 行"></a><code>/**
+</code></span><span class="line  comment" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="第 213 行"></a><code> * @brief 在任务槽回收前复制退出结果，使父任务在孩子消失后仍可读到通知。
+</code></span><span class="line  comment" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="第 214 行"></a><code> * @param child 正在退出的子任务号，没有预约或通知已投递时不再入队。
+</code></span><span class="line  comment" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="第 215 行"></a><code> * @param status 正常退出取低 8 位，因用户异常终止时为 -1。
+</code></span><span class="line  comment" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="第 216 行"></a><code> * @param reason 完成原因，区分主动退出和用户异常。
+</code></span><span class="line  comment" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="第 217 行"></a><code> */
+</code></span><span class="line" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="第 218 行"></a><code>void mq_complete_task(uint64_t child, int32_t status, uint32_t reason) {
+</code></span><span class="line" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="第 219 行"></a><code>    for (size_t i = 0; i &lt; SLOTS; i++) {
+</code></span><span class="line" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="第 220 行"></a><code>        struct queue *q = &amp;queues[i];
+</code></span><span class="line" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="第 221 行"></a><code>        if (!q-&gt;bound || q-&gt;child != child || q-&gt;completed)
+</code></span><span class="line" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="第 222 行"></a><code>            continue;
+</code></span><span class="line  comment" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="第 223 行"></a><code>        /* 预约时队列为空，预约后又禁止普通发送。如果此处非空，说明此前的约束已被破坏。 */
+</code></span><span class="line" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="第 224 行"></a><code>        if (q-&gt;count)
+</code></span><span class="line" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="第 225 行"></a><code>            kernel_fail(&quot;完成事件预留队列非空&quot;);
+</code></span><span class="line  comment" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="第 226 行"></a><code>        /* 只填完成通知字段，指定初始化器将正文长度、载荷和保留字段全部置零。 */
+</code></span><span class="line" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="第 227 行"></a><code>        struct oslab_mq_record record = {.kind = OSLAB_MQ_RECORD_KIND_TASK_COMPLETION,
+</code></span><span class="line" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="第 228 行"></a><code>                                         .source_task_id = child,
+</code></span><span class="line" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="第 229 行"></a><code>                                         .completion_status = status,
+</code></span><span class="line" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="第 230 行"></a><code>                                         .completion_reason = reason};
+</code></span><span class="line  comment" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="第 231 行"></a><code>        /* 这时仍保留 bound。只有接收者成功复制通知后才允许普通消息进入。 */
+</code></span><span class="line" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="第 232 行"></a><code>        q-&gt;completed = true;
+</code></span><span class="line" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="第 233 行"></a><code>        if (publish(i, &amp;record))
+</code></span><span class="line" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="第 234 行"></a><code>            kernel_fail(&quot;完成事件预留容量损坏&quot;);
+</code></span><span class="line" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="第 235 行"></a><code>        return;
+</code></span><span class="line" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="第 236 行"></a><code>    }
+</code></span><span class="line" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="第 237 行"></a><code>}
+</code></span><span class="line" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="第 238 行"></a><code>
+</code></span><span class="line  comment" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="第 239 行"></a><code>/**
+</code></span><span class="line  comment" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="第 240 行"></a><code> * @brief 由内核补齐发送者身份并发送一条普通消息，不能由请求指定记录类型。
+</code></span><span class="line  comment" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="第 241 行"></a><code> * @param source 已核实的发送任务号，0 表示内核。
+</code></span><span class="line  comment" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="第 242 行"></a><code> * @param id 目标队列号，发送者不必是创建者。
+</code></span><span class="line  comment" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="第 243 行"></a><code> * @param message 完整内核请求，载荷有效长度为 0 到 64 字节，其余字节必须为零。
+</code></span><span class="line  comment" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="第 244 行"></a><code> * @return 成功返回 0。队列失效沿用 live 的错误码，预约中返回 -EBUSY，格式错误返回 -EINVAL，队满返回 -EAGAIN。
+</code></span><span class="line  comment" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="第 245 行"></a><code> */
+</code></span><span class="line" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="第 246 行"></a><code>static int send(uint64_t source, uint64_t id, const struct oslab_mq_message *message) {
+</code></span><span class="line" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="第 247 行"></a><code>    size_t i;
+</code></span><span class="line" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="第 248 行"></a><code>    int rc = live(id, &amp;i);
+</code></span><span class="line" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="第 249 行"></a><code>    if (rc)
+</code></span><span class="line" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="第 250 行"></a><code>        return rc;
+</code></span><span class="line" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="第 251 行"></a><code>    if (queues[i].bound)
+</code></span><span class="line" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="第 252 行"></a><code>        return -OSLAB_EBUSY;
+</code></span><span class="line" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="第 253 行"></a><code>    if (message-&gt;requested_kind || message-&gt;payload_length &gt; OSLAB_MQ_PAYLOAD_BYTES)
+</code></span><span class="line" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="第 254 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line  comment" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="第 255 行"></a><code>    /* 整段载荷会按固定宽度复制。只允许有效前缀携带数据，前缀内部可以包含零。 */
+</code></span><span class="line" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="第 256 行"></a><code>    for (size_t j = message-&gt;payload_length; j &lt; OSLAB_MQ_PAYLOAD_BYTES; j++)
+</code></span><span class="line" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="第 257 行"></a><code>        if (message-&gt;payload[j])
+</code></span><span class="line" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="第 258 行"></a><code>            return -OSLAB_EINVAL;
+</code></span><span class="line  comment" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="第 259 行"></a><code>    /* 由内核写入普通消息类型和来源，未列出的字段自动清零。 */
+</code></span><span class="line" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="第 260 行"></a><code>    struct oslab_mq_record record = {.kind = OSLAB_MQ_RECORD_KIND_ORDINARY,
+</code></span><span class="line" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="第 261 行"></a><code>                                     .payload_length = message-&gt;payload_length,
+</code></span><span class="line" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="第 262 行"></a><code>                                     .source_task_id = source};
+</code></span><span class="line" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="第 263 行"></a><code>    memcpy(record.payload, message-&gt;payload, sizeof(record.payload));
+</code></span><span class="line" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="第 264 行"></a><code>    return publish(i, &amp;record);
+</code></span><span class="line" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="第 265 行"></a><code>}
+</code></span><span class="line" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="第 266 行"></a><code>
+</code></span><span class="line  comment" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="第 267 行"></a><code>/**
+</code></span><span class="line  comment" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="第 268 行"></a><code> * @brief 接收一条记录。先检查整个目的区，即使队列为空，错误地址也会立即返回。
+</code></span><span class="line  comment" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="第 269 行"></a><code> * @param receiver 当前用户任务号，用来登记等待和重新唤醒。
+</code></span><span class="line  comment" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="第 270 行"></a><code> * @param id 要接收的队列号。没有消息时阻塞，醒来后重查。
+</code></span><span class="line  comment" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="第 271 行"></a><code> * @param pointer 接收 96 字节完整记录的用户虚拟地址。
+</code></span><span class="line  comment" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="第 272 行"></a><code> * @return 交付成功返回 0，队列号错误、队列被删除或地址无效返回负错误码。复制失败不取走记录。
+</code></span><span class="line  comment" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="第 273 行"></a><code> */
+</code></span><span class="line" id="L274"><a href="#L274" tabindex="-1" data-n="274" aria-label="第 274 行"></a><code>static int receive(uint64_t receiver, uint64_t id, uint64_t pointer) {
+</code></span><span class="line" id="L275"><a href="#L275" tabindex="-1" data-n="275" aria-label="第 275 行"></a><code>    size_t i;
+</code></span><span class="line" id="L276"><a href="#L276" tabindex="-1" data-n="276" aria-label="第 276 行"></a><code>    int rc = live(id, &amp;i);
+</code></span><span class="line" id="L277"><a href="#L277" tabindex="-1" data-n="277" aria-label="第 277 行"></a><code>    if (rc)
+</code></span><span class="line" id="L278"><a href="#L278" tabindex="-1" data-n="278" aria-label="第 278 行"></a><code>        return rc;
+</code></span><span class="line" id="L279"><a href="#L279" tabindex="-1" data-n="279" aria-label="第 279 行"></a><code>    rc = user_validate(task_current_space(), pointer, sizeof(struct oslab_mq_record), true);
+</code></span><span class="line" id="L280"><a href="#L280" tabindex="-1" data-n="280" aria-label="第 280 行"></a><code>    if (rc)
+</code></span><span class="line" id="L281"><a href="#L281" tabindex="-1" data-n="281" aria-label="第 281 行"></a><code>        return rc;
+</code></span><span class="line" id="L282"><a href="#L282" tabindex="-1" data-n="282" aria-label="第 282 行"></a><code>
+</code></span><span class="line  comment" id="L283"><a href="#L283" tabindex="-1" data-n="283" aria-label="第 283 行"></a><code>    /* 醒来时，可能有人已经取走了消息，也可能队列已被删掉。两种情况都要从头查起。 */
+</code></span><span class="line" id="L284"><a href="#L284" tabindex="-1" data-n="284" aria-label="第 284 行"></a><code>    for (;;) {
+</code></span><span class="line" id="L285"><a href="#L285" tabindex="-1" data-n="285" aria-label="第 285 行"></a><code>        rc = live(id, &amp;i);
+</code></span><span class="line" id="L286"><a href="#L286" tabindex="-1" data-n="286" aria-label="第 286 行"></a><code>        if (rc)
+</code></span><span class="line" id="L287"><a href="#L287" tabindex="-1" data-n="287" aria-label="第 287 行"></a><code>            return rc;
+</code></span><span class="line" id="L288"><a href="#L288" tabindex="-1" data-n="288" aria-label="第 288 行"></a><code>        struct queue *q = &amp;queues[i];
+</code></span><span class="line" id="L289"><a href="#L289" tabindex="-1" data-n="289" aria-label="第 289 行"></a><code>        if (q-&gt;count) {
+</code></span><span class="line" id="L290"><a href="#L290" tabindex="-1" data-n="290" aria-label="第 290 行"></a><code>            struct oslab_mq_record *record = &amp;q-&gt;records[q-&gt;head];
+</code></span><span class="line  comment" id="L291"><a href="#L291" tabindex="-1" data-n="291" aria-label="第 291 行"></a><code>            /* 如果拷贝失败，队首照旧，下一次还可以重试。 */
+</code></span><span class="line" id="L292"><a href="#L292" tabindex="-1" data-n="292" aria-label="第 292 行"></a><code>            rc = user_copy_out(task_current_space(), pointer, record, sizeof(*record));
+</code></span><span class="line" id="L293"><a href="#L293" tabindex="-1" data-n="293" aria-label="第 293 行"></a><code>            if (rc)
+</code></span><span class="line" id="L294"><a href="#L294" tabindex="-1" data-n="294" aria-label="第 294 行"></a><code>                return rc;
+</code></span><span class="line  comment" id="L295"><a href="#L295" tabindex="-1" data-n="295" aria-label="第 295 行"></a><code>            /* 成功交付以后，普通消息才能再次占用这条队列。 */
+</code></span><span class="line" id="L296"><a href="#L296" tabindex="-1" data-n="296" aria-label="第 296 行"></a><code>            if (record-&gt;kind == OSLAB_MQ_RECORD_KIND_TASK_COMPLETION)
+</code></span><span class="line" id="L297"><a href="#L297" tabindex="-1" data-n="297" aria-label="第 297 行"></a><code>                q-&gt;bound = q-&gt;completed = false;
+</code></span><span class="line  comment" id="L298"><a href="#L298" tabindex="-1" data-n="298" aria-label="第 298 行"></a><code>            /* 先按环形数组容量把队首推进一格，再减少有效条数。无须搬动其余记录。 */
+</code></span><span class="line" id="L299"><a href="#L299" tabindex="-1" data-n="299" aria-label="第 299 行"></a><code>            q-&gt;head = (q-&gt;head + 1) % RECORDS;
+</code></span><span class="line" id="L300"><a href="#L300" tabindex="-1" data-n="300" aria-label="第 300 行"></a><code>            q-&gt;count--;
+</code></span><span class="line" id="L301"><a href="#L301" tabindex="-1" data-n="301" aria-label="第 301 行"></a><code>            return 0;
+</code></span><span class="line" id="L302"><a href="#L302" tabindex="-1" data-n="302" aria-label="第 302 行"></a><code>        }
+</code></span><span class="line" id="L303"><a href="#L303" tabindex="-1" data-n="303" aria-label="第 303 行"></a><code>
+</code></span><span class="line  comment" id="L304"><a href="#L304" tabindex="-1" data-n="304" aria-label="第 304 行"></a><code>        /* 单核，陷阱处理期间 SIE 关闭。从登记到阻塞之间没有其他任务能进来发送消息。 */
+</code></span><span class="line" id="L305"><a href="#L305" tabindex="-1" data-n="305" aria-label="第 305 行"></a><code>        bool registered = false;
+</code></span><span class="line" id="L306"><a href="#L306" tabindex="-1" data-n="306" aria-label="第 306 行"></a><code>        for (size_t j = 0; j &lt; q-&gt;waiting; j++)
+</code></span><span class="line" id="L307"><a href="#L307" tabindex="-1" data-n="307" aria-label="第 307 行"></a><code>            if (q-&gt;waiters[j] == receiver)
+</code></span><span class="line" id="L308"><a href="#L308" tabindex="-1" data-n="308" aria-label="第 308 行"></a><code>                registered = true;
+</code></span><span class="line  comment" id="L309"><a href="#L309" tabindex="-1" data-n="309" aria-label="第 309 行"></a><code>        /* 重复唤醒不能让同一个任务排两次队。每个任务至多占一项，等待表容量足够。 */
+</code></span><span class="line" id="L310"><a href="#L310" tabindex="-1" data-n="310" aria-label="第 310 行"></a><code>        if (!registered) {
+</code></span><span class="line" id="L311"><a href="#L311" tabindex="-1" data-n="311" aria-label="第 311 行"></a><code>            if (q-&gt;waiting == TASK_CAPACITY)
+</code></span><span class="line" id="L312"><a href="#L312" tabindex="-1" data-n="312" aria-label="第 312 行"></a><code>                kernel_fail(&quot;队列等待人数超过任务容量&quot;);
+</code></span><span class="line" id="L313"><a href="#L313" tabindex="-1" data-n="313" aria-label="第 313 行"></a><code>            q-&gt;waiters[q-&gt;waiting++] = receiver;
+</code></span><span class="line" id="L314"><a href="#L314" tabindex="-1" data-n="314" aria-label="第 314 行"></a><code>        }
+</code></span><span class="line  comment" id="L315"><a href="#L315" tabindex="-1" data-n="315" aria-label="第 315 行"></a><code>        /* 只带着队列号阻塞。执行到下一轮循环时，旧槽可能已经属于另一个队列。 */
+</code></span><span class="line" id="L316"><a href="#L316" tabindex="-1" data-n="316" aria-label="第 316 行"></a><code>        task_block_queue(id);
+</code></span><span class="line" id="L317"><a href="#L317" tabindex="-1" data-n="317" aria-label="第 317 行"></a><code>    }
+</code></span><span class="line" id="L318"><a href="#L318" tabindex="-1" data-n="318" aria-label="第 318 行"></a><code>}
+</code></span><span class="line" id="L319"><a href="#L319" tabindex="-1" data-n="319" aria-label="第 319 行"></a><code>
+</code></span><span class="line  comment" id="L320"><a href="#L320" tabindex="-1" data-n="320" aria-label="第 320 行"></a><code>/**
+</code></span><span class="line  comment" id="L321"><a href="#L321" tabindex="-1" data-n="321" aria-label="第 321 行"></a><code> * @brief 以指定身份创建一个空队列，供内核直接调用。
+</code></span><span class="line  comment" id="L322"><a href="#L322" tabindex="-1" data-n="322" aria-label="第 322 行"></a><code> * @param owner 创建者任务号，须为存活任务或表示内核的 0。
+</code></span><span class="line  comment" id="L323"><a href="#L323" tabindex="-1" data-n="323" aria-label="第 323 行"></a><code> * @param out 可写的内核输出地址。成功时接收新队列号，失败时有效输出保持为 0。
+</code></span><span class="line  comment" id="L324"><a href="#L324" tabindex="-1" data-n="324" aria-label="第 324 行"></a><code> * @return 成功返回 0，输出为空或身份无效返回 -EINVAL，无可用槽返回 -ENOSPC。
+</code></span><span class="line  comment" id="L325"><a href="#L325" tabindex="-1" data-n="325" aria-label="第 325 行"></a><code> */
+</code></span><span class="line" id="L326"><a href="#L326" tabindex="-1" data-n="326" aria-label="第 326 行"></a><code>int32_t oslab_mq_create(uint64_t owner, uint64_t *out) {
+</code></span><span class="line" id="L327"><a href="#L327" tabindex="-1" data-n="327" aria-label="第 327 行"></a><code>    if (!out)
+</code></span><span class="line" id="L328"><a href="#L328" tabindex="-1" data-n="328" aria-label="第 328 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line  comment" id="L329"><a href="#L329" tabindex="-1" data-n="329" aria-label="第 329 行"></a><code>    /* 先为所有失败分支留下无效编号，避免调用者误用上一次创建的结果。 */
+</code></span><span class="line" id="L330"><a href="#L330" tabindex="-1" data-n="330" aria-label="第 330 行"></a><code>    *out = 0;
+</code></span><span class="line" id="L331"><a href="#L331" tabindex="-1" data-n="331" aria-label="第 331 行"></a><code>    if (owner &amp;&amp; !task_live(owner))
+</code></span><span class="line" id="L332"><a href="#L332" tabindex="-1" data-n="332" aria-label="第 332 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line" id="L333"><a href="#L333" tabindex="-1" data-n="333" aria-label="第 333 行"></a><code>    return create(owner, out);
+</code></span><span class="line" id="L334"><a href="#L334" tabindex="-1" data-n="334" aria-label="第 334 行"></a><code>}
+</code></span><span class="line" id="L335"><a href="#L335" tabindex="-1" data-n="335" aria-label="第 335 行"></a><code>
+</code></span><span class="line  comment" id="L336"><a href="#L336" tabindex="-1" data-n="336" aria-label="第 336 行"></a><code>/**
+</code></span><span class="line  comment" id="L337"><a href="#L337" tabindex="-1" data-n="337" aria-label="第 337 行"></a><code> * @brief 用内核指定的身份删除队列，唤醒阻塞在原队列上的接收者。
+</code></span><span class="line  comment" id="L338"><a href="#L338" tabindex="-1" data-n="338" aria-label="第 338 行"></a><code> * @param owner 存活的创建者任务号，内核自己的队列传 0。
+</code></span><span class="line  comment" id="L339"><a href="#L339" tabindex="-1" data-n="339" aria-label="第 339 行"></a><code> * @param id 目标队列号，须包含创建时的代次。
+</code></span><span class="line  comment" id="L340"><a href="#L340" tabindex="-1" data-n="340" aria-label="第 340 行"></a><code> * @return 成功返回 0，身份或编码无效返回 -EINVAL，队列过期返回 -EIDRM，权限不足返回 -EPERM。
+</code></span><span class="line  comment" id="L341"><a href="#L341" tabindex="-1" data-n="341" aria-label="第 341 行"></a><code> */
+</code></span><span class="line" id="L342"><a href="#L342" tabindex="-1" data-n="342" aria-label="第 342 行"></a><code>int32_t oslab_mq_destroy(uint64_t owner, uint64_t id) {
+</code></span><span class="line  comment" id="L343"><a href="#L343" tabindex="-1" data-n="343" aria-label="第 343 行"></a><code>    /* 退出后尚未回收的任务仍有编号，但已不能用它的身份请求删除。 */
+</code></span><span class="line" id="L344"><a href="#L344" tabindex="-1" data-n="344" aria-label="第 344 行"></a><code>    if (owner &amp;&amp; !task_live(owner))
+</code></span><span class="line" id="L345"><a href="#L345" tabindex="-1" data-n="345" aria-label="第 345 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line" id="L346"><a href="#L346" tabindex="-1" data-n="346" aria-label="第 346 行"></a><code>    return destroy(owner, id);
+</code></span><span class="line" id="L347"><a href="#L347" tabindex="-1" data-n="347" aria-label="第 347 行"></a><code>}
+</code></span><span class="line" id="L348"><a href="#L348" tabindex="-1" data-n="348" aria-label="第 348 行"></a><code>
+</code></span><span class="line  comment" id="L349"><a href="#L349" tabindex="-1" data-n="349" aria-label="第 349 行"></a><code>/**
+</code></span><span class="line  comment" id="L350"><a href="#L350" tabindex="-1" data-n="350" aria-label="第 350 行"></a><code> * @brief 发送内核内存中的普通消息，成功时最多唤醒一名接收者。
+</code></span><span class="line  comment" id="L351"><a href="#L351" tabindex="-1" data-n="351" aria-label="第 351 行"></a><code> * @param source 内核可传 0，其他值必须是存活任务号。
+</code></span><span class="line  comment" id="L352"><a href="#L352" tabindex="-1" data-n="352" aria-label="第 352 行"></a><code> * @param id 目标队列号。
+</code></span><span class="line  comment" id="L353"><a href="#L353" tabindex="-1" data-n="353" aria-label="第 353 行"></a><code> * @param message 调用期间可读的完整请求，发送后队列持有副本。
+</code></span><span class="line  comment" id="L354"><a href="#L354" tabindex="-1" data-n="354" aria-label="第 354 行"></a><code> * @return 成功返回 0，身份、请求或编码非法返回 -EINVAL，队列过期、预约中、队满分别返回 -EIDRM、-EBUSY、-EAGAIN。
+</code></span><span class="line  comment" id="L355"><a href="#L355" tabindex="-1" data-n="355" aria-label="第 355 行"></a><code> */
+</code></span><span class="line" id="L356"><a href="#L356" tabindex="-1" data-n="356" aria-label="第 356 行"></a><code>int32_t oslab_mq_send(uint64_t source, uint64_t id, const struct oslab_mq_message *message) {
+</code></span><span class="line  comment" id="L357"><a href="#L357" tabindex="-1" data-n="357" aria-label="第 357 行"></a><code>    /* 调用者提供的是内核地址，因此只在这里检查空指针和身份，消息格式由 send 统一检查。 */
+</code></span><span class="line" id="L358"><a href="#L358" tabindex="-1" data-n="358" aria-label="第 358 行"></a><code>    if (!message || (source &amp;&amp; !task_live(source)))
+</code></span><span class="line" id="L359"><a href="#L359" tabindex="-1" data-n="359" aria-label="第 359 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line" id="L360"><a href="#L360" tabindex="-1" data-n="360" aria-label="第 360 行"></a><code>    return send(source, id, message);
+</code></span><span class="line" id="L361"><a href="#L361" tabindex="-1" data-n="361" aria-label="第 361 行"></a><code>}
+</code></span><span class="line" id="L362"><a href="#L362" tabindex="-1" data-n="362" aria-label="第 362 行"></a><code>
+</code></span><span class="line  comment" id="L363"><a href="#L363" tabindex="-1" data-n="363" aria-label="第 363 行"></a><code>/**
+</code></span><span class="line  comment" id="L364"><a href="#L364" tabindex="-1" data-n="364" aria-label="第 364 行"></a><code> * @brief 处理用户的创建、删除、发送或接收请求，身份只取当前任务号。
+</code></span><span class="line  comment" id="L365"><a href="#L365" tabindex="-1" data-n="365" aria-label="第 365 行"></a><code> * @param f 保存用户寄存器的陷阱帧。a7 是调用号，a0 是已有队列号，收发时 a1 是用户缓冲区地址。
+</code></span><span class="line  comment" id="L366"><a href="#L366" tabindex="-1" data-n="366" aria-label="第 366 行"></a><code> * @return 创建成功返回正队列号，其他操作成功返回 0，失败返回负错误码。接收可能阻塞。
+</code></span><span class="line  comment" id="L367"><a href="#L367" tabindex="-1" data-n="367" aria-label="第 367 行"></a><code> */
+</code></span><span class="line" id="L368"><a href="#L368" tabindex="-1" data-n="368" aria-label="第 368 行"></a><code>int64_t mq_syscall(struct trap_frame *f) {
+</code></span><span class="line" id="L369"><a href="#L369" tabindex="-1" data-n="369" aria-label="第 369 行"></a><code>    uint64_t owner = task_current_id(), id = f-&gt;x[10], pointer = f-&gt;x[11];
+</code></span><span class="line" id="L370"><a href="#L370" tabindex="-1" data-n="370" aria-label="第 370 行"></a><code>    if (!owner)
+</code></span><span class="line" id="L371"><a href="#L371" tabindex="-1" data-n="371" aria-label="第 371 行"></a><code>        return -OSLAB_ENOSYS;
+</code></span><span class="line" id="L372"><a href="#L372" tabindex="-1" data-n="372" aria-label="第 372 行"></a><code>    int rc;
+</code></span><span class="line" id="L373"><a href="#L373" tabindex="-1" data-n="373" aria-label="第 373 行"></a><code>    size_t slot;
+</code></span><span class="line" id="L374"><a href="#L374" tabindex="-1" data-n="374" aria-label="第 374 行"></a><code>    switch (f-&gt;x[17]) {
+</code></span><span class="line" id="L375"><a href="#L375" tabindex="-1" data-n="375" aria-label="第 375 行"></a><code>    case OSLAB_SYS_MQ_CREATE:
+</code></span><span class="line  comment" id="L376"><a href="#L376" tabindex="-1" data-n="376" aria-label="第 376 行"></a><code>        /* 创建不使用传入的 a0。只有创建成功，局部变量 id 才是要返回的新编号。 */
+</code></span><span class="line" id="L377"><a href="#L377" tabindex="-1" data-n="377" aria-label="第 377 行"></a><code>        rc = create(owner, &amp;id);
+</code></span><span class="line" id="L378"><a href="#L378" tabindex="-1" data-n="378" aria-label="第 378 行"></a><code>        return rc ? rc : (int64_t)id;
+</code></span><span class="line" id="L379"><a href="#L379" tabindex="-1" data-n="379" aria-label="第 379 行"></a><code>    case OSLAB_SYS_MQ_DESTROY:
+</code></span><span class="line" id="L380"><a href="#L380" tabindex="-1" data-n="380" aria-label="第 380 行"></a><code>        return destroy(owner, id);
+</code></span><span class="line" id="L381"><a href="#L381" tabindex="-1" data-n="381" aria-label="第 381 行"></a><code>    case OSLAB_SYS_MQ_RECV:
+</code></span><span class="line" id="L382"><a href="#L382" tabindex="-1" data-n="382" aria-label="第 382 行"></a><code>        return receive(owner, id, pointer);
+</code></span><span class="line" id="L383"><a href="#L383" tabindex="-1" data-n="383" aria-label="第 383 行"></a><code>    case OSLAB_SYS_MQ_SEND: {
+</code></span><span class="line  comment" id="L384"><a href="#L384" tabindex="-1" data-n="384" aria-label="第 384 行"></a><code>        /* 先确认队列号，再从用户地址复制固定大小的请求。用户不能直接写队列中的记录。 */
+</code></span><span class="line" id="L385"><a href="#L385" tabindex="-1" data-n="385" aria-label="第 385 行"></a><code>        rc = live(id, &amp;slot);
+</code></span><span class="line" id="L386"><a href="#L386" tabindex="-1" data-n="386" aria-label="第 386 行"></a><code>        if (rc)
+</code></span><span class="line" id="L387"><a href="#L387" tabindex="-1" data-n="387" aria-label="第 387 行"></a><code>            return rc;
+</code></span><span class="line  comment" id="L388"><a href="#L388" tabindex="-1" data-n="388" aria-label="第 388 行"></a><code>        /* 已经留给孩子的队列要先报 -EBUSY，即使用户请求所在的页也有问题。 */
+</code></span><span class="line" id="L389"><a href="#L389" tabindex="-1" data-n="389" aria-label="第 389 行"></a><code>        if (queues[slot].bound)
+</code></span><span class="line" id="L390"><a href="#L390" tabindex="-1" data-n="390" aria-label="第 390 行"></a><code>            return -OSLAB_EBUSY;
+</code></span><span class="line" id="L391"><a href="#L391" tabindex="-1" data-n="391" aria-label="第 391 行"></a><code>        struct oslab_mq_message message;
+</code></span><span class="line" id="L392"><a href="#L392" tabindex="-1" data-n="392" aria-label="第 392 行"></a><code>        rc = user_copy_in(task_current_space(), &amp;message, pointer, sizeof(message));
+</code></span><span class="line" id="L393"><a href="#L393" tabindex="-1" data-n="393" aria-label="第 393 行"></a><code>        return rc ? rc : send(owner, id, &amp;message);
+</code></span><span class="line" id="L394"><a href="#L394" tabindex="-1" data-n="394" aria-label="第 394 行"></a><code>    }
+</code></span><span class="line" id="L395"><a href="#L395" tabindex="-1" data-n="395" aria-label="第 395 行"></a><code>    default:
+</code></span><span class="line" id="L396"><a href="#L396" tabindex="-1" data-n="396" aria-label="第 396 行"></a><code>        return -OSLAB_ENOSYS;
+</code></span><span class="line" id="L397"><a href="#L397" tabindex="-1" data-n="397" aria-label="第 397 行"></a><code>    }
+</code></span><span class="line" id="L398"><a href="#L398" tabindex="-1" data-n="398" aria-label="第 398 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

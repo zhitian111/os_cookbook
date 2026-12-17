@@ -1,0 +1,687 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/input/src/input_dma.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('input__dma_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">input_dma.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>将输入设备的两条队列接入内核已有的 DMA 回调表。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;<a class="el" href="graphics_8h_source.html">oslab/graphics.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="input_8h_source.html">oslab/input.h</a>&gt;</code><br />
+</div>
+<p><a href="input__dma_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:ac065c3fb05cef41e4ddaa9a10a92d3d6" id="r_ac065c3fb05cef41e4ddaa9a10a92d3d6"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#ac065c3fb05cef41e4ddaa9a10a92d3d6">allocate</a> (void *ctx, size_t bytes, size_t alignment, struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *out)</td></tr>
+<tr class="memdesc:ac065c3fb05cef41e4ddaa9a10a92d3d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">为输入队列借用内核已有的 DMA 分配服务。每个实例保存两份原始租约。  <br /></td></tr>
+<tr class="memitem:a649d8713700977f02782bc4c2ba5edef" id="r_a649d8713700977f02782bc4c2ba5edef"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a649d8713700977f02782bc4c2ba5edef">pin</a> (void *ctx, struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view)</td></tr>
+<tr class="memdesc:a649d8713700977f02782bc4c2ba5edef"><td class="mdescLeft">&#160;</td><td class="mdescRight">固定一次队列内存，使设备使用期间页和映射保持有效。  <br /></td></tr>
+<tr class="memitem:a6935691405259ff42687024c41fad20e" id="r_a6935691405259ff42687024c41fad20e"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#a6935691405259ff42687024c41fad20e">unpin</a> (void *ctx, struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view)</td></tr>
+<tr class="memdesc:a6935691405259ff42687024c41fad20e"><td class="mdescLeft">&#160;</td><td class="mdescRight">结束一次成功的固定。调用者须先确认设备已停止访问这条队列。  <br /></td></tr>
+<tr class="memitem:a9d464781e3c357d5a9b975bb9af55fc7" id="r_a9d464781e3c357d5a9b975bb9af55fc7"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a9d464781e3c357d5a9b975bb9af55fc7">gpa</a> (void *ctx, const struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view, size_t offset, size_t bytes, uint64_t *out)</td></tr>
+<tr class="memdesc:a9d464781e3c357d5a9b975bb9af55fc7"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查一段队列内存是否在租约范围内，并取得设备可用的物理地址。  <br /></td></tr>
+<tr class="memitem:ab414cf0e199da07db53e4349c7243c54" id="r_ab414cf0e199da07db53e4349c7243c54"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#ab414cf0e199da07db53e4349c7243c54">release</a> (void *ctx, struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view)</td></tr>
+<tr class="memdesc:ab414cf0e199da07db53e4349c7243c54"><td class="mdescLeft">&#160;</td><td class="mdescRight">归还已经结束设备访问的队列内存。  <br /></td></tr>
+<tr class="memitem:a51a44e0a5bd31dbf9199b35578c27c26" id="r_a51a44e0a5bd31dbf9199b35578c27c26"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#a51a44e0a5bd31dbf9199b35578c27c26">sync_device</a> (void *ctx, const struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *p, size_t offset, size_t bytes)</td></tr>
+<tr class="memdesc:a51a44e0a5bd31dbf9199b35578c27c26"><td class="mdescLeft">&#160;</td><td class="mdescRight">向设备发布可用缓冲之前，约束 CPU 对共享内存的访问顺序。  <br /></td></tr>
+<tr class="memitem:a16c6e8b1eb8842c9e7aaff3793d88484" id="r_a16c6e8b1eb8842c9e7aaff3793d88484"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#a16c6e8b1eb8842c9e7aaff3793d88484">sync_cpu</a> (void *ctx, const struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *p, size_t offset, size_t bytes)</td></tr>
+<tr class="memdesc:a16c6e8b1eb8842c9e7aaff3793d88484"><td class="mdescLeft">&#160;</td><td class="mdescRight">在 CPU 消费设备写入的数据时建立读屏障。  <br /></td></tr>
+<tr class="memitem:adcf2877bf91f23f80a13855a3fbe8f4b" id="r_adcf2877bf91f23f80a13855a3fbe8f4b"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a> (void *ctx)</td></tr>
+<tr class="memdesc:adcf2877bf91f23f80a13855a3fbe8f4b"><td class="mdescLeft">&#160;</td><td class="mdescRight">轮询设备状态时执行一次平台等待提示，具体等待方式由共享 DMA 服务决定。  <br /></td></tr>
+<tr class="memitem:a5dfdbd02ade97186efdd661fe90741e4" id="r_a5dfdbd02ade97186efdd661fe90741e4"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a> (struct <a class="el" href="structoslab__input.html">oslab_input</a> *input, volatile uint32_t *registers, uint16_t source)</td></tr>
+<tr class="memdesc:a5dfdbd02ade97186efdd661fe90741e4"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。  <br /></td></tr>
+<tr class="memitem:a2418958f00e041793cca14c1fdd78900" id="r_a2418958f00e041793cca14c1fdd78900"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a2418958f00e041793cca14c1fdd78900">oslab_input_stop</a> (struct <a class="el" href="structoslab__input.html">oslab_input</a> *input)</td></tr>
+<tr class="memdesc:a2418958f00e041793cca14c1fdd78900"><td class="mdescLeft">&#160;</td><td class="mdescRight">确认设备和两条队列复位后收回资源，允许在启动失败后重试清理。  <br /></td></tr>
+<tr class="memitem:ac0272f72af06f7bbe910d25008163a23" id="r_ac0272f72af06f7bbe910d25008163a23"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a> (struct <a class="el" href="structoslab__input.html">oslab_input</a> *input, struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *events)</td></tr>
+<tr class="memdesc:ac0272f72af06f7bbe910d25008163a23"><td class="mdescLeft">&#160;</td><td class="mdescRight">非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:ae33094f983207bc78adb462ea0d76cfb" id="r_ae33094f983207bc78adb462ea0d76cfb"><td class="memItemLeft">static const struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a>&#160;</td><td class="memItemRight"><a class="el" href="#ae33094f983207bc78adb462ea0d76cfb">shared</a></td></tr>
+<tr class="memdesc:ae33094f983207bc78adb462ea0d76cfb"><td class="mdescLeft">&#160;</td><td class="mdescRight">整个运行期共用的输入 DMA 回调表。具体设备的两份租约和上下文由传入的实例区分。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>将输入设备的两条队列接入内核已有的 DMA 回调表。 </p>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="ac065c3fb05cef41e4ddaa9a10a92d3d6" name="ac065c3fb05cef41e4ddaa9a10a92d3d6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac065c3fb05cef41e4ddaa9a10a92d3d6">&#9670;&#160;</a></span>allocate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool allocate </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>alignment</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>为输入队列借用内核已有的 DMA 分配服务。每个实例保存两份原始租约。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>当前输入实例，在租约归还前须保持地址不变。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>请求的可用字节数。 </td></tr>
+    <tr><td class="paramname">alignment</td><td>按字节计的起点对齐要求。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功时写入输入驱动能识别的租约视图，失败时不改。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 true。两个槽都已占用或内核分配失败返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9d464781e3c357d5a9b975bb9af55fc7" name="a9d464781e3c357d5a9b975bb9af55fc7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d464781e3c357d5a9b975bb9af55fc7">&#9670;&#160;</a></span>gpa()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool gpa </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>view</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>offset</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>检查一段队列内存是否在租约范围内，并取得设备可用的物理地址。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>当前输入实例。 </td></tr>
+    <tr><td class="paramname">view</td><td>仍然有效的输入租约。 </td></tr>
+    <tr><td class="paramname">offset</td><td>从租约起点算起的字节偏移。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>设备将访问的字节数。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功时接收区间起点的 guest 物理地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>原样返回内核地址转换结果，无法覆盖整个区间时返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00065">65</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac0272f72af06f7bbe910d25008163a23" name="ac0272f72af06f7bbe910d25008163a23"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac0272f72af06f7bbe910d25008163a23">&#9670;&#160;</a></span>oslab_input_poll()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t oslab_input_poll </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input.html">oslab_input</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *</td>          <td class="paramname"><span class="paramname"><em>events</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>成功启动、仍在原地址的输入实例。 </td></tr>
+    <tr><td class="paramname">events</td><td>持续保存完整更新和当前未完成更新的队列。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>返回本次取得的原始事件数，范围为 0 到 32。空指针、无数据或驱动停止读取时可返回 0。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00187">187</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5dfdbd02ade97186efdd661fe90741e4" name="a5dfdbd02ade97186efdd661fe90741e4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5dfdbd02ade97186efdd661fe90741e4">&#9670;&#160;</a></span>oslab_input_start()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_input_start </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input.html">oslab_input</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint16_t</td>          <td class="paramname"><span class="paramname"><em>source</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>首次使用前清零，启动后直到成功停止须始终保留在原地址。 </td></tr>
+    <tr><td class="paramname">registers</td><td>设备独占的 4096 字节寄存器窗口，按 4 字节对齐并保持映射。 </td></tr>
+    <tr><td class="paramname">source</td><td>键盘传 1，指针设备传 2。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 true。参数、能力、回调或初始化检查失败返回 false。若 ops 仍非空，保留实例并重试停止。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00143">143</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2418958f00e041793cca14c1fdd78900" name="a2418958f00e041793cca14c1fdd78900"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2418958f00e041793cca14c1fdd78900">&#9670;&#160;</a></span>oslab_input_stop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_input_stop </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input.html">oslab_input</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>确认设备和两条队列复位后收回资源，允许在启动失败后重试清理。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>启动时的原实例，寄存器和回调须保持有效。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功或已停止返回 true，空指针或清理失败返回 false，失败时保留剩余资源。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00169">169</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a649d8713700977f02782bc4c2ba5edef" name="a649d8713700977f02782bc4c2ba5edef"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a649d8713700977f02782bc4c2ba5edef">&#9670;&#160;</a></span>pin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool pin </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>view</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>固定一次队列内存，使设备使用期间页和映射保持有效。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>保存内核 DMA 服务的输入实例。 </td></tr>
+    <tr><td class="paramname">view</td><td>由本实例分配的输入租约视图。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>内核成功固定时返回 true，此后须配对一次 unpin。失败返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00038">38</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adcf2877bf91f23f80a13855a3fbe8f4b" name="adcf2877bf91f23f80a13855a3fbe8f4b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adcf2877bf91f23f80a13855a3fbe8f4b">&#9670;&#160;</a></span>poll_yield()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void poll_yield </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>轮询设备状态时执行一次平台等待提示，具体等待方式由共享 DMA 服务决定。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>当前输入实例，回调时传回与服务配套的内核上下文。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00125">125</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab414cf0e199da07db53e4349c7243c54" name="ab414cf0e199da07db53e4349c7243c54"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab414cf0e199da07db53e4349c7243c54">&#9670;&#160;</a></span>release()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool release </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>view</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>归还已经结束设备访问的队列内存。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>当初分配这块内存的输入实例。 </td></tr>
+    <tr><td class="paramname">view</td><td>未固定或已解除固定的输入租约视图，成功时和原始租约一起清空。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>内核收回成功返回 true，失败返回 false，保留凭据供稍后重试。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00078">78</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a16c6e8b1eb8842c9e7aaff3793d88484" name="a16c6e8b1eb8842c9e7aaff3793d88484"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a16c6e8b1eb8842c9e7aaff3793d88484">&#9670;&#160;</a></span>sync_cpu()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void sync_cpu </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>offset</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>在 CPU 消费设备写入的数据时建立读屏障。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>输入实例，屏障本身不读取实例状态。 </td></tr>
+    <tr><td class="paramname">p</td><td>设备刚写入的队列租约。 </td></tr>
+    <tr><td class="paramname">offset</td><td>相对租约起点的字节偏移。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>准备读取的区间字节数。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00112">112</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a51a44e0a5bd31dbf9199b35578c27c26" name="a51a44e0a5bd31dbf9199b35578c27c26"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51a44e0a5bd31dbf9199b35578c27c26">&#9670;&#160;</a></span>sync_device()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void sync_device </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>offset</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>向设备发布可用缓冲之前，约束 CPU 对共享内存的访问顺序。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>输入实例，固定平台的屏障无需读取实例状态。 </td></tr>
+    <tr><td class="paramname">p</td><td>涉及本次交接的队列租约。 </td></tr>
+    <tr><td class="paramname">offset</td><td>相对租约起点的字节偏移。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>要交给设备的区间字节数。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00096">96</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6935691405259ff42687024c41fad20e" name="a6935691405259ff42687024c41fad20e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6935691405259ff42687024c41fad20e">&#9670;&#160;</a></span>unpin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void unpin </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>view</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>结束一次成功的固定。调用者须先确认设备已停止访问这条队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>当前输入实例。 </td></tr>
+    <tr><td class="paramname">view</td><td>曾在本实例上成功固定且尚未解除固定的视图。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00050">50</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">变量说明</h2>
+<a id="ae33094f983207bc78adb462ea0d76cfb" name="ae33094f983207bc78adb462ea0d76cfb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae33094f983207bc78adb462ea0d76cfb">&#9670;&#160;</a></span>shared</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a> shared</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<b>初始值:</b><div class="fragment"><div class="line">                                       = {</div>
+<div class="line">    <a class="code hl_function" href="#ac065c3fb05cef41e4ddaa9a10a92d3d6">allocate</a>, <a class="code hl_function" href="#a649d8713700977f02782bc4c2ba5edef">pin</a>, <a class="code hl_function" href="#a6935691405259ff42687024c41fad20e">unpin</a>, <a class="code hl_function" href="#a9d464781e3c357d5a9b975bb9af55fc7">gpa</a>, <a class="code hl_function" href="#a51a44e0a5bd31dbf9199b35578c27c26">sync_device</a>, <a class="code hl_function" href="#a16c6e8b1eb8842c9e7aaff3793d88484">sync_cpu</a>, <a class="code hl_function" href="#ab414cf0e199da07db53e4349c7243c54">release</a>, <a class="code hl_function" href="#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a></div>
+<div class="line">}</div>
+<div class="ttc" id="ainput__dma_8c_html_a16c6e8b1eb8842c9e7aaff3793d88484"><div class="ttname"><a href="#a16c6e8b1eb8842c9e7aaff3793d88484">sync_cpu</a></div><div class="ttdeci">static void sync_cpu(void *ctx, const struct oslab_vinput_lease *p, size_t offset, size_t bytes)</div><div class="ttdoc">在 CPU 消费设备写入的数据时建立读屏障。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00112">input_dma.c:112</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a51a44e0a5bd31dbf9199b35578c27c26"><div class="ttname"><a href="#a51a44e0a5bd31dbf9199b35578c27c26">sync_device</a></div><div class="ttdeci">static void sync_device(void *ctx, const struct oslab_vinput_lease *p, size_t offset, size_t bytes)</div><div class="ttdoc">向设备发布可用缓冲之前，约束 CPU 对共享内存的访问顺序。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00096">input_dma.c:96</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a649d8713700977f02782bc4c2ba5edef"><div class="ttname"><a href="#a649d8713700977f02782bc4c2ba5edef">pin</a></div><div class="ttdeci">static bool pin(void *ctx, struct oslab_vinput_lease *view)</div><div class="ttdoc">固定一次队列内存，使设备使用期间页和映射保持有效。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00038">input_dma.c:38</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a6935691405259ff42687024c41fad20e"><div class="ttname"><a href="#a6935691405259ff42687024c41fad20e">unpin</a></div><div class="ttdeci">static void unpin(void *ctx, struct oslab_vinput_lease *view)</div><div class="ttdoc">结束一次成功的固定。调用者须先确认设备已停止访问这条队列。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00050">input_dma.c:50</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a9d464781e3c357d5a9b975bb9af55fc7"><div class="ttname"><a href="#a9d464781e3c357d5a9b975bb9af55fc7">gpa</a></div><div class="ttdeci">static bool gpa(void *ctx, const struct oslab_vinput_lease *view, size_t offset, size_t bytes, uint64_t *out)</div><div class="ttdoc">检查一段队列内存是否在租约范围内，并取得设备可用的物理地址。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00065">input_dma.c:65</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_ab414cf0e199da07db53e4349c7243c54"><div class="ttname"><a href="#ab414cf0e199da07db53e4349c7243c54">release</a></div><div class="ttdeci">static bool release(void *ctx, struct oslab_vinput_lease *view)</div><div class="ttdoc">归还已经结束设备访问的队列内存。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00078">input_dma.c:78</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_ac065c3fb05cef41e4ddaa9a10a92d3d6"><div class="ttname"><a href="#ac065c3fb05cef41e4ddaa9a10a92d3d6">allocate</a></div><div class="ttdeci">static bool allocate(void *ctx, size_t bytes, size_t alignment, struct oslab_vinput_lease *out)</div><div class="ttdoc">为输入队列借用内核已有的 DMA 分配服务。每个实例保存两份原始租约。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00016">input_dma.c:16</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_adcf2877bf91f23f80a13855a3fbe8f4b"><div class="ttname"><a href="#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a></div><div class="ttdeci">static void poll_yield(void *ctx)</div><div class="ttdoc">轮询设备状态时执行一次平台等待提示，具体等待方式由共享 DMA 服务决定。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00125">input_dma.c:125</a></div></div>
+</div><!-- fragment -->
+<p>整个运行期共用的输入 DMA 回调表。具体设备的两份租约和上下文由传入的实例区分。 </p>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00132">132</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_c05e9d5056edb62c79e4873c1da29f64.html">input</a></li><li class="navelem"><a href="dir_5f872a014ed39a555948f03f9d21a2c8.html">src</a></li><li class="navelem"><a href="input__dma_8c.html">input_dma.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

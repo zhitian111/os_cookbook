@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab9 / user_copy.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验九　删掉 notes 以后</a> / lab9</div>
+  <div class="headline"><h1>user_copy.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab9-mount/user_copy.c.html">上一步 lab9-mount</a><a class="" href="../lab10/user_copy.c.html">下一步 lab10</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 把用户虚拟地址翻成物理地址，再用内核的常驻映射复制。无需临时切换 satp。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>#include &quot;memory.h&quot;
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>/**
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code> * @brief 逐页确认整段用户地址可访问，只查页表和归属，不读写数据。
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code> * @param space 解释虚拟地址的空间，可以不是当前根。
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code> * @param va 首字节的用户虚拟地址，可以有页内偏移。
+</code></span><span class="line  comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code> * @param length 字节数。为 0 时无需检查空间和地址。
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code> * @param to_user 为 true 要求每页有 U、W，反向读取要求 U、R。
+</code></span><span class="line  comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code> * @return 通过返回 0。末端回绕返回 -75，越界、缺页、权限或归属不符返回 -14。
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code> */
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>int user_validate(Space *space, uint64_t va, uint64_t length, bool to_user) {
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>    if (length == 0)
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>        return 0;
+</code></span><span class="line  comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    /* end 指向最后一个字节之后。先判断加法溢出，避免回绕后误判为短区间。 */
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    uint64_t end;
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    if (__builtin_add_overflow(va, length, &amp;end))
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>        return -75;
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>    if (space == NULL || va &lt; USER_LOW || end &gt; USER_HIGH)
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>        return -14;
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    uint64_t required = to_user ? OSLAB_MEM_WRITE : OSLAB_MEM_READ;
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>    /* 首地址向下取整，逐次查到页首物理地址。end 恰好在页首时不多查一页。 */
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>    for (uint64_t address = va &amp; ~UINT64_C(4095); address &lt; end; address += PAGE_BYTES) {
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>        struct oslab_mapping mapping;
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>        if (space_lookup(space, address, &amp;mapping) != 0 ||
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>            !(mapping.permissions &amp; OSLAB_MEM_USER) || !(mapping.permissions &amp; required) ||
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>            !physical_owned(mapping.physical, user_owner(space)))
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>            return -14;
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>    }
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>    return 0;
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>}
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>/**
+</code></span><span class="line  comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code> * @brief 先检查整个区间，再按用户页边界拆成若干次内核复制。
+</code></span><span class="line  comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code> * @param space 用户缓冲区所属的空间，复制期间须保持映射稳定。
+</code></span><span class="line  comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code> * @param va 用户缓冲区的起始虚拟地址。
+</code></span><span class="line  comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code> * @param buffer 内核一侧的连续缓冲区，按方向可读或可写，不能与用户数据重叠。
+</code></span><span class="line  comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code> * @param length 复制的字节数，传 0 不访问两端。
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code> * @param to_user 为 true 从 buffer 写向用户，为 false 从用户读到 buffer。
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code> * @return 成功返回 0。验证失败返回原错误，验证后翻译意外失效返回 -5。
+</code></span><span class="line  comment" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code> */
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>static int user_copy(Space *space, uint64_t va, void *buffer, size_t length, bool to_user) {
+</code></span><span class="line  comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>    /* 单 hart 上本次内核调用不让出处理器，时钟处理函数也不会改变映射。
+</code></span><span class="line  comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>     * 因此能把整段检查放在复制循环外，避免最后一页出错时已经改动前几页。 */
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    int rc = user_validate(space, va, length, to_user);
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    if (rc != 0)
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>        return rc;
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    size_t done = 0;
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>    while (done &lt; length) {
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>        struct oslab_mapping mapping;
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>        if (space_lookup(space, va + done, &amp;mapping) != 0)
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>            return -5;
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>
+</code></span><span class="line  comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>        /* 从 0x20ffe 开始复制四字节，第一轮只能复制两个。下一个虚拟页要重新查表。 */
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>        size_t offset = mapping.physical % PAGE_BYTES;
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>        size_t n = PAGE_BYTES - offset;
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>        if (n &gt; length - done)
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>            n = length - done;
+</code></span><span class="line  comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>        /* kernel_ptr 只收物理页首。减去偏移取得高半区指针，复制时再加回偏移。 */
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        uint8_t *page = kernel_ptr(mapping.physical - offset);
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>        uint8_t *other = (uint8_t *)buffer + done;
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>        if (to_user)
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>            memcpy(page + offset, other, n);
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>        else
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>            memcpy(other, page + offset, n);
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>        done += n;
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>    }
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>    return 0;
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>}
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>
+</code></span><span class="line  comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>/**
+</code></span><span class="line  comment" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code> * @brief 按用户读权限把数据取到内核，允许跨页。
+</code></span><span class="line  comment" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code> * @param space 源地址空间。
+</code></span><span class="line  comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code> * @param dst 内核独占的可写区，至少容纳 length 字节，不能与源重叠。
+</code></span><span class="line  comment" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code> * @param va 源的用户虚拟地址。
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code> * @param length 字节数，传 0 不访问数据。
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code> * @return 成功返回 0。用户范围验证失败返回负错误码，保留整个目的区。
+</code></span><span class="line  comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code> */
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>int user_copy_in(Space *space, void *dst, uint64_t va, size_t length) {
+</code></span><span class="line  comment" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    /* false 表示读用户页，目标 dst 位于内核中，权限检查落在源区间。 */
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    return user_copy(space, va, dst, length, false);
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>}
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>
+</code></span><span class="line  comment" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>/**
+</code></span><span class="line  comment" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code> * @brief 按用户写权限把内核数据送到用户空间。
+</code></span><span class="line  comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code> * @param space 目的地址空间。
+</code></span><span class="line  comment" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code> * @param va 目的用户虚拟地址。
+</code></span><span class="line  comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code> * @param src 内核中可读的 length 个字节，不能与目的区重叠。
+</code></span><span class="line  comment" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code> * @param length 字节数，传 0 不访问数据。
+</code></span><span class="line  comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code> * @return 成功返回 0。用户范围验证失败返回负错误码，不写入任何用户页。
+</code></span><span class="line  comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code> */
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>int user_copy_out(Space *space, uint64_t va, const void *src, size_t length) {
+</code></span><span class="line  comment" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    /* 共用的入口用 void * 表示两个方向。传 true 只会读 src。 */
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    return user_copy(space, va, (void *)src, length, true);
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>}
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>
+</code></span><span class="line  comment" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>/**
+</code></span><span class="line  comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code> * @brief 检查接口参数，把内部复制结果换成有符号字节数。
+</code></span><span class="line  comment" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code> * @param handle 有效空间句柄，长度为零也需提供。
+</code></span><span class="line  comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code> * @param buffer 内核一侧的缓冲区，仅空复制时允许 NULL。
+</code></span><span class="line  comment" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code> * @param va 用户一侧的首字节虚拟地址。
+</code></span><span class="line  comment" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code> * @param length 字节数，上限为 INT64_MAX。
+</code></span><span class="line  comment" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code> * @param to_user 为 true 时只读 buffer，为 false 时写入 buffer。
+</code></span><span class="line  comment" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code> * @return 成功返回 length。空指针不合法返回 -22，长度溢出返回 -75，其余错误来自 user_copy。
+</code></span><span class="line  comment" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code> */
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>static int64_t public_copy(void *handle, void *buffer, uint64_t va, uint64_t length,
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>                           bool to_user) {
+</code></span><span class="line" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>    if (handle == NULL)
+</code></span><span class="line" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>        return -22;
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>    if (length == 0)
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>        return 0;
+</code></span><span class="line  comment" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>    /* 成功值要能放进 int64_t，避免把很大的正长度当作负错误码返回。 */
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>    if (length &gt; INT64_MAX)
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>        return -75;
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>    if (buffer == NULL)
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>        return -22;
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>    int rc = user_copy(handle, va, buffer, (size_t)length, to_user);
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>    return rc == 0 ? (int64_t)length : rc;
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>}
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>
+</code></span><span class="line  comment" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>/**
+</code></span><span class="line  comment" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code> * @brief 从用户空间读出数据，整段检查通过后再写内核。
+</code></span><span class="line  comment" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code> * @param handle 源空间的非空句柄。
+</code></span><span class="line  comment" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code> * @param out 可独占写入 length 字节的内核缓冲区，不与源重叠。
+</code></span><span class="line  comment" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code> * @param va 用户起始虚拟地址，覆盖的每一页都要有 U、R。
+</code></span><span class="line  comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code> * @param length 字节数，为 0 时不访问 va 和 out。
+</code></span><span class="line  comment" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code> * @return 成功返回字节数。参数无效返回 -22，溢出返回 -75，用户访问不合法返回 -14。
+</code></span><span class="line  comment" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code> */
+</code></span><span class="line" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>int64_t oslab_space_copy_in(void *handle, void *out, uint64_t va, uint64_t length) {
+</code></span><span class="line  comment" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>    /* 由内核接收字节，false 让公共路径按用户可读权限逐页检查。 */
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>    return public_copy(handle, out, va, length, false);
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>}
+</code></span><span class="line" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>
+</code></span><span class="line  comment" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>/**
+</code></span><span class="line  comment" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code> * @brief 把内核数据写给用户，末页不可写时连第一页也不动。
+</code></span><span class="line  comment" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code> * @param handle 目的空间的非空句柄。
+</code></span><span class="line  comment" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code> * @param va 用户起始虚拟地址，覆盖的每一页都要有 U、W。
+</code></span><span class="line  comment" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code> * @param source 可读 length 字节的内核缓冲区，不与目的区重叠。
+</code></span><span class="line  comment" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code> * @param length 字节数，为 0 时不访问 va 和 source。
+</code></span><span class="line  comment" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code> * @return 成功返回字节数。参数无效返回 -22，溢出返回 -75，用户访问不合法返回 -14。
+</code></span><span class="line  comment" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code> */
+</code></span><span class="line" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>int64_t oslab_space_copy_out(void *handle, uint64_t va, const void *source, uint64_t length) {
+</code></span><span class="line  comment" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>    /* true 让复制沿内核到用户的方向进行。统一形参去掉了 const，实际不会写 source。 */
+</code></span><span class="line" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>    return public_copy(handle, (void *)source, va, length, true);
+</code></span><span class="line" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

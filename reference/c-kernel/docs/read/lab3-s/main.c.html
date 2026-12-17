@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab3-s / main.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验三　时钟中断从哪里返回</a> / lab3-s</div>
+  <div class="headline"><h1>main.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab2 比较　<span class="more">+23</span> <span class="less">−67</span></span><nav aria-label="相邻版本"><a class="" href="../lab2/main.c.html">上一步 lab2</a><a class="" href="../lab4-pages/main.c.html">下一步 lab4-pages</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line del comment" id="old2"><a href="#old2" tabindex="-1" data-n="2" aria-label="删除第 2 行"></a><code> * @brief 传入 7 和 9，分别看看外部函数调用了几次我们的回调。
+</code></span><span class="line ins comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="新增第 2 行"></a><code> * @brief 在 S 态打断一个循环三次。开中断前先装好陷阱入口。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &quot;kernel.h&quot;
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line far comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/** @brief 按内存顺序把一段字节送到串口。
+</code></span><span class="line far comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code> * @param bytes 至少有 length 字节可读的缓冲区，遇到零字节仍继续。
+</code></span><span class="line far comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code> * @param length 要发送的字节数，传 0 时不读取缓冲区。
+</code></span><span class="line far comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code> */
+</code></span><span class="line far" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>void uart_write(const void *bytes, size_t length) {
+</code></span><span class="line far comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>    /* 用字节指针前进，循环次数由长度决定，内容无需以零结尾。 */
+</code></span><span class="line far" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>    const uint8_t *p = bytes;
+</code></span><span class="line far" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>    for (size_t i = 0; i &lt; length; i++)
+</code></span><span class="line far" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>        oslab_uart_put(p[i]);
+</code></span><span class="line far" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>}
+</code></span><span class="line far" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>
+</code></span><span class="line far comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>/** @brief 轮询发送保持寄存器，有位置后放入一个字节。
+</code></span><span class="line far comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code> * @param byte 原样写给设备的 8 位值。返回时线路上可能仍在发送前一个字节。
+</code></span><span class="line far comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code> */
+</code></span><span class="line far" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>void oslab_uart_put(uint8_t byte) {
+</code></span><span class="line far" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    volatile uint8_t *uart = (volatile uint8_t *)(uintptr_t)OSLAB_UART0_BASE;
+</code></span><span class="line far comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    /* 偏移 5 是线路状态寄存器。第 5 位为 1，允许再写一个字节。 */
+</code></span><span class="line far" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>    while ((uart[5] &amp; 0x20) == 0)
+</code></span><span class="line far" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>        __asm__ volatile(&quot;nop&quot;);
+</code></span><span class="line far" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>    uart[0] = byte;
+</code></span><span class="line far" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>}
+</code></span><span class="line far" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>
+</code></span><span class="line far comment" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>/** @brief 查询一次线路状态，有数据才读接收寄存器。
+</code></span><span class="line far comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code> * @return 取出的字节值为 0 至 255。没有新字节时返回 -1，不在这里等待。
+</code></span><span class="line far comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code> */
+</code></span><span class="line far" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>int32_t oslab_uart_try_get(void) {
+</code></span><span class="line far" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    volatile uint8_t *uart = (volatile uint8_t *)(uintptr_t)OSLAB_UART0_BASE;
+</code></span><span class="line far comment" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    /* 第 0 位为 1 才读偏移 0。读一次就取走一个字节。 */
+</code></span><span class="line far" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    return (uart[5] &amp; 1) != 0 ? (int32_t)uart[0] : -1;
+</code></span><span class="line far" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>}
+</code></span><span class="line far" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>
+</code></span><span class="line far comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>/** @brief 阻塞到保持寄存器和移位寄存器都空。最后几位抵达线路之前不能请求关机。 */
+</code></span><span class="line far" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>void oslab_uart_flush(void) {
+</code></span><span class="line far" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>    volatile uint8_t *uart = (volatile uint8_t *)(uintptr_t)OSLAB_UART0_BASE;
+</code></span><span class="line far comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    /* 线路状态第 6 位表示最后一个字节已经送完，单看第 5 位会提前返回。 */
+</code></span><span class="line far" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    while ((uart[5] &amp; 0x40) == 0)
+</code></span><span class="line far" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>        __asm__ volatile(&quot;nop&quot;);
+</code></span><span class="line far" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>}
+</code></span><span class="line far" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>
+</code></span><span class="line far comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>/** @brief 关中断，等串口排空，再请求固件正常关机。即使固件意外返回也不再执行实验代码。 */
+</code></span><span class="line far" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>_Noreturn void kernel_shutdown(void) {
+</code></span><span class="line far comment" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    /* 停止接收新的中断，防止刚刚排空串口又有中断处理函数输出。 */
+</code></span><span class="line far" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    irq_off();
+</code></span><span class="line far" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    oslab_uart_flush();
+</code></span><span class="line far" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    (void)oslab_sbi_system_reset(0, 0);
+</code></span><span class="line far" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>    for (;;)
+</code></span><span class="line far" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>        __asm__ volatile(&quot;wfi&quot;);
+</code></span><span class="line far" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>}
+</code></span><span class="line far" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>
+</code></span><span class="line far comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>/** @brief 打印不可恢复的错误并关机。
+</code></span><span class="line far comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code> * @param message 以零结尾的原因说明，打印结束前必须一直可读。
+</code></span><span class="line far comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code> */
+</code></span><span class="line far" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>_Noreturn void kernel_fail(const char *message) {
+</code></span><span class="line far comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>    /* 把原因放在关机前打印，kernel_shutdown 会等这行文字全部送完。 */
+</code></span><span class="line far" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>    oslab_printf(&quot;[C阶段参考] 内核错误：%s\n&quot;, message);
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    kernel_shutdown();
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>}
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>
+</code></span><span class="line del comment" id="old65"><a href="#old65" tabindex="-1" data-n="65" aria-label="删除第 65 行"></a><code>/** @brief 调用另一个编译单元里的加法。
+</code></span><span class="line del comment" id="old66"><a href="#old66" tabindex="-1" data-n="66" aria-label="删除第 66 行"></a><code> * @param value 原始输入，本例用 7 和 9。
+</code></span><span class="line del comment" id="old67"><a href="#old67" tabindex="-1" data-n="67" aria-label="删除第 67 行"></a><code> * @return value 加 5。
+</code></span><span class="line del comment" id="old68"><a href="#old68" tabindex="-1" data-n="68" aria-label="删除第 68 行"></a><code> */
+</code></span><span class="line del" id="old69"><a href="#old69" tabindex="-1" data-n="69" aria-label="删除第 69 行"></a><code>extern uint64_t oslab_linking_external_add(uint64_t value);
+</code></span><span class="line del" id="old70"><a href="#old70" tabindex="-1" data-n="70" aria-label="删除第 70 行"></a><code>
+</code></span><span class="line del comment" id="old71"><a href="#old71" tabindex="-1" data-n="71" aria-label="删除第 71 行"></a><code>/** @brief 让库函数反过来调用内核提供的函数。
+</code></span><span class="line del comment" id="old72"><a href="#old72" tabindex="-1" data-n="72" aria-label="删除第 72 行"></a><code> * @param value 传给库的原始值。
+</code></span><span class="line del comment" id="old73"><a href="#old73" tabindex="-1" data-n="73" aria-label="删除第 73 行"></a><code> * @param callback 接收 value 加 1 的函数，必须可调用并返回一个 64 位无符号数。
+</code></span><span class="line del comment" id="old74"><a href="#old74" tabindex="-1" data-n="74" aria-label="删除第 74 行"></a><code> * @return 回调的返回值再加 2。
+</code></span><span class="line del comment" id="old75"><a href="#old75" tabindex="-1" data-n="75" aria-label="删除第 75 行"></a><code> */
+</code></span><span class="line del" id="old76"><a href="#old76" tabindex="-1" data-n="76" aria-label="删除第 76 行"></a><code>extern uint64_t oslab_linking_external_callback(uint64_t value, uint64_t (*callback)(uint64_t));
+</code></span><span class="line del" id="old77"><a href="#old77" tabindex="-1" data-n="77" aria-label="删除第 77 行"></a><code>
+</code></span><span class="line del comment" id="old78"><a href="#old78" tabindex="-1" data-n="78" aria-label="删除第 78 行"></a><code>/** @brief 本次输入实际触发的回调次数。每次调用外部函数前清零。 */
+</code></span><span class="line del" id="old79"><a href="#old79" tabindex="-1" data-n="79" aria-label="删除第 79 行"></a><code>static unsigned calls;
+</code></span><span class="line del" id="old80"><a href="#old80" tabindex="-1" data-n="80" aria-label="删除第 80 行"></a><code>
+</code></span><span class="line del comment" id="old81"><a href="#old81" tabindex="-1" data-n="81" aria-label="删除第 81 行"></a><code>/** @brief 记下一次回调并计算乘积。
+</code></span><span class="line del comment" id="old82"><a href="#old82" tabindex="-1" data-n="82" aria-label="删除第 82 行"></a><code> * @param x 外部函数已经加过 1 的值。
+</code></span><span class="line del comment" id="old83"><a href="#old83" tabindex="-1" data-n="83" aria-label="删除第 83 行"></a><code> * @return x 的三倍，外部函数还会对这个结果加 2。
+</code></span><span class="line del comment" id="old84"><a href="#old84" tabindex="-1" data-n="84" aria-label="删除第 84 行"></a><code> */
+</code></span><span class="line del" id="old85"><a href="#old85" tabindex="-1" data-n="85" aria-label="删除第 85 行"></a><code>static uint64_t triple(uint64_t x) {
+</code></span><span class="line del comment" id="old86"><a href="#old86" tabindex="-1" data-n="86" aria-label="删除第 86 行"></a><code>    /* 库只负责加一和最后加二。在乘三的这一步计数，才能发现库重复调用回调。 */
+</code></span><span class="line del" id="old87"><a href="#old87" tabindex="-1" data-n="87" aria-label="删除第 87 行"></a><code>    ++calls;
+</code></span><span class="line del" id="old88"><a href="#old88" tabindex="-1" data-n="88" aria-label="删除第 88 行"></a><code>    return x * 3;
+</code></span><span class="line del" id="old89"><a href="#old89" tabindex="-1" data-n="89" aria-label="删除第 89 行"></a><code>}
+</code></span><span class="line del" id="old90"><a href="#old90" tabindex="-1" data-n="90" aria-label="删除第 90 行"></a><code>
+</code></span><span class="line del comment" id="old91"><a href="#old91" tabindex="-1" data-n="91" aria-label="删除第 91 行"></a><code>/** @brief 让同一输入走直接调用和回调两条路，同时核对返回值与调用次数。
+</code></span><span class="line del comment" id="old92"><a href="#old92" tabindex="-1" data-n="92" aria-label="删除第 92 行"></a><code> * @param x 传给两条路径的原始整数。本例选小数值便于心算。
+</code></span><span class="line del comment" id="old93"><a href="#old93" tabindex="-1" data-n="93" aria-label="删除第 93 行"></a><code> */
+</code></span><span class="line del" id="old94"><a href="#old94" tabindex="-1" data-n="94" aria-label="删除第 94 行"></a><code>static void try_input(uint64_t x) {
+</code></span><span class="line del comment" id="old95"><a href="#old95" tabindex="-1" data-n="95" aria-label="删除第 95 行"></a><code>    /* 每个输入单独计数，即使两次回调返回相同的值也能发现多调用。 */
+</code></span><span class="line del" id="old96"><a href="#old96" tabindex="-1" data-n="96" aria-label="删除第 96 行"></a><code>    calls = 0;
+</code></span><span class="line del" id="old97"><a href="#old97" tabindex="-1" data-n="97" aria-label="删除第 97 行"></a><code>    uint64_t direct = oslab_linking_external_add(x);
+</code></span><span class="line del" id="old98"><a href="#old98" tabindex="-1" data-n="98" aria-label="删除第 98 行"></a><code>    uint64_t back = oslab_linking_external_callback(x, triple);
+</code></span><span class="line del" id="old99"><a href="#old99" tabindex="-1" data-n="99" aria-label="删除第 99 行"></a><code>    oslab_printf(&quot;x=%u direct=%u callback=%u calls=%u\n&quot;, (unsigned)x, (unsigned)direct,
+</code></span><span class="line del" id="old100"><a href="#old100" tabindex="-1" data-n="100" aria-label="删除第 100 行"></a><code>                 (unsigned)back, calls);
+</code></span><span class="line del" id="old101"><a href="#old101" tabindex="-1" data-n="101" aria-label="删除第 101 行"></a><code>    if (direct != x + 5 || back != (x + 1) * 3 + 2 || calls != 1)
+</code></span><span class="line del" id="old102"><a href="#old102" tabindex="-1" data-n="102" aria-label="删除第 102 行"></a><code>        kernel_fail(&quot;检查回调的参数和次数&quot;);
+</code></span><span class="line del" id="old103"><a href="#old103" tabindex="-1" data-n="103" aria-label="删除第 103 行"></a><code>}
+</code></span><span class="line del" id="old104"><a href="#old104" tabindex="-1" data-n="104" aria-label="删除第 104 行"></a><code>
+</code></span><span class="line del comment" id="old105"><a href="#old105" tabindex="-1" data-n="105" aria-label="删除第 105 行"></a><code>/** @brief 分别试用外部函数、回调、固件时钟和内核堆，再进入本组测试。 */
+</code></span><span class="line ins comment" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="新增第 65 行"></a><code>/** @brief 只在 S 态观察三次时钟中断，结束时恢复原有的使能状态。 */
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>_Noreturn void oslab_main(void) {
+</code></span><span class="line del comment" id="old107"><a href="#old107" tabindex="-1" data-n="107" aria-label="删除第 107 行"></a><code>    /* 连续试两个输入可以发现回调写死了结果，或把上次的次数也算了进来。 */
+</code></span><span class="line del" id="old108"><a href="#old108" tabindex="-1" data-n="108" aria-label="删除第 108 行"></a><code>    try_input(7);
+</code></span><span class="line del" id="old109"><a href="#old109" tabindex="-1" data-n="109" aria-label="删除第 109 行"></a><code>    try_input(9);
+</code></span><span class="line del" id="old110"><a href="#old110" tabindex="-1" data-n="110" aria-label="删除第 110 行"></a><code>
+</code></span><span class="line del comment" id="old111"><a href="#old111" tabindex="-1" data-n="111" aria-label="删除第 111 行"></a><code>    /* 先确认 TIME 可用。约好一秒后的中断，随即把期限移到最大值。 */
+</code></span><span class="line del" id="old112"><a href="#old112" tabindex="-1" data-n="112" aria-label="删除第 112 行"></a><code>    OslabSbiRet time = oslab_sbi_base_probe_extension(0x54494d45);
+</code></span><span class="line del" id="old113"><a href="#old113" tabindex="-1" data-n="113" aria-label="删除第 113 行"></a><code>    if (time.error || !time.value)
+</code></span><span class="line del" id="old114"><a href="#old114" tabindex="-1" data-n="114" aria-label="删除第 114 行"></a><code>        kernel_fail(&quot;没有可用的 TIME 扩展&quot;);
+</code></span><span class="line del" id="old115"><a href="#old115" tabindex="-1" data-n="115" aria-label="删除第 115 行"></a><code>    uint64_t now;
+</code></span><span class="line del" id="old116"><a href="#old116" tabindex="-1" data-n="116" aria-label="删除第 116 行"></a><code>    __asm__ volatile(&quot;rdtime %0&quot; : &quot;=r&quot;(now));
+</code></span><span class="line del" id="old117"><a href="#old117" tabindex="-1" data-n="117" aria-label="删除第 117 行"></a><code>    if (oslab_sbi_time_set_timer(now + 10000000).error ||
+</code></span><span class="line del" id="old118"><a href="#old118" tabindex="-1" data-n="118" aria-label="删除第 118 行"></a><code>        oslab_sbi_time_set_timer(UINT64_MAX).error)
+</code></span><span class="line del" id="old119"><a href="#old119" tabindex="-1" data-n="119" aria-label="删除第 119 行"></a><code>        kernel_fail(&quot;设置 TIME 失败&quot;);
+</code></span><span class="line del" id="old120"><a href="#old120" tabindex="-1" data-n="120" aria-label="删除第 120 行"></a><code>
+</code></span><span class="line del comment" id="old121"><a href="#old121" tabindex="-1" data-n="121" aria-label="删除第 121 行"></a><code>    /* 试写刚分到的最后一个字节。归还后只用读回的数。 */
+</code></span><span class="line del" id="old122"><a href="#old122" tabindex="-1" data-n="122" aria-label="删除第 122 行"></a><code>    volatile uint8_t *bytes = oslab_heap_alloc(32, 16);
+</code></span><span class="line del" id="old123"><a href="#old123" tabindex="-1" data-n="123" aria-label="删除第 123 行"></a><code>    if (!bytes)
+</code></span><span class="line del" id="old124"><a href="#old124" tabindex="-1" data-n="124" aria-label="删除第 124 行"></a><code>        kernel_fail(&quot;分配失败&quot;);
+</code></span><span class="line del" id="old125"><a href="#old125" tabindex="-1" data-n="125" aria-label="删除第 125 行"></a><code>    bytes[31] = 90;
+</code></span><span class="line del" id="old126"><a href="#old126" tabindex="-1" data-n="126" aria-label="删除第 126 行"></a><code>    unsigned last = bytes[31];
+</code></span><span class="line del" id="old127"><a href="#old127" tabindex="-1" data-n="127" aria-label="删除第 127 行"></a><code>    oslab_heap_free((void *)bytes);
+</code></span><span class="line del" id="old128"><a href="#old128" tabindex="-1" data-n="128" aria-label="删除第 128 行"></a><code>    oslab_printf(&quot;TIME available, bytes[31]=%u\n&quot;, last);
+</code></span><span class="line del" id="old129"><a href="#old129" tabindex="-1" data-n="129" aria-label="删除第 129 行"></a><code>    if (last != 90)
+</code></span><span class="line del" id="old130"><a href="#old130" tabindex="-1" data-n="130" aria-label="删除第 130 行"></a><code>        kernel_fail(&quot;堆对象读回错误&quot;);
+</code></span><span class="line del" id="old131"><a href="#old131" tabindex="-1" data-n="131" aria-label="删除第 131 行"></a><code>    oslab_judge_lab_2_testcase();
+</code></span><span class="line ins comment" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="新增第 67 行"></a><code>    /* 先保存并关闭中断，装好陷阱入口和定时器后再打开，避免第一拍落到旧入口。 */
+</code></span><span class="line ins" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="新增第 68 行"></a><code>    uint64_t old_status, old_sie;
+</code></span><span class="line ins" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="新增第 69 行"></a><code>    __asm__ volatile(&quot;csrrci %0, sstatus, 2\ncsrr %1, sie&quot;
+</code></span><span class="line ins" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="新增第 70 行"></a><code>                     : &quot;=r&quot;(old_status), &quot;=r&quot;(old_sie)::&quot;memory&quot;);
+</code></span><span class="line ins" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="新增第 71 行"></a><code>    trap_install();
+</code></span><span class="line ins" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="新增第 72 行"></a><code>    oslab_printf(&quot;before: ticks=%u\n&quot;, clock_count());
+</code></span><span class="line ins comment" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="新增第 73 行"></a><code>    /* 10 MHz 下，一万拍是一毫秒。一秒后仍没数到三也要退出，留下读数。 */
+</code></span><span class="line ins" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="新增第 74 行"></a><code>    uint64_t start = ticks_now();
+</code></span><span class="line ins" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="新增第 75 行"></a><code>    if (oslab_sbi_time_set_timer(start + 10000).error)
+</code></span><span class="line ins" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="新增第 76 行"></a><code>        kernel_fail(&quot;TIME 设置失败&quot;);
+</code></span><span class="line ins" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="新增第 77 行"></a><code>    __asm__ volatile(&quot;csrw sie, %0\ncsrsi sstatus, 2&quot; ::&quot;r&quot;(UINT64_C(32)) : &quot;memory&quot;);
+</code></span><span class="line ins" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="新增第 78 行"></a><code>    while (clock_count() &lt; 3 &amp;&amp; ticks_now() - start &lt; 10000000)
+</code></span><span class="line ins" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="新增第 79 行"></a><code>        __asm__ volatile(&quot;nop&quot;);
+</code></span><span class="line ins" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="新增第 80 行"></a><code>    irq_off();
+</code></span><span class="line ins comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="新增第 81 行"></a><code>    /* 撤掉期限，再恢复进来时的两个中断开关。 */
+</code></span><span class="line ins" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="新增第 82 行"></a><code>    if (oslab_sbi_time_set_timer(UINT64_MAX).error)
+</code></span><span class="line ins" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="新增第 83 行"></a><code>        kernel_fail(&quot;取消 TIME 失败&quot;);
+</code></span><span class="line ins" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="新增第 84 行"></a><code>    __asm__ volatile(&quot;csrw sie, %0&quot; ::&quot;r&quot;(old_sie) : &quot;memory&quot;);
+</code></span><span class="line ins" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="新增第 85 行"></a><code>    if (old_status &amp; 2)
+</code></span><span class="line ins" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="新增第 86 行"></a><code>        __asm__ volatile(&quot;csrsi sstatus, 2&quot; ::: &quot;memory&quot;);
+</code></span><span class="line ins" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="新增第 87 行"></a><code>    oslab_printf(&quot;after: ticks=%u\n&quot;, clock_count());
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>    kernel_shutdown();
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

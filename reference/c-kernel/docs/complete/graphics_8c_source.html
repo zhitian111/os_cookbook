@@ -1,0 +1,300 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/src/graphics.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('graphics_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">graphics.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="graphics_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 在用户地址空间和两种 Virtio 设备之间传送一帧像素或一批按键。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;<a class="code" href="devices_8h.html">devices.h</a>&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;<a class="code" href="src_2memory_8h.html">memory.h</a>&quot;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &quot;<a class="code" href="task_8h.html">task.h</a>&quot;</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &lt;<a class="code" href="input_8h.html">oslab/input.h</a>&gt;</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment"></span> </div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment">/** @brief 当前键盘的驱动状态。初始全零，轮询前先看 initialized。 */</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno"><a class="line" href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">   10</a></span><span class="keyword">static</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> <a class="code hl_variable" href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">keyboard</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment">/** @brief 轮询积攒的按键记录。应用读走完整的一组以前，队首仍由内核保存。 */</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno"><a class="line" href="graphics_8c.html#ad6abfbf3a21993ed1a5e49fe5cfde9db">   12</a></span><span class="keyword">static</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input__events.html">oslab_input_events</a> <a class="code hl_variable" href="graphics_8c.html#ad6abfbf3a21993ed1a5e49fe5cfde9db">events</a>;</div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"></span> </div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment">/** @brief 从总线第一个窗口开始找设备号 16 的显卡。</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment"> * @return 显卡寄存器的内核虚拟地址。未映射或没有显卡时返回 NULL。</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00017" data-start="{" data-end="}">
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno"><a class="line" href="graphics_8c.html#a0b2332f50bcbcecfe930f8b8277604f1">   17</a></span><span class="keyword">volatile</span> uint32_t *<a class="code hl_function" href="graphics_8c.html#a0b2332f50bcbcecfe930f8b8277604f1">oslab_gpu_mmio</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    <span class="comment">/* 游标从 0 开始，只选首个匹配窗口，后面的窗口留给其他设备。 */</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    <span class="keywordtype">size_t</span> cursor = 0;</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="devices_8c.html#a90ef76466a91d698e3094eb5917a65a7">device_find</a>(16, &amp;cursor);</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>}</div>
+</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment"></span> </div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="comment">/** @brief 从用户空间复制一帧像素并同步提交，返回后用户可以立即复用原数组。</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="comment"> * @param f 当前陷阱帧。a0 为用户地址，a1 为字节数，a2 和 a3 为像素宽高，a4 须为 1（BGRA8888）。</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment"> * @return 成功返回 0。格式、尺寸或长度不符返回 -EINVAL，堆不足返回 -ENOMEM，其他错误沿用复制或显示服务的返回值。</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00027" data-start="{" data-end="}">
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno"><a class="line" href="graphics_8c.html#a8a9a14654b444c7dd92f689d2b5b3be5">   27</a></span><span class="keyword">static</span> int64_t <a class="code hl_function" href="graphics_8c.html#a8a9a14654b444c7dd92f689d2b5b3be5">display</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *f) {</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    uint64_t pointer = f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[10], length = f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[11], width = f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[12], height = f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[13];</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <span class="comment">/* 先限制原始参数再相乘，这里的积最多是 3686400。 */</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    <span class="keywordflow">if</span> (f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[14] != 1 || width == 0 || height == 0 || width &gt; 1280 || height &gt; 720 ||</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>        length != width * height * 4)</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a>;</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="comment">/* 先检查源区间，避免给一个无法读取的地址分配整帧内存。 */</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <a class="code hl_typedef" href="src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *<a class="code hl_struct" href="structspace.html">space</a> = <a class="code hl_function" href="task_8c.html#a5dd17ef324470164d0d6625706c35575">task_current_space</a>();</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="keywordtype">int</span> rc = <a class="code hl_function" href="src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a>(<a class="code hl_struct" href="structspace.html">space</a>, pointer, length, <span class="keyword">false</span>);</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keywordflow">if</span> (rc != 0)</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>        <span class="keywordflow">return</span> rc;</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span> </div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <span class="comment">/* 交 1 × 1 的图像时，这里只取四个字节。设备最小尺寸由驱动在自己的帧里补齐。 */</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    uint8_t *frame = <a class="code hl_function" href="framework_8h.html#a0e30dbf7a583f2445ac3930c21dec4b9">oslab_heap_alloc</a>(length, 0);</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keywordflow">if</span> (frame == NULL)</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a103f3d031e0e8ee71928a9f1e77c4742">OSLAB_ENOMEM</a>;</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    rc = <a class="code hl_function" href="src_2memory_8h.html#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a>(<a class="code hl_struct" href="structspace.html">space</a>, frame, pointer, length);</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    <span class="keywordflow">if</span> (rc == 0)</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>        rc = <a class="code hl_function" href="graphics_8h.html#a2fb19c9397bc9afc44feb76e5bebe0b1">oslab_display_present</a>(frame, length, (uint32_t)width, (uint32_t)height);</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    <span class="comment">/* 驱动已用完副本。复制失败或提交失败也要归还这一帧占的堆空间。 */</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <a class="code hl_function" href="framework_8h.html#a29721d3fdff9c3a54c39e52a274064e6">oslab_heap_free</a>(frame);</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="keywordflow">return</span> rc;</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>}</div>
+</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="comment"></span> </div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment">/** @brief 从设备号同为 18 的键盘和指针设备中，挑出支持 A 键的设备并启动队列。</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment"> * @return 成功或已启动返回 0。找不到键盘返回 -ENODEV，启动失败返回 -EIO。</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00054" data-start="{" data-end="}">
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno"><a class="line" href="graphics_8c.html#a01168835fe7c98a4cd228ca936ee1d60">   54</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="graphics_8c.html#a01168835fe7c98a4cd228ca936ee1d60">input_init</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">keyboard</a>.<a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>.<a class="code hl_variable" href="structoslab__vinput.html#afab5f9a63d936e9b83192baef3ef1085">initialized</a>)</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keywordtype">size_t</span> cursor = 0;</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keyword">volatile</span> uint32_t *r;</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keywordflow">while</span> ((r = <a class="code hl_function" href="devices_8c.html#a90ef76466a91d698e3094eb5917a65a7">device_find</a>(18, &amp;cursor)) != NULL) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>        <span class="comment">/* 30 是 A 的按键编号。跳过不支持它的设备，游标会从下个窗口接着找。 */</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        <span class="keywordflow">if</span> (!<a class="code hl_function" href="virtio__input_8h.html#ae9204575b42e7331ba5aaa47d24c2f69">oslab_vinput_has_key</a>(r, 30))</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>            <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        <span class="keywordflow">if</span> (!<a class="code hl_function" href="input_8h.html#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a>(&amp;<a class="code hl_variable" href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">keyboard</a>, r, 1))</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>            <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#ad12ccdc04fc3ae0f3610b3e7ce8c6798">OSLAB_EIO</a>;</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;OSLAB_VIRTIO_INPUT_READY device_id=18 transport_version=2 &quot;</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>                     <span class="stringliteral">&quot;source=keyboard queue=64\n&quot;</span>);</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    }</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a5bc49ee7455e0291c9c45e32e26b8ffa">OSLAB_ENODEV</a>;</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>}</div>
+</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span><span class="comment"></span> </div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment">/** @brief 在串口等待间隙取回已到达的键盘事件。未启动时不访问寄存器，也不等待下次按键。 */</span></div>
+<div class="foldopen" id="foldopen00073" data-start="{" data-end="}">
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno"><a class="line" href="graphics_8c.html#a7ebf6db54f2d09fcfac6479806266029">   73</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="graphics_8c.html#a7ebf6db54f2d09fcfac6479806266029">graphics_poll</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="comment">/* 初次启动时串口已能使用，键盘可能还没接入，不能提前碰它的队列。 */</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">keyboard</a>.<a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>.<a class="code hl_variable" href="structoslab__vinput.html#afab5f9a63d936e9b83192baef3ef1085">initialized</a>)</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        (void)<a class="code hl_function" href="input_8h.html#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a>(&amp;<a class="code hl_variable" href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">keyboard</a>, &amp;<a class="code hl_variable" href="graphics_8c.html#ad6abfbf3a21993ed1a5e49fe5cfde9db">events</a>);</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>}</div>
+</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span><span class="comment"></span> </div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="comment">/** @brief 按完整更新读取键盘记录。写到用户空间以后才允许队列前进。</span></div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="comment"> * @param f 陷阱帧。a0 为用户目标地址，a1 为容量（1 至 16 条），a2 为保留标志，须传 0。</span></div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span><span class="comment"> * @return 返回写出的记录数。无完整更新或放不下队首一组时返回 0。参数、设备或写回错误返回负错误码。</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00083" data-start="{" data-end="}">
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno"><a class="line" href="graphics_8c.html#a50d47634c8184a65f3aa08128cbd9712">   83</a></span><span class="keyword">static</span> int64_t <a class="code hl_function" href="graphics_8c.html#a50d47634c8184a65f3aa08128cbd9712">input_read</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *f) {</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    uint64_t address = f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[10], capacity = f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[11];</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    <span class="comment">/* 每条记录占 16 字节。先排除乘法溢出，再判断条数，这两种失败对应不同错误。 */</span></div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keywordflow">if</span> (capacity &gt; UINT64_MAX / 16)</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#af12434ea51c40f2e8ad5fadbdfe9929a">OSLAB_EOVERFLOW</a>;</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    <span class="keywordflow">if</span> (capacity &lt; 1 || capacity &gt; 16 || f-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[12] != 0)</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a>;</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    <span class="keywordflow">if</span> (!<a class="code hl_variable" href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">keyboard</a>.<a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>.<a class="code hl_variable" href="structoslab__vinput.html#afab5f9a63d936e9b83192baef3ef1085">initialized</a>)</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a5bc49ee7455e0291c9c45e32e26b8ffa">OSLAB_ENODEV</a>;</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span> </div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <a class="code hl_function" href="graphics_8c.html#a7ebf6db54f2d09fcfac6479806266029">graphics_poll</a>();</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input__record.html">oslab_input_record</a> batch[16];</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    <span class="comment">/* 先看能交付几条。没有完整更新时不读取用户地址，也不删除半组事件。 */</span></div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordtype">size_t</span> n = <a class="code hl_function" href="input_8h.html#abd4e42c0c32d0332954618ea086286cf">oslab_input_peek</a>(&amp;<a class="code hl_variable" href="graphics_8c.html#ad6abfbf3a21993ed1a5e49fe5cfde9db">events</a>, batch, capacity);</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordflow">if</span> (!n)</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <span class="comment">/* 检查用户声明的完整容量，只复制实际返回的记录。失败时队首不动。 */</span></div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    <a class="code hl_typedef" href="src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *<a class="code hl_struct" href="structspace.html">space</a> = <a class="code hl_function" href="task_8c.html#a5dd17ef324470164d0d6625706c35575">task_current_space</a>();</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="keywordtype">int</span> rc = <a class="code hl_function" href="src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a>(<a class="code hl_struct" href="structspace.html">space</a>, address, capacity * <span class="keyword">sizeof</span>(batch[0]), <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="keywordflow">if</span> (rc != 0)</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        <span class="keywordflow">return</span> rc;</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    rc = <a class="code hl_function" href="src_2memory_8h.html#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a>(<a class="code hl_struct" href="structspace.html">space</a>, address, batch, n * <span class="keyword">sizeof</span>(batch[0]));</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>    <span class="keywordflow">if</span> (rc != 0)</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>        <span class="keywordflow">return</span> rc;</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="input_8h.html#a60578233b8f2e0daa7db2b8f558a832a">oslab_input_commit</a>(&amp;<a class="code hl_variable" href="graphics_8c.html#ad6abfbf3a21993ed1a5e49fe5cfde9db">events</a>, n) ? (int64_t)n : -<a class="code hl_define" href="abi_8h.html#ad12ccdc04fc3ae0f3610b3e7ce8c6798">OSLAB_EIO</a>;</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>}</div>
+</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span><span class="comment"></span> </div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span><span class="comment">/** @brief 分派显示提交和输入读取。</span></div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="comment"> * @param frame 当前陷阱帧。上层已筛选调用号，这里只在两种操作间选择。</span></div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span><span class="comment"> * @return 显示成功为 0，输入成功为记录数。没有当前任务返回 -ENOSYS，其他失败沿用被调函数的负错误码。</span></div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00114" data-start="{" data-end="}">
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno"><a class="line" href="graphics_8c.html#a6639e1e51ec9406388d413adc73cc4fb">  114</a></span>int64_t <a class="code hl_function" href="graphics_8c.html#a6639e1e51ec9406388d413adc73cc4fb">graphics_syscall</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *frame) {</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="comment">/* 两个调用都要借用当前任务的页表，启动期的内核代码没有这份上下文。 */</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="task_8c.html#a50ca53aa7debd21664aa6a2e42d74edb">task_current_id</a>() == 0)</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a87450d9143ece0f4675fb47a019ea4d2">OSLAB_ENOSYS</a>;</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="keywordflow">return</span> frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[17] == <a class="code hl_define" href="abi_8h.html#a92111631a28408af050872b3dae94606">OSLAB_SYS_DISPLAY_SUBMIT</a> ? <a class="code hl_function" href="graphics_8c.html#a8a9a14654b444c7dd92f689d2b5b3be5">display</a>(frame) : <a class="code hl_function" href="graphics_8c.html#a50d47634c8184a65f3aa08128cbd9712">input_read</a>(frame);</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>}</div>
+</div>
+<div class="ttc" id="aabi_8h_html_a103f3d031e0e8ee71928a9f1e77c4742"><div class="ttname"><a href="abi_8h.html#a103f3d031e0e8ee71928a9f1e77c4742">OSLAB_ENOMEM</a></div><div class="ttdeci">#define OSLAB_ENOMEM</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00080">abi.h:80</a></div></div>
+<div class="ttc" id="aabi_8h_html_a21bcdfc8f380bcc3b3b0eb61832f67ef"><div class="ttname"><a href="abi_8h.html#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a></div><div class="ttdeci">#define OSLAB_EINVAL</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00090">abi.h:90</a></div></div>
+<div class="ttc" id="aabi_8h_html_a5bc49ee7455e0291c9c45e32e26b8ffa"><div class="ttname"><a href="abi_8h.html#a5bc49ee7455e0291c9c45e32e26b8ffa">OSLAB_ENODEV</a></div><div class="ttdeci">#define OSLAB_ENODEV</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00088">abi.h:88</a></div></div>
+<div class="ttc" id="aabi_8h_html_a87450d9143ece0f4675fb47a019ea4d2"><div class="ttname"><a href="abi_8h.html#a87450d9143ece0f4675fb47a019ea4d2">OSLAB_ENOSYS</a></div><div class="ttdeci">#define OSLAB_ENOSYS</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00098">abi.h:98</a></div></div>
+<div class="ttc" id="aabi_8h_html_a92111631a28408af050872b3dae94606"><div class="ttname"><a href="abi_8h.html#a92111631a28408af050872b3dae94606">OSLAB_SYS_DISPLAY_SUBMIT</a></div><div class="ttdeci">#define OSLAB_SYS_DISPLAY_SUBMIT</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00050">abi.h:50</a></div></div>
+<div class="ttc" id="aabi_8h_html_ad12ccdc04fc3ae0f3610b3e7ce8c6798"><div class="ttname"><a href="abi_8h.html#ad12ccdc04fc3ae0f3610b3e7ce8c6798">OSLAB_EIO</a></div><div class="ttdeci">#define OSLAB_EIO</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00070">abi.h:70</a></div></div>
+<div class="ttc" id="aabi_8h_html_af12434ea51c40f2e8ad5fadbdfe9929a"><div class="ttname"><a href="abi_8h.html#af12434ea51c40f2e8ad5fadbdfe9929a">OSLAB_EOVERFLOW</a></div><div class="ttdeci">#define OSLAB_EOVERFLOW</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00102">abi.h:102</a></div></div>
+<div class="ttc" id="adevices_8c_html_a90ef76466a91d698e3094eb5917a65a7"><div class="ttname"><a href="devices_8c.html#a90ef76466a91d698e3094eb5917a65a7">device_find</a></div><div class="ttdeci">volatile uint32_t * device_find(uint32_t id, size_t *cursor)</div><div class="ttdoc">按窗口地址从低到高找下一个现代 Virtio 设备。</div><div class="ttdef"><b>定义</b> <a href="devices_8c_source.html#l00059">devices.c:59</a></div></div>
+<div class="ttc" id="adevices_8h_html"><div class="ttname"><a href="devices_8h.html">devices.h</a></div><div class="ttdoc">按地址逐个检查 Virtio 窗口。</div></div>
+<div class="ttc" id="aframework_8h_html_a0e30dbf7a583f2445ac3930c21dec4b9"><div class="ttname"><a href="framework_8h.html#a0e30dbf7a583f2445ac3930c21dec4b9">oslab_heap_alloc</a></div><div class="ttdeci">void * oslab_heap_alloc(size_t size, size_t alignment)</div><div class="ttdoc">从链表头开始，找到第一个能容纳块头、对齐填充和请求内容的空闲块。</div><div class="ttdef"><b>定义</b> <a href="heap_8c_source.html#l00162">heap.c:162</a></div></div>
+<div class="ttc" id="aframework_8h_html_a29721d3fdff9c3a54c39e52a274064e6"><div class="ttname"><a href="framework_8h.html#a29721d3fdff9c3a54c39e52a274064e6">oslab_heap_free</a></div><div class="ttdeci">void oslab_heap_free(void *pointer)</div><div class="ttdoc">按原始分配记录归还整块内存，包括块头和两端的对齐填充。</div><div class="ttdef"><b>定义</b> <a href="heap_8c_source.html#l00300">heap.c:300</a></div></div>
+<div class="ttc" id="aframework_8h_html_ab5f5ae3d94a86a7e5308ff7a5511931d"><div class="ttname"><a href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a></div><div class="ttdeci">int oslab_printf(const char *format,...)</div><div class="ttdoc">解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。</div><div class="ttdef"><b>定义</b> <a href="printf_8c_source.html#l00106">printf.c:106</a></div></div>
+<div class="ttc" id="agraphics_8c_html_a01168835fe7c98a4cd228ca936ee1d60"><div class="ttname"><a href="graphics_8c.html#a01168835fe7c98a4cd228ca936ee1d60">input_init</a></div><div class="ttdeci">int input_init(void)</div><div class="ttdoc">从设备号同为 18 的键盘和指针设备中，挑出支持 A 键的设备并启动队列。</div><div class="ttdef"><b>定义</b> <a href="#l00054">graphics.c:54</a></div></div>
+<div class="ttc" id="agraphics_8c_html_a0b2332f50bcbcecfe930f8b8277604f1"><div class="ttname"><a href="graphics_8c.html#a0b2332f50bcbcecfe930f8b8277604f1">oslab_gpu_mmio</a></div><div class="ttdeci">volatile uint32_t * oslab_gpu_mmio(void)</div><div class="ttdoc">从总线第一个窗口开始找设备号 16 的显卡。</div><div class="ttdef"><b>定义</b> <a href="#l00017">graphics.c:17</a></div></div>
+<div class="ttc" id="agraphics_8c_html_a50d47634c8184a65f3aa08128cbd9712"><div class="ttname"><a href="graphics_8c.html#a50d47634c8184a65f3aa08128cbd9712">input_read</a></div><div class="ttdeci">static int64_t input_read(struct trap_frame *f)</div><div class="ttdoc">按完整更新读取键盘记录。写到用户空间以后才允许队列前进。</div><div class="ttdef"><b>定义</b> <a href="#l00083">graphics.c:83</a></div></div>
+<div class="ttc" id="agraphics_8c_html_a6639e1e51ec9406388d413adc73cc4fb"><div class="ttname"><a href="graphics_8c.html#a6639e1e51ec9406388d413adc73cc4fb">graphics_syscall</a></div><div class="ttdeci">int64_t graphics_syscall(struct trap_frame *frame)</div><div class="ttdoc">分派显示提交和输入读取。</div><div class="ttdef"><b>定义</b> <a href="#l00114">graphics.c:114</a></div></div>
+<div class="ttc" id="agraphics_8c_html_a7ebf6db54f2d09fcfac6479806266029"><div class="ttname"><a href="graphics_8c.html#a7ebf6db54f2d09fcfac6479806266029">graphics_poll</a></div><div class="ttdeci">void graphics_poll(void)</div><div class="ttdoc">在串口等待间隙取回已到达的键盘事件。未启动时不访问寄存器，也不等待下次按键。</div><div class="ttdef"><b>定义</b> <a href="#l00073">graphics.c:73</a></div></div>
+<div class="ttc" id="agraphics_8c_html_a8a9a14654b444c7dd92f689d2b5b3be5"><div class="ttname"><a href="graphics_8c.html#a8a9a14654b444c7dd92f689d2b5b3be5">display</a></div><div class="ttdeci">static int64_t display(struct trap_frame *f)</div><div class="ttdoc">从用户空间复制一帧像素并同步提交，返回后用户可以立即复用原数组。</div><div class="ttdef"><b>定义</b> <a href="#l00027">graphics.c:27</a></div></div>
+<div class="ttc" id="agraphics_8c_html_acf805c859a526998b9250f79602ea7d3"><div class="ttname"><a href="graphics_8c.html#acf805c859a526998b9250f79602ea7d3">keyboard</a></div><div class="ttdeci">static struct oslab_input keyboard</div><div class="ttdoc">当前键盘的驱动状态。初始全零，轮询前先看 initialized。</div><div class="ttdef"><b>定义</b> <a href="#l00010">graphics.c:10</a></div></div>
+<div class="ttc" id="agraphics_8c_html_ad6abfbf3a21993ed1a5e49fe5cfde9db"><div class="ttname"><a href="graphics_8c.html#ad6abfbf3a21993ed1a5e49fe5cfde9db">events</a></div><div class="ttdeci">static struct oslab_input_events events</div><div class="ttdoc">轮询积攒的按键记录。应用读走完整的一组以前，队首仍由内核保存。</div><div class="ttdef"><b>定义</b> <a href="#l00012">graphics.c:12</a></div></div>
+<div class="ttc" id="agraphics_8h_html_a2fb19c9397bc9afc44feb76e5bebe0b1"><div class="ttname"><a href="graphics_8h.html#a2fb19c9397bc9afc44feb76e5bebe0b1">oslab_display_present</a></div><div class="ttdeci">int32_t oslab_display_present(const uint8_t *pixels, size_t bytes, uint32_t width, uint32_t height)</div><div class="ttdoc">把内核里的一幅完整 BGRA 图像交给已启动的显示服务，同步等待更新结果。</div><div class="ttdef"><b>定义</b> <a href="session_8c_source.html#l00144">session.c:144</a></div></div>
+<div class="ttc" id="ainput_8h_html"><div class="ttname"><a href="input_8h.html">input.h</a></div><div class="ttdoc">把 Virtio 键盘接到已有的 DMA 回调，按完整更新交付事件。</div></div>
+<div class="ttc" id="ainput_8h_html_a5dfdbd02ade97186efdd661fe90741e4"><div class="ttname"><a href="input_8h.html#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a></div><div class="ttdeci">bool oslab_input_start(struct oslab_input *input, volatile uint32_t *registers, uint16_t source)</div><div class="ttdoc">检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00143">input_dma.c:143</a></div></div>
+<div class="ttc" id="ainput_8h_html_a60578233b8f2e0daa7db2b8f558a832a"><div class="ttname"><a href="input_8h.html#a60578233b8f2e0daa7db2b8f558a832a">oslab_input_commit</a></div><div class="ttdeci">bool oslab_input_commit(struct oslab_input_events *events, size_t count)</div><div class="ttdoc">从同一队列移除已经成功交付的完整更新，不搬动其余记录。</div><div class="ttdef"><b>定义</b> <a href="events_8c_source.html#l00114">events.c:114</a></div></div>
+<div class="ttc" id="ainput_8h_html_abd4e42c0c32d0332954618ea086286cf"><div class="ttname"><a href="input_8h.html#abd4e42c0c32d0332954618ea086286cf">oslab_input_peek</a></div><div class="ttdeci">size_t oslab_input_peek(const struct oslab_input_events *events, struct oslab_input_record *out, size_t capacity)</div><div class="ttdoc">按队列顺序预览若干完整更新。这里只复制，成功交给用户后再调用 commit 移除。</div><div class="ttdef"><b>定义</b> <a href="events_8c_source.html#l00097">events.c:97</a></div></div>
+<div class="ttc" id="ainput_8h_html_ac0272f72af06f7bbe910d25008163a23"><div class="ttname"><a href="input_8h.html#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a></div><div class="ttdeci">size_t oslab_input_poll(struct oslab_input *input, struct oslab_input_events *events)</div><div class="ttdoc">非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00187">input_dma.c:187</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html"><div class="ttname"><a href="src_2memory_8h.html">memory.h</a></div><div class="ttdoc">用高半区的管理地址读写物理页，用各空间的页表解释用户地址。</div></div>
+<div class="ttc" id="asrc_2memory_8h_html_a6c536ae83a9f07e1fa5b03a18a1ea1ba"><div class="ttname"><a href="src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a></div><div class="ttdeci">int user_validate(Space *space, uint64_t va, uint64_t length, bool to_user)</div><div class="ttdoc">逐页确认整段用户地址可访问，只查页表和归属，不读写数据。</div><div class="ttdef"><b>定义</b> <a href="user__copy_8c_source.html#l00014">user_copy.c:14</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_acf1274d704cb1c2d7781fa3eb59c16ea"><div class="ttname"><a href="src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a></div><div class="ttdeci">struct space Space</div><div class="ttdoc">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。</div></div>
+<div class="ttc" id="asrc_2memory_8h_html_ad2fb5ace978114f577f3f78220c847f6"><div class="ttname"><a href="src_2memory_8h.html#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a></div><div class="ttdeci">int user_copy_in(Space *space, void *dst, uint64_t va, size_t length)</div><div class="ttdoc">按用户读权限把数据取到内核，允许跨页。</div><div class="ttdef"><b>定义</b> <a href="user__copy_8c_source.html#l00082">user_copy.c:82</a></div></div>
+<div class="ttc" id="asrc_2memory_8h_html_afb138a38437bd4c6be3955596d1899a4"><div class="ttname"><a href="src_2memory_8h.html#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a></div><div class="ttdeci">int user_copy_out(Space *space, uint64_t va, const void *src, size_t length)</div><div class="ttdoc">按用户写权限把内核数据送到用户空间。</div><div class="ttdef"><b>定义</b> <a href="user__copy_8c_source.html#l00095">user_copy.c:95</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html"><div class="ttname"><a href="structoslab__input__events.html">oslab_input_events</a></div><div class="ttdoc">先全部清零。收到 SYN_REPORT 后才把暂存区中的整组记录交给读取方。</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00022">input.h:22</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html"><div class="ttname"><a href="structoslab__input__record.html">oslab_input_record</a></div><div class="ttdoc">RV64 内核按小端布局交给用户的 16 字节记录。一次按键更新通常还会带一条同步记录。</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00012">input.h:12</a></div></div>
+<div class="ttc" id="astructoslab__input_html"><div class="ttname"><a href="structoslab__input.html">oslab_input</a></div><div class="ttdoc">输入设备和两条队列的分配记录。回调保存了对象内部地址，启动后须留在原处直到成功停止。</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00030">input.h:30</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a26874dcda4a9fd6fa3d514cafcb367e5"><div class="ttname"><a href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">oslab_input::device</a></div><div class="ttdeci">struct oslab_vinput device</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00031">input.h:31</a></div></div>
+<div class="ttc" id="astructoslab__vinput_html_afab5f9a63d936e9b83192baef3ef1085"><div class="ttname"><a href="structoslab__vinput.html#afab5f9a63d936e9b83192baef3ef1085">oslab_vinput::initialized</a></div><div class="ttdeci">bool initialized</div><div class="ttdoc">设备队列已成功启用并可读取。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00128">virtio_input.h:128</a></div></div>
+<div class="ttc" id="astructspace_html"><div class="ttname"><a href="structspace.html">space</a></div><div class="ttdoc">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。</div><div class="ttdef"><b>定义</b> <a href="src_2memory_8h_source.html#l00016">memory.h:16</a></div></div>
+<div class="ttc" id="astructtrap__frame_html"><div class="ttname"><a href="structtrap__frame.html">trap_frame</a></div><div class="ttdoc">trap.S 在内核栈上留出 304 字节。系统调用的 a0、a7 分别在偏移 80、136。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00036">kernel.h:36</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_aff3a0a088e7f5479fd3be28dbe4da1f5"><div class="ttname"><a href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">trap_frame::x</a></div><div class="ttdeci">uint64_t x[32]</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00037">kernel.h:37</a></div></div>
+<div class="ttc" id="atask_8c_html_a50ca53aa7debd21664aa6a2e42d74edb"><div class="ttname"><a href="task_8c.html#a50ca53aa7debd21664aa6a2e42d74edb">task_current_id</a></div><div class="ttdeci">uint64_t task_current_id(void)</div><div class="ttdoc">取得正在占用处理器的任务号。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00115">task.c:115</a></div></div>
+<div class="ttc" id="atask_8c_html_a5dd17ef324470164d0d6625706c35575"><div class="ttname"><a href="task_8c.html#a5dd17ef324470164d0d6625706c35575">task_current_space</a></div><div class="ttdeci">Space * task_current_space(void)</div><div class="ttdoc">为当前任务的系统调用借用地址空间。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00124">task.c:124</a></div></div>
+<div class="ttc" id="atask_8h_html"><div class="ttname"><a href="task_8h.html">task.h</a></div><div class="ttdoc">用户程序有自己的栈。陷入内核以后，还有另一份栈要随任务一起保留。</div></div>
+<div class="ttc" id="avirtio__input_8h_html_ae9204575b42e7331ba5aaa47d24c2f69"><div class="ttname"><a href="virtio__input_8h.html#ae9204575b42e7331ba5aaa47d24c2f69">oslab_vinput_has_key</a></div><div class="ttdeci">bool oslab_vinput_has_key(volatile uint32_t *registers, uint16_t code)</div><div class="ttdoc">根据 EV_KEY 能力位图判断设备是否支持指定的物理按键，不启动队列。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8c_source.html#l00347">virtio_input.c:347</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_e9045b0fec41af2a6c5c36708c6555c0.html">src</a></li><li class="navelem"><a href="graphics_8c.html">graphics.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

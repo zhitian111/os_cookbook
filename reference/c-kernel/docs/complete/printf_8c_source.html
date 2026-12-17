@@ -1,0 +1,323 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/uart/printf.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('printf_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">printf.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="printf_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">// SPDX-License-Identifier: MIT</span><span class="comment"></span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * @brief 简化的内核 printf。支持的格式见 framework.h，输出由 oslab_uart_put() 完成。</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &lt;stdarg.h&gt;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &lt;stddef.h&gt;</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &lt;stdint.h&gt;</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &lt;<a class="code" href="framework_8h.html">oslab/framework.h</a>&gt;</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"></span> </div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment">/** @brief 即使在 RV64 上，printf 的 int 返回值也只有 32 位。 */</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="keyword">enum</span> {</div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno"><a class="line" href="printf_8c.html#aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002">   12</a></span>    <a class="code hl_enumvalue" href="printf_8c.html#aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002">OSLAB_PRINTF_INT_MAX</a> = 0x7fffffff <span class="comment">/**&lt; 单次调用可报告的最大发送字节数。 */</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span>};</div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span> </div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="keyword">_Static_assert</span>(<span class="keyword">sizeof</span>(int) == 4U, <span class="stringliteral">&quot;OSLab printf requires a 32-bit int&quot;</span>);</div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="keyword">_Static_assert</span>(<span class="keyword">sizeof</span>(<span class="keywordtype">unsigned</span> int) == 4U, <span class="stringliteral">&quot;OSLab printf requires a 32-bit unsigned int&quot;</span>);</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment"></span> </div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment"> * @brief 向串口提交一个字节并更新本次输出总长度。</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="comment"> * @param byte 原样发送的字节，0 也计入输出。</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="comment"> * @param count 指向本次调用已发送字节数的计数器。</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment"> * @return 提交后加一并返回真。计数已达上限时不再发送，返回假。</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00024" data-start="{" data-end="}">
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno"><a class="line" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">   24</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a>(uint8_t <span class="keywordtype">byte</span>, <span class="keywordtype">int</span> *count) {</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    <span class="comment">/* 必须在写设备前检查，否则即使报告失败，也已多送出一个无法计数的字节。 */</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    <span class="keywordflow">if</span> (*count == <a class="code hl_enumvalue" href="printf_8c.html#aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002">OSLAB_PRINTF_INT_MAX</a>) {</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    }</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <a class="code hl_function" href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a>(<span class="keywordtype">byte</span>);</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    ++*count;</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>}</div>
+</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment"></span> </div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment"> * @brief 逐字节发送 C 字符串，省略末尾的零。</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment"> * @param text 调用期间可读的字符串，空指针按字面文本 (null) 处理。</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"> * @param count 指向累计字节数，已发送的前缀也计入。</span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment"> * @return 读到字符串结尾返回真，计数达到上限且仍有字节待发时返回假。</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00040" data-start="{" data-end="}">
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno"><a class="line" href="printf_8c.html#aee77ddbe9922f146547d369179bb5bd0">   40</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="printf_8c.html#aee77ddbe9922f146547d369179bb5bd0">emit_string</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *text, <span class="keywordtype">int</span> *count) {</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keyword">const</span> <span class="keywordtype">char</span> *cursor = text == NULL ? <span class="stringliteral">&quot;(null)&quot;</span> : text;</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    <span class="comment">/* 按字节遍历。转为 unsigned char 后再取八位，保留非 ASCII 字节的位模式。 */</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    <span class="keywordflow">while</span> (*cursor != <span class="charliteral">&#39;\0&#39;</span>) {</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>        <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a>((uint8_t)(<span class="keywordtype">unsigned</span> <span class="keywordtype">char</span>)*cursor, count)) {</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>        }</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>        ++cursor;</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    }</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>}</div>
+</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment"></span> </div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"> * @brief 把 32 位无符号整数转换成数字字符后发送，不加前缀。</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment"> * @param value 要转换的数，0 也会输出一个数字。</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"> * @param base 调用者传 10 或 16，十六进制使用小写字母。</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment"> * @param count 指向本次调用累计发送的字节数。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> * @return 所有数字发出返回真，计数不足以容纳余下字符返回假，已发前缀保留。</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00059" data-start="{" data-end="}">
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno"><a class="line" href="printf_8c.html#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">   59</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="printf_8c.html#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">emit_unsigned</a>(<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> value, <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> base, <span class="keywordtype">int</span> *count) {<span class="comment"></span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span><span class="comment">    /** @brief 余数 0 到 15 对应的字符表，两种进制共享，程序运行期间只读。 */</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keyword">static</span> <span class="keyword">const</span> <span class="keywordtype">char</span> digits[] = <span class="stringliteral">&quot;0123456789abcdef&quot;</span>;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="comment">/* 按每个二进制位都占一个字符留足空间。用 used 记录长度，不需要补 NUL。 */</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keywordtype">char</span> reversed[<span class="keyword">sizeof</span>(value) * 8U];</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordtype">size_t</span> used = 0;</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    <span class="comment">/* 余数先给出个位，暂存后倒着输出。值为 0 时也要取出一个 0。 */</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    <span class="keywordflow">do</span> {</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>        reversed[used] = digits[value % base];</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>        ++used;</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>        value /= base;</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    } <span class="keywordflow">while</span> (value != 0U);</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="comment">/* 先减再读，从最高有效位开始发送，直到下标 0。 */</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="keywordflow">while</span> (used != 0U) {</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>        --used;</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a>((uint8_t)(<span class="keywordtype">unsigned</span> <span class="keywordtype">char</span>)reversed[used], count)) {</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        }</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    }</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>}</div>
+</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="comment"></span> </div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span><span class="comment"> * @brief 以十进制输出 32 位有符号数，只有负数带符号。</span></div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span><span class="comment"> * @param value 待输出的整数，包括 INT_MIN。</span></div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span><span class="comment"> * @param count 指向累计字节数，负号单独计一个字节。</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span><span class="comment"> * @return 全部发出返回真，计数不足返回假，已发出的负号或数字不会撤回。</span></div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00087" data-start="{" data-end="}">
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno"><a class="line" href="printf_8c.html#af32a149a3bd5a87600141a218f1d6322">   87</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="printf_8c.html#af32a149a3bd5a87600141a218f1d6322">emit_signed</a>(<span class="keywordtype">int</span> value, <span class="keywordtype">int</span> *count) {</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    <span class="comment">/* INT_MIN 的相反数超出 int 范围，先转成无符号数再做减法。 */</span></div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> magnitude = (<span class="keywordtype">unsigned</span> int)value;</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    <span class="keywordflow">if</span> (value &lt; 0) {</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>        <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a>((uint8_t)<span class="charliteral">&#39;-&#39;</span>, count)) {</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>        }</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>        magnitude = 0U - magnitude;</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    }</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="printf_8c.html#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">emit_unsigned</a>(magnitude, 10U, count);</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>}</div>
+</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="comment"></span> </div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="comment"> * @brief 解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。</span></div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span><span class="comment"> * @param format 以 NUL 结束的可读格式串，支持 %%、%c、%s、%d、%u 和 %x。</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span><span class="comment"> * @param ... 依次匹配占位符。%c 和 %d 取 int，%s 取字符串指针，%u 和 %x 取 unsigned int。</span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="comment"> * 可变参数不携带类型信息，调用者须保证数量和类型正确。%% 不消耗实参。</span></div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment"> * @return 成功返回提交的字节数。格式串指针为空、格式有误或计数溢出返回 -1，已发送内容保留。</span></div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00106" data-start="{" data-end="}">
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno"><a class="line" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">  106</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *format, ...) {</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    va_list arguments;</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <span class="keywordtype">int</span> count = 0;</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    <span class="keywordflow">if</span> (format == NULL) {</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    }</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    <span class="comment">/* 从最后一个具名参数之后开始取值。此后每条返回路径都要用 va_end 结束遍历。 */</span></div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    va_start(arguments, format);</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="keywordflow">while</span> (*format != <span class="charliteral">&#39;\0&#39;</span>) {</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>        <span class="keywordtype">char</span> conversion;</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>        <span class="comment">/* 普通字节不消耗实参，按原样发送，随后继续扫描。 */</span></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>        <span class="keywordflow">if</span> (*format != <span class="charliteral">&#39;%&#39;</span>) {</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>            <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a>((uint8_t)(<span class="keywordtype">unsigned</span> <span class="keywordtype">char</span>)*format, &amp;count)) {</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>                va_end(arguments);</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>                <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>            }</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>            ++format;</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>            <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>        }</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>        ++format;</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>        <span class="comment">/* 百分号后必须还有一个转换字符。单独出现在末尾的百分号属于格式错误。 */</span></div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>        conversion = *format;</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>        <span class="keywordflow">if</span> (conversion == <span class="charliteral">&#39;\0&#39;</span>) {</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>            va_end(arguments);</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>            <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>        }</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>        ++format;</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>        <span class="comment">/* 可变参数里的 char 会提升成 int。取出 %c 的参数后再转回字节。 */</span></div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>        <span class="keywordflow">switch</span> (conversion) {</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>            <span class="keywordflow">case</span> <span class="charliteral">&#39;%&#39;</span>:</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>                <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a>((uint8_t)<span class="charliteral">&#39;%&#39;</span>, &amp;count)) {</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>                    va_end(arguments);</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>                    <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>                }</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>            <span class="keywordflow">case</span> <span class="charliteral">&#39;c&#39;</span>:</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>                <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a>((uint8_t)va_arg(arguments, <span class="keywordtype">int</span>), &amp;count)) {</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>                    va_end(arguments);</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>                    <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>                }</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>            <span class="keywordflow">case</span> <span class="charliteral">&#39;s&#39;</span>:</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>                <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#aee77ddbe9922f146547d369179bb5bd0">emit_string</a>(va_arg(arguments, <span class="keyword">const</span> <span class="keywordtype">char</span> *), &amp;count)) {</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>                    va_end(arguments);</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>                    <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>                }</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>            <span class="keywordflow">case</span> <span class="charliteral">&#39;d&#39;</span>:</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>                <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#af32a149a3bd5a87600141a218f1d6322">emit_signed</a>(va_arg(arguments, <span class="keywordtype">int</span>), &amp;count)) {</div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>                    va_end(arguments);</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>                    <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>                }</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>            <span class="keywordflow">case</span> <span class="charliteral">&#39;u&#39;</span>:</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>                <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">emit_unsigned</a>(va_arg(arguments, <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span>), 10U, &amp;count)) {</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>                    va_end(arguments);</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>                    <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>                }</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>            <span class="keywordflow">case</span> <span class="charliteral">&#39;x&#39;</span>:</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>                <span class="keywordflow">if</span> (!<a class="code hl_function" href="printf_8c.html#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">emit_unsigned</a>(va_arg(arguments, <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span>), 16U, &amp;count)) {</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>                    va_end(arguments);</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>                    <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>                }</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>            <span class="comment">/* 不猜测未知格式所占的参数大小，直接停止，避免后续取错参数。 */</span></div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>            <span class="keywordflow">default</span>:</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>                va_end(arguments);</div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>                <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>        }</div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>    }</div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span>    va_end(arguments);</div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>    <span class="keywordflow">return</span> count;</div>
+<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>}</div>
+</div>
+<div class="ttc" id="aframework_8h_html"><div class="ttname"><a href="framework_8h.html">framework.h</a></div><div class="ttdoc">从内核入口到串口、行输入、固定堆和固件调用。</div></div>
+<div class="ttc" id="aframework_8h_html_ab5f5ae3d94a86a7e5308ff7a5511931d"><div class="ttname"><a href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a></div><div class="ttdeci">int oslab_printf(const char *format,...)</div><div class="ttdoc">解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。</div><div class="ttdef"><b>定义</b> <a href="#l00106">printf.c:106</a></div></div>
+<div class="ttc" id="amain_8c_html_ad6c836b229031d662f6afe4f3af7abb0"><div class="ttname"><a href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a></div><div class="ttdeci">void oslab_uart_put(uint8_t byte)</div><div class="ttdoc">轮询发送保持寄存器，有位置后放入一个字节。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00022">main.c:22</a></div></div>
+<div class="ttc" id="aprintf_8c_html_a6666a24d3213935deb5832c94a653bff"><div class="ttname"><a href="printf_8c.html#a6666a24d3213935deb5832c94a653bff">emit_byte</a></div><div class="ttdeci">static bool emit_byte(uint8_t byte, int *count)</div><div class="ttdoc">向串口提交一个字节并更新本次输出总长度。</div><div class="ttdef"><b>定义</b> <a href="#l00024">printf.c:24</a></div></div>
+<div class="ttc" id="aprintf_8c_html_a69ee1f0fc5bd563c99d1ffb6ac42e8bc"><div class="ttname"><a href="printf_8c.html#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">emit_unsigned</a></div><div class="ttdeci">static bool emit_unsigned(unsigned int value, unsigned int base, int *count)</div><div class="ttdoc">把 32 位无符号整数转换成数字字符后发送，不加前缀。</div><div class="ttdef"><b>定义</b> <a href="#l00059">printf.c:59</a></div></div>
+<div class="ttc" id="aprintf_8c_html_aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002"><div class="ttname"><a href="printf_8c.html#aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002">OSLAB_PRINTF_INT_MAX</a></div><div class="ttdeci">@ OSLAB_PRINTF_INT_MAX</div><div class="ttdef"><b>定义</b> <a href="#l00012">printf.c:12</a></div></div>
+<div class="ttc" id="aprintf_8c_html_aee77ddbe9922f146547d369179bb5bd0"><div class="ttname"><a href="printf_8c.html#aee77ddbe9922f146547d369179bb5bd0">emit_string</a></div><div class="ttdeci">static bool emit_string(const char *text, int *count)</div><div class="ttdoc">逐字节发送 C 字符串，省略末尾的零。</div><div class="ttdef"><b>定义</b> <a href="#l00040">printf.c:40</a></div></div>
+<div class="ttc" id="aprintf_8c_html_af32a149a3bd5a87600141a218f1d6322"><div class="ttname"><a href="printf_8c.html#af32a149a3bd5a87600141a218f1d6322">emit_signed</a></div><div class="ttdeci">static bool emit_signed(int value, int *count)</div><div class="ttdoc">以十进制输出 32 位有符号数，只有负数带符号。</div><div class="ttdef"><b>定义</b> <a href="#l00087">printf.c:87</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_21d12e0e239de8bf174190a6ea65ac39.html">uart</a></li><li class="navelem"><a href="printf_8c.html">printf.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

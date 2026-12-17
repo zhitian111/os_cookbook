@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab7 / physical_pages.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验七　谁让 B 先算了一会儿</a> / lab7</div>
+  <div class="headline"><h1>physical_pages.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab6/physical_pages.c.html">上一步 lab6</a><a class="" href="../lab4-abi/physical_pages.c.html">下一步 lab4-abi</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 刚分配的一张页归调用者。映射到用户空间时换一次归属，撤销映射时再换回来。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>#include &quot;memory.h&quot;
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>/** @brief 普通页池第一张页的物理地址。更低的内存不参与这里的分配。 */
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>#define FIRST UINT64_C(0x86023000)
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>/** @brief 普通页池的物理地址上界，最后一张页从 END - PAGE_BYTES 开始。 */
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>#define END UINT64_C(0x90000000)
+</code></span><span class="line  comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>/** @brief 物理区间 [FIRST, END) 能容纳的整页数，也是归属表的长度。 */
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>#define PAGE_COUNT ((END - FIRST) / PAGE_BYTES)
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>/** @brief 每张页对应一个非零归属编号或 0（空闲）。启动时 BSS 清零，整池可用。 */
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>static uint32_t owners[PAGE_COUNT];
+</code></span><span class="line  comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>/** @brief 下次搜索的起始下标，开机时为 0。它是提示，所指的页仍可能在用。 */
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>static size_t next;
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>
+</code></span><span class="line  comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>/**
+</code></span><span class="line  comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code> * @brief 把物理页首换成内核可直接读写的高半区地址。
+</code></span><span class="line  comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code> * @param pa 普通页池中的页首物理地址，单位为字节。
+</code></span><span class="line  comment" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code> * @return 越界或未按页对齐返回 NULL。非空只说明存在常驻映射，使用前还得核对归属。
+</code></span><span class="line  comment" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code> */
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>void *kernel_ptr(uintptr_t pa) {
+</code></span><span class="line" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>    if (pa &lt; FIRST || pa &gt;= END || pa % PAGE_BYTES != 0)
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>        return NULL;
+</code></span><span class="line  comment" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>    /* 沿用启动时建立的高半区常驻映射，同一张物理页在各空间下都有这个内核地址。 */
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>    return (void *)(pa + KERNEL_OFFSET);
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>}
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>/**
+</code></span><span class="line  comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code> * @brief 把地址换成归属表的下标，池中第一页对应第 0 格。
+</code></span><span class="line  comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code> * @param pa 已经确认在池内且按页对齐的物理地址。
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code> * @return 从 FIRST 到 pa 跨过的整页数。
+</code></span><span class="line  comment" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code> */
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>static size_t index_of(uint64_t pa) {
+</code></span><span class="line  comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    /* 先扣掉池首之前的保留内存，这样第一张可分配页正好对应下标 0。 */
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>    return (pa - FIRST) / PAGE_BYTES;
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>}
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>
+</code></span><span class="line  comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>/**
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code> * @brief 只检查一页的登记状态，不占用也不移交该页。
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code> * @param pa 待核对的页首物理地址。
+</code></span><span class="line  comment" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code> * @param owner 预期的非零归属编号。
+</code></span><span class="line  comment" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code> * @return 地址有效、页已分配且编号吻合时返回 true。传 0 不能用来查空闲页。
+</code></span><span class="line  comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code> */
+</code></span><span class="line" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>bool physical_owned(uint64_t pa, uint32_t owner) {
+</code></span><span class="line  comment" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    /* 先验证地址再求下标，防止小于 FIRST 的无符号地址相减后回绕。 */
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    return owner != 0 &amp;&amp; kernel_ptr(pa) != NULL &amp;&amp; owners[index_of(pa)] == owner;
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>}
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>/**
+</code></span><span class="line  comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code> * @brief 从游标开始最多查一圈。找到空闲页要记下领走它的是谁。
+</code></span><span class="line  comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code> * @param owner 新页的非零归属编号，归还或移交时用它核对。
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code> * @param out 成功时接收已清零的页首物理地址。
+</code></span><span class="line  comment" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code> * @return 成功返回 0。编号为零或输出为空返回 -22，无空闲页返回 -12，失败保留原输出。
+</code></span><span class="line  comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code> */
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>int physical_alloc(uint32_t owner, uint64_t *out) {
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>    if (owner == 0 || out == NULL)
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>        return -22;
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>
+</code></span><span class="line  comment" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>    /* 游标到达池尾就绕回开头，每个下标至多访问一次。 */
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    for (size_t checked = 0; checked &lt; PAGE_COUNT; ++checked) {
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        size_t i = next;
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>        next = (next + 1) % PAGE_COUNT;
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>        if (owners[i] != 0)
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>            continue;
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>        uint64_t pa = FIRST + i * PAGE_BYTES;
+</code></span><span class="line  comment" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>        /* 先登记归属，再通过高半区的常驻地址清零，最后才交出物理地址。 */
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>        owners[i] = owner;
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>        memset(kernel_ptr(pa), 0, PAGE_BYTES);
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>        *out = pa;
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>        return 0;
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>    }
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>    return -12;
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>}
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>
+</code></span><span class="line  comment" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>/**
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code> * @brief 归还已停止使用的一页，让下次分配先尝试它。
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code> * @param pa 页首物理地址。
+</code></span><span class="line  comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code> * @param owner 当前持有者的非零归属编号。
+</code></span><span class="line  comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code> * @return 成功返回 0。地址或归属不合法返回 -22，不改记录。
+</code></span><span class="line  comment" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code> */
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>int physical_free(uint64_t pa, uint32_t owner) {
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>    if (!physical_owned(pa, owner))
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>        return -22;
+</code></span><span class="line  comment" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>    /* 核对成功后才改游标和归属。数据留到下次分配时清零。 */
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>    next = index_of(pa);
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>    owners[next] = 0;
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    return 0;
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>}
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>
+</code></span><span class="line  comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>/**
+</code></span><span class="line  comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code> * @brief 只改一格归属，保留页中原有的字节。
+</code></span><span class="line  comment" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code> * @param pa 要移交的页首物理地址。
+</code></span><span class="line  comment" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code> * @param before 必须与当前记录相符的非零编号。
+</code></span><span class="line  comment" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code> * @param after 接手这张页的非零编号。
+</code></span><span class="line  comment" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code> * @return 成功返回 0。地址或编号不合法返回 -22，不改记录。
+</code></span><span class="line  comment" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code> */
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>int physical_transfer(uint64_t pa, uint32_t before, uint32_t after) {
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    if (after == 0 || !physical_owned(pa, before))
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>        return -22;
+</code></span><span class="line  comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>    /* 若先释放再分配，清零时就会抹掉已经装进来的指令。 */
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    owners[index_of(pa)] = after;
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>    return 0;
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>}
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>
+</code></span><span class="line  comment" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>/**
+</code></span><span class="line  comment" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code> * @brief 给接口调用者分配一张 4 KiB 的零页。
+</code></span><span class="line  comment" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code> * @param out 对齐、可写的内核变量地址，成功时接收物理页首，失败不改。
+</code></span><span class="line  comment" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code> * @return 成功返回 0。空输出返回 -22，页池耗尽返回 -12。
+</code></span><span class="line  comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code> */
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>int32_t oslab_page_alloc(uint64_t *out) {
+</code></span><span class="line  comment" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>    /* 公开接口把新页记在调用者名下，建立用户映射时才把归属转给空间。 */
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>    return physical_alloc(PAGE_CALLER, out);
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>}
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>
+</code></span><span class="line  comment" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>/**
+</code></span><span class="line  comment" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code> * @brief 归还调用者手里的普通页。已映射的页要先撤销映射拿回归属。
+</code></span><span class="line  comment" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code> * @param pa 从分配或撤销映射接口获得的页首物理地址，成功归还后停止访问。
+</code></span><span class="line  comment" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code> * @return 成功返回 0。非法地址、重复归还或页不归调用者时返回 -22。
+</code></span><span class="line  comment" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code> */
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>int32_t oslab_page_free(uint64_t pa) {
+</code></span><span class="line  comment" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    /* 只接收已归调用者的页，仍挂在用户页表上的数据页不能直接归还。 */
+</code></span><span class="line" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    return physical_free(pa, PAGE_CALLER);
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

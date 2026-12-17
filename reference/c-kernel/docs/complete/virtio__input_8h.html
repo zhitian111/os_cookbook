@@ -1,0 +1,308 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/input/include/oslab/virtio_input.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('virtio__input_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">virtio_input.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>Virtio 输入端点的初始化、事件读取和 DMA 接入。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stdbool.h&gt;</code><br />
+<code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
+</div>
+<p><a href="virtio__input_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:oslab_5Fvinput_5Flease" id="r_oslab_5Fvinput_5Flease"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">一块由 CPU 和输入设备共享的内存及其分配凭据。  <a href="structoslab__vinput__lease.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:oslab_5Fvinput_5Fdma_5Fops" id="r_oslab_5Fvinput_5Fdma_5Fops"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">内核提供的设备页分配、借用、同步与等待操作。  <a href="structoslab__vinput__dma__ops.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:oslab_5Fvinput" id="r_oslab_5Fvinput"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__vinput.html">oslab_vinput</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">一台输入设备的寄存器、两份队列租约和事件消费状态。  <a href="structoslab__vinput.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:oslab_5Fvinput_5Fevent" id="r_oslab_5Fvinput_5Fevent"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__vinput__event.html">oslab_vinput_event</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">一条设备输入事件，顺序对应线格式的 2、2、4 字节字段。  <a href="structoslab__vinput__event.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:ae9204575b42e7331ba5aaa47d24c2f69" id="r_ae9204575b42e7331ba5aaa47d24c2f69"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae9204575b42e7331ba5aaa47d24c2f69">oslab_vinput_has_key</a> (volatile uint32_t *registers, uint16_t code)</td></tr>
+<tr class="memdesc:ae9204575b42e7331ba5aaa47d24c2f69"><td class="mdescLeft">&#160;</td><td class="mdescRight">根据 EV_KEY 能力位图判断设备是否支持指定的物理按键，不启动队列。  <br /></td></tr>
+<tr class="memitem:abd4cb090b7f679f480649b970f7fbf0d" id="r_abd4cb090b7f679f480649b970f7fbf0d"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#abd4cb090b7f679f480649b970f7fbf0d">oslab_vinput_init</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input, volatile uint32_t *registers, const struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a> *dma, void *context)</td></tr>
+<tr class="memdesc:abd4cb090b7f679f480649b970f7fbf0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">复位设备、协商传输特性、配置两条队列并通知设备接收事件。  <br /></td></tr>
+<tr class="memitem:a595047a64f277c8922ef39ea5bf2013c" id="r_a595047a64f277c8922ef39ea5bf2013c"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a595047a64f277c8922ef39ea5bf2013c">oslab_vinput_next</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input, struct <a class="el" href="structoslab__vinput__event.html">oslab_vinput_event</a> *out_event)</td></tr>
+<tr class="memdesc:a595047a64f277c8922ef39ea5bf2013c"><td class="mdescLeft">&#160;</td><td class="mdescRight">非阻塞地解码一条已完成的原始事件，再把原描述符交回设备复用，无需每次分配内存。  <br /></td></tr>
+<tr class="memitem:a19f29211824e0f85668ba6bd5f39ee15" id="r_a19f29211824e0f85668ba6bd5f39ee15"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a19f29211824e0f85668ba6bd5f39ee15">oslab_vinput_shutdown</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input)</td></tr>
+<tr class="memdesc:a19f29211824e0f85668ba6bd5f39ee15"><td class="mdescLeft">&#160;</td><td class="mdescRight">停止消费并复位设备，确认两条队列都不再工作后才回收内存。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>Virtio 输入端点的初始化、事件读取和 DMA 接入。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="ae9204575b42e7331ba5aaa47d24c2f69" name="ae9204575b42e7331ba5aaa47d24c2f69"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae9204575b42e7331ba5aaa47d24c2f69">&#9670;&#160;</a></span>oslab_vinput_has_key()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_has_key </td>
+          <td>(</td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint16_t</td>          <td class="paramname"><span class="paramname"><em>code</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>根据 EV_KEY 能力位图判断设备是否支持指定的物理按键，不启动队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">registers</td><td>独占配置访问的 4096 字节 MMIO 窗口，按 4 字节对齐。 </td></tr>
+    <tr><td class="paramname">code</td><td>按键编号，课程用 30 对应的 A 键识别键盘。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>查询成功且对应位为 1 返回 true，窗口无效、查询失败、编号超出位图或未置位返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00347">347</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abd4cb090b7f679f480649b970f7fbf0d" name="abd4cb090b7f679f480649b970f7fbf0d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abd4cb090b7f679f480649b970f7fbf0d">&#9670;&#160;</a></span>oslab_vinput_init()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_init </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a> *</td>          <td class="paramname"><span class="paramname"><em>dma</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>复位设备、协商传输特性、配置两条队列并通知设备接收事件。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>非活动且由本会话独占的实例。启动后须一直留在原地址，直到成功停止。 </td></tr>
+    <tr><td class="paramname">registers</td><td>已映射的 4096 字节输入设备窗口，按 4 字节对齐，停止前保持有效。 </td></tr>
+    <tr><td class="paramname">dma</td><td>完整的 DMA 回调表，函数指针复制到会话内。 </td></tr>
+    <tr><td class="paramname">context</td><td>回调共享的内核上下文，释放最后一条队列前保持可用。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>设备接受 DRIVER_OK 且已通知事件队列时返回 true。失败返回 false，已记录窗口时须经 shutdown 回收。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00367">367</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a595047a64f277c8922ef39ea5bf2013c" name="a595047a64f277c8922ef39ea5bf2013c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a595047a64f277c8922ef39ea5bf2013c">&#9670;&#160;</a></span>oslab_vinput_next()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_next </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__event.html">oslab_vinput_event</a> *</td>          <td class="paramname"><span class="paramname"><em>out_event</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>非阻塞地解码一条已完成的原始事件，再把原描述符交回设备复用，无需每次分配内存。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>已成功启动、仍在原地址的输入会话。 </td></tr>
+    <tr><td class="paramname">out_event</td><td>接收类型、代码和值的可写内核地址，只在返回 true 后读取。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>完整取到事件返回 true。没有新记录、参数或会话无效返回 false，非法完成记录还会使会话停止读取。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00492">492</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a19f29211824e0f85668ba6bd5f39ee15" name="a19f29211824e0f85668ba6bd5f39ee15"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a19f29211824e0f85668ba6bd5f39ee15">&#9670;&#160;</a></span>oslab_vinput_shutdown()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_shutdown </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>停止消费并复位设备，确认两条队列都不再工作后才回收内存。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>启动时的原实例，寄存器窗口和 DMA 回调仍可用。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>复位完成且两份租约都已归还返回 true，实例无效、等待超时或回收失败返回 false。失败时须保留未收回的资源。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00581">581</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_c05e9d5056edb62c79e4873c1da29f64.html">input</a></li><li class="navelem"><a href="dir_e256d6c3ad30ebe8de361924ddafb213.html">include</a></li><li class="navelem"><a href="dir_8546015449f0b2bd53ad9741224988bb.html">oslab</a></li><li class="navelem"><a href="virtio__input_8h.html">virtio_input.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

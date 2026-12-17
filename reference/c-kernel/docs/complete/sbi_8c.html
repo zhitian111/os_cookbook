@@ -1,0 +1,488 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/sbi/sbi.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('sbi_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">sbi.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>选择 OpenSBI 扩展和功能。寄存器与 ecall 见 sbi_riscv64.c。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="framework_8h_source.html">oslab/framework.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="sbi__internal_8h_source.html">sbi_internal.h</a>&quot;</code><br />
+</div>
+<p><a href="sbi_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:a8d8a0a3e7a17dcc398fcca678844a211" id="r_a8d8a0a3e7a17dcc398fcca678844a211"><td class="memItemLeft"><a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211">enum </a>&#160;</td><td class="memItemRight">{ <br />
+&#160;&#160;<a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c">OSLAB_SBI_BASE_GET_SPEC_VERSION</a> = 0
+, <a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db">OSLAB_SBI_BASE_GET_IMPL_ID</a> = 1
+, <a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f">OSLAB_SBI_BASE_GET_IMPL_VERSION</a> = 2
+, <a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57">OSLAB_SBI_BASE_PROBE_EXTENSION</a> = 3
+, <br />
+&#160;&#160;<a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b">OSLAB_SBI_BASE_GET_MVENDORID</a> = 4
+, <a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471">OSLAB_SBI_BASE_GET_MARCHID</a> = 5
+, <a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6">OSLAB_SBI_BASE_GET_MIMPID</a> = 6
+, <a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98">OSLAB_SBI_TIME_SET_TIMER</a> = 0
+, <br />
+&#160;&#160;<a class="el" href="#a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb">OSLAB_SBI_SRST_SYSTEM_RESET</a> = 0
+<br />
+ }</td></tr>
+<tr class="memdesc:a8d8a0a3e7a17dcc398fcca678844a211"><td class="mdescLeft">&#160;</td><td class="mdescRight">放进 a6 的功能号。只在 a7 指定的扩展内部解释，不同扩展可以复用同一个编号。  <a href="#a8d8a0a3e7a17dcc398fcca678844a211">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a7458f6a9649eee184ccb0015b2219e83" id="r_a7458f6a9649eee184ccb0015b2219e83"><td class="memItemLeft">static <a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a> (unsigned long fid, unsigned long arg0)</td></tr>
+<tr class="memdesc:a7458f6a9649eee184ccb0015b2219e83"><td class="mdescLeft">&#160;</td><td class="mdescRight">把一次 BASE 查询封装成公开的两字结果。  <br /></td></tr>
+<tr class="memitem:ac6858796d138119f08b8662f281b0f5e" id="r_ac6858796d138119f08b8662f281b0f5e"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#ac6858796d138119f08b8662f281b0f5e">oslab_sbi_base_get_spec_version</a> (void)</td></tr>
+<tr class="memdesc:ac6858796d138119f08b8662f281b0f5e"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询固件支持的 SBI 规范版本。  <br /></td></tr>
+<tr class="memitem:a715b59a9183e179b004fb8057d858d50" id="r_a715b59a9183e179b004fb8057d858d50"><td class="memItemLeft"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#a715b59a9183e179b004fb8057d858d50">oslab_sbi_get_impl_id</a> (void)</td></tr>
+<tr class="memdesc:a715b59a9183e179b004fb8057d858d50"><td class="mdescLeft">&#160;</td><td class="mdescRight">向 BASE 查询当前固件是哪一种 SBI 实现。  <br /></td></tr>
+<tr class="memitem:add2b9e2799b09ef719717604f0e06977" id="r_add2b9e2799b09ef719717604f0e06977"><td class="memItemLeft"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#add2b9e2799b09ef719717604f0e06977">oslab_sbi_get_impl_version</a> (void)</td></tr>
+<tr class="memdesc:add2b9e2799b09ef719717604f0e06977"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询固件自身的版本，具体编码由实现决定。  <br /></td></tr>
+<tr class="memitem:aee8ee230a681949fc76fe9d18bb2ccdb" id="r_aee8ee230a681949fc76fe9d18bb2ccdb"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#aee8ee230a681949fc76fe9d18bb2ccdb">oslab_sbi_base_probe_extension</a> (unsigned long eid)</td></tr>
+<tr class="memdesc:aee8ee230a681949fc76fe9d18bb2ccdb"><td class="mdescLeft">&#160;</td><td class="mdescRight">通过 BASE 查询特定扩展能否调用。  <br /></td></tr>
+<tr class="memitem:aeba868d630978ec1007e843f1f682593" id="r_aeba868d630978ec1007e843f1f682593"><td class="memItemLeft"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#aeba868d630978ec1007e843f1f682593">oslab_sbi_get_mvendorid</a> (void)</td></tr>
+<tr class="memdesc:aeba868d630978ec1007e843f1f682593"><td class="mdescLeft">&#160;</td><td class="mdescRight">请固件代读机器态的 mvendorid，识别当前处理器厂商。  <br /></td></tr>
+<tr class="memitem:a6ef693e748f4851b422663723bdac8aa" id="r_a6ef693e748f4851b422663723bdac8aa"><td class="memItemLeft"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6ef693e748f4851b422663723bdac8aa">oslab_sbi_get_marchid</a> (void)</td></tr>
+<tr class="memdesc:a6ef693e748f4851b422663723bdac8aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">请固件代读机器态的 marchid，识别当前处理器架构。  <br /></td></tr>
+<tr class="memitem:a5eb8322ed62882cd695b97ac9a687ab1" id="r_a5eb8322ed62882cd695b97ac9a687ab1"><td class="memItemLeft"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#a5eb8322ed62882cd695b97ac9a687ab1">oslab_sbi_get_mimpid</a> (void)</td></tr>
+<tr class="memdesc:a5eb8322ed62882cd695b97ac9a687ab1"><td class="mdescLeft">&#160;</td><td class="mdescRight">请固件代读机器态的 mimpid，区分同一架构的不同处理器实现。  <br /></td></tr>
+<tr class="memitem:a268fc581bb044c44479bb1455f12acd1" id="r_a268fc581bb044c44479bb1455f12acd1"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a> (uint64_t absolute_ticks)</td></tr>
+<tr class="memdesc:a268fc581bb044c44479bb1455f12acd1"><td class="mdescLeft">&#160;</td><td class="mdescRight">指定下一次时钟中断的绝对时刻，替换固件此前的预约。  <br /></td></tr>
+<tr class="memitem:aab18f203f668fd9c12085df2c6d41307" id="r_aab18f203f668fd9c12085df2c6d41307"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#aab18f203f668fd9c12085df2c6d41307">oslab_sbi_system_reset</a> (uint32_t reset_type, uint32_t reset_reason)</td></tr>
+<tr class="memdesc:aab18f203f668fd9c12085df2c6d41307"><td class="mdescLeft">&#160;</td><td class="mdescRight">请求固件关机或重启，调用前自行排空串口。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>选择 OpenSBI 扩展和功能。寄存器与 ecall 见 sbi_riscv64.c。 </p>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 中定义.</p>
+</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">枚举类型说明</h2>
+<a id="a8d8a0a3e7a17dcc398fcca678844a211" name="a8d8a0a3e7a17dcc398fcca678844a211"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8d8a0a3e7a17dcc398fcca678844a211">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>放进 a6 的功能号。只在 a7 指定的扩展内部解释，不同扩展可以复用同一个编号。 </p>
+<table class="fieldtable">
+<tr><th colspan="2">枚举值</th></tr><tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c" name="a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c"></a>OSLAB_SBI_BASE_GET_SPEC_VERSION&#160;</td><td class="fielddoc"><p>BASE 的规范版本查询。结果编码主、次版本，和固件自身的版本分开。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db" name="a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db"></a>OSLAB_SBI_BASE_GET_IMPL_ID&#160;</td><td class="fielddoc"><p>BASE 的固件实现编号查询，用来识别提供服务的 SBI 实现。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f" name="a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f"></a>OSLAB_SBI_BASE_GET_IMPL_VERSION&#160;</td><td class="fielddoc"><p>BASE 的实现版本查询，编码方式由该固件决定。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57" name="a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57"></a>OSLAB_SBI_BASE_PROBE_EXTENSION&#160;</td><td class="fielddoc"><p>BASE 的扩展探测功能。在 a0 中指定待查扩展，a7 仍选择 BASE。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b" name="a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b"></a>OSLAB_SBI_BASE_GET_MVENDORID&#160;</td><td class="fielddoc"><p>通过 BASE 读处理器厂商编号，对应机器态寄存器 mvendorid。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471" name="a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471"></a>OSLAB_SBI_BASE_GET_MARCHID&#160;</td><td class="fielddoc"><p>通过 BASE 读处理器架构编号，对应机器态寄存器 marchid。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6" name="a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6"></a>OSLAB_SBI_BASE_GET_MIMPID&#160;</td><td class="fielddoc"><p>通过 BASE 读处理器实现编号，对应机器态寄存器 mimpid。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98" name="a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98"></a>OSLAB_SBI_TIME_SET_TIMER&#160;</td><td class="fielddoc"><p>TIME 扩展的功能 0。把下一次时钟中断的绝对拍数传给固件。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb" name="a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb"></a>OSLAB_SBI_SRST_SYSTEM_RESET&#160;</td><td class="fielddoc"><p>SRST 扩展的功能 0。与 TIME 用相同功能号，通过 a7 区分关机或复位请求。 </p>
+</td></tr>
+</table>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="ac6858796d138119f08b8662f281b0f5e" name="ac6858796d138119f08b8662f281b0f5e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6858796d138119f08b8662f281b0f5e">&#9670;&#160;</a></span>oslab_sbi_base_get_spec_version()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_base_get_spec_version </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询固件支持的 SBI 规范版本。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时 value 的第 30 至 24 位为主版本，低 24 位为次版本。失败时忽略 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00048">48</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aee8ee230a681949fc76fe9d18bb2ccdb" name="aee8ee230a681949fc76fe9d18bb2ccdb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee8ee230a681949fc76fe9d18bb2ccdb">&#9670;&#160;</a></span>oslab_sbi_base_probe_extension()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_base_probe_extension </td>
+          <td>(</td>
+          <td class="paramtype">unsigned long</td>          <td class="paramname"><span class="paramname"><em>eid</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>通过 BASE 查询特定扩展能否调用。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">eid</td><td>待查扩展号，按有符号 32 位整数扩展到机器字。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时 value 非零表示可用，零表示不支持。查询失败时忽略 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00079">79</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7458f6a9649eee184ccb0015b2219e83" name="a7458f6a9649eee184ccb0015b2219e83"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7458f6a9649eee184ccb0015b2219e83">&#9670;&#160;</a></span>oslab_sbi_base_result()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_base_result </td>
+          <td>(</td>
+          <td class="paramtype">unsigned long</td>          <td class="paramname"><span class="paramname"><em>fid</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">unsigned long</td>          <td class="paramname"><span class="paramname"><em>arg0</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>把一次 BASE 查询封装成公开的两字结果。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">fid</td><td>BASE 内部要执行的功能号。 </td></tr>
+    <tr><td class="paramname">arg0</td><td>探测时为要查询的扩展号，其余查询传 0。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>error 保存固件状态。只有成功时才能按查询类型解释 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00029">29</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a715b59a9183e179b004fb8057d858d50" name="a715b59a9183e179b004fb8057d858d50"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a715b59a9183e179b004fb8057d858d50">&#9670;&#160;</a></span>oslab_sbi_get_impl_id()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_impl_id </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>向 BASE 查询当前固件是哪一种 SBI 实现。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取固件实现编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00058">58</a> 行定义.</p>
+
+</div>
+</div>
+<a id="add2b9e2799b09ef719717604f0e06977" name="add2b9e2799b09ef719717604f0e06977"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add2b9e2799b09ef719717604f0e06977">&#9670;&#160;</a></span>oslab_sbi_get_impl_version()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_impl_version </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询固件自身的版本，具体编码由实现决定。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取实现定义的版本值。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00068">68</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6ef693e748f4851b422663723bdac8aa" name="a6ef693e748f4851b422663723bdac8aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ef693e748f4851b422663723bdac8aa">&#9670;&#160;</a></span>oslab_sbi_get_marchid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_marchid </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请固件代读机器态的 marchid，识别当前处理器架构。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取处理器架构编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00099">99</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5eb8322ed62882cd695b97ac9a687ab1" name="a5eb8322ed62882cd695b97ac9a687ab1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5eb8322ed62882cd695b97ac9a687ab1">&#9670;&#160;</a></span>oslab_sbi_get_mimpid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_mimpid </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请固件代读机器态的 mimpid，区分同一架构的不同处理器实现。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取处理器实现编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00109">109</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aeba868d630978ec1007e843f1f682593" name="aeba868d630978ec1007e843f1f682593"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeba868d630978ec1007e843f1f682593">&#9670;&#160;</a></span>oslab_sbi_get_mvendorid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_mvendorid </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请固件代读机器态的 mvendorid，识别当前处理器厂商。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取处理器厂商编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00089">89</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aab18f203f668fd9c12085df2c6d41307" name="aab18f203f668fd9c12085df2c6d41307"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aab18f203f668fd9c12085df2c6d41307">&#9670;&#160;</a></span>oslab_sbi_system_reset()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_system_reset </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>reset_type</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>reset_reason</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请求固件关机或重启，调用前自行排空串口。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reset_type</td><td>0 请求关机，1 请求冷重启，2 请求热重启，可用类型取决于固件。 </td></tr>
+    <tr><td class="paramname">reset_reason</td><td>0 表示不指定原因，1 表示系统故障。正常关机两个参数都传 0。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功时不返回。若固件拒绝，error 给出失败原因，忽略 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00144">144</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a268fc581bb044c44479bb1455f12acd1" name="a268fc581bb044c44479bb1455f12acd1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a268fc581bb044c44479bb1455f12acd1">&#9670;&#160;</a></span>oslab_sbi_time_set_timer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_time_set_timer </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>absolute_ticks</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>指定下一次时钟中断的绝对时刻，替换固件此前的预约。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">absolute_ticks</td><td>期望触发时 time 的 64 位读数，单位为拍。传 UINT64_MAX 推到最远。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 表示设置成功，否则为固件错误码。此功能不用 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00120">120</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_21994bf09ba5837e67bc40f9503076ef.html">sbi</a></li><li class="navelem"><a href="sbi_8c.html">sbi.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

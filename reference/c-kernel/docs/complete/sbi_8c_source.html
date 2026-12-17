@@ -1,0 +1,346 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/sbi/sbi.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('sbi_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">sbi.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="sbi_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 选择 OpenSBI 扩展和功能。寄存器与 ecall 见 sbi_riscv64.c。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;<a class="code" href="framework_8h.html">oslab/framework.h</a>&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;<a class="code" href="sbi__internal_8h.html">sbi_internal.h</a>&quot;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span> </div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="keyword">_Static_assert</span>(<span class="keyword">sizeof</span>(long) == <span class="keyword">sizeof</span>(uint64_t), <span class="stringliteral">&quot;the SBI adapter requires RV64 LP64&quot;</span>);</div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="keyword">_Static_assert</span>(<span class="keyword">sizeof</span>(<span class="keywordtype">unsigned</span> long) == <span class="keyword">sizeof</span>(uint64_t), <span class="stringliteral">&quot;the SBI adapter requires RV64 LP64&quot;</span>);</div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"></span> </div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment">/** @brief 放进 a6 的功能号。只在 a7 指定的扩展内部解释，不同扩展可以复用同一个编号。 */</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="keyword">enum</span> {</div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c">   12</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c">OSLAB_SBI_BASE_GET_SPEC_VERSION</a> = 0,  <span class="comment">/**&lt; BASE 的规范版本查询。结果编码主、次版本，和固件自身的版本分开。 */</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db">   13</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db">OSLAB_SBI_BASE_GET_IMPL_ID</a> = 1,       <span class="comment">/**&lt; BASE 的固件实现编号查询，用来识别提供服务的 SBI 实现。 */</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f">   14</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f">OSLAB_SBI_BASE_GET_IMPL_VERSION</a> = 2,  <span class="comment">/**&lt; BASE 的实现版本查询，编码方式由该固件决定。 */</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57">   15</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57">OSLAB_SBI_BASE_PROBE_EXTENSION</a> = 3,   <span class="comment">/**&lt; BASE 的扩展探测功能。在 a0 中指定待查扩展，a7 仍选择 BASE。 */</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b">   16</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b">OSLAB_SBI_BASE_GET_MVENDORID</a> = 4,     <span class="comment">/**&lt; 通过 BASE 读处理器厂商编号，对应机器态寄存器 mvendorid。 */</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471">   17</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471">OSLAB_SBI_BASE_GET_MARCHID</a> = 5,       <span class="comment">/**&lt; 通过 BASE 读处理器架构编号，对应机器态寄存器 marchid。 */</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6">   18</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6">OSLAB_SBI_BASE_GET_MIMPID</a> = 6,        <span class="comment">/**&lt; 通过 BASE 读处理器实现编号，对应机器态寄存器 mimpid。 */</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98">   19</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98">OSLAB_SBI_TIME_SET_TIMER</a> = 0,         <span class="comment">/**&lt; TIME 扩展的功能 0。把下一次时钟中断的绝对拍数传给固件。 */</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno"><a class="line" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb">   20</a></span>    <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb">OSLAB_SBI_SRST_SYSTEM_RESET</a> = 0,      <span class="comment">/**&lt; SRST 扩展的功能 0。与 TIME 用相同功能号，通过 a7 区分关机或复位请求。 */</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>};</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment"></span> </div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="comment"> * @brief 把一次 BASE 查询封装成公开的两字结果。</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment"> * @param fid BASE 内部要执行的功能号。</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment"> * @param arg0 探测时为要查询的扩展号，其余查询传 0。</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="comment"> * @return error 保存固件状态。只有成功时才能按查询类型解释 value。</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00029" data-start="{" data-end="}">
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno"><a class="line" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">   29</a></span><span class="keyword">static</span> <a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    <span class="keywordtype">unsigned</span> <span class="keywordtype">long</span> fid,</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    <span class="keywordtype">unsigned</span> <span class="keywordtype">long</span> arg0)</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>{</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="comment">/* BASE 最多使用一个参数。即使探测的是 TIME，传给 a7 的扩展号也仍是 BASE。 */</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keyword">const</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__sbi__raw__result.html">oslab_sbi_raw_result</a> raw =</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>        <a class="code hl_function" href="sbi__internal_8h.html#af9bc86b2e6425094fa64c68929923736">oslab_sbi_arch_call</a>(arg0, 0, 0, 0, 0, 0, fid, <a class="code hl_define" href="framework_8h.html#a0c8e07bf3f6e4314e706ff861cd1c789">OSLAB_SBI_EID_BASE</a>);</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="comment">/* 保留两个寄存器的原始内容。错误时 a1 没有可依赖的含义，调用者先看 error。 */</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keyword">const</span> <a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> result = {</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>        .error = raw.<a class="code hl_variable" href="structoslab__sbi__raw__result.html#a33728ae4b1de4a11f17d5bb1093fe385">error</a>,</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>        .value = raw.<a class="code hl_variable" href="structoslab__sbi__raw__result.html#aac7f2a66552ee3f32d1da680a6f2c87a">value</a>,</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    };</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keywordflow">return</span> result;</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>}</div>
+</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"></span> </div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment"> * @brief 查询固件支持的 SBI 规范版本。</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment"> * @return error 为 0 时 value 的第 30 至 24 位为主版本，低 24 位为次版本。失败时忽略 value。</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00048" data-start="{" data-end="}">
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno"><a class="line" href="framework_8h.html#ac6858796d138119f08b8662f281b0f5e">   48</a></span><a class="code hl_struct" href="structOslabSbiRet.html">OslabSbiRet</a> <a class="code hl_function" href="framework_8h.html#ac6858796d138119f08b8662f281b0f5e">oslab_sbi_base_get_spec_version</a>(<span class="keywordtype">void</span>)</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>{</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="comment">/* BASE 的功能 0 不带参数。第二个实参给 a0 补零，版本字段留给调用者拆分。 */</span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(<a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c">OSLAB_SBI_BASE_GET_SPEC_VERSION</a>, 0);</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>}</div>
+</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"></span> </div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"> * @brief 向 BASE 查询当前固件是哪一种 SBI 实现。</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment"> * @return error 为 0 时从 value 读取固件实现编号。失败时只看 error。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00058" data-start="{" data-end="}">
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno"><a class="line" href="framework_8h.html#a715b59a9183e179b004fb8057d858d50">   58</a></span><a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> <a class="code hl_function" href="framework_8h.html#a715b59a9183e179b004fb8057d858d50">oslab_sbi_get_impl_id</a>(<span class="keywordtype">void</span>)</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>{</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="comment">/* 功能 1 返回固件实现编号。要解释下一项实现版本，先确定是哪一种固件。 */</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(<a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db">OSLAB_SBI_BASE_GET_IMPL_ID</a>, 0);</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>}</div>
+</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span><span class="comment"></span> </div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span><span class="comment"> * @brief 查询固件自身的版本，具体编码由实现决定。</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="comment"> * @return error 为 0 时从 value 读取实现定义的版本值。失败时只看 error。</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00068" data-start="{" data-end="}">
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno"><a class="line" href="framework_8h.html#add2b9e2799b09ef719717604f0e06977">   68</a></span><a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> <a class="code hl_function" href="framework_8h.html#add2b9e2799b09ef719717604f0e06977">oslab_sbi_get_impl_version</a>(<span class="keywordtype">void</span>)</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>{</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="comment">/* 这里选择功能 2，不能套用功能 0 的主、次版本掩码。 */</span></div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(<a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f">OSLAB_SBI_BASE_GET_IMPL_VERSION</a>, 0);</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>}</div>
+</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment"></span> </div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment"> * @brief 通过 BASE 查询特定扩展能否调用。</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="comment"> * @param eid 待查扩展号，按有符号 32 位整数扩展到机器字。</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="comment"> * @return error 为 0 时 value 非零表示可用，零表示不支持。查询失败时忽略 value。</span></div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00079" data-start="{" data-end="}">
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno"><a class="line" href="framework_8h.html#aee8ee230a681949fc76fe9d18bb2ccdb">   79</a></span><a class="code hl_struct" href="structOslabSbiRet.html">OslabSbiRet</a> <a class="code hl_function" href="framework_8h.html#aee8ee230a681949fc76fe9d18bb2ccdb">oslab_sbi_base_probe_extension</a>(<span class="keywordtype">unsigned</span> <span class="keywordtype">long</span> eid)</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>{</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="comment">/* 待查的 eid 放入 a0。实际执行的仍是 BASE 的功能 3，因此 a7 保持为 BASE。 */</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(<a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57">OSLAB_SBI_BASE_PROBE_EXTENSION</a>, eid);</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>}</div>
+</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span><span class="comment"></span> </div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span><span class="comment"> * @brief 请固件代读机器态的 mvendorid，识别当前处理器厂商。</span></div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span><span class="comment"> * @return error 为 0 时从 value 读取处理器厂商编号。失败时只看 error。</span></div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00089" data-start="{" data-end="}">
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno"><a class="line" href="framework_8h.html#aeba868d630978ec1007e843f1f682593">   89</a></span><a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> <a class="code hl_function" href="framework_8h.html#aeba868d630978ec1007e843f1f682593">oslab_sbi_get_mvendorid</a>(<span class="keywordtype">void</span>)</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>{</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    <span class="comment">/* S 态通过功能 4 取厂商信息，无需直接访问机器态寄存器。 */</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(<a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b">OSLAB_SBI_BASE_GET_MVENDORID</a>, 0);</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>}</div>
+</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span><span class="comment"></span> </div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span><span class="comment"> * @brief 请固件代读机器态的 marchid，识别当前处理器架构。</span></div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span><span class="comment"> * @return error 为 0 时从 value 读取处理器架构编号。失败时只看 error。</span></div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00099" data-start="{" data-end="}">
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno"><a class="line" href="framework_8h.html#a6ef693e748f4851b422663723bdac8aa">   99</a></span><a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> <a class="code hl_function" href="framework_8h.html#a6ef693e748f4851b422663723bdac8aa">oslab_sbi_get_marchid</a>(<span class="keywordtype">void</span>)</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>{</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="comment">/* 在 a6 选择功能 5，查询的是当前处理器，a0 不需要再给出 hart 编号。 */</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(<a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471">OSLAB_SBI_BASE_GET_MARCHID</a>, 0);</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>}</div>
+</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment"></span> </div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span><span class="comment"> * @brief 请固件代读机器态的 mimpid，区分同一架构的不同处理器实现。</span></div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="comment"> * @return error 为 0 时从 value 读取处理器实现编号。失败时只看 error。</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00109" data-start="{" data-end="}">
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno"><a class="line" href="framework_8h.html#a5eb8322ed62882cd695b97ac9a687ab1">  109</a></span><a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> <a class="code hl_function" href="framework_8h.html#a5eb8322ed62882cd695b97ac9a687ab1">oslab_sbi_get_mimpid</a>(<span class="keywordtype">void</span>)</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>{</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    <span class="comment">/* 功能 6 返回处理器实现编号，固件自身的实现编号要用功能 1 查询。 */</span></div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a>(<a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6">OSLAB_SBI_BASE_GET_MIMPID</a>, 0);</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>}</div>
+</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="comment"></span> </div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span><span class="comment"> * @brief 指定下一次时钟中断的绝对时刻，替换固件此前的预约。</span></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span><span class="comment"> * @param absolute_ticks 期望触发时 time 的 64 位读数，单位为拍。传 UINT64_MAX 推到最远。</span></div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span><span class="comment"> * @return error 为 0 表示设置成功，否则为固件错误码。此功能不用 value。</span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00120" data-start="{" data-end="}">
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno"><a class="line" href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">  120</a></span><a class="code hl_struct" href="structOslabSbiRet.html">OslabSbiRet</a> <a class="code hl_function" href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a>(uint64_t absolute_ticks)</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>{</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>    <span class="comment">/* RV64 的 a0 可以装下完整的 64 位期限。调用者应先把相对时长加到当前读数上。 */</span></div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    <span class="keyword">const</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__sbi__raw__result.html">oslab_sbi_raw_result</a> raw = <a class="code hl_function" href="sbi__internal_8h.html#af9bc86b2e6425094fa64c68929923736">oslab_sbi_arch_call</a>(</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>        (<span class="keywordtype">unsigned</span> <span class="keywordtype">long</span>)absolute_ticks,</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>        0,</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>        0,</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>        0,</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>        0,</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>        0,</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>        <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98">OSLAB_SBI_TIME_SET_TIMER</a>,</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>        <a class="code hl_define" href="framework_8h.html#ac4f095891237fbf518d8b7fdd844b2d3">OSLAB_SBI_EID_TIME</a>);</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>    <span class="keywordflow">return</span> (<a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>){</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>        .error = raw.<a class="code hl_variable" href="structoslab__sbi__raw__result.html#a33728ae4b1de4a11f17d5bb1093fe385">error</a>,</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>        .value = raw.<a class="code hl_variable" href="structoslab__sbi__raw__result.html#aac7f2a66552ee3f32d1da680a6f2c87a">value</a>,</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    };</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>}</div>
+</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span><span class="comment"></span> </div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span><span class="comment"> * @brief 请求固件关机或重启，调用前自行排空串口。</span></div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span><span class="comment"> * @param reset_type 0 请求关机，1 请求冷重启，2 请求热重启，可用类型取决于固件。</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span><span class="comment"> * @param reset_reason 0 表示不指定原因，1 表示系统故障。正常关机两个参数都传 0。</span></div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span><span class="comment"> * @return 成功时不返回。若固件拒绝，error 给出失败原因，忽略 value。</span></div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00144" data-start="{" data-end="}">
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno"><a class="line" href="framework_8h.html#aab18f203f668fd9c12085df2c6d41307">  144</a></span><a class="code hl_struct" href="structOslabSbiRet.html">OslabSbiRet</a> <a class="code hl_function" href="framework_8h.html#aab18f203f668fd9c12085df2c6d41307">oslab_sbi_system_reset</a>(uint32_t reset_type, uint32_t reset_reason)</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>{</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__sbi__raw__result.html">oslab_sbi_raw_result</a> raw;</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <span class="comment">/* 先排好此前的内存和设备写入顺序，再让固件关机。串口是否已发完要另查。 */</span></div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>    <a class="code hl_function" href="sbi__internal_8h.html#a1ef2a5b48a391edac6d25087247bd5c4">oslab_sbi_arch_fence_iorw</a>();</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>    raw = <a class="code hl_function" href="sbi__internal_8h.html#af9bc86b2e6425094fa64c68929923736">oslab_sbi_arch_call</a>(</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>        (<span class="keywordtype">unsigned</span> <span class="keywordtype">long</span>)reset_type,</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>        (<span class="keywordtype">unsigned</span> <span class="keywordtype">long</span>)reset_reason,</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>        0,</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>        0,</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>        0,</div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>        0,</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>        <a class="code hl_enumvalue" href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb">OSLAB_SBI_SRST_SYSTEM_RESET</a>,</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>        <a class="code hl_define" href="framework_8h.html#a0a18430cb3561703d10fba08e9536300">OSLAB_SBI_EID_SRST</a>);</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>    <span class="comment">/* 成功时固件应当接管机器。如果它意外返回成功，留在这里，不再运行内核。 */</span></div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>    <span class="keywordflow">if</span> (raw.<a class="code hl_variable" href="structoslab__sbi__raw__result.html#a33728ae4b1de4a11f17d5bb1093fe385">error</a> == <a class="code hl_define" href="framework_8h.html#a17599bb091ed95c689085d99d7f59014">OSLAB_SBI_SUCCESS</a>) {</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>        <span class="keywordflow">for</span> (;;) {</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>            __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;&quot;</span> ::: <span class="stringliteral">&quot;memory&quot;</span>);</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>        }</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>    }</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>    <span class="keywordflow">return</span> (<a class="code hl_typedef" href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>){</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>        .error = raw.<a class="code hl_variable" href="structoslab__sbi__raw__result.html#a33728ae4b1de4a11f17d5bb1093fe385">error</a>,</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>        .value = raw.<a class="code hl_variable" href="structoslab__sbi__raw__result.html#aac7f2a66552ee3f32d1da680a6f2c87a">value</a>,</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>    };</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>}</div>
+</div>
+<div class="ttc" id="aframework_8h_html"><div class="ttname"><a href="framework_8h.html">framework.h</a></div><div class="ttdoc">从内核入口到串口、行输入、固定堆和固件调用。</div></div>
+<div class="ttc" id="aframework_8h_html_a0a18430cb3561703d10fba08e9536300"><div class="ttname"><a href="framework_8h.html#a0a18430cb3561703d10fba08e9536300">OSLAB_SBI_EID_SRST</a></div><div class="ttdeci">#define OSLAB_SBI_EID_SRST</div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00194">framework.h:194</a></div></div>
+<div class="ttc" id="aframework_8h_html_a0c8e07bf3f6e4314e706ff861cd1c789"><div class="ttname"><a href="framework_8h.html#a0c8e07bf3f6e4314e706ff861cd1c789">OSLAB_SBI_EID_BASE</a></div><div class="ttdeci">#define OSLAB_SBI_EID_BASE</div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00192">framework.h:192</a></div></div>
+<div class="ttc" id="aframework_8h_html_a17599bb091ed95c689085d99d7f59014"><div class="ttname"><a href="framework_8h.html#a17599bb091ed95c689085d99d7f59014">OSLAB_SBI_SUCCESS</a></div><div class="ttdeci">#define OSLAB_SBI_SUCCESS</div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00198">framework.h:198</a></div></div>
+<div class="ttc" id="aframework_8h_html_a268fc581bb044c44479bb1455f12acd1"><div class="ttname"><a href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_time_set_timer(uint64_t absolute_ticks)</div><div class="ttdoc">指定下一次时钟中断的绝对时刻，替换固件此前的预约。</div><div class="ttdef"><b>定义</b> <a href="#l00120">sbi.c:120</a></div></div>
+<div class="ttc" id="aframework_8h_html_a2d893b8a07ea26186f23aad4095039b1"><div class="ttname"><a href="framework_8h.html#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_word_result_t</div><div class="ttdoc">对外接口沿用的 SBI 双字结果别名。先看 error，再根据具体调用解释 value。</div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00220">framework.h:220</a></div></div>
+<div class="ttc" id="aframework_8h_html_a5eb8322ed62882cd695b97ac9a687ab1"><div class="ttname"><a href="framework_8h.html#a5eb8322ed62882cd695b97ac9a687ab1">oslab_sbi_get_mimpid</a></div><div class="ttdeci">oslab_sbi_word_result_t oslab_sbi_get_mimpid(void)</div><div class="ttdoc">请固件代读机器态的 mimpid，区分同一架构的不同处理器实现。</div><div class="ttdef"><b>定义</b> <a href="#l00109">sbi.c:109</a></div></div>
+<div class="ttc" id="aframework_8h_html_a6ef693e748f4851b422663723bdac8aa"><div class="ttname"><a href="framework_8h.html#a6ef693e748f4851b422663723bdac8aa">oslab_sbi_get_marchid</a></div><div class="ttdeci">oslab_sbi_word_result_t oslab_sbi_get_marchid(void)</div><div class="ttdoc">请固件代读机器态的 marchid，识别当前处理器架构。</div><div class="ttdef"><b>定义</b> <a href="#l00099">sbi.c:99</a></div></div>
+<div class="ttc" id="aframework_8h_html_a715b59a9183e179b004fb8057d858d50"><div class="ttname"><a href="framework_8h.html#a715b59a9183e179b004fb8057d858d50">oslab_sbi_get_impl_id</a></div><div class="ttdeci">oslab_sbi_word_result_t oslab_sbi_get_impl_id(void)</div><div class="ttdoc">向 BASE 查询当前固件是哪一种 SBI 实现。</div><div class="ttdef"><b>定义</b> <a href="#l00058">sbi.c:58</a></div></div>
+<div class="ttc" id="aframework_8h_html_aab18f203f668fd9c12085df2c6d41307"><div class="ttname"><a href="framework_8h.html#aab18f203f668fd9c12085df2c6d41307">oslab_sbi_system_reset</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_system_reset(uint32_t reset_type, uint32_t reset_reason)</div><div class="ttdoc">请求固件关机或重启，调用前自行排空串口。</div><div class="ttdef"><b>定义</b> <a href="#l00144">sbi.c:144</a></div></div>
+<div class="ttc" id="aframework_8h_html_ac4f095891237fbf518d8b7fdd844b2d3"><div class="ttname"><a href="framework_8h.html#ac4f095891237fbf518d8b7fdd844b2d3">OSLAB_SBI_EID_TIME</a></div><div class="ttdeci">#define OSLAB_SBI_EID_TIME</div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00193">framework.h:193</a></div></div>
+<div class="ttc" id="aframework_8h_html_ac6858796d138119f08b8662f281b0f5e"><div class="ttname"><a href="framework_8h.html#ac6858796d138119f08b8662f281b0f5e">oslab_sbi_base_get_spec_version</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_base_get_spec_version(void)</div><div class="ttdoc">查询固件支持的 SBI 规范版本。</div><div class="ttdef"><b>定义</b> <a href="#l00048">sbi.c:48</a></div></div>
+<div class="ttc" id="aframework_8h_html_add2b9e2799b09ef719717604f0e06977"><div class="ttname"><a href="framework_8h.html#add2b9e2799b09ef719717604f0e06977">oslab_sbi_get_impl_version</a></div><div class="ttdeci">oslab_sbi_word_result_t oslab_sbi_get_impl_version(void)</div><div class="ttdoc">查询固件自身的版本，具体编码由实现决定。</div><div class="ttdef"><b>定义</b> <a href="#l00068">sbi.c:68</a></div></div>
+<div class="ttc" id="aframework_8h_html_aeba868d630978ec1007e843f1f682593"><div class="ttname"><a href="framework_8h.html#aeba868d630978ec1007e843f1f682593">oslab_sbi_get_mvendorid</a></div><div class="ttdeci">oslab_sbi_word_result_t oslab_sbi_get_mvendorid(void)</div><div class="ttdoc">请固件代读机器态的 mvendorid，识别当前处理器厂商。</div><div class="ttdef"><b>定义</b> <a href="#l00089">sbi.c:89</a></div></div>
+<div class="ttc" id="aframework_8h_html_aee8ee230a681949fc76fe9d18bb2ccdb"><div class="ttname"><a href="framework_8h.html#aee8ee230a681949fc76fe9d18bb2ccdb">oslab_sbi_base_probe_extension</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_base_probe_extension(unsigned long eid)</div><div class="ttdoc">通过 BASE 查询特定扩展能否调用。</div><div class="ttdef"><b>定义</b> <a href="#l00079">sbi.c:79</a></div></div>
+<div class="ttc" id="asbi_8c_html_a7458f6a9649eee184ccb0015b2219e83"><div class="ttname"><a href="sbi_8c.html#a7458f6a9649eee184ccb0015b2219e83">oslab_sbi_base_result</a></div><div class="ttdeci">static oslab_sbi_word_result_t oslab_sbi_base_result(unsigned long fid, unsigned long arg0)</div><div class="ttdoc">把一次 BASE 查询封装成公开的两字结果。</div><div class="ttdef"><b>定义</b> <a href="#l00029">sbi.c:29</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a00c98552012390c7861b18dfce5df8c6">OSLAB_SBI_BASE_GET_MIMPID</a></div><div class="ttdeci">@ OSLAB_SBI_BASE_GET_MIMPID</div><div class="ttdef"><b>定义</b> <a href="#l00018">sbi.c:18</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a029c3d082731ee46d72b0be8779b72db">OSLAB_SBI_BASE_GET_IMPL_ID</a></div><div class="ttdeci">@ OSLAB_SBI_BASE_GET_IMPL_ID</div><div class="ttdef"><b>定义</b> <a href="#l00013">sbi.c:13</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a077633cbc123ec0c96d28385d7b5648f">OSLAB_SBI_BASE_GET_IMPL_VERSION</a></div><div class="ttdeci">@ OSLAB_SBI_BASE_GET_IMPL_VERSION</div><div class="ttdef"><b>定义</b> <a href="#l00014">sbi.c:14</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a0e875b8c236a506125e5e5c01405558c">OSLAB_SBI_BASE_GET_SPEC_VERSION</a></div><div class="ttdeci">@ OSLAB_SBI_BASE_GET_SPEC_VERSION</div><div class="ttdef"><b>定义</b> <a href="#l00012">sbi.c:12</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a14313a5da6a266f64ddfe6d860cf1f2b">OSLAB_SBI_BASE_GET_MVENDORID</a></div><div class="ttdeci">@ OSLAB_SBI_BASE_GET_MVENDORID</div><div class="ttdef"><b>定义</b> <a href="#l00016">sbi.c:16</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a76e4ec126756861c5192807bd3eccf98">OSLAB_SBI_TIME_SET_TIMER</a></div><div class="ttdeci">@ OSLAB_SBI_TIME_SET_TIMER</div><div class="ttdef"><b>定义</b> <a href="#l00019">sbi.c:19</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211a990b3aae6f3c6b4bf91dcac8cac4c471">OSLAB_SBI_BASE_GET_MARCHID</a></div><div class="ttdeci">@ OSLAB_SBI_BASE_GET_MARCHID</div><div class="ttdef"><b>定义</b> <a href="#l00017">sbi.c:17</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211aa008b34c47170c6cff01caadb202ab57">OSLAB_SBI_BASE_PROBE_EXTENSION</a></div><div class="ttdeci">@ OSLAB_SBI_BASE_PROBE_EXTENSION</div><div class="ttdef"><b>定义</b> <a href="#l00015">sbi.c:15</a></div></div>
+<div class="ttc" id="asbi_8c_html_a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb"><div class="ttname"><a href="sbi_8c.html#a8d8a0a3e7a17dcc398fcca678844a211acf4d1b29ff12c346fbad0bd20f4ccfbb">OSLAB_SBI_SRST_SYSTEM_RESET</a></div><div class="ttdeci">@ OSLAB_SBI_SRST_SYSTEM_RESET</div><div class="ttdef"><b>定义</b> <a href="#l00020">sbi.c:20</a></div></div>
+<div class="ttc" id="asbi__internal_8h_html"><div class="ttname"><a href="sbi__internal_8h.html">sbi_internal.h</a></div><div class="ttdoc">对接 RV64 寄存器的内部接口。上层按扩展解释结果，汇编只传递机器字。</div></div>
+<div class="ttc" id="asbi__internal_8h_html_a1ef2a5b48a391edac6d25087247bd5c4"><div class="ttname"><a href="sbi__internal_8h.html#a1ef2a5b48a391edac6d25087247bd5c4">oslab_sbi_arch_fence_iorw</a></div><div class="ttdeci">void oslab_sbi_arch_fence_iorw(void)</div><div class="ttdoc">在关机或复位前执行硬件屏障，把此前的读写排在后续内存和设备访问之前。</div><div class="ttdef"><b>定义</b> <a href="sbi__riscv64_8c_source.html#l00056">sbi_riscv64.c:56</a></div></div>
+<div class="ttc" id="asbi__internal_8h_html_af9bc86b2e6425094fa64c68929923736"><div class="ttname"><a href="sbi__internal_8h.html#af9bc86b2e6425094fa64c68929923736">oslab_sbi_arch_call</a></div><div class="ttdeci">struct oslab_sbi_raw_result oslab_sbi_arch_call(unsigned long arg0, unsigned long arg1, unsigned long arg2, unsigned long arg3, unsigned long arg4, unsigned long arg5, unsigned long fid, unsigned long eid)</div><div class="ttdoc">在 S 态执行一次 ecall。按扩展约定安排各参数，未用的位置传 0。</div><div class="ttdef"><b>定义</b> <a href="sbi__riscv64_8c_source.html#l00022">sbi_riscv64.c:22</a></div></div>
+<div class="ttc" id="astructOslabSbiRet_html"><div class="ttname"><a href="structOslabSbiRet.html">OslabSbiRet</a></div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00215">framework.h:215</a></div></div>
+<div class="ttc" id="astructoslab__sbi__raw__result_html"><div class="ttname"><a href="structoslab__sbi__raw__result.html">oslab_sbi_raw_result</a></div><div class="ttdoc">固件刚返回时的 a0 和 a1，先看 error 再决定能否读取 value。</div><div class="ttdef"><b>定义</b> <a href="sbi__internal_8h_source.html#l00009">sbi_internal.h:9</a></div></div>
+<div class="ttc" id="astructoslab__sbi__raw__result_html_a33728ae4b1de4a11f17d5bb1093fe385"><div class="ttname"><a href="structoslab__sbi__raw__result.html#a33728ae4b1de4a11f17d5bb1093fe385">oslab_sbi_raw_result::error</a></div><div class="ttdeci">long error</div><div class="ttdef"><b>定义</b> <a href="sbi__internal_8h_source.html#l00010">sbi_internal.h:10</a></div></div>
+<div class="ttc" id="astructoslab__sbi__raw__result_html_aac7f2a66552ee3f32d1da680a6f2c87a"><div class="ttname"><a href="structoslab__sbi__raw__result.html#aac7f2a66552ee3f32d1da680a6f2c87a">oslab_sbi_raw_result::value</a></div><div class="ttdeci">unsigned long value</div><div class="ttdef"><b>定义</b> <a href="sbi__internal_8h_source.html#l00011">sbi_internal.h:11</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_21994bf09ba5837e67bc40f9503076ef.html">sbi</a></li><li class="navelem"><a href="sbi_8c.html">sbi.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验十　同一个名字，两种打开方式 · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab10</div>
+  <div class="headline"><h1>实验十　同一个名字，两种打开方式</h1><a class="primary" href="../../lab10/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab10</code></p>
+  <div class="columns"><article><p>在提示符后分别输入 <code>cat notes</code> 和 <code>notes</code>。两次都找到了这个文件，第二次为什么还会报错？</p>
+<h2>等到可以自己打字</h2>
+<p>在本目录执行 <code>make build</code> 和 <code>make run</code>。先让实验十的测试跑完。在 <a class="file" href="services.c.html">services.c</a> 的 <code>services_run_shell</code> 中，内核重新挂载课程镜像，先跑 <code>files</code> 建立 <code>notes</code>，再启动交互用的 shell。看到提示符以后，一行一行试。</p>
+<pre>cat notes
+notes
+rm notes
+cat notes
+notes
+exit</pre>
+<p>第一次 <code>cat</code> 读到了 <code>Hello from MiniFS!</code>。紧接着单独输入 <code>notes</code>，shell 会尝试把它作为程序启动，得到 <code>-8</code>。删除后再试，<code>cat</code> 这次仍然启动了，只是找不到要读的文件。最后单独运行 <code>notes</code>，找不到程序的是 shell，错误码是 <code>-2</code>。</p>
+<h2>哪一次该等通知</h2>
+<p>对照 <a class="file" href="services.c.html">services.c</a> 中的 <code>spawn</code> 和 <a class="file" href="mq.c.html">mq.c</a> 中的完成通知。子任务创建失败时，父任务凭什么知道不必等？如果子任务很快退出，父任务稍后才开始接收，通知又存在哪里？</p>
+<p><a class="" href="#changes">查看这一阶段的改动</a>。用 <code>make judge</code> 选实验十，10 个用例共 20 条记录。测试返回后仍能使用 shell，最后输入 <code>exit</code> 关机。</p>
+<h2>一条命令经过几层内核栈</h2>
+<p>执行 <code>make build</code> 后，打开本阶段 <code>build/obj/stages/lab10/src/</code> 下的 <code>services.c.su</code> 和 <code>elf.c.su</code>。分别找 <code>spawn</code>、<code>elf_load</code>，看名字后面的字节数。标了 <code>static</code> 的这一行只算这个函数本身。<code>elf_load</code> 执行时，<code>spawn</code> 里的参数副本还在用，所以这两个数字要相加。实际调用路径上还有其他函数和陷阱帧。</p>
+<p>再看 <a class="file" href="argv_stack.c.html">argv_stack.c</a>。最多 32 个参数，算上 <code>argc</code>、指针表和两个空指针，一共 35 个八字节。新申请的用户栈已经清零，为什么可以只拷贝字符串正文？</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab9 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+13</span> <span class="less">−27</span> <a class="enhanced delta" href="kernel.h.html#diff">看改动</a></div></li><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+6</span> <span class="less">−16</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li><li><div><a class="file" href="minifs.c.html">minifs.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+12</span> <a class="enhanced delta" href="minifs.c.html#diff">看改动</a></div></li><li><div><a class="file" href="mq.c.html">mq.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+107</span> <span class="less">−4</span> <a class="enhanced delta" href="mq.c.html#diff">看改动</a></div></li><li><div><a class="file" href="services.c.html">services.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+181</span> <span class="less">−9</span> <a class="enhanced delta" href="services.c.html#diff">看改动</a></div></li><li><div><a class="file" href="services.h.html">services.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+58</span> <span class="less">−14</span> <a class="enhanced delta" href="services.h.html#diff">看改动</a></div></li><li><div><a class="file" href="task.c.html">task.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+50</span> <span class="less">−34</span> <a class="enhanced delta" href="task.c.html#diff">看改动</a></div></li><li><div><a class="file" href="task.h.html">task.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+18</span> <span class="less">−15</span> <a class="enhanced delta" href="task.h.html#diff">看改动</a></div></li><li><div><a class="file" href="trap.c.html">trap.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+9</span> <span class="less">−6</span> <a class="enhanced delta" href="trap.c.html#diff">看改动</a></div></li><li><div><a class="file" href="user_entry.c.html">user_entry.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+1</span> <span class="less">−1</span> <a class="enhanced delta" href="user_entry.c.html#diff">看改动</a></div></li><li><div><a class="file" href="argv_stack.c.html">argv_stack.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="argv_stack.h.html">argv_stack.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf.c.html">elf.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.c.html">memory.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.h.html">memory.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.c.html">physical_pages.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.c.html">user_copy.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab9/index.html">上一步　实验九　删掉 notes 以后</a><a class="" href="../lab11/index.html">下一步　实验十一　第二条命令还管用吗</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

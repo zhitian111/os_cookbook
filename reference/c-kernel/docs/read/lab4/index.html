@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验四　页可以交给谁 · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab4</div>
+  <div class="headline"><h1>实验四　页可以交给谁</h1><a class="primary" href="../../lab4/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab4</code></p>
+  <div class="columns"><article><p>如果创建地址空间时用掉一张根表，刚才还空闲的物理页会少一张。那统计页池容量的测试应该在什么时候做？</p>
+<h2>倒过来读一遍</h2>
+<p><a class="" href="#changes">对照前一个用户态阶段</a>，会发现只换了 <a class="file" href="main.c.html">main.c</a>。用户程序第一次运行时，私有页表就已经在用了。现在从页池开始，走一遍建表和拆表的过程。</p>
+<ol><li><a class="file" href="physical_pages.c.html">physical_pages.c</a> 中，<code>oslab_page_alloc</code> 把一张普通页交给调用者。分走最后一张后再要一张，错误码和输出参数各该是什么？
+</li><li>在 <a class="file" href="memory.c.html">memory.c</a> 里看 <code>oslab_space_map</code>。映射成功后，地址空间接管这张页。若同一地址已有映射，刚才申请的那张页还得由调用者归还。
+</li><li>为了一次复制几个跨页的字节，<a class="file" href="user_copy.c.html">user_copy.c</a> 为什么要先检查整段范围？想一想第二张页没有写权限时，第一页末尾的内容应该怎样。
+</li><li>顺着 <code>oslab_space_unmap</code> 和 <code>oslab_space_destroy</code> 看下去。记得把下级页表占的页也数进去。</li></ol>
+<h2>第一次验收</h2>
+<p>在本目录执行 <code>make build</code>，再用 <code>make judge</code> 选实验四。入口先在 40,925 张普通页都空闲时检查分配和归还，再检查 Sv39。两组全对时有 14/16 条记录，9 个用例通过。</p>
+<p>选整个实验四时，<code>vm.bad-pointer</code> 缺两条用户程序记录，显示 <code>NOT_RUN</code>，命令也会以非零状态结束。等实验七能处理输入，再到 <code>lab4-abi</code> 补上。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab3 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+6</span> <span class="less">−4</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li><li><div><a class="file" href="trap.c.html">trap.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+1</span> <span class="less">−1</span> <a class="enhanced delta" href="trap.c.html#diff">看改动</a></div></li><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.c.html">memory.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.h.html">memory.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.c.html">physical_pages.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.c.html">user_copy.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_entry.c.html">user_entry.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab3/index.html">上一步　实验三　下一条指令在哪里</a><a class="" href="../lab5/index.html">下一步　实验五　两个正常退出的程序</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

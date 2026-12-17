@@ -1,0 +1,804 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab10: reference/c-kernel/stages/lab10/src/task.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab10
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('task_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">task.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>用户程序有自己的栈。陷入内核以后，还有另一份栈要随任务一起保留。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="kernel_8h_source.html">kernel.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="stages_2lab10_2src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+</div>
+<p><a href="task_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:loaded_5Fprogram" id="r_loaded_5Fprogram"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structloaded__program.html">loaded_program</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">ELF 装载成功后交给任务的资源和初始用户寄存器值。由回收任务的一方释放地址空间。  <a href="structloaded__program.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:a0309f2f956d8161759c20242dc70f84e" id="r_a0309f2f956d8161759c20242dc70f84e"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0309f2f956d8161759c20242dc70f84e">REFERENCE_TASK_H</a></td></tr>
+<tr class="memdesc:a0309f2f956d8161759c20242dc70f84e"><td class="mdescLeft">&#160;</td><td class="mdescRight">防止同一编译单元经不同头文件重复定义任务结构。  <br /></td></tr>
+<tr class="memitem:aa57d9506cbccec82ba9eaa009bdd5cdd" id="r_aa57d9506cbccec82ba9eaa009bdd5cdd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa57d9506cbccec82ba9eaa009bdd5cdd">TASK_CAPACITY</a>&#160;&#160;&#160;4</td></tr>
+<tr class="memdesc:aa57d9506cbccec82ba9eaa009bdd5cdd"><td class="mdescLeft">&#160;</td><td class="mdescRight">同时保留的任务槽数上限。已退出、还在等 join 的任务仍占一槽。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a9812641af50182e1c7b257f658be164c" id="r_a9812641af50182e1c7b257f658be164c"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a9812641af50182e1c7b257f658be164c">elf_load</a> (const uint8_t *elf, size_t length, size_t argc, const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *args, struct <a class="el" href="structloaded__program.html">loaded_program</a> *out)</td></tr>
+<tr class="memdesc:a9812641af50182e1c7b257f658be164c"><td class="mdescLeft">&#160;</td><td class="mdescRight">把已验证的程序段、参数栈和堆起点组合成一个尚未运行的程序。  <br /></td></tr>
+<tr class="memitem:a1bdc4e670584ccf127e593ef9f3e6658" id="r_a1bdc4e670584ccf127e593ef9f3e6658"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a1bdc4e670584ccf127e593ef9f3e6658">task_create_program</a> (const uint8_t *elf, size_t length, size_t argc, const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *args, bool joinable, int(*commit)(uint64_t, void *), void *ctx, uint64_t *out)</td></tr>
+<tr class="memdesc:a1bdc4e670584ccf127e593ef9f3e6658"><td class="mdescLeft">&#160;</td><td class="mdescRight">先找空槽、装好程序，完成可选的前台交接后才放入就绪队列。  <br /></td></tr>
+<tr class="memitem:a50ca53aa7debd21664aa6a2e42d74edb" id="r_a50ca53aa7debd21664aa6a2e42d74edb"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a50ca53aa7debd21664aa6a2e42d74edb">task_current_id</a> (void)</td></tr>
+<tr class="memdesc:a50ca53aa7debd21664aa6a2e42d74edb"><td class="mdescLeft">&#160;</td><td class="mdescRight">取得正在占用处理器的任务号。  <br /></td></tr>
+<tr class="memitem:a5dd17ef324470164d0d6625706c35575" id="r_a5dd17ef324470164d0d6625706c35575"><td class="memItemLeft"><a class="el" href="stages_2lab10_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a5dd17ef324470164d0d6625706c35575">task_current_space</a> (void)</td></tr>
+<tr class="memdesc:a5dd17ef324470164d0d6625706c35575"><td class="mdescLeft">&#160;</td><td class="mdescRight">为当前任务的系统调用借用地址空间。  <br /></td></tr>
+<tr class="memitem:ae8a706288ff3f1c98f3b306936522719" id="r_ae8a706288ff3f1c98f3b306936522719"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae8a706288ff3f1c98f3b306936522719">task_live</a> (uint64_t id)</td></tr>
+<tr class="memdesc:ae8a706288ff3f1c98f3b306936522719"><td class="mdescLeft">&#160;</td><td class="mdescRight">判断能否以某个任务的身份继续操作。  <br /></td></tr>
+<tr class="memitem:a1b932ba512767a227dc6690d8f99e3d8" id="r_a1b932ba512767a227dc6690d8f99e3d8"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a1b932ba512767a227dc6690d8f99e3d8">task_runnable</a> (uint64_t id)</td></tr>
+<tr class="memdesc:a1b932ba512767a227dc6690d8f99e3d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查任务是否正在就绪队列中等待调度。  <br /></td></tr>
+<tr class="memitem:aa89d815c74b9778bd9136bd44e411919" id="r_aa89d815c74b9778bd9136bd44e411919"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aa89d815c74b9778bd9136bd44e411919">task_block_queue</a> (uint64_t queue)</td></tr>
+<tr class="memdesc:aa89d815c74b9778bd9136bd44e411919"><td class="mdescLeft">&#160;</td><td class="mdescRight">挂起已登记的接收者，待它被唤醒并重新获得处理器才返回。  <br /></td></tr>
+<tr class="memitem:a15c92ef08075878a4920c38880e3d196" id="r_a15c92ef08075878a4920c38880e3d196"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a15c92ef08075878a4920c38880e3d196">task_block_input</a> (void)</td></tr>
+<tr class="memdesc:a15c92ef08075878a4920c38880e3d196"><td class="mdescLeft">&#160;</td><td class="mdescRight">把当前任务标成等待标准输入并切走。返回后还要重新检查输入归属和可读字节。  <br /></td></tr>
+<tr class="memitem:a728d9b2e604c97f53897b3558f7c6da5" id="r_a728d9b2e604c97f53897b3558f7c6da5"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a728d9b2e604c97f53897b3558f7c6da5">task_wake</a> (uint64_t id)</td></tr>
+<tr class="memdesc:a728d9b2e604c97f53897b3558f7c6da5"><td class="mdescLeft">&#160;</td><td class="mdescRight">尝试让消息接收者回到队尾，不立即切换处理器。  <br /></td></tr>
+<tr class="memitem:ae412a3714588e298d4f29b4f1c8ddb00" id="r_ae412a3714588e298d4f29b4f1c8ddb00"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae412a3714588e298d4f29b4f1c8ddb00">task_has_input_waiters</a> (void)</td></tr>
+<tr class="memdesc:ae412a3714588e298d4f29b4f1c8ddb00"><td class="mdescLeft">&#160;</td><td class="mdescRight">判断是否需要定期轮询串口。  <br /></td></tr>
+<tr class="memitem:aabac667518b32d9668f4e871e6512035" id="r_aabac667518b32d9668f4e871e6512035"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aabac667518b32d9668f4e871e6512035">task_wake_input</a> (uint64_t id)</td></tr>
+<tr class="memdesc:aabac667518b32d9668f4e871e6512035"><td class="mdescLeft">&#160;</td><td class="mdescRight">按任务号唤醒标准输入读者，使它能取字节或发现前台已经易主。  <br /></td></tr>
+<tr class="memitem:abeb9f531554c68b97e00626a2dc9f56b" id="r_abeb9f531554c68b97e00626a2dc9f56b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#abeb9f531554c68b97e00626a2dc9f56b">task_yield_current</a> (void)</td></tr>
+<tr class="memdesc:abeb9f531554c68b97e00626a2dc9f56b"><td class="mdescLeft">&#160;</td><td class="mdescRight">把当前任务排到队尾并切回调度器。即使队中只有自己，也等再次被选中才返回。  <br /></td></tr>
+<tr class="memitem:a4ec57fd9f693ef61554c636c94cf2dea" id="r_a4ec57fd9f693ef61554c636c94cf2dea"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4ec57fd9f693ef61554c636c94cf2dea">task_exit_current</a> (int32_t status, uint32_t reason)</td></tr>
+<tr class="memdesc:a4ec57fd9f693ef61554c636c94cf2dea"><td class="mdescLeft">&#160;</td><td class="mdescRight">保存退出结果并永久交出处理器。换回调用者的栈后才能回收本任务。  <br /></td></tr>
+<tr class="memitem:ae1a64f7ad35855de752a1aa40501de2d" id="r_ae1a64f7ad35855de752a1aa40501de2d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae1a64f7ad35855de752a1aa40501de2d">task_timer</a> (void)</td></tr>
+<tr class="memdesc:ae1a64f7ad35855de752a1aa40501de2d"><td class="mdescLeft">&#160;</td><td class="mdescRight">处理这一拍已到期的睡眠和串口轮询。时间片用尽时先记下请求，等返回 U 态前再轮换。  <br /></td></tr>
+<tr class="memitem:a524e7073ccaa915cbbf8ae301acdd2ce" id="r_a524e7073ccaa915cbbf8ae301acdd2ce"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a524e7073ccaa915cbbf8ae301acdd2ce">task_sleep</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *frame)</td></tr>
+<tr class="memdesc:a524e7073ccaa915cbbf8ae301acdd2ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">按用户指定的秒和纳秒暂停当前任务，非零时长向上取整到整拍。  <br /></td></tr>
+<tr class="memitem:a0f2d51ae9bd518f519f08978095561a7" id="r_a0f2d51ae9bd518f519f08978095561a7"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a0f2d51ae9bd518f519f08978095561a7">task_before_user_return</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *frame)</td></tr>
+<tr class="memdesc:a0f2d51ae9bd518f519f08978095561a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查即将恢复的特权级。时间片到期且准备回 U 态时，先让出处理器。  <br /></td></tr>
+<tr class="memitem:a89f21472ec6c66bffc4898a56b4dec6b" id="r_a89f21472ec6c66bffc4898a56b4dec6b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a89f21472ec6c66bffc4898a56b4dec6b">user_running</a> (void)</td></tr>
+<tr class="memdesc:a89f21472ec6c66bffc4898a56b4dec6b"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查单独执行用户代码所用的静态保存区。  <br /></td></tr>
+<tr class="memitem:a6a50b20f9855380a2e9dbe715b9ddde3" id="r_a6a50b20f9855380a2e9dbe715b9ddde3"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a6a50b20f9855380a2e9dbe715b9ddde3">user_handle_trap</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *frame)</td></tr>
+<tr class="memdesc:a6a50b20f9855380a2e9dbe715b9ddde3"><td class="mdescLeft">&#160;</td><td class="mdescRight">只接手当前同步调用从 U 态带回的陷阱。  <br /></td></tr>
+<tr class="memitem:ad77be377bfe96c81fafbb31fad9bd9d4" id="r_ad77be377bfe96c81fafbb31fad9bd9d4"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ad77be377bfe96c81fafbb31fad9bd9d4">user_execute_root</a> (uint64_t root, uint64_t entry, uint64_t sp, struct <a class="el" href="structoslab__user__result.html">oslab_user_result</a> *out)</td></tr>
+<tr class="memdesc:ad77be377bfe96c81fafbb31fad9bd9d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">在指定的根页表上同步运行用户代码。返回前恢复调用者的页表和寄存器。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>用户程序有自己的栈。陷入内核以后，还有另一份栈要随任务一起保留。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8h_source.html">task.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a0309f2f956d8161759c20242dc70f84e" name="a0309f2f956d8161759c20242dc70f84e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0309f2f956d8161759c20242dc70f84e">&#9670;&#160;</a></span>REFERENCE_TASK_H</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REFERENCE_TASK_H</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>防止同一编译单元经不同头文件重复定义任务结构。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8h_source.html">task.h</a> 第 <a class="el" href="task_8h_source.html#l00007">7</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa57d9506cbccec82ba9eaa009bdd5cdd" name="aa57d9506cbccec82ba9eaa009bdd5cdd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa57d9506cbccec82ba9eaa009bdd5cdd">&#9670;&#160;</a></span>TASK_CAPACITY</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define TASK_CAPACITY&#160;&#160;&#160;4</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>同时保留的任务槽数上限。已退出、还在等 join 的任务仍占一槽。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8h_source.html">task.h</a> 第 <a class="el" href="task_8h_source.html#l00013">13</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a9812641af50182e1c7b257f658be164c" name="a9812641af50182e1c7b257f658be164c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9812641af50182e1c7b257f658be164c">&#9670;&#160;</a></span>elf_load()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int elf_load </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>file</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>argc</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *</td>          <td class="paramname"><span class="paramname"><em>args</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structloaded__program.html">loaded_program</a> *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把已验证的程序段、参数栈和堆起点组合成一个尚未运行的程序。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">file</td><td>调用期间稳定可读的 ELF 内容。 </td></tr>
+    <tr><td class="paramname">size</td><td>文件字节数。 </td></tr>
+    <tr><td class="paramname">argc</td><td>传给程序的参数个数。 </td></tr>
+    <tr><td class="paramname">args</td><td>包含 argc 项的内核数组，参数字节在装入期间须保持有效。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功后接收空间、入口、初始栈指针和参数个数，接手空间的回收责任。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。文件不合法返回 -OSLAB_ENOEXEC，参数不合法返回 -OSLAB_EINVAL，其余错误来自内存操作。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00217">217</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0f2d51ae9bd518f519f08978095561a7" name="a0f2d51ae9bd518f519f08978095561a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0f2d51ae9bd518f519f08978095561a7">&#9670;&#160;</a></span>task_before_user_return()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_before_user_return </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>frame</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>检查即将恢复的特权级。时间片到期且准备回 U 态时，先让出处理器。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">frame</td><td>trap.S 尚未恢复的陷阱帧，sstatus 的 SPP 位为 0 表示返回用户态。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00637">637</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a15c92ef08075878a4920c38880e3d196" name="a15c92ef08075878a4920c38880e3d196"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15c92ef08075878a4920c38880e3d196">&#9670;&#160;</a></span>task_block_input()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_block_input </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把当前任务标成等待标准输入并切走。返回后还要重新检查输入归属和可读字节。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00535">535</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa89d815c74b9778bd9136bd44e411919" name="aa89d815c74b9778bd9136bd44e411919"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa89d815c74b9778bd9136bd44e411919">&#9670;&#160;</a></span>task_block_queue()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_block_queue </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>queue</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>挂起已登记的接收者，待它被唤醒并重新获得处理器才返回。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">queue</td><td>等待的队列号。mq.c 已保存队列和接收者的对应关系，这里只记等待原因。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00528">528</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1bdc4e670584ccf127e593ef9f3e6658" name="a1bdc4e670584ccf127e593ef9f3e6658"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1bdc4e670584ccf127e593ef9f3e6658">&#9670;&#160;</a></span>task_create_program()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int task_create_program </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>elf</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>argc</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *</td>          <td class="paramname"><span class="paramname"><em>args</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>joinable</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int(*</td>          <td class="paramname"><span class="paramname"><em>commit&#160;</em></span>)(uint64_t, void *), </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>先找空槽、装好程序，完成可选的前台交接后才放入就绪队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">elf</td><td>调用期间可读的内核 ELF 缓冲区。 </td></tr>
+    <tr><td class="paramname">length</td><td>文件的实际字节数。 </td></tr>
+    <tr><td class="paramname">argc</td><td>参数个数，0 表示无参数。 </td></tr>
+    <tr><td class="paramname">args</td><td>内核参数表，按长度借用到装载结束，argc 为 0 时可为 NULL。 </td></tr>
+    <tr><td class="paramname">joinable</td><td>为真时保留退出任务等 join，否则允许调度器自动回收。 </td></tr>
+    <tr><td class="paramname">commit</td><td>可为 NULL。否则入队前以候选任务号和 ctx 调用一次，返回非零则撤销装载。 </td></tr>
+    <tr><td class="paramname">ctx</td><td>原样交给 commit 的上下文，只需在回调期间有效。 </td></tr>
+    <tr><td class="paramname">out</td><td>接收非零任务号。非空时先清零，失败不留下可用的号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，槽满、编号耗尽、装载或回调失败返回负错误码。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00280">280</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a50ca53aa7debd21664aa6a2e42d74edb" name="a50ca53aa7debd21664aa6a2e42d74edb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a50ca53aa7debd21664aa6a2e42d74edb">&#9670;&#160;</a></span>task_current_id()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t task_current_id </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>取得正在占用处理器的任务号。 </p>
+<dl class="section return"><dt>返回</dt><dd>本次启动内唯一的正整数。控制权在内核调用者手中时返回 0。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00115">115</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5dd17ef324470164d0d6625706c35575" name="a5dd17ef324470164d0d6625706c35575"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5dd17ef324470164d0d6625706c35575">&#9670;&#160;</a></span>task_current_space()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="stages_2lab10_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> * task_current_space </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>为当前任务的系统调用借用地址空间。 </p>
+<dl class="section return"><dt>返回</dt><dd>任务正在运行时返回其空间，否则返回 NULL。借用者不得销毁它。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00124">124</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4ec57fd9f693ef61554c636c94cf2dea" name="a4ec57fd9f693ef61554c636c94cf2dea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4ec57fd9f693ef61554c636c94cf2dea">&#9670;&#160;</a></span>task_exit_current()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_exit_current </td>
+          <td>(</td>
+          <td class="paramtype">int32_t</td>          <td class="paramname"><span class="paramname"><em>status</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>reason</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>保存退出结果并永久交出处理器。换回调用者的栈后才能回收本任务。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">status</td><td>正常退出码，或 128 加同步异常码的低八位。 </td></tr>
+    <tr><td class="paramname">reason</td><td>正常退出为 1，用户异常为 2，供 join 区分状态的来源。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00583">583</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae412a3714588e298d4f29b4f1c8ddb00" name="ae412a3714588e298d4f29b4f1c8ddb00"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae412a3714588e298d4f29b4f1c8ddb00">&#9670;&#160;</a></span>task_has_input_waiters()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool task_has_input_waiters </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>判断是否需要定期轮询串口。 </p>
+<dl class="section return"><dt>返回</dt><dd>至少一个任务因等待标准输入而阻塞时为真。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00177">177</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae8a706288ff3f1c98f3b306936522719" name="ae8a706288ff3f1c98f3b306936522719"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae8a706288ff3f1c98f3b306936522719">&#9670;&#160;</a></span>task_live()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool task_live </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>判断能否以某个任务的身份继续操作。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>要核对的任务号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>就绪、运行或阻塞时为真。不存在或已退出时为假，即使尚未 join。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00134">134</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1b932ba512767a227dc6690d8f99e3d8" name="a1b932ba512767a227dc6690d8f99e3d8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1b932ba512767a227dc6690d8f99e3d8">&#9670;&#160;</a></span>task_runnable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool task_runnable </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>检查任务是否正在就绪队列中等待调度。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>要查找的任务号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>仅 RUNNABLE 为真。已经在运行、尚未唤醒、已退出或查无此号均为假。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00145">145</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a524e7073ccaa915cbbf8ae301acdd2ce" name="a524e7073ccaa915cbbf8ae301acdd2ce"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a524e7073ccaa915cbbf8ae301acdd2ce">&#9670;&#160;</a></span>task_sleep()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t task_sleep </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>frame</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按用户指定的秒和纳秒暂停当前任务，非零时长向上取整到整拍。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">frame</td><td>a0 指向 16 字节请求，a1 为可写的剩余时间地址或 0。两者都是用户地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。地址、时长或换算有误时返回负错误码，不阻塞也不写回。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00649">649</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae1a64f7ad35855de752a1aa40501de2d" name="ae1a64f7ad35855de752a1aa40501de2d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae1a64f7ad35855de752a1aa40501de2d">&#9670;&#160;</a></span>task_timer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_timer </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>处理这一拍已到期的睡眠和串口轮询。时间片用尽时先记下请求，等返回 U 态前再轮换。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00597">597</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a728d9b2e604c97f53897b3558f7c6da5" name="a728d9b2e604c97f53897b3558f7c6da5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a728d9b2e604c97f53897b3558f7c6da5">&#9670;&#160;</a></span>task_wake()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_wake </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>尝试让消息接收者回到队尾，不立即切换处理器。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>接收者任务号。无此任务或它已不在等队列时忽略。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00555">555</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aabac667518b32d9668f4e871e6512035" name="aabac667518b32d9668f4e871e6512035"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aabac667518b32d9668f4e871e6512035">&#9670;&#160;</a></span>task_wake_input()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_wake_input </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按任务号唤醒标准输入读者，使它能取字节或发现前台已经易主。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>等待读取的任务号。只唤醒仍因输入而阻塞的任务。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00568">568</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abeb9f531554c68b97e00626a2dc9f56b" name="abeb9f531554c68b97e00626a2dc9f56b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abeb9f531554c68b97e00626a2dc9f56b">&#9670;&#160;</a></span>task_yield_current()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void task_yield_current </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把当前任务排到队尾并切回调度器。即使队中只有自己，也等再次被选中才返回。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00503">503</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad77be377bfe96c81fafbb31fad9bd9d4" name="ad77be377bfe96c81fafbb31fad9bd9d4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad77be377bfe96c81fafbb31fad9bd9d4">&#9670;&#160;</a></span>user_execute_root()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_execute_root </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>root</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>entry</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>sp</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__user__result.html">oslab_user_result</a> *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在指定的根页表上同步运行用户代码。返回前恢复调用者的页表和寄存器。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">root</td><td>页对齐的物理根表地址，须保留内核代码、栈和静态区映射。 </td></tr>
+    <tr><td class="paramname">entry</td><td>用户区内的起始虚拟地址，按 2 字节对齐。 </td></tr>
+    <tr><td class="paramname">sp</td><td>初始用户栈指针，16 字节对齐，可等于 USER_HIGH。 </td></tr>
+    <tr><td class="paramname">out</td><td>可写的结束结果。仅进入过用户态才写入，正常退出的原因为 1，出错为 2。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>完成执行返回 0，包括用户异常。参数错误返回 -OSLAB_EINVAL，重入返回 -OSLAB_EBUSY。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__entry_8c_source.html">user_entry.c</a> 第 <a class="el" href="user__entry_8c_source.html#l00058">58</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6a50b20f9855380a2e9dbe715b9ddde3" name="a6a50b20f9855380a2e9dbe715b9ddde3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a50b20f9855380a2e9dbe715b9ddde3">&#9670;&#160;</a></span>user_handle_trap()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool user_handle_trap </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>frame</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>只接手当前同步调用从 U 态带回的陷阱。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">frame</td><td>汇编保存的现场，可改写为继续执行的用户帧或返回调用者的内核帧。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>已处理为真。来源不符或不识别的中断返回假，留给分派函数。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__entry_8c_source.html">user_entry.c</a> 第 <a class="el" href="user__entry_8c_source.html#l00120">120</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a89f21472ec6c66bffc4898a56b4dec6b" name="a89f21472ec6c66bffc4898a56b4dec6b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a89f21472ec6c66bffc4898a56b4dec6b">&#9670;&#160;</a></span>user_running()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool user_running </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>检查单独执行用户代码所用的静态保存区。 </p>
+<dl class="section return"><dt>返回</dt><dd>从借出现场到汇编返回并写好结果这段时间为真。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__entry_8c_source.html">user_entry.c</a> 第 <a class="el" href="user__entry_8c_source.html#l00045">45</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_2df0f135829c5ae6e3d3bd7e85ed3cc6.html">lab10</a></li><li class="navelem"><a href="dir_2adac184ca0d67347eb31c6091aab62d.html">src</a></li><li class="navelem"><a href="task_8h.html">task.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

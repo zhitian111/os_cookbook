@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab1 / kernel.h · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验一　最后一个字节发完了吗</a> / lab1</div>
+  <div class="headline"><h1>kernel.h</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>新增</span><nav aria-label="相邻版本"><a class="" href="../lab2/kernel.h.html">下一步 lab2</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 把字节交给串口，把关机请求交给固件。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#ifndef REFERENCE_KERNEL_H
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>/** @brief 同一编译单元只需一份内核公共声明和内联函数定义。 */
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>#define REFERENCE_KERNEL_H
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>#include &lt;oslab/framework.h&gt;
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>#include &lt;oslab/judge.h&gt;
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>#include &lt;stddef.h&gt;
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>#include &lt;stdint.h&gt;
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>#include &lt;stdbool.h&gt;
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>
+</code></span><span class="line  comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>/** @brief 关闭当前 hart 的 S 态中断，保留 sstatus 中的其他位。 */
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>static inline void irq_off(void) {
+</code></span><span class="line  comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    /* 立即数 2 只选中第 1 位 SIE，sie 寄存器里各中断源的使能位仍保留。 */
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    __asm__ volatile(&quot;csrci sstatus, 2&quot; ::: &quot;memory&quot;);
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>}
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>
+</code></span><span class="line  comment" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>/** @brief 关中断，等串口发完最后一位，再请求固件关机。固件若返回就留在等待循环。 */
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>_Noreturn void kernel_shutdown(void);
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>/**
+</code></span><span class="line  comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code> * @brief 把内核无法继续运行的原因写到串口并关机，调用后不会返回。
+</code></span><span class="line  comment" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code> * @param message 以零结尾的内核字符串，在输出完成前须保持可读。
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code> */
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>_Noreturn void kernel_fail(const char *message);
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>/**
+</code></span><span class="line  comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code> * @brief 按长度输出一段内核数据，允许其中包含零字节。
+</code></span><span class="line  comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code> * @param bytes 可供内核读取的缓冲区。
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code> * @param length 要发送的字节数。
+</code></span><span class="line  comment" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code> */
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>void uart_write(const void *bytes, size_t length);
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>#endif
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

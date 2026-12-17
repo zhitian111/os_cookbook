@@ -1,0 +1,505 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab4-map: reference/c-kernel/stages/lab4-map/src/user_copy.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab4-map
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('user__copy_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">user_copy.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>把用户虚拟地址翻成物理地址，再用内核的常驻映射复制。无需临时切换 satp。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="stages_2lab4-map_2src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+</div>
+<p><a href="user__copy_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a6c536ae83a9f07e1fa5b03a18a1ea1ba" id="r_a6c536ae83a9f07e1fa5b03a18a1ea1ba"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a> (<a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, uint64_t va, uint64_t length, bool to_user)</td></tr>
+<tr class="memdesc:a6c536ae83a9f07e1fa5b03a18a1ea1ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">逐页确认整段用户地址可访问，只查页表和归属，不读写数据。  <br /></td></tr>
+<tr class="memitem:a8952057b2d3fa59e219443460699ebca" id="r_a8952057b2d3fa59e219443460699ebca"><td class="memItemLeft">static int&#160;</td><td class="memItemRight"><a class="el" href="#a8952057b2d3fa59e219443460699ebca">user_copy</a> (<a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, uint64_t va, void *buffer, size_t length, bool to_user)</td></tr>
+<tr class="memdesc:a8952057b2d3fa59e219443460699ebca"><td class="mdescLeft">&#160;</td><td class="mdescRight">先检查整个区间，再按用户页边界拆成若干次内核复制。  <br /></td></tr>
+<tr class="memitem:ad2fb5ace978114f577f3f78220c847f6" id="r_ad2fb5ace978114f577f3f78220c847f6"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a> (<a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, void *dst, uint64_t va, size_t length)</td></tr>
+<tr class="memdesc:ad2fb5ace978114f577f3f78220c847f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">按用户读权限把数据取到内核，允许跨页。  <br /></td></tr>
+<tr class="memitem:afb138a38437bd4c6be3955596d1899a4" id="r_afb138a38437bd4c6be3955596d1899a4"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a> (<a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, uint64_t va, const void *src, size_t length)</td></tr>
+<tr class="memdesc:afb138a38437bd4c6be3955596d1899a4"><td class="mdescLeft">&#160;</td><td class="mdescRight">按用户写权限把内核数据送到用户空间。  <br /></td></tr>
+<tr class="memitem:a550fc4f86c55093739a4636401e8234b" id="r_a550fc4f86c55093739a4636401e8234b"><td class="memItemLeft">static int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a550fc4f86c55093739a4636401e8234b">public_copy</a> (void *handle, void *buffer, uint64_t va, uint64_t length, bool to_user)</td></tr>
+<tr class="memdesc:a550fc4f86c55093739a4636401e8234b"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查接口参数，把内部复制结果换成有符号字节数。  <br /></td></tr>
+<tr class="memitem:a824496096da675a61bed65b833821a85" id="r_a824496096da675a61bed65b833821a85"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a824496096da675a61bed65b833821a85">oslab_space_copy_in</a> (void *handle, void *out, uint64_t va, uint64_t length)</td></tr>
+<tr class="memdesc:a824496096da675a61bed65b833821a85"><td class="mdescLeft">&#160;</td><td class="mdescRight">从用户空间读出数据，整段检查通过后再写内核。  <br /></td></tr>
+<tr class="memitem:a7e2599b62bf613572ce29c48172d498b" id="r_a7e2599b62bf613572ce29c48172d498b"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a7e2599b62bf613572ce29c48172d498b">oslab_space_copy_out</a> (void *handle, uint64_t va, const void *source, uint64_t length)</td></tr>
+<tr class="memdesc:a7e2599b62bf613572ce29c48172d498b"><td class="mdescLeft">&#160;</td><td class="mdescRight">把内核数据写给用户，末页不可写时连第一页也不动。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>把用户虚拟地址翻成物理地址，再用内核的常驻映射复制。无需临时切换 satp。 </p>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a824496096da675a61bed65b833821a85" name="a824496096da675a61bed65b833821a85"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a824496096da675a61bed65b833821a85">&#9670;&#160;</a></span>oslab_space_copy_in()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t oslab_space_copy_in </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>handle</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从用户空间读出数据，整段检查通过后再写内核。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">handle</td><td>源空间的非空句柄。 </td></tr>
+    <tr><td class="paramname">out</td><td>可独占写入 length 字节的内核缓冲区，不与源重叠。 </td></tr>
+    <tr><td class="paramname">va</td><td>用户起始虚拟地址，覆盖的每一页都要有 U、R。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数，为 0 时不访问 va 和 out。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回字节数。参数无效返回 -22，溢出返回 -75，用户访问不合法返回 -14。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00132">132</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7e2599b62bf613572ce29c48172d498b" name="a7e2599b62bf613572ce29c48172d498b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7e2599b62bf613572ce29c48172d498b">&#9670;&#160;</a></span>oslab_space_copy_out()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t oslab_space_copy_out </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>handle</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>source</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把内核数据写给用户，末页不可写时连第一页也不动。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">handle</td><td>目的空间的非空句柄。 </td></tr>
+    <tr><td class="paramname">va</td><td>用户起始虚拟地址，覆盖的每一页都要有 U、W。 </td></tr>
+    <tr><td class="paramname">source</td><td>可读 length 字节的内核缓冲区，不与目的区重叠。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数，为 0 时不访问 va 和 source。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回字节数。参数无效返回 -22，溢出返回 -75，用户访问不合法返回 -14。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00145">145</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a550fc4f86c55093739a4636401e8234b" name="a550fc4f86c55093739a4636401e8234b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a550fc4f86c55093739a4636401e8234b">&#9670;&#160;</a></span>public_copy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t public_copy </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>handle</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>to_user</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>检查接口参数，把内部复制结果换成有符号字节数。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">handle</td><td>有效空间句柄，长度为零也需提供。 </td></tr>
+    <tr><td class="paramname">buffer</td><td>内核一侧的缓冲区，仅空复制时允许 NULL。 </td></tr>
+    <tr><td class="paramname">va</td><td>用户一侧的首字节虚拟地址。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数，上限为 INT64_MAX。 </td></tr>
+    <tr><td class="paramname">to_user</td><td>为 true 时只读 buffer，为 false 时写入 buffer。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 length。空指针不合法返回 -22，长度溢出返回 -75，其余错误来自 user_copy。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00109">109</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8952057b2d3fa59e219443460699ebca" name="a8952057b2d3fa59e219443460699ebca"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8952057b2d3fa59e219443460699ebca">&#9670;&#160;</a></span>user_copy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_copy </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>to_user</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>先检查整个区间，再按用户页边界拆成若干次内核复制。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>用户缓冲区所属的空间，复制期间须保持映射稳定。 </td></tr>
+    <tr><td class="paramname">va</td><td>用户缓冲区的起始虚拟地址。 </td></tr>
+    <tr><td class="paramname">buffer</td><td>内核一侧的连续缓冲区，按方向可读或可写，不能与用户数据重叠。 </td></tr>
+    <tr><td class="paramname">length</td><td>复制的字节数，传 0 不访问两端。 </td></tr>
+    <tr><td class="paramname">to_user</td><td>为 true 从 buffer 写向用户，为 false 从用户读到 buffer。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。验证失败返回原错误，验证后翻译意外失效返回 -5。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00044">44</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad2fb5ace978114f577f3f78220c847f6" name="ad2fb5ace978114f577f3f78220c847f6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad2fb5ace978114f577f3f78220c847f6">&#9670;&#160;</a></span>user_copy_in()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_copy_in </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>dst</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按用户读权限把数据取到内核，允许跨页。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>源地址空间。 </td></tr>
+    <tr><td class="paramname">dst</td><td>内核独占的可写区，至少容纳 length 字节，不能与源重叠。 </td></tr>
+    <tr><td class="paramname">va</td><td>源的用户虚拟地址。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数，传 0 不访问数据。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。用户范围验证失败返回负错误码，保留整个目的区。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00082">82</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afb138a38437bd4c6be3955596d1899a4" name="afb138a38437bd4c6be3955596d1899a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb138a38437bd4c6be3955596d1899a4">&#9670;&#160;</a></span>user_copy_out()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_copy_out </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>src</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按用户写权限把内核数据送到用户空间。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>目的地址空间。 </td></tr>
+    <tr><td class="paramname">va</td><td>目的用户虚拟地址。 </td></tr>
+    <tr><td class="paramname">src</td><td>内核中可读的 length 个字节，不能与目的区重叠。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数，传 0 不访问数据。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。用户范围验证失败返回负错误码，不写入任何用户页。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00095">95</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6c536ae83a9f07e1fa5b03a18a1ea1ba" name="a6c536ae83a9f07e1fa5b03a18a1ea1ba"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6c536ae83a9f07e1fa5b03a18a1ea1ba">&#9670;&#160;</a></span>user_validate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_validate </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="stages_2lab4-map_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>to_user</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>逐页确认整段用户地址可访问，只查页表和归属，不读写数据。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>解释虚拟地址的空间，可以不是当前根。 </td></tr>
+    <tr><td class="paramname">va</td><td>首字节的用户虚拟地址，可以有页内偏移。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数。为 0 时无需检查空间和地址。 </td></tr>
+    <tr><td class="paramname">to_user</td><td>为 true 要求每页有 U、W，反向读取要求 U、R。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>通过返回 0。末端回绕返回 -75，越界、缺页、权限或归属不符返回 -14。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00014">14</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_e6772429780bd1c8575a893fb699a415.html">lab4-map</a></li><li class="navelem"><a href="dir_fe81267abc1953dd7ef2724ea5313de9.html">src</a></li><li class="navelem"><a href="user__copy_8c.html">user_copy.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

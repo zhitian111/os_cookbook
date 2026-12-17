@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab0 / main.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验零　第一行内核代码</a> / lab0</div>
+  <div class="headline"><h1>main.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>新增</span><nav aria-label="相邻版本"><a class="" href="../lab1/main.c.html">下一步 lab1</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 启动记录打印完后，我们在内核入口请求关机。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &lt;oslab/framework.h&gt;
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/** @brief 启动汇编的最后一条日志打印完，立即请求固件正常关机。 */
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>_Noreturn void oslab_main(void) {
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>    /* 两个零分别选择关机和正常原因。只有请求未生效才会继续执行下面的停机路径。 */
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>    (void)oslab_sbi_system_reset(0, 0);
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>    for (;;)
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>        __asm__ volatile(&quot;wfi&quot;);
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

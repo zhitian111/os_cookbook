@@ -1,0 +1,270 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab7: reference/c-kernel/stages/lab7/src/argv_stack.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab7
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('argv__stack_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">argv_stack.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>先在内核里算出指针表。用户栈就绪后，按表中每项的地址填入相应字符串。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="stages_2lab7_2src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+</div>
+<p><a href="argv__stack_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:initial_5Fstack" id="r_initial_5Fstack"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structinitial__stack.html">initial_stack</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">暂存在内核中的用户栈布局。只记录地址和指针表，参数本身仍由调用者保管。  <a href="structinitial__stack.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a19943d802e482be380adc6a06542b602" id="r_a19943d802e482be380adc6a06542b602"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a19943d802e482be380adc6a06542b602">valid_argument</a> (const uint8_t *s, size_t n)</td></tr>
+<tr class="memdesc:a19943d802e482be380adc6a06542b602"><td class="mdescLeft">&#160;</td><td class="mdescRight">验证单个参数长度和 UTF-8 编码。允许空串，字符串内部不许出现 NUL。  <br /></td></tr>
+<tr class="memitem:a00870fa8e1f36a45d94dd5896d4d9feb" id="r_a00870fa8e1f36a45d94dd5896d4d9feb"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a00870fa8e1f36a45d94dd5896d4d9feb">stack_layout</a> (struct <a class="el" href="structinitial__stack.html">initial_stack</a> *frame, size_t argc, const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *args)</td></tr>
+<tr class="memdesc:a00870fa8e1f36a45d94dd5896d4d9feb"><td class="mdescLeft">&#160;</td><td class="mdescRight">在内核里暂存最多 35 个八字节的表项，等栈页就绪再复制字符串。  <br /></td></tr>
+<tr class="memitem:a99b4b56da5ef45037998dbbb84e304d8" id="r_a99b4b56da5ef45037998dbbb84e304d8"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a99b4b56da5ef45037998dbbb84e304d8">stack_write</a> (<a class="el" href="stages_2lab7_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, const struct <a class="el" href="structinitial__stack.html">initial_stack</a> *frame, const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *args)</td></tr>
+<tr class="memdesc:a99b4b56da5ef45037998dbbb84e304d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">在全零的用户栈上先写指针表，再填各个字符串。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>先在内核里算出指针表。用户栈就绪后，按表中每项的地址填入相应字符串。 </p>
+
+<p class="definition">在文件 <a class="el" href="argv__stack_8h_source.html">argv_stack.h</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a00870fa8e1f36a45d94dd5896d4d9feb" name="a00870fa8e1f36a45d94dd5896d4d9feb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00870fa8e1f36a45d94dd5896d4d9feb">&#9670;&#160;</a></span>stack_layout()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool stack_layout </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structinitial__stack.html">initial_stack</a> *</td>          <td class="paramname"><span class="paramname"><em>frame</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>argc</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *</td>          <td class="paramname"><span class="paramname"><em>args</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在内核里暂存最多 35 个八字节的表项，等栈页就绪再复制字符串。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">frame</td><td>可写的临时布局，成功后保存入口 sp 和指针表。 </td></tr>
+    <tr><td class="paramname">argc</td><td>参数个数，可以为 0，至多 OSLAB_USER_ARGC_MAX 个。 </td></tr>
+    <tr><td class="paramname">args</td><td>按 argv 顺序提供的参数数组。非空时要保留到 stack_write 结束。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>各项及总大小均符合限制时返回 true。失败时不能使用部分填好的布局。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="argv__stack_8c_source.html">argv_stack.c</a> 第 <a class="el" href="argv__stack_8c_source.html#l00065">65</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a99b4b56da5ef45037998dbbb84e304d8" name="a99b4b56da5ef45037998dbbb84e304d8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a99b4b56da5ef45037998dbbb84e304d8">&#9670;&#160;</a></span>stack_write()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int stack_write </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="stages_2lab7_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structinitial__stack.html">initial_stack</a> *</td>          <td class="paramname"><span class="paramname"><em>frame</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *</td>          <td class="paramname"><span class="paramname"><em>args</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在全零的用户栈上先写指针表，再填各个字符串。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>已经建立可写用户栈的空间。 </td></tr>
+    <tr><td class="paramname">frame</td><td>由 stack_layout 成功算出的地址和表项。 </td></tr>
+    <tr><td class="paramname">args</td><td>计算布局时那组参数，字节和长度须保持不变。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。遇到第一个复制错误就停止，返回负值，由装载者回收整个未完成的空间。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="argv__stack_8c_source.html">argv_stack.c</a> 第 <a class="el" href="argv__stack_8c_source.html#l00095">95</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a19943d802e482be380adc6a06542b602" name="a19943d802e482be380adc6a06542b602"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a19943d802e482be380adc6a06542b602">&#9670;&#160;</a></span>valid_argument()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool valid_argument </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>s</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>n</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>验证单个参数长度和 UTF-8 编码。允许空串，字符串内部不许出现 NUL。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">s</td><td>调用者提供的原始字节，长度为零时允许 NULL。 </td></tr>
+    <tr><td class="paramname">n</td><td>字节数，不含将来由内核补上的结尾零字节。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>长度在限制内且每个码点都有效时返回 true。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="argv__stack_8c_source.html">argv_stack.c</a> 第 <a class="el" href="argv__stack_8c_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_ffa36fc21476331c5b0f7ea2df3a9e28.html">lab7</a></li><li class="navelem"><a href="dir_bb66e188384aaee2349aae63fef3c034.html">src</a></li><li class="navelem"><a href="argv__stack_8h.html">argv_stack.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

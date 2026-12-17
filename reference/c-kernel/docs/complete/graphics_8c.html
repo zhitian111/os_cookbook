@@ -1,0 +1,388 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/src/graphics.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('graphics_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">graphics.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>在用户地址空间和两种 Virtio 设备之间传送一帧像素或一批按键。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="devices_8h_source.html">devices.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="task_8h_source.html">task.h</a>&quot;</code><br />
+<code>#include &lt;<a class="el" href="input_8h_source.html">oslab/input.h</a>&gt;</code><br />
+</div>
+<p><a href="graphics_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a0b2332f50bcbcecfe930f8b8277604f1" id="r_a0b2332f50bcbcecfe930f8b8277604f1"><td class="memItemLeft">volatile uint32_t *&#160;</td><td class="memItemRight"><a class="el" href="#a0b2332f50bcbcecfe930f8b8277604f1">oslab_gpu_mmio</a> (void)</td></tr>
+<tr class="memdesc:a0b2332f50bcbcecfe930f8b8277604f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">从总线第一个窗口开始找设备号 16 的显卡。  <br /></td></tr>
+<tr class="memitem:a8a9a14654b444c7dd92f689d2b5b3be5" id="r_a8a9a14654b444c7dd92f689d2b5b3be5"><td class="memItemLeft">static int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a8a9a14654b444c7dd92f689d2b5b3be5">display</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *f)</td></tr>
+<tr class="memdesc:a8a9a14654b444c7dd92f689d2b5b3be5"><td class="mdescLeft">&#160;</td><td class="mdescRight">从用户空间复制一帧像素并同步提交，返回后用户可以立即复用原数组。  <br /></td></tr>
+<tr class="memitem:a01168835fe7c98a4cd228ca936ee1d60" id="r_a01168835fe7c98a4cd228ca936ee1d60"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a01168835fe7c98a4cd228ca936ee1d60">input_init</a> (void)</td></tr>
+<tr class="memdesc:a01168835fe7c98a4cd228ca936ee1d60"><td class="mdescLeft">&#160;</td><td class="mdescRight">从设备号同为 18 的键盘和指针设备中，挑出支持 A 键的设备并启动队列。  <br /></td></tr>
+<tr class="memitem:a7ebf6db54f2d09fcfac6479806266029" id="r_a7ebf6db54f2d09fcfac6479806266029"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a7ebf6db54f2d09fcfac6479806266029">graphics_poll</a> (void)</td></tr>
+<tr class="memdesc:a7ebf6db54f2d09fcfac6479806266029"><td class="mdescLeft">&#160;</td><td class="mdescRight">在串口等待间隙取回已到达的键盘事件。未启动时不访问寄存器，也不等待下次按键。  <br /></td></tr>
+<tr class="memitem:a50d47634c8184a65f3aa08128cbd9712" id="r_a50d47634c8184a65f3aa08128cbd9712"><td class="memItemLeft">static int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a50d47634c8184a65f3aa08128cbd9712">input_read</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *f)</td></tr>
+<tr class="memdesc:a50d47634c8184a65f3aa08128cbd9712"><td class="mdescLeft">&#160;</td><td class="mdescRight">按完整更新读取键盘记录。写到用户空间以后才允许队列前进。  <br /></td></tr>
+<tr class="memitem:a6639e1e51ec9406388d413adc73cc4fb" id="r_a6639e1e51ec9406388d413adc73cc4fb"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a6639e1e51ec9406388d413adc73cc4fb">graphics_syscall</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *frame)</td></tr>
+<tr class="memdesc:a6639e1e51ec9406388d413adc73cc4fb"><td class="mdescLeft">&#160;</td><td class="mdescRight">分派显示提交和输入读取。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:acf805c859a526998b9250f79602ea7d3" id="r_acf805c859a526998b9250f79602ea7d3"><td class="memItemLeft">static struct <a class="el" href="structoslab__input.html">oslab_input</a>&#160;</td><td class="memItemRight"><a class="el" href="#acf805c859a526998b9250f79602ea7d3">keyboard</a></td></tr>
+<tr class="memdesc:acf805c859a526998b9250f79602ea7d3"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前键盘的驱动状态。初始全零，轮询前先看 initialized。  <br /></td></tr>
+<tr class="memitem:ad6abfbf3a21993ed1a5e49fe5cfde9db" id="r_ad6abfbf3a21993ed1a5e49fe5cfde9db"><td class="memItemLeft">static struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad6abfbf3a21993ed1a5e49fe5cfde9db">events</a></td></tr>
+<tr class="memdesc:ad6abfbf3a21993ed1a5e49fe5cfde9db"><td class="mdescLeft">&#160;</td><td class="mdescRight">轮询积攒的按键记录。应用读走完整的一组以前，队首仍由内核保存。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>在用户地址空间和两种 Virtio 设备之间传送一帧像素或一批按键。 </p>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a8a9a14654b444c7dd92f689d2b5b3be5" name="a8a9a14654b444c7dd92f689d2b5b3be5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8a9a14654b444c7dd92f689d2b5b3be5">&#9670;&#160;</a></span>display()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t display </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>f</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>从用户空间复制一帧像素并同步提交，返回后用户可以立即复用原数组。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">f</td><td>当前陷阱帧。a0 为用户地址，a1 为字节数，a2 和 a3 为像素宽高，a4 须为 1（BGRA8888）。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。格式、尺寸或长度不符返回 -EINVAL，堆不足返回 -ENOMEM，其他错误沿用复制或显示服务的返回值。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00027">27</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7ebf6db54f2d09fcfac6479806266029" name="a7ebf6db54f2d09fcfac6479806266029"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7ebf6db54f2d09fcfac6479806266029">&#9670;&#160;</a></span>graphics_poll()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void graphics_poll </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在串口等待间隙取回已到达的键盘事件。未启动时不访问寄存器，也不等待下次按键。 </p>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00073">73</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6639e1e51ec9406388d413adc73cc4fb" name="a6639e1e51ec9406388d413adc73cc4fb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6639e1e51ec9406388d413adc73cc4fb">&#9670;&#160;</a></span>graphics_syscall()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t graphics_syscall </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>frame</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>分派显示提交和输入读取。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">frame</td><td>当前陷阱帧。上层已筛选调用号，这里只在两种操作间选择。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>显示成功为 0，输入成功为记录数。没有当前任务返回 -ENOSYS，其他失败沿用被调函数的负错误码。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00114">114</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a01168835fe7c98a4cd228ca936ee1d60" name="a01168835fe7c98a4cd228ca936ee1d60"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a01168835fe7c98a4cd228ca936ee1d60">&#9670;&#160;</a></span>input_init()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int input_init </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从设备号同为 18 的键盘和指针设备中，挑出支持 A 键的设备并启动队列。 </p>
+<dl class="section return"><dt>返回</dt><dd>成功或已启动返回 0。找不到键盘返回 -ENODEV，启动失败返回 -EIO。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00054">54</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a50d47634c8184a65f3aa08128cbd9712" name="a50d47634c8184a65f3aa08128cbd9712"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a50d47634c8184a65f3aa08128cbd9712">&#9670;&#160;</a></span>input_read()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t input_read </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>f</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>按完整更新读取键盘记录。写到用户空间以后才允许队列前进。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">f</td><td>陷阱帧。a0 为用户目标地址，a1 为容量（1 至 16 条），a2 为保留标志，须传 0。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>返回写出的记录数。无完整更新或放不下队首一组时返回 0。参数、设备或写回错误返回负错误码。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00083">83</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0b2332f50bcbcecfe930f8b8277604f1" name="a0b2332f50bcbcecfe930f8b8277604f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b2332f50bcbcecfe930f8b8277604f1">&#9670;&#160;</a></span>oslab_gpu_mmio()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint32_t * oslab_gpu_mmio </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从总线第一个窗口开始找设备号 16 的显卡。 </p>
+<dl class="section return"><dt>返回</dt><dd>显卡寄存器的内核虚拟地址。未映射或没有显卡时返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00017">17</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">变量说明</h2>
+<a id="ad6abfbf3a21993ed1a5e49fe5cfde9db" name="ad6abfbf3a21993ed1a5e49fe5cfde9db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad6abfbf3a21993ed1a5e49fe5cfde9db">&#9670;&#160;</a></span>events</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> events</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>轮询积攒的按键记录。应用读走完整的一组以前，队首仍由内核保存。 </p>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00012">12</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acf805c859a526998b9250f79602ea7d3" name="acf805c859a526998b9250f79602ea7d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acf805c859a526998b9250f79602ea7d3">&#9670;&#160;</a></span>keyboard</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__input.html">oslab_input</a> keyboard</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>当前键盘的驱动状态。初始全零，轮询前先看 initialized。 </p>
+
+<p class="definition">在文件 <a class="el" href="graphics_8c_source.html">graphics.c</a> 第 <a class="el" href="graphics_8c_source.html#l00010">10</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_e9045b0fec41af2a6c5c36708c6555c0.html">src</a></li><li class="navelem"><a href="graphics_8c.html">graphics.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/src/devices.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('devices_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">devices.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>先映射八个 Virtio 窗口，按寄存器报告的设备编号逐个查找。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="devices_8h_source.html">devices.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+</div>
+<p><a href="devices_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:a4ead245d60a267ae1a09f87866a99f30" id="r_a4ead245d60a267ae1a09f87866a99f30"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a4ead245d60a267ae1a09f87866a99f30">DEVICE_VA</a>&#160;&#160;&#160;UINT64_C(0xffffffc080000000)</td></tr>
+<tr class="memdesc:a4ead245d60a267ae1a09f87866a99f30"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备区的内核虚拟起点。用这个地址读寄存器，页表负责把读写送到物理窗口。  <br /></td></tr>
+<tr class="memitem:a268c0726d6884c56c5c4d0b96ac162cd" id="r_a268c0726d6884c56c5c4d0b96ac162cd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a268c0726d6884c56c5c4d0b96ac162cd">DEVICE_COUNT</a>&#160;&#160;&#160;8u</td></tr>
+<tr class="memdesc:a268c0726d6884c56c5c4d0b96ac162cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">QEMU 在总线上给出 8 个相邻的 4 KiB 窗口。空窗口也占一页，扫描时靠设备号区分。  <br /></td></tr>
+<tr class="memitem:a1d2dcb762cb8f337ca7341422b6ba011" id="r_a1d2dcb762cb8f337ca7341422b6ba011"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a1d2dcb762cb8f337ca7341422b6ba011">ROOT_SLOT</a>&#160;&#160;&#160;((<a class="el" href="#a4ead245d60a267ae1a09f87866a99f30">DEVICE_VA</a> &gt;&gt; 30) &amp; 0x1ffu)</td></tr>
+<tr class="memdesc:a1d2dcb762cb8f337ca7341422b6ba011"><td class="mdescLeft">&#160;</td><td class="mdescRight">取 DEVICE_VA 的第 38 至 30 位，得到 Sv39 根下标 258。其余两级的起始下标都是 0。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:aeebaa3d8af326015ab47df931925bb78" id="r_aeebaa3d8af326015ab47df931925bb78"><td class="memItemLeft">static uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#aeebaa3d8af326015ab47df931925bb78">table_pointer</a> (const void *table)</td></tr>
+<tr class="memdesc:aeebaa3d8af326015ab47df931925bb78"><td class="mdescLeft">&#160;</td><td class="mdescRight">将页表的内核地址编码为 Sv39 非叶项。  <br /></td></tr>
+<tr class="memitem:a9f565e36ad8b7dd9da5a5fc6d03d8129" id="r_a9f565e36ad8b7dd9da5a5fc6d03d8129"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a9f565e36ad8b7dd9da5a5fc6d03d8129">devices_init</a> (void)</td></tr>
+<tr class="memdesc:a9f565e36ad8b7dd9da5a5fc6d03d8129"><td class="mdescLeft">&#160;</td><td class="mdescRight">在启动根中接入八个设备窗口。单核启动时调用，随后创建的地址空间共享这两张表。  <br /></td></tr>
+<tr class="memitem:a90ef76466a91d698e3094eb5917a65a7" id="r_a90ef76466a91d698e3094eb5917a65a7"><td class="memItemLeft">volatile uint32_t *&#160;</td><td class="memItemRight"><a class="el" href="#a90ef76466a91d698e3094eb5917a65a7">device_find</a> (uint32_t id, size_t *cursor)</td></tr>
+<tr class="memdesc:a90ef76466a91d698e3094eb5917a65a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">按窗口地址从低到高找下一个现代 Virtio 设备。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:af9b36924667929870da6b007558964a1" id="r_af9b36924667929870da6b007558964a1"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a> []</td></tr>
+<tr class="memdesc:af9b36924667929870da6b007558964a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">链接脚本标出的启动根页表首项。这里修改的根项会随内核映射一起复制到新的用户页表。  <br /></td></tr>
+<tr class="memitem:a5377aea6910957101af3a49cda544004" id="r_a5377aea6910957101af3a49cda544004"><td class="memItemLeft">static uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a5377aea6910957101af3a49cda544004">device_l1</a> [512]</td></tr>
+<tr class="memdesc:a5377aea6910957101af3a49cda544004"><td class="mdescLeft">&#160;</td><td class="mdescRight">中间级页表。第 0 项指向 device_l0，其他项保持无效，避免顺便映射无关地址。  <br /></td></tr>
+<tr class="memitem:ac8f3b297b67f121b9f67c4ff177a1d37" id="r_ac8f3b297b67f121b9f67c4ff177a1d37"><td class="memItemLeft">static uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#ac8f3b297b67f121b9f67c4ff177a1d37">device_l0</a> [512]</td></tr>
+<tr class="memdesc:ac8f3b297b67f121b9f67c4ff177a1d37"><td class="mdescLeft">&#160;</td><td class="mdescRight">叶表前八项各映射一个窗口。两张表都静态分配并按页对齐，不占用普通页池。  <br /></td></tr>
+<tr class="memitem:a65cf7d7f8e531611b245355ab91fd749" id="r_a65cf7d7f8e531611b245355ab91fd749"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a65cf7d7f8e531611b245355ab91fd749">ready</a></td></tr>
+<tr class="memdesc:a65cf7d7f8e531611b245355ab91fd749"><td class="mdescLeft">&#160;</td><td class="mdescRight">根项写入且旧地址翻译失效后才置真。扫描前检查此标记，避免访问尚未映射的设备。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>先映射八个 Virtio 窗口，按寄存器报告的设备编号逐个查找。 </p>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a268c0726d6884c56c5c4d0b96ac162cd" name="a268c0726d6884c56c5c4d0b96ac162cd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a268c0726d6884c56c5c4d0b96ac162cd">&#9670;&#160;</a></span>DEVICE_COUNT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define DEVICE_COUNT&#160;&#160;&#160;8u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>QEMU 在总线上给出 8 个相邻的 4 KiB 窗口。空窗口也占一页，扫描时靠设备号区分。 </p>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00010">10</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4ead245d60a267ae1a09f87866a99f30" name="a4ead245d60a267ae1a09f87866a99f30"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4ead245d60a267ae1a09f87866a99f30">&#9670;&#160;</a></span>DEVICE_VA</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define DEVICE_VA&#160;&#160;&#160;UINT64_C(0xffffffc080000000)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>设备区的内核虚拟起点。用这个地址读寄存器，页表负责把读写送到物理窗口。 </p>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00008">8</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1d2dcb762cb8f337ca7341422b6ba011" name="a1d2dcb762cb8f337ca7341422b6ba011"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1d2dcb762cb8f337ca7341422b6ba011">&#9670;&#160;</a></span>ROOT_SLOT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define ROOT_SLOT&#160;&#160;&#160;((<a class="el" href="#a4ead245d60a267ae1a09f87866a99f30">DEVICE_VA</a> &gt;&gt; 30) &amp; 0x1ffu)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>取 DEVICE_VA 的第 38 至 30 位，得到 Sv39 根下标 258。其余两级的起始下标都是 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00012">12</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a90ef76466a91d698e3094eb5917a65a7" name="a90ef76466a91d698e3094eb5917a65a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a90ef76466a91d698e3094eb5917a65a7">&#9670;&#160;</a></span>device_find()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint32_t * device_find </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t *</td>          <td class="paramname"><span class="paramname"><em>cursor</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按窗口地址从低到高找下一个现代 Virtio 设备。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir"></td><td class="paramname">id</td><td>设备号。16 是显卡，18 还需检查键位才能区分键盘与指针设备。 </td></tr>
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">cursor</td><td>下次扫描的下标。首次指向 0，命中后指向下一个窗口，8 表示扫描完毕。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>匹配的寄存器组首地址。尚未建立映射、游标为空或没有匹配项时返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00059">59</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9f565e36ad8b7dd9da5a5fc6d03d8129" name="a9f565e36ad8b7dd9da5a5fc6d03d8129"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9f565e36ad8b7dd9da5a5fc6d03d8129">&#9670;&#160;</a></span>devices_init()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int devices_init </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在启动根中接入八个设备窗口。单核启动时调用，随后创建的地址空间共享这两张表。 </p>
+<dl class="section return"><dt>返回</dt><dd>成功或已经建好返回 0。根项被其他映射占用返回 -5，保留原项。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00035">35</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aeebaa3d8af326015ab47df931925bb78" name="aeebaa3d8af326015ab47df931925bb78"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeebaa3d8af326015ab47df931925bb78">&#9670;&#160;</a></span>table_pointer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t table_pointer </td>
+          <td>(</td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>table</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>将页表的内核地址编码为 Sv39 非叶项。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">table</td><td>按 4096 字节对齐、位于内核高地址映射内的下一级表。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>物理页号从第 10 位开始，只置有效位 V。读写执行位均为零，硬件会继续向下查表。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00027">27</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">变量说明</h2>
+<a id="af9b36924667929870da6b007558964a1" name="af9b36924667929870da6b007558964a1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af9b36924667929870da6b007558964a1">&#9670;&#160;</a></span>__boot_page_tables_start</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t __boot_page_tables_start[]</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel extern">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>链接脚本标出的启动根页表首项。这里修改的根项会随内核映射一起复制到新的用户页表。 </p>
+
+</div>
+</div>
+<a id="ac8f3b297b67f121b9f67c4ff177a1d37" name="ac8f3b297b67f121b9f67c4ff177a1d37"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8f3b297b67f121b9f67c4ff177a1d37">&#9670;&#160;</a></span>device_l0</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t device_l0[512]</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>叶表前八项各映射一个窗口。两张表都静态分配并按页对齐，不占用普通页池。 </p>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00019">19</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5377aea6910957101af3a49cda544004" name="a5377aea6910957101af3a49cda544004"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5377aea6910957101af3a49cda544004">&#9670;&#160;</a></span>device_l1</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t device_l1[512]</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>中间级页表。第 0 项指向 device_l0，其他项保持无效，避免顺便映射无关地址。 </p>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00017">17</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a65cf7d7f8e531611b245355ab91fd749" name="a65cf7d7f8e531611b245355ab91fd749"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a65cf7d7f8e531611b245355ab91fd749">&#9670;&#160;</a></span>ready</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool ready</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>根项写入且旧地址翻译失效后才置真。扫描前检查此标记，避免访问尚未映射的设备。 </p>
+
+<p class="definition">在文件 <a class="el" href="devices_8c_source.html">devices.c</a> 第 <a class="el" href="devices_8c_source.html#l00021">21</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_e9045b0fec41af2a6c5c36708c6555c0.html">src</a></li><li class="navelem"><a href="devices_8c.html">devices.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

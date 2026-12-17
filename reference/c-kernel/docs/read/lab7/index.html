@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验七　谁让 B 先算了一会儿 · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab7</div>
+  <div class="headline"><h1>实验七　谁让 B 先算了一会儿</h1><a class="primary" href="../../lab7/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab7</code></p>
+  <div class="columns"><article><p>先把时钟关着，让 A 主动交出处理器。再去掉主动让出的机会。要让 B 在 A 算完之前得到处理器，现在得靠谁？</p>
+<h2>在串口记录里找三处交接</h2>
+<p>在本目录依次执行 <code>make build</code> 和 <code>make run</code>。<a class="file" href="main.c.html">main.c</a> 先运行 <code>yield</code>，到 <code>timer_start</code> 才打开定时抢占。</p>
+<ol><li><code>yield</code> 中，A 算完一段就主动让出。在 <a class="file" href="task.c.html">task.c</a> 中看它怎样回到就绪队列。
+</li><li><code>timer</code> 中，两边都在计算。先找到 B 的进度，再看 A 后来有没有继续。在 <a class="file" href="task.c.html">task.c</a> 查一次时钟到期后，下一次中断设在什么时候。
+</li><li><code>sleep</code> 中，A 要等满 200 毫秒，B 仍能运行。等 B 先算完，内核如何知道还要等多久？</li></ol>
+<h2>A 和 B 从哪儿知道自己的名字</h2>
+<p><a class="" href="#changes">对照这个阶段的改动</a>。在 <a class="file" href="argv_stack.c.html">argv_stack.c</a> 里，<code>stack_layout</code> 先算出各项在用户栈上的地址，<code>stack_write</code> 再把字符串写进去。选 <code>yield</code> 时，两个任务运行同一个 <code>services.elf</code>。A 的参数是 <code>services</code>、<code>yield</code>、<code>A</code>。B 只有最后一项改成了 <code>B</code>。如果两个任务都打印 A，先比较两次传入的最后一项，再去各自的栈上找 <code>argv[2]</code> 指向的字节。</p>
+<h2>自己按一次键</h2>
+<p>可以在自己的工程里单独试 <code>teaching_run(&quot;read&quot;)</code>。保留时钟和串口，执行 <code>make build</code> 和 <code>make run</code>。B 开始反复让出时按一下小写 <code>q</code>，不用回车。A 应当能在 B 结束以前读到 113。再跑一次，等 B 退出才按键，A 也应当能醒来。换回自动用例前记得取掉这个调用。</p>
+<h2>回到本阶段的测试</h2>
+<p>执行 <code>make judge</code> 选实验七。若读输入时停住，看看 <a class="file" href="services.c.html">services.c</a> 怎样让读者先睡下。测试要等另一个任务退出才会送入 <code>q</code>。七项用例都通过后，再到 <code>lab4-abi</code> 补做用户指针检查。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab6 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="argv_stack.c.html">argv_stack.c</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+102</span> </div></li><li><div><a class="file" href="argv_stack.h.html">argv_stack.h</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+39</span> </div></li><li><div><a class="file" href="elf.c.html">elf.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+16</span> <span class="less">−9</span> <a class="enhanced delta" href="elf.c.html#diff">看改动</a></div></li><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+40</span> <a class="enhanced delta" href="kernel.h.html#diff">看改动</a></div></li><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+12</span> <span class="less">−19</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li><li><div><a class="file" href="services.c.html">services.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+108</span> <span class="less">−1</span> <a class="enhanced delta" href="services.c.html#diff">看改动</a></div></li><li><div><a class="file" href="services.h.html">services.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+9</span> <span class="less">−1</span> <a class="enhanced delta" href="services.h.html#diff">看改动</a></div></li><li><div><a class="file" href="task.c.html">task.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+521</span> <span class="less">−95</span> <a class="enhanced delta" href="task.c.html#diff">看改动</a></div></li><li><div><a class="file" href="task.h.html">task.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+97</span> <span class="less">−7</span> <a class="enhanced delta" href="task.h.html#diff">看改动</a></div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+3</span> <a class="enhanced delta" href="trap.S.html#diff">看改动</a></div></li><li><div><a class="file" href="trap.c.html">trap.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+24</span> <span class="less">−2</span> <a class="enhanced delta" href="trap.c.html#diff">看改动</a></div></li><li><div><a class="file" href="user_entry.c.html">user_entry.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+9</span> <a class="enhanced delta" href="user_entry.c.html#diff">看改动</a></div></li><li><div><a class="file" href="memory.c.html">memory.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.h.html">memory.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.c.html">physical_pages.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.c.html">user_copy.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab6/index.html">上一步　实验六　让出处理器以后，那个字节还在吗</a><a class="" href="../lab4-abi/index.html">下一步　实验四　第二个字符去哪儿了</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

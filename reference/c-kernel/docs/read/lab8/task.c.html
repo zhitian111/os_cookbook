@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab8 / task.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验八　为什么收发双方各要一条队列</a> / lab8</div>
+  <div class="headline"><h1>task.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab4-abi 比较　<span class="more">+25</span> <span class="less">−1</span></span><nav aria-label="相邻版本"><a class="" href="../lab4-abi/task.c.html">上一步 lab4-abi</a><a class="" href="../lab9-mount/task.c.html">下一步 lab9-mount</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line far comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 就绪队列里只放任务槽号。队首的任务得到处理器，交出处理器时再决定是回队尾、等待，还是就此退出。
+</code></span><span class="line far comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line far" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line far" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &quot;task.h&quot;
+</code></span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line far comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/** @brief 每个任务保留 32 KiB 内核栈，容纳陷阱帧以及让出处理器时尚未返回的函数调用。 */
+</code></span><span class="line far" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>#define STACK_SIZE (32 * 1024)
+</code></span><span class="line far comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>/** @brief 暂不安排该事件。把固件的触发时刻推到计数器可表示的最大值。 */
+</code></span><span class="line far" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>#define INFINITE UINT64_MAX
+</code></span><span class="line far comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>/** @brief 一片处理器时间的长度，单位为 time 计数器的拍。本机 10000 拍为 1 毫秒。 */
+</code></span><span class="line far" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>#define QUANTUM UINT64_C(10000)
+</code></span><span class="line far comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>/** @brief 输入有等待者时每 10 毫秒检查一次串口。慢速模拟器上也应给用户任务留出运行时间。 */
+</code></span><span class="line far" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>#define INPUT_PERIOD UINT64_C(100000)
+</code></span><span class="line far" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>
+</code></span><span class="line far comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>/** @brief 槽的生命周期。只有 RUNNABLE 占用就绪队列中的一个位置。 */
+</code></span><span class="line far" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>enum state {
+</code></span><span class="line far" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    FREE,     /**&lt; 空槽，可用于创建任务。结构清零后回到此状态。 */
+</code></span><span class="line far" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    RUNNABLE, /**&lt; 已排队，等待获得处理器。 */
+</code></span><span class="line far" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    RUNNING,  /**&lt; 正在使用处理器，也包括为它执行系统调用的时间。 */
+</code></span><span class="line far" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>    BLOCKED,  /**&lt; 因 wait 所记的事件挂起，唤醒后才重新入队。 */
+</code></span><span class="line far" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    EXITED,   /**&lt; 终态已写入，尚未归还地址空间和任务槽。 */
+</code></span><span class="line far" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>};
+</code></span><span class="line far" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>
+</code></span><span class="line far comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>/** @brief 仅在阻塞期间区分等待原因，避免错误的事件唤醒任务。 */
+</code></span><span class="line" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>enum wait {
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>    WAIT_NONE,  /**&lt; 当前没有等待事件。 */
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>    WAIT_TIMER, /**&lt; 等待自己的绝对截止拍数。 */
+</code></span><span class="line ins" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="新增第 29 行"></a><code>    WAIT_QUEUE, /**&lt; 等待消息到达或队列状态改变。 */
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>    WAIT_INPUT  /**&lt; 等待标准输入可读或前台归属改变。 */
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>};
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>/** @brief 内核换栈时由 task_switch.S 保存的调用现场。用户态寄存器另存在任务栈上的陷阱帧中。 */
+</code></span><span class="line far" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>struct context {
+</code></span><span class="line far" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    uint64_t ra, /**&lt; ret 跳转的内核地址。首次指向入口，以后指向上次切换的下一条指令。 */
+</code></span><span class="line far" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>        sp,      /**&lt; 与 ra 配套的内核栈指针，恢复后仍能访问原来的局部变量。 */
+</code></span><span class="line far" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>        s[12];   /**&lt; 按调用约定由被调函数保持的 s0 到 s11，每个寄存器占 8 字节。 */
+</code></span><span class="line far" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>};
+</code></span><span class="line far" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>
+</code></span><span class="line far comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>/* task_switch.S 先存 ra 和 sp，再从偏移 16 起保存 s0 到 s11。 */
+</code></span><span class="line far" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>_Static_assert(offsetof(struct context, ra) == 0, &quot;ra 的偏移须与汇编一致&quot;);
+</code></span><span class="line far" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>_Static_assert(offsetof(struct context, sp) == 8, &quot;sp 的偏移须与汇编一致&quot;);
+</code></span><span class="line far" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>_Static_assert(offsetof(struct context, s) == 16, &quot;s 的偏移须与汇编一致&quot;);
+</code></span><span class="line far" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>_Static_assert(sizeof(struct context) == 112, &quot;内核现场须与汇编一致&quot;);
+</code></span><span class="line far" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>
+</code></span><span class="line far comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>/** @brief 一条任务记录从创建成功保留到最终回收。换栈只改执行现场，用户页和内核栈继续归它。 */
+</code></span><span class="line far" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>struct task {
+</code></span><span class="line far" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    uint64_t id,                            /**&lt; 从 1 起分配的任务号，槽复用时更换。 */
+</code></span><span class="line far" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>        deadline;                           /**&lt; 等待时钟时有效，记录 time 计数器的绝对拍数。 */
+</code></span><span class="line far" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    enum state state;                       /**&lt; 决定是否能入队、接受唤醒或被回收。 */
+</code></span><span class="line far" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    enum wait wait;                         /**&lt; 阻塞时要等的事件，唤醒时清为 WAIT_NONE。 */
+</code></span><span class="line far" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>    bool joinable;                          /**&lt; 允许 join 取走结果，回收函数要等这个标志清除。 */
+</code></span><span class="line far" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    int32_t status;                         /**&lt; 退出状态，正常时为低八位退出码，异常时为 128 加异常码低八位。 */
+</code></span><span class="line far" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    uint32_t reason;                        /**&lt; 退出原因，1 表示 exit，2 表示用户同步异常。 */
+</code></span><span class="line far" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>    struct context context;                 /**&lt; 调度到本槽时由汇编恢复的内核现场。 */
+</code></span><span class="line far" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>    struct loaded_program program;          /**&lt; 任务私有地址空间和第一次进入 U 态所需的参数。 */
+</code></span><span class="line far" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>    _Alignas(16) uint8_t stack[STACK_SIZE]; /**&lt; 内核栈向低地址增长，栈顶满足 16 字节对齐。 */
+</code></span><span class="line far" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>};
+</code></span><span class="line far" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>
+</code></span><span class="line far comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>/** @brief 常驻任务表。队列只保存下标，移动队首不会移动任务栈。 */
+</code></span><span class="line far" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>static struct task tasks[TASK_CAPACITY];
+</code></span><span class="line far comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>/** @brief 正在运行的槽下标。调度器拿回处理器后置为 -1，槽 0 仍然有效。 */
+</code></span><span class="line far" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>static int current = -1;
+</code></span><span class="line far comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>/** @brief 下次创建成功要发的任务号。只使用有符号 64 位数的正值范围，保留负数给错误码。 */
+</code></span><span class="line far" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>static uint64_t next_id = 1;
+</code></span><span class="line far comment" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>/** @brief 环形就绪队列。下标定位任务表，和对外传递的任务号分开。 */
+</code></span><span class="line far" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>static unsigned ready[TASK_CAPACITY], /**&lt; 从队首起连续 ready_length 个槽号有效。 */
+</code></span><span class="line far" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    ready_head,                       /**&lt; 下一次取出的位置，范围从 0 到 TASK_CAPACITY - 1。 */
+</code></span><span class="line far" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    ready_length;                     /**&lt; 队中任务数，等于容量时队列已满。 */
+</code></span><span class="line far comment" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>/** @brief 从 run 切出时保留的调度器现场。任务交出处理器时用它换回原栈。 */
+</code></span><span class="line far" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>static struct context boot_context;
+</code></span><span class="line far comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>/** @brief 调度循环是否已经进入。保持到 run 返回，防止嵌套调用覆盖 boot_context。 */
+</code></span><span class="line far" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>static bool started;
+</code></span><span class="line far comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>/** @brief 当前时间片的绝对结束拍数，未安排或已经到期时记 INFINITE。 */
+</code></span><span class="line far" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>static uint64_t quantum = INFINITE;
+</code></span><span class="line far comment" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>/** @brief 下一次轮询串口的绝对拍数。无人等待读取时撤销。 */
+</code></span><span class="line far" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>static uint64_t next_input = INFINITE;
+</code></span><span class="line far comment" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>/** @brief 时钟只在这里记录抢占请求。返回用户态前处理，主动换栈时也清除。 */
+</code></span><span class="line far" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>static bool expired;
+</code></span><span class="line far" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>
+</code></span><span class="line far comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>/**
+</code></span><span class="line far comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code> * @brief 汇编先保存当前内核现场，再按另一份现场换栈。原现场再次被选中时此调用才返回。
+</code></span><span class="line far comment" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code> * @param old 可写的当前现场，调用期间不得移动。
+</code></span><span class="line far comment" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code> * @param next 要恢复的独立现场，须有有效的内核返回地址和栈指针。
+</code></span><span class="line far comment" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code> */
+</code></span><span class="line far" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>extern void oslab_task_switch(struct context *old, const struct context *next);
+</code></span><span class="line far" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>
+</code></span><span class="line far comment" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>/**
+</code></span><span class="line far comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code> * @brief 首次用 sret 进入任务。汇编清理多余寄存器，之后发生陷阱才回到内核。
+</code></span><span class="line far comment" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code> * @param entry 写入 sepc 的用户入口地址。
+</code></span><span class="line far comment" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code> * @param sp 用户初始栈指针。a1 取 sp + 8，指向 argv 表。
+</code></span><span class="line far comment" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code> * @param kernel_sp 从用户态陷入时由 sscratch 取回的内核栈顶。
+</code></span><span class="line far comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code> * @param argc 放入 a0 的参数个数。
+</code></span><span class="line far comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code> */
+</code></span><span class="line far" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>extern void oslab_task_enter(uint64_t entry, uint64_t sp, uint64_t kernel_sp, uint64_t argc)
+</code></span><span class="line far" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    __attribute__((noreturn));
+</code></span><span class="line far" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>
+</code></span><span class="line far comment" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>/**
+</code></span><span class="line far comment" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code> * @brief 按任务号查找仍占着槽的记录，包括尚未回收的退出任务。
+</code></span><span class="line far comment" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code> * @param id 本次启动内的任务号。
+</code></span><span class="line far comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code> * @return 找到时返回任务槽指针，回收后失效。过期或不存在的号返回 NULL。
+</code></span><span class="line far comment" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code> */
+</code></span><span class="line far" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>static struct task *find(uint64_t id) {
+</code></span><span class="line far comment" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    /* 空槽清零后 id 也为零。先排除空槽，再看编号，避免把空槽当成任务。 */
+</code></span><span class="line far" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++)
+</code></span><span class="line far" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>        if (tasks[i].state != FREE &amp;&amp; tasks[i].id == id)
+</code></span><span class="line far" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>            return &amp;tasks[i];
+</code></span><span class="line far" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>    return NULL;
+</code></span><span class="line far" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>}
+</code></span><span class="line far" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>
+</code></span><span class="line far comment" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>/**
+</code></span><span class="line far comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code> * @brief 取得正在占用处理器的任务号。
+</code></span><span class="line far comment" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code> * @return 本次启动内唯一的正整数。控制权在内核调用者手中时返回 0。
+</code></span><span class="line far comment" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code> */
+</code></span><span class="line far" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>uint64_t task_current_id(void) {
+</code></span><span class="line far comment" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>    /* 槽 0 也会运行任务。用负下标区分空闲，再把内部下标换成对外的任务号。 */
+</code></span><span class="line far" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>    return current &lt; 0 ? 0 : tasks[current].id;
+</code></span><span class="line far" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>}
+</code></span><span class="line far" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>
+</code></span><span class="line far comment" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>/**
+</code></span><span class="line far comment" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code> * @brief 为当前任务的系统调用借用地址空间。
+</code></span><span class="line far comment" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code> * @return 任务正在运行时返回其空间，否则返回 NULL。借用者不得销毁它。
+</code></span><span class="line far comment" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code> */
+</code></span><span class="line far" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>Space *task_current_space(void) {
+</code></span><span class="line far comment" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    /* 调度器使用启动页表，此时不能借用上一个任务的用户映射。 */
+</code></span><span class="line far" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>    return current &lt; 0 ? NULL : tasks[current].program.space;
+</code></span><span class="line far" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>}
+</code></span><span class="line far" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>
+</code></span><span class="line far comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>/**
+</code></span><span class="line far comment" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code> * @brief 判断能否以某个任务的身份继续操作。
+</code></span><span class="line far comment" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code> * @param id 要核对的任务号。
+</code></span><span class="line far comment" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code> * @return 就绪、运行或阻塞时为真。不存在或已退出时为假，即使尚未 join。
+</code></span><span class="line far comment" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code> */
+</code></span><span class="line far" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>bool task_live(uint64_t id) {
+</code></span><span class="line far comment" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>    /* find 也能找到等待回收的记录。先排除空指针，再排除已经写好退出结果的任务。 */
+</code></span><span class="line far" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>    struct task *t = find(id);
+</code></span><span class="line far" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>    return t &amp;&amp; t-&gt;state != EXITED;
+</code></span><span class="line far" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>}
+</code></span><span class="line far" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>
+</code></span><span class="line far comment" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>/**
+</code></span><span class="line far comment" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code> * @brief 检查任务是否正在就绪队列中等待调度。
+</code></span><span class="line far comment" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code> * @param id 要查找的任务号。
+</code></span><span class="line far comment" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code> * @return 仅 RUNNABLE 为真。已经在运行、尚未唤醒、已退出或查无此号均为假。
+</code></span><span class="line far comment" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code> */
+</code></span><span class="line far" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>bool task_runnable(uint64_t id) {
+</code></span><span class="line far comment" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>    /* 只有还在队列里的任务才匹配。任务出队后立即变成 RUNNING。 */
+</code></span><span class="line far" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>    struct task *t = find(id);
+</code></span><span class="line far" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>    return t &amp;&amp; t-&gt;state == RUNNABLE;
+</code></span><span class="line far" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>}
+</code></span><span class="line far" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>
+</code></span><span class="line far comment" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>/**
+</code></span><span class="line far comment" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code> * @brief 把一个已就绪且尚未排队的任务追加到队尾，队列已满说明状态有误。
+</code></span><span class="line far comment" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code> * @param slot 任务表中的有效槽下标，范围为 0 至 TASK_CAPACITY - 1。
+</code></span><span class="line far comment" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code> */
+</code></span><span class="line far" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>static void enqueue(unsigned slot) {
+</code></span><span class="line far" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>    if (ready_length == TASK_CAPACITY)
+</code></span><span class="line far" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>        kernel_fail(&quot;就绪队列溢出&quot;);
+</code></span><span class="line far comment" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>    /* 旧长度给出队尾离队首的距离。取模后，越过数组末端的位置会绕回开头。 */
+</code></span><span class="line far" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>    ready[(ready_head + ready_length++) % TASK_CAPACITY] = slot;
+</code></span><span class="line far" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>}
+</code></span><span class="line far" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>
+</code></span><span class="line far comment" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>/**
+</code></span><span class="line far comment" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code> * @brief 在两个时刻相差不到半个计数周期的前提下判断是否到期。
+</code></span><span class="line far comment" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code> * @param now 当前绝对拍数。
+</code></span><span class="line far comment" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code> * @param deadline 待判断的绝对拍数。
+</code></span><span class="line far comment" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code> * @return 已到或已过期限为真。若还差一拍，无符号差为 UINT64_MAX，结果为假。
+</code></span><span class="line far comment" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code> */
+</code></span><span class="line far" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>static bool reached(uint64_t now, uint64_t deadline) {
+</code></span><span class="line far comment" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>    /* 相等时差为零，截止前一拍则回绕到全 1。用最高位区分这两种情况。 */
+</code></span><span class="line far" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>    return now - deadline &lt; (UINT64_C(1) &lt;&lt; 63);
+</code></span><span class="line far" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>}
+</code></span><span class="line far" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>
+</code></span><span class="line far comment" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>/**
+</code></span><span class="line far comment" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code> * @brief 判断是否需要定期轮询串口。
+</code></span><span class="line  comment" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code> * @return 至少一个任务因等待标准输入而阻塞时为真。
+</code></span><span class="line  comment" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code> */
+</code></span><span class="line" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>bool task_has_input_waiters(void) {
+</code></span><span class="line del comment" id="old177"><a href="#old177" tabindex="-1" data-n="177" aria-label="删除第 177 行"></a><code>    /* 等待时钟的任务无需检查串口。 */
+</code></span><span class="line ins comment" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="新增第 178 行"></a><code>    /* 等待时钟或消息的任务无需检查串口。 */
+</code></span><span class="line" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="第 179 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++)
+</code></span><span class="line" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="第 180 行"></a><code>        if (tasks[i].state == BLOCKED &amp;&amp; tasks[i].wait == WAIT_INPUT)
+</code></span><span class="line" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="第 181 行"></a><code>            return true;
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="第 182 行"></a><code>    return false;
+</code></span><span class="line far" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="第 183 行"></a><code>}
+</code></span><span class="line far" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="第 184 行"></a><code>
+</code></span><span class="line far comment" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="第 185 行"></a><code>/**
+</code></span><span class="line far comment" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="第 186 行"></a><code> * @brief 从已有候选和新事件中选择下一次应触发的时刻。
+</code></span><span class="line far comment" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="第 187 行"></a><code> * @param now 同一轮比较所用的当前拍数。
+</code></span><span class="line far comment" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="第 188 行"></a><code> * @param a 已选的时刻，已到期的值已归并到 now。
+</code></span><span class="line far comment" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code> * @param b 新事件的绝对截止拍数。两项均可用 INFINITE 表示缺席。
+</code></span><span class="line far comment" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="第 190 行"></a><code> * @return 已到期返回 now，否则返回离现在更近的期限。没有事件返回 INFINITE。
+</code></span><span class="line far comment" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="第 191 行"></a><code> */
+</code></span><span class="line far" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="第 192 行"></a><code>static uint64_t earlier(uint64_t now, uint64_t a, uint64_t b) {
+</code></span><span class="line far" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="第 193 行"></a><code>    if (b == INFINITE)
+</code></span><span class="line far" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="第 194 行"></a><code>        return a;
+</code></span><span class="line far" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="第 195 行"></a><code>    if (reached(now, b))
+</code></span><span class="line far" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="第 196 行"></a><code>        return now;
+</code></span><span class="line far comment" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="第 197 行"></a><code>    /* 按还需等待的拍数比较。已到期的 b 在前面单独处理，以免相减得到巨大的无符号数。 */
+</code></span><span class="line far" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="第 198 行"></a><code>    if (a == INFINITE || b - now &lt; a - now)
+</code></span><span class="line far" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="第 199 行"></a><code>        return b;
+</code></span><span class="line far" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="第 200 行"></a><code>    return a;
+</code></span><span class="line far" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="第 201 行"></a><code>}
+</code></span><span class="line far" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="第 202 行"></a><code>
+</code></span><span class="line far comment" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="第 203 行"></a><code>/** @brief 时间片、睡眠和串口共用固件时钟。只提交最近一次的绝对时刻，设置失败则停机。 */
+</code></span><span class="line far" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="第 204 行"></a><code>static void arm_event(void) {
+</code></span><span class="line far" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="第 205 行"></a><code>    uint64_t now = ticks_now();
+</code></span><span class="line far comment" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="第 206 行"></a><code>    /* 以时间片为首个候选，逐个并入正在按时钟睡眠的任务。 */
+</code></span><span class="line far" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="第 207 行"></a><code>    uint64_t next = earlier(now, INFINITE, quantum);
+</code></span><span class="line far" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="第 208 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++)
+</code></span><span class="line far" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="第 209 行"></a><code>        if (tasks[i].state == BLOCKED &amp;&amp; tasks[i].wait == WAIT_TIMER)
+</code></span><span class="line far" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="第 210 行"></a><code>            next = earlier(now, next, tasks[i].deadline);
+</code></span><span class="line far" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="第 211 行"></a><code>
+</code></span><span class="line far comment" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="第 212 行"></a><code>    /* 有人在等串口时，记住第一次约好的检查时刻。另一任务反复 yield 也不能把检查一路往后推。 */
+</code></span><span class="line far" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="第 213 行"></a><code>    if (!task_has_input_waiters())
+</code></span><span class="line far" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="第 214 行"></a><code>        next_input = INFINITE;
+</code></span><span class="line far" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="第 215 行"></a><code>    else if (next_input == INFINITE)
+</code></span><span class="line far" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="第 216 行"></a><code>        next_input = now + INPUT_PERIOD;
+</code></span><span class="line far" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="第 217 行"></a><code>    next = earlier(now, next, next_input);
+</code></span><span class="line far comment" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="第 218 行"></a><code>    /* 没有候选时 next 为 INFINITE，用同一次调用撤销之前的预约。 */
+</code></span><span class="line far" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="第 219 行"></a><code>    if (oslab_sbi_time_set_timer(next).error)
+</code></span><span class="line far" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="第 220 行"></a><code>        kernel_fail(&quot;无法设置下一次时钟中断&quot;);
+</code></span><span class="line far" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="第 221 行"></a><code>}
+</code></span><span class="line far" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="第 222 行"></a><code>
+</code></span><span class="line far comment" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="第 223 行"></a><code>/** @brief 轮到一个任务时才给它一整片。唤醒别人时不能给它续期。 */
+</code></span><span class="line far" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="第 224 行"></a><code>static void new_quantum(void) {
+</code></span><span class="line far comment" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="第 225 行"></a><code>    /* 先把一片的时长加到当前拍数上，再同其他事件的绝对期限比较。 */
+</code></span><span class="line far" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="第 226 行"></a><code>    quantum = ticks_now() + QUANTUM;
+</code></span><span class="line far" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="第 227 行"></a><code>    arm_event();
+</code></span><span class="line far" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="第 228 行"></a><code>}
+</code></span><span class="line far" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="第 229 行"></a><code>
+</code></span><span class="line far comment" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="第 230 行"></a><code>/** @brief 先关 S 态全局中断并约定首个期限，再设 sie.STIE。进入 U 态后时钟就能抢占。 */
+</code></span><span class="line far" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="第 231 行"></a><code>void timer_start(void) {
+</code></span><span class="line far" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="第 232 行"></a><code>    irq_off();
+</code></span><span class="line far" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="第 233 行"></a><code>    new_quantum();
+</code></span><span class="line far comment" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="第 234 行"></a><code>    /* 掩码 32 只打开第 5 位。这里还在设置内核现场，sstatus.SIE 保持为零。 */
+</code></span><span class="line far" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="第 235 行"></a><code>    __asm__ volatile(&quot;csrs sie,%0&quot; ::&quot;r&quot;(UINT64_C(32)) : &quot;memory&quot;);
+</code></span><span class="line far" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="第 236 行"></a><code>}
+</code></span><span class="line far" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="第 237 行"></a><code>
+</code></span><span class="line far comment" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="第 238 行"></a><code>/** @brief 在调度器的栈上回收。只清理已经退出、也没有人要等它的任务。 */
+</code></span><span class="line far" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="第 239 行"></a><code>static void reap(void) {
+</code></span><span class="line far" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="第 240 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++) {
+</code></span><span class="line far" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="第 241 行"></a><code>        struct task *t = &amp;tasks[i];
+</code></span><span class="line far" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="第 242 行"></a><code>        if ((int)i == current || t-&gt;state != EXITED || t-&gt;joinable)
+</code></span><span class="line far" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="第 243 行"></a><code>            continue;
+</code></span><span class="line far" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="第 244 行"></a><code>        uint64_t sp;
+</code></span><span class="line far" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="第 245 行"></a><code>        __asm__ volatile(&quot;mv %0,sp&quot; : &quot;=r&quot;(sp));
+</code></span><span class="line far comment" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="第 246 行"></a><code>        /* 清零一整个任务槽会连同栈一起擦掉。也不能拆掉 satp 仍指向的页表。 */
+</code></span><span class="line far" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="第 247 行"></a><code>        if (sp &gt;= (uintptr_t)t-&gt;stack &amp;&amp; sp &lt; (uintptr_t)t-&gt;stack + STACK_SIZE)
+</code></span><span class="line far" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="第 248 行"></a><code>            kernel_fail(&quot;不能回收当前栈&quot;);
+</code></span><span class="line far" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="第 249 行"></a><code>        if ((satp_read() &amp; ((UINT64_C(1) &lt;&lt; 44) - 1)) == t-&gt;program.space-&gt;root &gt;&gt; 12)
+</code></span><span class="line far" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="第 250 行"></a><code>            kernel_fail(&quot;不能回收当前页表&quot;);
+</code></span><span class="line far comment" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="第 251 行"></a><code>        /* 先解除任务持有标志，释放用户页和私有页表，最后才能清零槽让它重新分配。 */
+</code></span><span class="line far" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="第 252 行"></a><code>        t-&gt;program.space-&gt;task_owned = false;
+</code></span><span class="line far" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="第 253 行"></a><code>        if (space_destroy(t-&gt;program.space))
+</code></span><span class="line far" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="第 254 行"></a><code>            kernel_fail(&quot;任务空间回收失败&quot;);
+</code></span><span class="line far" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="第 255 行"></a><code>        memset(t, 0, sizeof *t);
+</code></span><span class="line far" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="第 256 行"></a><code>    }
+</code></span><span class="line far" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="第 257 行"></a><code>}
+</code></span><span class="line far" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="第 258 行"></a><code>
+</code></span><span class="line far comment" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="第 259 行"></a><code>/** @brief 第一次切入时的 ra 指向这里。把内核栈顶交给 sscratch，汇编用入口和用户栈完成 sret。 */
+</code></span><span class="line far" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="第 260 行"></a><code>static _Noreturn void task_entry(void) {
+</code></span><span class="line far" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="第 261 行"></a><code>    struct task *t = &amp;tasks[current];
+</code></span><span class="line far" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="第 262 行"></a><code>    uint64_t sp;
+</code></span><span class="line far comment" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="第 263 行"></a><code>    /* 此处已在任务的内核栈上。用户栈指针另取自装载结果，两者不能混用。 */
+</code></span><span class="line far" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="第 264 行"></a><code>    __asm__ volatile(&quot;mv %0,sp&quot; : &quot;=r&quot;(sp));
+</code></span><span class="line far" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="第 265 行"></a><code>    oslab_task_enter(t-&gt;program.entry, t-&gt;program.sp, sp, t-&gt;program.argc);
+</code></span><span class="line far" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="第 266 行"></a><code>}
+</code></span><span class="line far" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="第 267 行"></a><code>
+</code></span><span class="line far comment" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="第 268 行"></a><code>/**
+</code></span><span class="line far comment" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="第 269 行"></a><code> * @brief 先找空槽、装好程序，成功后才放入就绪队列。
+</code></span><span class="line far comment" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="第 270 行"></a><code> * @param elf 调用期间可读的内核 ELF 缓冲区。
+</code></span><span class="line far comment" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="第 271 行"></a><code> * @param length 文件的实际字节数。
+</code></span><span class="line far comment" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="第 272 行"></a><code> * @param argc 参数个数，0 表示无参数。
+</code></span><span class="line far comment" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="第 273 行"></a><code> * @param args 内核参数表，按长度借用到装载结束，argc 为 0 时可为 NULL。
+</code></span><span class="line far comment" id="L274"><a href="#L274" tabindex="-1" data-n="274" aria-label="第 274 行"></a><code> * @param joinable 为真时保留退出任务等 join，否则允许调度器自动回收。
+</code></span><span class="line far comment" id="L275"><a href="#L275" tabindex="-1" data-n="275" aria-label="第 275 行"></a><code> * @param out 接收非零任务号。非空时先清零，失败不留下可用的号。
+</code></span><span class="line far comment" id="L276"><a href="#L276" tabindex="-1" data-n="276" aria-label="第 276 行"></a><code> * @return 成功返回 0，槽满、编号耗尽、装载失败返回负错误码。
+</code></span><span class="line far comment" id="L277"><a href="#L277" tabindex="-1" data-n="277" aria-label="第 277 行"></a><code> */
+</code></span><span class="line far" id="L278"><a href="#L278" tabindex="-1" data-n="278" aria-label="第 278 行"></a><code>int task_create_program(const uint8_t *elf, size_t length, size_t argc,
+</code></span><span class="line far" id="L279"><a href="#L279" tabindex="-1" data-n="279" aria-label="第 279 行"></a><code>                        const struct oslab_argument *args, bool joinable, uint64_t *out) {
+</code></span><span class="line far" id="L280"><a href="#L280" tabindex="-1" data-n="280" aria-label="第 280 行"></a><code>    if (!out)
+</code></span><span class="line far" id="L281"><a href="#L281" tabindex="-1" data-n="281" aria-label="第 281 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far" id="L282"><a href="#L282" tabindex="-1" data-n="282" aria-label="第 282 行"></a><code>    *out = 0;
+</code></span><span class="line far comment" id="L283"><a href="#L283" tabindex="-1" data-n="283" aria-label="第 283 行"></a><code>    /* 先查资源和编号。即使用户文件很大，没空槽时也不必分配页。 */
+</code></span><span class="line far" id="L284"><a href="#L284" tabindex="-1" data-n="284" aria-label="第 284 行"></a><code>    int slot = -1;
+</code></span><span class="line far" id="L285"><a href="#L285" tabindex="-1" data-n="285" aria-label="第 285 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++)
+</code></span><span class="line far" id="L286"><a href="#L286" tabindex="-1" data-n="286" aria-label="第 286 行"></a><code>        if (tasks[i].state == FREE) {
+</code></span><span class="line far" id="L287"><a href="#L287" tabindex="-1" data-n="287" aria-label="第 287 行"></a><code>            slot = (int)i;
+</code></span><span class="line far" id="L288"><a href="#L288" tabindex="-1" data-n="288" aria-label="第 288 行"></a><code>            break;
+</code></span><span class="line far" id="L289"><a href="#L289" tabindex="-1" data-n="289" aria-label="第 289 行"></a><code>        }
+</code></span><span class="line far" id="L290"><a href="#L290" tabindex="-1" data-n="290" aria-label="第 290 行"></a><code>    if (slot &lt; 0)
+</code></span><span class="line far" id="L291"><a href="#L291" tabindex="-1" data-n="291" aria-label="第 291 行"></a><code>        return -OSLAB_EAGAIN;
+</code></span><span class="line far" id="L292"><a href="#L292" tabindex="-1" data-n="292" aria-label="第 292 行"></a><code>    if (!next_id || next_id &gt; INT64_MAX)
+</code></span><span class="line far" id="L293"><a href="#L293" tabindex="-1" data-n="293" aria-label="第 293 行"></a><code>        return -OSLAB_EOVERFLOW;
+</code></span><span class="line far comment" id="L294"><a href="#L294" tabindex="-1" data-n="294" aria-label="第 294 行"></a><code>    /* 先在局部变量里接收装载结果。失败时不占用任务槽，也不消耗任务号。 */
+</code></span><span class="line far" id="L295"><a href="#L295" tabindex="-1" data-n="295" aria-label="第 295 行"></a><code>    struct loaded_program program;
+</code></span><span class="line far" id="L296"><a href="#L296" tabindex="-1" data-n="296" aria-label="第 296 行"></a><code>    int rc = elf_load(elf, length, argc, args, &amp;program);
+</code></span><span class="line far" id="L297"><a href="#L297" tabindex="-1" data-n="297" aria-label="第 297 行"></a><code>    if (rc)
+</code></span><span class="line far" id="L298"><a href="#L298" tabindex="-1" data-n="298" aria-label="第 298 行"></a><code>        return rc;
+</code></span><span class="line far comment" id="L299"><a href="#L299" tabindex="-1" data-n="299" aria-label="第 299 行"></a><code>    /* 到这里才占用槽。把初始栈、返回点和程序一起填好，最后再入队。 */
+</code></span><span class="line far" id="L300"><a href="#L300" tabindex="-1" data-n="300" aria-label="第 300 行"></a><code>    struct task *t = &amp;tasks[slot];
+</code></span><span class="line far" id="L301"><a href="#L301" tabindex="-1" data-n="301" aria-label="第 301 行"></a><code>    memset(t, 0, sizeof *t);
+</code></span><span class="line far" id="L302"><a href="#L302" tabindex="-1" data-n="302" aria-label="第 302 行"></a><code>    t-&gt;id = next_id++;
+</code></span><span class="line far" id="L303"><a href="#L303" tabindex="-1" data-n="303" aria-label="第 303 行"></a><code>    t-&gt;state = RUNNABLE;
+</code></span><span class="line far" id="L304"><a href="#L304" tabindex="-1" data-n="304" aria-label="第 304 行"></a><code>    t-&gt;joinable = joinable;
+</code></span><span class="line far" id="L305"><a href="#L305" tabindex="-1" data-n="305" aria-label="第 305 行"></a><code>    t-&gt;program = program;
+</code></span><span class="line far comment" id="L306"><a href="#L306" tabindex="-1" data-n="306" aria-label="第 306 行"></a><code>    /* 新任务从未调用过切换函数。先替它写好第一次 ret 要读的地址和栈顶。 */
+</code></span><span class="line far" id="L307"><a href="#L307" tabindex="-1" data-n="307" aria-label="第 307 行"></a><code>    t-&gt;context =
+</code></span><span class="line far" id="L308"><a href="#L308" tabindex="-1" data-n="308" aria-label="第 308 行"></a><code>        (struct context){.ra = (uintptr_t)task_entry, .sp = (uintptr_t)t-&gt;stack + STACK_SIZE};
+</code></span><span class="line far" id="L309"><a href="#L309" tabindex="-1" data-n="309" aria-label="第 309 行"></a><code>    enqueue((unsigned)slot);
+</code></span><span class="line far" id="L310"><a href="#L310" tabindex="-1" data-n="310" aria-label="第 310 行"></a><code>    *out = t-&gt;id;
+</code></span><span class="line far" id="L311"><a href="#L311" tabindex="-1" data-n="311" aria-label="第 311 行"></a><code>    return 0;
+</code></span><span class="line far" id="L312"><a href="#L312" tabindex="-1" data-n="312" aria-label="第 312 行"></a><code>}
+</code></span><span class="line far" id="L313"><a href="#L313" tabindex="-1" data-n="313" aria-label="第 313 行"></a><code>
+</code></span><span class="line far comment" id="L314"><a href="#L314" tabindex="-1" data-n="314" aria-label="第 314 行"></a><code>/**
+</code></span><span class="line far comment" id="L315"><a href="#L315" tabindex="-1" data-n="315" aria-label="第 315 行"></a><code> * @brief 创建一个无参数任务，退出后保留结果供 join 等待。
+</code></span><span class="line far comment" id="L316"><a href="#L316" tabindex="-1" data-n="316" aria-label="第 316 行"></a><code> * @param elf 调用期间可读的内核 ELF 缓冲区。
+</code></span><span class="line far comment" id="L317"><a href="#L317" tabindex="-1" data-n="317" aria-label="第 317 行"></a><code> * @param bytes 文件的实际字节数，不能超过 INT64_MAX。
+</code></span><span class="line far comment" id="L318"><a href="#L318" tabindex="-1" data-n="318" aria-label="第 318 行"></a><code> * @param out 接收任务号的独立可写位置。非空时失败写 0。
+</code></span><span class="line far comment" id="L319"><a href="#L319" tabindex="-1" data-n="319" aria-label="第 319 行"></a><code> * @return 成功返回 0。参数无效、槽满、编号耗尽或装载失败返回负错误码。
+</code></span><span class="line far comment" id="L320"><a href="#L320" tabindex="-1" data-n="320" aria-label="第 320 行"></a><code> */
+</code></span><span class="line far" id="L321"><a href="#L321" tabindex="-1" data-n="321" aria-label="第 321 行"></a><code>int32_t oslab_task_create(const uint8_t *elf, uint64_t bytes, uint64_t *out) {
+</code></span><span class="line far" id="L322"><a href="#L322" tabindex="-1" data-n="322" aria-label="第 322 行"></a><code>    if (!out)
+</code></span><span class="line far" id="L323"><a href="#L323" tabindex="-1" data-n="323" aria-label="第 323 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far comment" id="L324"><a href="#L324" tabindex="-1" data-n="324" aria-label="第 324 行"></a><code>    /* 先消除调用者可能留下的旧任务号。 */
+</code></span><span class="line far" id="L325"><a href="#L325" tabindex="-1" data-n="325" aria-label="第 325 行"></a><code>    *out = 0;
+</code></span><span class="line far" id="L326"><a href="#L326" tabindex="-1" data-n="326" aria-label="第 326 行"></a><code>    if (!elf || bytes &gt; INT64_MAX)
+</code></span><span class="line far" id="L327"><a href="#L327" tabindex="-1" data-n="327" aria-label="第 327 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far" id="L328"><a href="#L328" tabindex="-1" data-n="328" aria-label="第 328 行"></a><code>    return task_create_program(elf, bytes, 0, NULL, true, out);
+</code></span><span class="line far" id="L329"><a href="#L329" tabindex="-1" data-n="329" aria-label="第 329 行"></a><code>}
+</code></span><span class="line far" id="L330"><a href="#L330" tabindex="-1" data-n="330" aria-label="第 330 行"></a><code>
+</code></span><span class="line far comment" id="L331"><a href="#L331" tabindex="-1" data-n="331" aria-label="第 331 行"></a><code>/**
+</code></span><span class="line far comment" id="L332"><a href="#L332" tabindex="-1" data-n="332" aria-label="第 332 行"></a><code> * @brief 用调用者给定的 argv 创建任务，字符串随程序复制到用户栈。
+</code></span><span class="line far comment" id="L333"><a href="#L333" tabindex="-1" data-n="333" aria-label="第 333 行"></a><code> * @param elf 调用期间可读的内核 ELF 缓冲区。
+</code></span><span class="line far comment" id="L334"><a href="#L334" tabindex="-1" data-n="334" aria-label="第 334 行"></a><code> * @param bytes 实际文件字节数，不能超过 INT64_MAX。
+</code></span><span class="line far comment" id="L335"><a href="#L335" tabindex="-1" data-n="335" aria-label="第 335 行"></a><code> * @param argc 参数个数，含 argv[0]，范围为 1 至 OSLAB_USER_ARGC_MAX。
+</code></span><span class="line far comment" id="L336"><a href="#L336" tabindex="-1" data-n="336" aria-label="第 336 行"></a><code> * @param args 至少包含 argc 项的内核参数表，字符串按字节计长，结尾的零由装载器补入。
+</code></span><span class="line far comment" id="L337"><a href="#L337" tabindex="-1" data-n="337" aria-label="第 337 行"></a><code> * @param out 可写的任务号位置。非空时先清零，成功才改为新号。
+</code></span><span class="line far comment" id="L338"><a href="#L338" tabindex="-1" data-n="338" aria-label="第 338 行"></a><code> * @return 成功返回 0，参数或资源检查失败、装载出错返回负错误码。
+</code></span><span class="line far comment" id="L339"><a href="#L339" tabindex="-1" data-n="339" aria-label="第 339 行"></a><code> */
+</code></span><span class="line far" id="L340"><a href="#L340" tabindex="-1" data-n="340" aria-label="第 340 行"></a><code>int32_t oslab_task_create_args(const uint8_t *elf, uint64_t bytes, uint64_t argc,
+</code></span><span class="line far" id="L341"><a href="#L341" tabindex="-1" data-n="341" aria-label="第 341 行"></a><code>                               const struct oslab_argument *args, uint64_t *out) {
+</code></span><span class="line far" id="L342"><a href="#L342" tabindex="-1" data-n="342" aria-label="第 342 行"></a><code>    if (!out)
+</code></span><span class="line far" id="L343"><a href="#L343" tabindex="-1" data-n="343" aria-label="第 343 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far comment" id="L344"><a href="#L344" tabindex="-1" data-n="344" aria-label="第 344 行"></a><code>    /* 先消除调用者可能留下的旧任务号。 */
+</code></span><span class="line far" id="L345"><a href="#L345" tabindex="-1" data-n="345" aria-label="第 345 行"></a><code>    *out = 0;
+</code></span><span class="line far" id="L346"><a href="#L346" tabindex="-1" data-n="346" aria-label="第 346 行"></a><code>    if (!elf || bytes &gt; INT64_MAX || argc &lt; 1 || argc &gt; OSLAB_USER_ARGC_MAX || !args)
+</code></span><span class="line far" id="L347"><a href="#L347" tabindex="-1" data-n="347" aria-label="第 347 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far" id="L348"><a href="#L348" tabindex="-1" data-n="348" aria-label="第 348 行"></a><code>    return task_create_program(elf, bytes, argc, args, true, out);
+</code></span><span class="line far" id="L349"><a href="#L349" tabindex="-1" data-n="349" aria-label="第 349 行"></a><code>}
+</code></span><span class="line far" id="L350"><a href="#L350" tabindex="-1" data-n="350" aria-label="第 350 行"></a><code>
+</code></span><span class="line far comment" id="L351"><a href="#L351" tabindex="-1" data-n="351" aria-label="第 351 行"></a><code>/**
+</code></span><span class="line far comment" id="L352"><a href="#L352" tabindex="-1" data-n="352" aria-label="第 352 行"></a><code> * @brief 借用指定任务的地址空间。可在退出后、回收前查看，借用者不得销毁它。
+</code></span><span class="line far comment" id="L353"><a href="#L353" tabindex="-1" data-n="353" aria-label="第 353 行"></a><code> * @param id 创建成功时得到的任务号。
+</code></span><span class="line far comment" id="L354"><a href="#L354" tabindex="-1" data-n="354" aria-label="第 354 行"></a><code> * @param out 成功才写入空间句柄，任务一旦回收此句柄立即失效。
+</code></span><span class="line far comment" id="L355"><a href="#L355" tabindex="-1" data-n="355" aria-label="第 355 行"></a><code> * @return 成功返回 0，空输出指针返回 -OSLAB_EINVAL，未找到返回 -OSLAB_ENOENT。
+</code></span><span class="line far comment" id="L356"><a href="#L356" tabindex="-1" data-n="356" aria-label="第 356 行"></a><code> */
+</code></span><span class="line far" id="L357"><a href="#L357" tabindex="-1" data-n="357" aria-label="第 357 行"></a><code>int32_t oslab_task_address_space(uint64_t id, void **out) {
+</code></span><span class="line far" id="L358"><a href="#L358" tabindex="-1" data-n="358" aria-label="第 358 行"></a><code>    if (!out)
+</code></span><span class="line far" id="L359"><a href="#L359" tabindex="-1" data-n="359" aria-label="第 359 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far" id="L360"><a href="#L360" tabindex="-1" data-n="360" aria-label="第 360 行"></a><code>    struct task *t = find(id);
+</code></span><span class="line far" id="L361"><a href="#L361" tabindex="-1" data-n="361" aria-label="第 361 行"></a><code>    if (!t || !t-&gt;program.space)
+</code></span><span class="line far" id="L362"><a href="#L362" tabindex="-1" data-n="362" aria-label="第 362 行"></a><code>        return -OSLAB_ENOENT;
+</code></span><span class="line far comment" id="L363"><a href="#L363" tabindex="-1" data-n="363" aria-label="第 363 行"></a><code>    /* 结果指向任务本身的空间，修改映射会影响接下来运行的程序。 */
+</code></span><span class="line far" id="L364"><a href="#L364" tabindex="-1" data-n="364" aria-label="第 364 行"></a><code>    *out = t-&gt;program.space;
+</code></span><span class="line far" id="L365"><a href="#L365" tabindex="-1" data-n="365" aria-label="第 365 行"></a><code>    return 0;
+</code></span><span class="line far" id="L366"><a href="#L366" tabindex="-1" data-n="366" aria-label="第 366 行"></a><code>}
+</code></span><span class="line far" id="L367"><a href="#L367" tabindex="-1" data-n="367" aria-label="第 367 行"></a><code>
+</code></span><span class="line far comment" id="L368"><a href="#L368" tabindex="-1" data-n="368" aria-label="第 368 行"></a><code>/**
+</code></span><span class="line far comment" id="L369"><a href="#L369" tabindex="-1" data-n="369" aria-label="第 369 行"></a><code> * @brief 就绪队列为空时区分暂时空闲和运行结束。
+</code></span><span class="line far comment" id="L370"><a href="#L370" tabindex="-1" data-n="370" aria-label="第 370 行"></a><code> * @return 还有任务在等事件为真。仅有空槽或退出任务时为假。
+</code></span><span class="line far comment" id="L371"><a href="#L371" tabindex="-1" data-n="371" aria-label="第 371 行"></a><code> */
+</code></span><span class="line far" id="L372"><a href="#L372" tabindex="-1" data-n="372" aria-label="第 372 行"></a><code>static bool has_blocked(void) {
+</code></span><span class="line far comment" id="L373"><a href="#L373" tabindex="-1" data-n="373" aria-label="第 373 行"></a><code>    /* 只要找到一个等待者，调度器就还不能宣布运行结束。 */
+</code></span><span class="line far" id="L374"><a href="#L374" tabindex="-1" data-n="374" aria-label="第 374 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++)
+</code></span><span class="line far" id="L375"><a href="#L375" tabindex="-1" data-n="375" aria-label="第 375 行"></a><code>        if (tasks[i].state == BLOCKED)
+</code></span><span class="line far" id="L376"><a href="#L376" tabindex="-1" data-n="376" aria-label="第 376 行"></a><code>            return true;
+</code></span><span class="line far" id="L377"><a href="#L377" tabindex="-1" data-n="377" aria-label="第 377 行"></a><code>    return false;
+</code></span><span class="line far" id="L378"><a href="#L378" tabindex="-1" data-n="378" aria-label="第 378 行"></a><code>}
+</code></span><span class="line far" id="L379"><a href="#L379" tabindex="-1" data-n="379" aria-label="第 379 行"></a><code>
+</code></span><span class="line far comment" id="L380"><a href="#L380" tabindex="-1" data-n="380" aria-label="第 380 行"></a><code>/**
+</code></span><span class="line far comment" id="L381"><a href="#L381" tabindex="-1" data-n="381" aria-label="第 381 行"></a><code> * @brief 在调用者的内核栈上调度。换栈前保持 SIE 关闭，避免半途被中断。
+</code></span><span class="line far comment" id="L382"><a href="#L382" tabindex="-1" data-n="382" aria-label="第 382 行"></a><code> * @param once 为真时只等队首任务交回处理器一次，否则一直运行到没有就绪或阻塞任务。
+</code></span><span class="line far comment" id="L383"><a href="#L383" tabindex="-1" data-n="383" aria-label="第 383 行"></a><code> * @return 本轮完成返回 0。嵌套进入或开始时没有可运行、可等待的任务则返回 -OSLAB_EBUSY。
+</code></span><span class="line far comment" id="L384"><a href="#L384" tabindex="-1" data-n="384" aria-label="第 384 行"></a><code> */
+</code></span><span class="line far" id="L385"><a href="#L385" tabindex="-1" data-n="385" aria-label="第 385 行"></a><code>static int run(bool once) {
+</code></span><span class="line far comment" id="L386"><a href="#L386" tabindex="-1" data-n="386" aria-label="第 386 行"></a><code>    /* 嵌套执行会覆盖外层的 boot_context。暂时没有队首但还有等待者时仍可进入。 */
+</code></span><span class="line far" id="L387"><a href="#L387" tabindex="-1" data-n="387" aria-label="第 387 行"></a><code>    if (started)
+</code></span><span class="line far" id="L388"><a href="#L388" tabindex="-1" data-n="388" aria-label="第 388 行"></a><code>        return -OSLAB_EBUSY;
+</code></span><span class="line far" id="L389"><a href="#L389" tabindex="-1" data-n="389" aria-label="第 389 行"></a><code>    if (!ready_length &amp;&amp; !has_blocked())
+</code></span><span class="line far" id="L390"><a href="#L390" tabindex="-1" data-n="390" aria-label="第 390 行"></a><code>        return -OSLAB_EBUSY;
+</code></span><span class="line far" id="L391"><a href="#L391" tabindex="-1" data-n="391" aria-label="第 391 行"></a><code>    started = true;
+</code></span><span class="line far" id="L392"><a href="#L392" tabindex="-1" data-n="392" aria-label="第 392 行"></a><code>    for (;;) {
+</code></span><span class="line far" id="L393"><a href="#L393" tabindex="-1" data-n="393" aria-label="第 393 行"></a><code>        if (!ready_length) {
+</code></span><span class="line far" id="L394"><a href="#L394" tabindex="-1" data-n="394" aria-label="第 394 行"></a><code>            oslab_space_activate(NULL);
+</code></span><span class="line far" id="L395"><a href="#L395" tabindex="-1" data-n="395" aria-label="第 395 行"></a><code>            if (!has_blocked())
+</code></span><span class="line far" id="L396"><a href="#L396" tabindex="-1" data-n="396" aria-label="第 396 行"></a><code>                break;
+</code></span><span class="line far" id="L397"><a href="#L397" tabindex="-1" data-n="397" aria-label="第 397 行"></a><code>
+</code></span><span class="line far comment" id="L398"><a href="#L398" tabindex="-1" data-n="398" aria-label="第 398 行"></a><code>            /* 先在 SIE 关闭时等。若打开中断后才等，唯一的唤醒可能早在 wfi 之前就处理完了。 */
+</code></span><span class="line far" id="L399"><a href="#L399" tabindex="-1" data-n="399" aria-label="第 399 行"></a><code>            __asm__ volatile(&quot;wfi\ncsrsi sstatus,2\ncsrci sstatus,2&quot; ::: &quot;memory&quot;);
+</code></span><span class="line far" id="L400"><a href="#L400" tabindex="-1" data-n="400" aria-label="第 400 行"></a><code>            continue;
+</code></span><span class="line far" id="L401"><a href="#L401" tabindex="-1" data-n="401" aria-label="第 401 行"></a><code>        }
+</code></span><span class="line far comment" id="L402"><a href="#L402" tabindex="-1" data-n="402" aria-label="第 402 行"></a><code>        /* 出队后同一槽不再占用队列位置。先切到对应页表，再让任务恢复内核栈。 */
+</code></span><span class="line far" id="L403"><a href="#L403" tabindex="-1" data-n="403" aria-label="第 403 行"></a><code>        unsigned slot = ready[ready_head];
+</code></span><span class="line far" id="L404"><a href="#L404" tabindex="-1" data-n="404" aria-label="第 404 行"></a><code>        ready_head = (ready_head + 1) % TASK_CAPACITY;
+</code></span><span class="line far" id="L405"><a href="#L405" tabindex="-1" data-n="405" aria-label="第 405 行"></a><code>        ready_length--;
+</code></span><span class="line far" id="L406"><a href="#L406" tabindex="-1" data-n="406" aria-label="第 406 行"></a><code>        current = (int)slot;
+</code></span><span class="line far" id="L407"><a href="#L407" tabindex="-1" data-n="407" aria-label="第 407 行"></a><code>        struct task *t = &amp;tasks[slot];
+</code></span><span class="line far" id="L408"><a href="#L408" tabindex="-1" data-n="408" aria-label="第 408 行"></a><code>        t-&gt;state = RUNNING;
+</code></span><span class="line far" id="L409"><a href="#L409" tabindex="-1" data-n="409" aria-label="第 409 行"></a><code>        oslab_space_activate(t-&gt;program.space);
+</code></span><span class="line far" id="L410"><a href="#L410" tabindex="-1" data-n="410" aria-label="第 410 行"></a><code>        uint64_t sie;
+</code></span><span class="line far" id="L411"><a href="#L411" tabindex="-1" data-n="411" aria-label="第 411 行"></a><code>        __asm__ volatile(&quot;csrr %0,sie&quot; : &quot;=r&quot;(sie));
+</code></span><span class="line far comment" id="L412"><a href="#L412" tabindex="-1" data-n="412" aria-label="第 412 行"></a><code>        /* 只在 sie.STIE 打开时计时，也允许仅靠主动 yield 练习切换。 */
+</code></span><span class="line far" id="L413"><a href="#L413" tabindex="-1" data-n="413" aria-label="第 413 行"></a><code>        if (sie &amp; 32)
+</code></span><span class="line far" id="L414"><a href="#L414" tabindex="-1" data-n="414" aria-label="第 414 行"></a><code>            new_quantum();
+</code></span><span class="line far comment" id="L415"><a href="#L415" tabindex="-1" data-n="415" aria-label="第 415 行"></a><code>        /* 从这一行出去，CPU 改用任务栈。等它让出、阻塞或结束，才会执行下一行。 */
+</code></span><span class="line far" id="L416"><a href="#L416" tabindex="-1" data-n="416" aria-label="第 416 行"></a><code>        oslab_task_switch(&amp;boot_context, &amp;t-&gt;context);
+</code></span><span class="line far comment" id="L417"><a href="#L417" tabindex="-1" data-n="417" aria-label="第 417 行"></a><code>        /* 已经切回调度器，才允许擦掉刚才使用过的任务栈。 */
+</code></span><span class="line far" id="L418"><a href="#L418" tabindex="-1" data-n="418" aria-label="第 418 行"></a><code>        reap();
+</code></span><span class="line far" id="L419"><a href="#L419" tabindex="-1" data-n="419" aria-label="第 419 行"></a><code>        if (once)
+</code></span><span class="line far" id="L420"><a href="#L420" tabindex="-1" data-n="420" aria-label="第 420 行"></a><code>            break;
+</code></span><span class="line far" id="L421"><a href="#L421" tabindex="-1" data-n="421" aria-label="第 421 行"></a><code>    }
+</code></span><span class="line far" id="L422"><a href="#L422" tabindex="-1" data-n="422" aria-label="第 422 行"></a><code>    started = false;
+</code></span><span class="line far" id="L423"><a href="#L423" tabindex="-1" data-n="423" aria-label="第 423 行"></a><code>    return 0;
+</code></span><span class="line far" id="L424"><a href="#L424" tabindex="-1" data-n="424" aria-label="第 424 行"></a><code>}
+</code></span><span class="line far" id="L425"><a href="#L425" tabindex="-1" data-n="425" aria-label="第 425 行"></a><code>
+</code></span><span class="line far comment" id="L426"><a href="#L426" tabindex="-1" data-n="426" aria-label="第 426 行"></a><code>/**
+</code></span><span class="line far comment" id="L427"><a href="#L427" tabindex="-1" data-n="427" aria-label="第 427 行"></a><code> * @brief 持续调度到所有任务结束，保留需要 join 的退出结果。
+</code></span><span class="line far comment" id="L428"><a href="#L428" tabindex="-1" data-n="428" aria-label="第 428 行"></a><code> * @return 成功返回 0，调度重入或起初没有待运行任务返回 -OSLAB_EBUSY。
+</code></span><span class="line far comment" id="L429"><a href="#L429" tabindex="-1" data-n="429" aria-label="第 429 行"></a><code> */
+</code></span><span class="line far" id="L430"><a href="#L430" tabindex="-1" data-n="430" aria-label="第 430 行"></a><code>int32_t oslab_task_run(void) {
+</code></span><span class="line far comment" id="L431"><a href="#L431" tabindex="-1" data-n="431" aria-label="第 431 行"></a><code>    /* false 关闭单轮限制。一个任务让出以后，循环会接着取下一个队首。 */
+</code></span><span class="line far" id="L432"><a href="#L432" tabindex="-1" data-n="432" aria-label="第 432 行"></a><code>    return run(false);
+</code></span><span class="line far" id="L433"><a href="#L433" tabindex="-1" data-n="433" aria-label="第 433 行"></a><code>}
+</code></span><span class="line far" id="L434"><a href="#L434" tabindex="-1" data-n="434" aria-label="第 434 行"></a><code>
+</code></span><span class="line far comment" id="L435"><a href="#L435" tabindex="-1" data-n="435" aria-label="第 435 行"></a><code>/**
+</code></span><span class="line far comment" id="L436"><a href="#L436" tabindex="-1" data-n="436" aria-label="第 436 行"></a><code> * @brief 调度一个任务到它让出、阻塞、被抢占或退出。仅有等待者时先等到有任务就绪。
+</code></span><span class="line far comment" id="L437"><a href="#L437" tabindex="-1" data-n="437" aria-label="第 437 行"></a><code> * @return 成功返回 0，调度重入或起初没有待运行任务返回 -OSLAB_EBUSY。
+</code></span><span class="line far comment" id="L438"><a href="#L438" tabindex="-1" data-n="438" aria-label="第 438 行"></a><code> */
+</code></span><span class="line far" id="L439"><a href="#L439" tabindex="-1" data-n="439" aria-label="第 439 行"></a><code>int32_t oslab_task_run_once(void) {
+</code></span><span class="line far comment" id="L440"><a href="#L440" tabindex="-1" data-n="440" aria-label="第 440 行"></a><code>    /* true 让循环在第一次换回调用者的栈并完成回收后停止。 */
+</code></span><span class="line far" id="L441"><a href="#L441" tabindex="-1" data-n="441" aria-label="第 441 行"></a><code>    return run(true);
+</code></span><span class="line far" id="L442"><a href="#L442" tabindex="-1" data-n="442" aria-label="第 442 行"></a><code>}
+</code></span><span class="line far" id="L443"><a href="#L443" tabindex="-1" data-n="443" aria-label="第 443 行"></a><code>
+</code></span><span class="line far comment" id="L444"><a href="#L444" tabindex="-1" data-n="444" aria-label="第 444 行"></a><code>/**
+</code></span><span class="line far comment" id="L445"><a href="#L445" tabindex="-1" data-n="445" aria-label="第 445 行"></a><code> * @brief 等待并回收指定任务。每轮只调度一次，目标结束就能取结果，无须等其他任务退出。
+</code></span><span class="line far comment" id="L446"><a href="#L446" tabindex="-1" data-n="446" aria-label="第 446 行"></a><code> * @param task_id 创建任务时返回的非零编号。
+</code></span><span class="line far comment" id="L447"><a href="#L447" tabindex="-1" data-n="447" aria-label="第 447 行"></a><code> * @param out_status 成功时写入退出码或 128 加异常码低八位。
+</code></span><span class="line far comment" id="L448"><a href="#L448" tabindex="-1" data-n="448" aria-label="第 448 行"></a><code> * @param out_reason 成功时写入 1 表示正常退出，2 表示用户异常。两个输出须独立可写。
+</code></span><span class="line far comment" id="L449"><a href="#L449" tabindex="-1" data-n="449" aria-label="第 449 行"></a><code> * @return 成功返回 0，参数、任务号或运行状态有误返回负错误码，保留两个输出。
+</code></span><span class="line far comment" id="L450"><a href="#L450" tabindex="-1" data-n="450" aria-label="第 450 行"></a><code> */
+</code></span><span class="line far" id="L451"><a href="#L451" tabindex="-1" data-n="451" aria-label="第 451 行"></a><code>int32_t oslab_task_join(uint64_t task_id, int32_t *out_status, uint32_t *out_reason) {
+</code></span><span class="line far" id="L452"><a href="#L452" tabindex="-1" data-n="452" aria-label="第 452 行"></a><code>    if (!out_status || !out_reason)
+</code></span><span class="line far" id="L453"><a href="#L453" tabindex="-1" data-n="453" aria-label="第 453 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far" id="L454"><a href="#L454" tabindex="-1" data-n="454" aria-label="第 454 行"></a><code>    struct task *t = find(task_id);
+</code></span><span class="line far" id="L455"><a href="#L455" tabindex="-1" data-n="455" aria-label="第 455 行"></a><code>    if (!t || !t-&gt;joinable)
+</code></span><span class="line far" id="L456"><a href="#L456" tabindex="-1" data-n="456" aria-label="第 456 行"></a><code>        return -OSLAB_ENOENT;
+</code></span><span class="line far comment" id="L457"><a href="#L457" tabindex="-1" data-n="457" aria-label="第 457 行"></a><code>    /* 每次运行后重新看目标槽。此次交出处理器的可能是另一个任务。 */
+</code></span><span class="line far" id="L458"><a href="#L458" tabindex="-1" data-n="458" aria-label="第 458 行"></a><code>    while (t-&gt;state != EXITED) {
+</code></span><span class="line far" id="L459"><a href="#L459" tabindex="-1" data-n="459" aria-label="第 459 行"></a><code>        int rc = run(true);
+</code></span><span class="line far" id="L460"><a href="#L460" tabindex="-1" data-n="460" aria-label="第 460 行"></a><code>        if (rc)
+</code></span><span class="line far" id="L461"><a href="#L461" tabindex="-1" data-n="461" aria-label="第 461 行"></a><code>            return rc;
+</code></span><span class="line far" id="L462"><a href="#L462" tabindex="-1" data-n="462" aria-label="第 462 行"></a><code>    }
+</code></span><span class="line far comment" id="L463"><a href="#L463" tabindex="-1" data-n="463" aria-label="第 463 行"></a><code>    /* reap 会清空整个槽，先把两个结果复制到调用者的栈上。 */
+</code></span><span class="line far" id="L464"><a href="#L464" tabindex="-1" data-n="464" aria-label="第 464 行"></a><code>    int32_t code = t-&gt;status;
+</code></span><span class="line far" id="L465"><a href="#L465" tabindex="-1" data-n="465" aria-label="第 465 行"></a><code>    uint32_t cause = t-&gt;reason;
+</code></span><span class="line far" id="L466"><a href="#L466" tabindex="-1" data-n="466" aria-label="第 466 行"></a><code>    t-&gt;joinable = false;
+</code></span><span class="line far" id="L467"><a href="#L467" tabindex="-1" data-n="467" aria-label="第 467 行"></a><code>    reap();
+</code></span><span class="line far" id="L468"><a href="#L468" tabindex="-1" data-n="468" aria-label="第 468 行"></a><code>    *out_status = code;
+</code></span><span class="line far" id="L469"><a href="#L469" tabindex="-1" data-n="469" aria-label="第 469 行"></a><code>    *out_reason = cause;
+</code></span><span class="line far" id="L470"><a href="#L470" tabindex="-1" data-n="470" aria-label="第 470 行"></a><code>    return 0;
+</code></span><span class="line far" id="L471"><a href="#L471" tabindex="-1" data-n="471" aria-label="第 471 行"></a><code>}
+</code></span><span class="line far" id="L472"><a href="#L472" tabindex="-1" data-n="472" aria-label="第 472 行"></a><code>
+</code></span><span class="line far comment" id="L473"><a href="#L473" tabindex="-1" data-n="473" aria-label="第 473 行"></a><code>/** @brief 从任务栈回到调度器。下一次又轮到这个任务，才会从这里返回。 */
+</code></span><span class="line far" id="L474"><a href="#L474" tabindex="-1" data-n="474" aria-label="第 474 行"></a><code>static void switch_current(void) {
+</code></span><span class="line far" id="L475"><a href="#L475" tabindex="-1" data-n="475" aria-label="第 475 行"></a><code>    int slot = current;
+</code></span><span class="line far" id="L476"><a href="#L476" tabindex="-1" data-n="476" aria-label="第 476 行"></a><code>    current = -1;
+</code></span><span class="line far comment" id="L477"><a href="#L477" tabindex="-1" data-n="477" aria-label="第 477 行"></a><code>    /* 任务已经交出处理器。留下过期的时间片，空闲时就可能被同一时钟反复叫醒。 */
+</code></span><span class="line far" id="L478"><a href="#L478" tabindex="-1" data-n="478" aria-label="第 478 行"></a><code>    quantum = INFINITE;
+</code></span><span class="line far" id="L479"><a href="#L479" tabindex="-1" data-n="479" aria-label="第 479 行"></a><code>    expired = false;
+</code></span><span class="line far" id="L480"><a href="#L480" tabindex="-1" data-n="480" aria-label="第 480 行"></a><code>    arm_event();
+</code></span><span class="line far comment" id="L481"><a href="#L481" tabindex="-1" data-n="481" aria-label="第 481 行"></a><code>    /* 和只有一个任务时一样，run_once 返回后，调用者仍然用启动页表。 */
+</code></span><span class="line far" id="L482"><a href="#L482" tabindex="-1" data-n="482" aria-label="第 482 行"></a><code>    oslab_space_activate(NULL);
+</code></span><span class="line far" id="L483"><a href="#L483" tabindex="-1" data-n="483" aria-label="第 483 行"></a><code>    oslab_task_switch(&amp;tasks[slot].context, &amp;boot_context);
+</code></span><span class="line far" id="L484"><a href="#L484" tabindex="-1" data-n="484" aria-label="第 484 行"></a><code>}
+</code></span><span class="line far" id="L485"><a href="#L485" tabindex="-1" data-n="485" aria-label="第 485 行"></a><code>
+</code></span><span class="line far comment" id="L486"><a href="#L486" tabindex="-1" data-n="486" aria-label="第 486 行"></a><code>/** @brief 把当前任务排到队尾并切回调度器。即使队中只有自己，也等再次被选中才返回。 */
+</code></span><span class="line far" id="L487"><a href="#L487" tabindex="-1" data-n="487" aria-label="第 487 行"></a><code>void task_yield_current(void) {
+</code></span><span class="line far comment" id="L488"><a href="#L488" tabindex="-1" data-n="488" aria-label="第 488 行"></a><code>    /* 先入队再换栈。若先切走，调度器可能再也找不到这个任务。 */
+</code></span><span class="line far" id="L489"><a href="#L489" tabindex="-1" data-n="489" aria-label="第 489 行"></a><code>    tasks[current].state = RUNNABLE;
+</code></span><span class="line far" id="L490"><a href="#L490" tabindex="-1" data-n="490" aria-label="第 490 行"></a><code>    enqueue((unsigned)current);
+</code></span><span class="line far" id="L491"><a href="#L491" tabindex="-1" data-n="491" aria-label="第 491 行"></a><code>    switch_current();
+</code></span><span class="line far" id="L492"><a href="#L492" tabindex="-1" data-n="492" aria-label="第 492 行"></a><code>}
+</code></span><span class="line far" id="L493"><a href="#L493" tabindex="-1" data-n="493" aria-label="第 493 行"></a><code>
+</code></span><span class="line far comment" id="L494"><a href="#L494" tabindex="-1" data-n="494" aria-label="第 494 行"></a><code>/**
+</code></span><span class="line far comment" id="L495"><a href="#L495" tabindex="-1" data-n="495" aria-label="第 495 行"></a><code> * @brief 登记阻塞原因，再切走。重新设置时钟时就能看见刚刚睡下的任务。
+</code></span><span class="line far comment" id="L496"><a href="#L496" tabindex="-1" data-n="496" aria-label="第 496 行"></a><code> * @param wait 本次唤醒要匹配的事件，不能为 WAIT_NONE。
+</code></span><span class="line far comment" id="L497"><a href="#L497" tabindex="-1" data-n="497" aria-label="第 497 行"></a><code> * @param deadline 睡眠时给定的绝对拍数，其他原因传 0。
+</code></span><span class="line far comment" id="L498"><a href="#L498" tabindex="-1" data-n="498" aria-label="第 498 行"></a><code> */
+</code></span><span class="line far" id="L499"><a href="#L499" tabindex="-1" data-n="499" aria-label="第 499 行"></a><code>static void block(enum wait wait, uint64_t deadline) {
+</code></span><span class="line far" id="L500"><a href="#L500" tabindex="-1" data-n="500" aria-label="第 500 行"></a><code>    struct task *t = &amp;tasks[current];
+</code></span><span class="line far comment" id="L501"><a href="#L501" tabindex="-1" data-n="501" aria-label="第 501 行"></a><code>    /* 保持当前栈和陷阱帧，等待期间不在就绪队列中占位。 */
+</code></span><span class="line far" id="L502"><a href="#L502" tabindex="-1" data-n="502" aria-label="第 502 行"></a><code>    t-&gt;state = BLOCKED;
+</code></span><span class="line far" id="L503"><a href="#L503" tabindex="-1" data-n="503" aria-label="第 503 行"></a><code>    t-&gt;wait = wait;
+</code></span><span class="line far" id="L504"><a href="#L504" tabindex="-1" data-n="504" aria-label="第 504 行"></a><code>    t-&gt;deadline = deadline;
+</code></span><span class="line far" id="L505"><a href="#L505" tabindex="-1" data-n="505" aria-label="第 505 行"></a><code>    switch_current();
+</code></span><span class="line far" id="L506"><a href="#L506" tabindex="-1" data-n="506" aria-label="第 506 行"></a><code>}
+</code></span><span class="line far" id="L507"><a href="#L507" tabindex="-1" data-n="507" aria-label="第 507 行"></a><code>
+</code></span><span class="line far comment" id="L508"><a href="#L508" tabindex="-1" data-n="508" aria-label="第 508 行"></a><code>/** @brief 把当前任务标成等待标准输入并切走。返回后还要重新检查输入归属和可读字节。 */
+</code></span><span class="line far" id="L509"><a href="#L509" tabindex="-1" data-n="509" aria-label="第 509 行"></a><code>void task_block_input(void) {
+</code></span><span class="line far comment" id="L510"><a href="#L510" tabindex="-1" data-n="510" aria-label="第 510 行"></a><code>    /* 这里的 0 不会触发定时唤醒。串口检查的时刻由所有读者共用。 */
+</code></span><span class="line far" id="L511"><a href="#L511" tabindex="-1" data-n="511" aria-label="第 511 行"></a><code>    block(WAIT_INPUT, 0);
+</code></span><span class="line far" id="L512"><a href="#L512" tabindex="-1" data-n="512" aria-label="第 512 行"></a><code>}
+</code></span><span class="line far" id="L513"><a href="#L513" tabindex="-1" data-n="513" aria-label="第 513 行"></a><code>
+</code></span><span class="line far comment" id="L514"><a href="#L514" tabindex="-1" data-n="514" aria-label="第 514 行"></a><code>/**
+</code></span><span class="line far comment" id="L515"><a href="#L515" tabindex="-1" data-n="515" aria-label="第 515 行"></a><code> * @brief 让一个已阻塞的任务重新就绪，调用前须核对其等待原因。
+</code></span><span class="line far comment" id="L516"><a href="#L516" tabindex="-1" data-n="516" aria-label="第 516 行"></a><code> * @param slot 正在等待的任务槽下标。清除等待原因后，后续同一通知不会重复入队。
+</code></span><span class="line far comment" id="L517"><a href="#L517" tabindex="-1" data-n="517" aria-label="第 517 行"></a><code> */
+</code></span><span class="line far" id="L518"><a href="#L518" tabindex="-1" data-n="518" aria-label="第 518 行"></a><code>static void wake_slot(unsigned slot) {
+</code></span><span class="line far comment" id="L519"><a href="#L519" tabindex="-1" data-n="519" aria-label="第 519 行"></a><code>    /* 从此刻起计时和输入检查都应跳过这个槽，等它轮到时由调度器标为运行。 */
+</code></span><span class="line far" id="L520"><a href="#L520" tabindex="-1" data-n="520" aria-label="第 520 行"></a><code>    tasks[slot].wait = WAIT_NONE;
+</code></span><span class="line far" id="L521"><a href="#L521" tabindex="-1" data-n="521" aria-label="第 521 行"></a><code>    tasks[slot].state = RUNNABLE;
+</code></span><span class="line far" id="L522"><a href="#L522" tabindex="-1" data-n="522" aria-label="第 522 行"></a><code>    enqueue(slot);
+</code></span><span class="line far" id="L523"><a href="#L523" tabindex="-1" data-n="523" aria-label="第 523 行"></a><code>}
+</code></span><span class="line far" id="L524"><a href="#L524" tabindex="-1" data-n="524" aria-label="第 524 行"></a><code>
+</code></span><span class="line far comment" id="L525"><a href="#L525" tabindex="-1" data-n="525" aria-label="第 525 行"></a><code>/**
+</code></span><span class="line far comment" id="L526"><a href="#L526" tabindex="-1" data-n="526" aria-label="第 526 行"></a><code> * @brief 按任务号唤醒标准输入读者，使它能取字节或发现前台已经易主。
+</code></span><span class="line far comment" id="L527"><a href="#L527" tabindex="-1" data-n="527" aria-label="第 527 行"></a><code> * @param id 等待读取的任务号。只唤醒仍因输入而阻塞的任务。
+</code></span><span class="line far comment" id="L528"><a href="#L528" tabindex="-1" data-n="528" aria-label="第 528 行"></a><code> */
+</code></span><span class="line far" id="L529"><a href="#L529" tabindex="-1" data-n="529" aria-label="第 529 行"></a><code>void task_wake_input(uint64_t id) {
+</code></span><span class="line far comment" id="L530"><a href="#L530" tabindex="-1" data-n="530" aria-label="第 530 行"></a><code>    /* 原读者可能已经结束了那次 read。检查 WAIT_INPUT 可以避免重复入队。 */
+</code></span><span class="line far" id="L531"><a href="#L531" tabindex="-1" data-n="531" aria-label="第 531 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++) {
+</code></span><span class="line far" id="L532"><a href="#L532" tabindex="-1" data-n="532" aria-label="第 532 行"></a><code>        if (tasks[i].id == id &amp;&amp; tasks[i].state == BLOCKED &amp;&amp; tasks[i].wait == WAIT_INPUT) {
+</code></span><span class="line far" id="L533"><a href="#L533" tabindex="-1" data-n="533" aria-label="第 533 行"></a><code>            wake_slot(i);
+</code></span><span class="line far" id="L534"><a href="#L534" tabindex="-1" data-n="534" aria-label="第 534 行"></a><code>            return;
+</code></span><span class="line far" id="L535"><a href="#L535" tabindex="-1" data-n="535" aria-label="第 535 行"></a><code>        }
+</code></span><span class="line far" id="L536"><a href="#L536" tabindex="-1" data-n="536" aria-label="第 536 行"></a><code>    }
+</code></span><span class="line far" id="L537"><a href="#L537" tabindex="-1" data-n="537" aria-label="第 537 行"></a><code>}
+</code></span><span class="line far" id="L538"><a href="#L538" tabindex="-1" data-n="538" aria-label="第 538 行"></a><code>
+</code></span><span class="line far comment" id="L539"><a href="#L539" tabindex="-1" data-n="539" aria-label="第 539 行"></a><code>/**
+</code></span><span class="line far comment" id="L540"><a href="#L540" tabindex="-1" data-n="540" aria-label="第 540 行"></a><code> * @brief 保存退出结果并永久交出处理器。换回调用者的栈后才能回收本任务。
+</code></span><span class="line far comment" id="L541"><a href="#L541" tabindex="-1" data-n="541" aria-label="第 541 行"></a><code> * @param status 正常退出码，或 128 加同步异常码的低八位。
+</code></span><span class="line far comment" id="L542"><a href="#L542" tabindex="-1" data-n="542" aria-label="第 542 行"></a><code> * @param reason 正常退出为 1，用户异常为 2，供 join 区分状态的来源。
+</code></span><span class="line far comment" id="L543"><a href="#L543" tabindex="-1" data-n="543" aria-label="第 543 行"></a><code> */
+</code></span><span class="line far" id="L544"><a href="#L544" tabindex="-1" data-n="544" aria-label="第 544 行"></a><code>_Noreturn void task_exit_current(int32_t status, uint32_t reason) {
+</code></span><span class="line far" id="L545"><a href="#L545" tabindex="-1" data-n="545" aria-label="第 545 行"></a><code>    struct task *t = &amp;tasks[current];
+</code></span><span class="line far comment" id="L546"><a href="#L546" tabindex="-1" data-n="546" aria-label="第 546 行"></a><code>    /* 先写结果并标为 EXITED，让退出清理期间的查询也知道此任务不再存活。 */
+</code></span><span class="line far" id="L547"><a href="#L547" tabindex="-1" data-n="547" aria-label="第 547 行"></a><code>    t-&gt;status = status;
+</code></span><span class="line far" id="L548"><a href="#L548" tabindex="-1" data-n="548" aria-label="第 548 行"></a><code>    t-&gt;reason = reason;
+</code></span><span class="line far" id="L549"><a href="#L549" tabindex="-1" data-n="549" aria-label="第 549 行"></a><code>    t-&gt;state = EXITED;
+</code></span><span class="line far" id="L550"><a href="#L550" tabindex="-1" data-n="550" aria-label="第 550 行"></a><code>    t-&gt;wait = WAIT_NONE;
+</code></span><span class="line far comment" id="L551"><a href="#L551" tabindex="-1" data-n="551" aria-label="第 551 行"></a><code>    /* 还在原来的栈上，先处理退出对其他任务的影响。栈的回收留给调度器。 */
+</code></span><span class="line far" id="L552"><a href="#L552" tabindex="-1" data-n="552" aria-label="第 552 行"></a><code>    services_task_exit(t-&gt;id, status, reason);
+</code></span><span class="line far" id="L553"><a href="#L553" tabindex="-1" data-n="553" aria-label="第 553 行"></a><code>    switch_current();
+</code></span><span class="line far" id="L554"><a href="#L554" tabindex="-1" data-n="554" aria-label="第 554 行"></a><code>    kernel_fail(&quot;退出的任务不应再被调度&quot;);
+</code></span><span class="line far" id="L555"><a href="#L555" tabindex="-1" data-n="555" aria-label="第 555 行"></a><code>}
+</code></span><span class="line far" id="L556"><a href="#L556" tabindex="-1" data-n="556" aria-label="第 556 行"></a><code>
+</code></span><span class="line far comment" id="L557"><a href="#L557" tabindex="-1" data-n="557" aria-label="第 557 行"></a><code>/** @brief 处理这一拍已到期的睡眠和串口轮询。时间片用尽时先记下请求，等返回 U 态前再轮换。 */
+</code></span><span class="line far" id="L558"><a href="#L558" tabindex="-1" data-n="558" aria-label="第 558 行"></a><code>void task_timer(void) {
+</code></span><span class="line far" id="L559"><a href="#L559" tabindex="-1" data-n="559" aria-label="第 559 行"></a><code>    uint64_t now = ticks_now();
+</code></span><span class="line far" id="L560"><a href="#L560" tabindex="-1" data-n="560" aria-label="第 560 行"></a><code>    unsigned woke = 0;
+</code></span><span class="line far" id="L561"><a href="#L561" tabindex="-1" data-n="561" aria-label="第 561 行"></a><code>    for (;;) {
+</code></span><span class="line far comment" id="L562"><a href="#L562" tabindex="-1" data-n="562" aria-label="第 562 行"></a><code>        /* 用 now 减去截止拍数，差越大说明到期越早。先唤醒它，期限相同则选任务号小的。 */
+</code></span><span class="line far" id="L563"><a href="#L563" tabindex="-1" data-n="563" aria-label="第 563 行"></a><code>        int best = -1;
+</code></span><span class="line far" id="L564"><a href="#L564" tabindex="-1" data-n="564" aria-label="第 564 行"></a><code>        for (unsigned i = 0; i &lt; TASK_CAPACITY; i++)
+</code></span><span class="line far" id="L565"><a href="#L565" tabindex="-1" data-n="565" aria-label="第 565 行"></a><code>            if (tasks[i].state == BLOCKED &amp;&amp; tasks[i].wait == WAIT_TIMER &amp;&amp;
+</code></span><span class="line far" id="L566"><a href="#L566" tabindex="-1" data-n="566" aria-label="第 566 行"></a><code>                reached(now, tasks[i].deadline)) {
+</code></span><span class="line far" id="L567"><a href="#L567" tabindex="-1" data-n="567" aria-label="第 567 行"></a><code>                if (best &lt; 0 || now - tasks[i].deadline &gt; now - tasks[best].deadline ||
+</code></span><span class="line far" id="L568"><a href="#L568" tabindex="-1" data-n="568" aria-label="第 568 行"></a><code>                    (tasks[i].deadline == tasks[best].deadline &amp;&amp; tasks[i].id &lt; tasks[best].id))
+</code></span><span class="line far" id="L569"><a href="#L569" tabindex="-1" data-n="569" aria-label="第 569 行"></a><code>                    best = (int)i;
+</code></span><span class="line far" id="L570"><a href="#L570" tabindex="-1" data-n="570" aria-label="第 570 行"></a><code>            }
+</code></span><span class="line far" id="L571"><a href="#L571" tabindex="-1" data-n="571" aria-label="第 571 行"></a><code>        if (best &lt; 0)
+</code></span><span class="line far" id="L572"><a href="#L572" tabindex="-1" data-n="572" aria-label="第 572 行"></a><code>            break;
+</code></span><span class="line far" id="L573"><a href="#L573" tabindex="-1" data-n="573" aria-label="第 573 行"></a><code>        wake_slot((unsigned)best);
+</code></span><span class="line far" id="L574"><a href="#L574" tabindex="-1" data-n="574" aria-label="第 574 行"></a><code>        woke++;
+</code></span><span class="line far" id="L575"><a href="#L575" tabindex="-1" data-n="575" aria-label="第 575 行"></a><code>    }
+</code></span><span class="line far comment" id="L576"><a href="#L576" tabindex="-1" data-n="576" aria-label="第 576 行"></a><code>    /* 检查一次就撤销旧期限。若仍有人阻塞，arm_event 才会计算下一次检查时刻。 */
+</code></span><span class="line far" id="L577"><a href="#L577" tabindex="-1" data-n="577" aria-label="第 577 行"></a><code>    if (next_input != INFINITE &amp;&amp; reached(now, next_input)) {
+</code></span><span class="line far" id="L578"><a href="#L578" tabindex="-1" data-n="578" aria-label="第 578 行"></a><code>        next_input = INFINITE;
+</code></span><span class="line far" id="L579"><a href="#L579" tabindex="-1" data-n="579" aria-label="第 579 行"></a><code>        woke += services_poll_stdin();
+</code></span><span class="line far" id="L580"><a href="#L580" tabindex="-1" data-n="580" aria-label="第 580 行"></a><code>    }
+</code></span><span class="line far comment" id="L581"><a href="#L581" tabindex="-1" data-n="581" aria-label="第 581 行"></a><code>    /* 可以在同一拍既有人睡醒又有人用完时间片。先让睡醒者入队，再请求轮换。 */
+</code></span><span class="line far" id="L582"><a href="#L582" tabindex="-1" data-n="582" aria-label="第 582 行"></a><code>    if (current &gt;= 0 &amp;&amp; quantum != INFINITE &amp;&amp; reached(now, quantum)) {
+</code></span><span class="line far" id="L583"><a href="#L583" tabindex="-1" data-n="583" aria-label="第 583 行"></a><code>        expired = true;
+</code></span><span class="line far" id="L584"><a href="#L584" tabindex="-1" data-n="584" aria-label="第 584 行"></a><code>        quantum = INFINITE;
+</code></span><span class="line far" id="L585"><a href="#L585" tabindex="-1" data-n="585" aria-label="第 585 行"></a><code>    }
+</code></span><span class="line far comment" id="L586"><a href="#L586" tabindex="-1" data-n="586" aria-label="第 586 行"></a><code>    /* 空闲时一旦叫醒任务，调度器会为它设置新时间片。先撤去已触发的时钟。 */
+</code></span><span class="line far" id="L587"><a href="#L587" tabindex="-1" data-n="587" aria-label="第 587 行"></a><code>    if (current &lt; 0 &amp;&amp; woke) {
+</code></span><span class="line far" id="L588"><a href="#L588" tabindex="-1" data-n="588" aria-label="第 588 行"></a><code>        if (oslab_sbi_time_set_timer(INFINITE).error)
+</code></span><span class="line far" id="L589"><a href="#L589" tabindex="-1" data-n="589" aria-label="第 589 行"></a><code>            kernel_fail(&quot;停止空闲计时失败&quot;);
+</code></span><span class="line far" id="L590"><a href="#L590" tabindex="-1" data-n="590" aria-label="第 590 行"></a><code>    } else
+</code></span><span class="line far" id="L591"><a href="#L591" tabindex="-1" data-n="591" aria-label="第 591 行"></a><code>        arm_event();
+</code></span><span class="line far" id="L592"><a href="#L592" tabindex="-1" data-n="592" aria-label="第 592 行"></a><code>}
+</code></span><span class="line far" id="L593"><a href="#L593" tabindex="-1" data-n="593" aria-label="第 593 行"></a><code>
+</code></span><span class="line far comment" id="L594"><a href="#L594" tabindex="-1" data-n="594" aria-label="第 594 行"></a><code>/**
+</code></span><span class="line far comment" id="L595"><a href="#L595" tabindex="-1" data-n="595" aria-label="第 595 行"></a><code> * @brief 检查即将恢复的特权级。时间片到期且准备回 U 态时，先让出处理器。
+</code></span><span class="line far comment" id="L596"><a href="#L596" tabindex="-1" data-n="596" aria-label="第 596 行"></a><code> * @param frame trap.S 尚未恢复的陷阱帧，sstatus 的 SPP 位为 0 表示返回用户态。
+</code></span><span class="line far comment" id="L597"><a href="#L597" tabindex="-1" data-n="597" aria-label="第 597 行"></a><code> */
+</code></span><span class="line far" id="L598"><a href="#L598" tabindex="-1" data-n="598" aria-label="第 598 行"></a><code>void task_before_user_return(struct trap_frame *frame) {
+</code></span><span class="line far comment" id="L599"><a href="#L599" tabindex="-1" data-n="599" aria-label="第 599 行"></a><code>    /* 返回 S 态时保留请求，避免在内核尚未完成本次操作时切走。 */
+</code></span><span class="line far" id="L600"><a href="#L600" tabindex="-1" data-n="600" aria-label="第 600 行"></a><code>    if (!(frame-&gt;sstatus &amp; 0x100) &amp;&amp; expired) {
+</code></span><span class="line far" id="L601"><a href="#L601" tabindex="-1" data-n="601" aria-label="第 601 行"></a><code>        task_yield_current();
+</code></span><span class="line far" id="L602"><a href="#L602" tabindex="-1" data-n="602" aria-label="第 602 行"></a><code>    }
+</code></span><span class="line far" id="L603"><a href="#L603" tabindex="-1" data-n="603" aria-label="第 603 行"></a><code>}
+</code></span><span class="line far" id="L604"><a href="#L604" tabindex="-1" data-n="604" aria-label="第 604 行"></a><code>
+</code></span><span class="line far comment" id="L605"><a href="#L605" tabindex="-1" data-n="605" aria-label="第 605 行"></a><code>/**
+</code></span><span class="line far comment" id="L606"><a href="#L606" tabindex="-1" data-n="606" aria-label="第 606 行"></a><code> * @brief 按用户指定的秒和纳秒暂停当前任务，非零时长向上取整到整拍。
+</code></span><span class="line far comment" id="L607"><a href="#L607" tabindex="-1" data-n="607" aria-label="第 607 行"></a><code> * @param frame a0 指向 16 字节请求，a1 为可写的剩余时间地址或 0。两者都是用户地址。
+</code></span><span class="line far comment" id="L608"><a href="#L608" tabindex="-1" data-n="608" aria-label="第 608 行"></a><code> * @return 成功返回 0。地址、时长或换算有误时返回负错误码，不阻塞也不写回。
+</code></span><span class="line far comment" id="L609"><a href="#L609" tabindex="-1" data-n="609" aria-label="第 609 行"></a><code> */
+</code></span><span class="line far" id="L610"><a href="#L610" tabindex="-1" data-n="610" aria-label="第 610 行"></a><code>int64_t task_sleep(struct trap_frame *frame) {
+</code></span><span class="line far" id="L611"><a href="#L611" tabindex="-1" data-n="611" aria-label="第 611 行"></a><code>    Space *space = task_current_space();
+</code></span><span class="line far" id="L612"><a href="#L612" tabindex="-1" data-n="612" aria-label="第 612 行"></a><code>    struct oslab_timespec request;
+</code></span><span class="line far comment" id="L613"><a href="#L613" tabindex="-1" data-n="613" aria-label="第 613 行"></a><code>    /* 请求和可选的输出都是两个 64 位整数。先验证两段完整区间，再取请求副本。 */
+</code></span><span class="line far" id="L614"><a href="#L614" tabindex="-1" data-n="614" aria-label="第 614 行"></a><code>    int rc = user_validate(space, frame-&gt;x[10], 16, false);
+</code></span><span class="line far" id="L615"><a href="#L615" tabindex="-1" data-n="615" aria-label="第 615 行"></a><code>    if (rc)
+</code></span><span class="line far" id="L616"><a href="#L616" tabindex="-1" data-n="616" aria-label="第 616 行"></a><code>        return rc;
+</code></span><span class="line far" id="L617"><a href="#L617" tabindex="-1" data-n="617" aria-label="第 617 行"></a><code>    if (frame-&gt;x[11] &amp;&amp; (rc = user_validate(space, frame-&gt;x[11], 16, true)))
+</code></span><span class="line far" id="L618"><a href="#L618" tabindex="-1" data-n="618" aria-label="第 618 行"></a><code>        return rc;
+</code></span><span class="line far" id="L619"><a href="#L619" tabindex="-1" data-n="619" aria-label="第 619 行"></a><code>    if ((rc = user_copy_in(space, &amp;request, frame-&gt;x[10], 16)))
+</code></span><span class="line far" id="L620"><a href="#L620" tabindex="-1" data-n="620" aria-label="第 620 行"></a><code>        return rc;
+</code></span><span class="line far" id="L621"><a href="#L621" tabindex="-1" data-n="621" aria-label="第 621 行"></a><code>    if (request.seconds &lt; 0 || request.nanoseconds &lt; 0 || request.nanoseconds &gt;= 1000000000)
+</code></span><span class="line far" id="L622"><a href="#L622" tabindex="-1" data-n="622" aria-label="第 622 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line far comment" id="L623"><a href="#L623" tabindex="-1" data-n="623" aria-label="第 623 行"></a><code>    /* 零时长直接成功，既不让出处理器，也不改写可选的剩余时间。 */
+</code></span><span class="line far" id="L624"><a href="#L624" tabindex="-1" data-n="624" aria-label="第 624 行"></a><code>    if (!request.seconds &amp;&amp; !request.nanoseconds)
+</code></span><span class="line far" id="L625"><a href="#L625" tabindex="-1" data-n="625" aria-label="第 625 行"></a><code>        return 0;
+</code></span><span class="line far" id="L626"><a href="#L626" tabindex="-1" data-n="626" aria-label="第 626 行"></a><code>    uint64_t seconds = (uint64_t)request.seconds, nanos = (uint64_t)request.nanoseconds;
+</code></span><span class="line far" id="L627"><a href="#L627" tabindex="-1" data-n="627" aria-label="第 627 行"></a><code>
+</code></span><span class="line far comment" id="L628"><a href="#L628" tabindex="-1" data-n="628" aria-label="第 628 行"></a><code>    /* 本机一拍是 100 纳秒。哪怕只多一纳秒，也要再等一拍。 */
+</code></span><span class="line far" id="L629"><a href="#L629" tabindex="-1" data-n="629" aria-label="第 629 行"></a><code>    uint64_t fraction = (nanos + 99) / 100, now = ticks_now();
+</code></span><span class="line far comment" id="L630"><a href="#L630" tabindex="-1" data-n="630" aria-label="第 630 行"></a><code>    /* 先预留纳秒部分所占的拍数，再用除法求整秒上限，避免乘法溢出后才判断。 */
+</code></span><span class="line far" id="L631"><a href="#L631" tabindex="-1" data-n="631" aria-label="第 631 行"></a><code>    if (seconds &gt; (UINT64_MAX - fraction) / 10000000)
+</code></span><span class="line far" id="L632"><a href="#L632" tabindex="-1" data-n="632" aria-label="第 632 行"></a><code>        return -OSLAB_EOVERFLOW;
+</code></span><span class="line far" id="L633"><a href="#L633" tabindex="-1" data-n="633" aria-label="第 633 行"></a><code>    uint64_t duration = seconds * 10000000 + fraction;
+</code></span><span class="line far comment" id="L634"><a href="#L634" tabindex="-1" data-n="634" aria-label="第 634 行"></a><code>    /* 期限比较只在半个计数周期内有效。还要确保当前拍数加上时长不溢出。 */
+</code></span><span class="line far" id="L635"><a href="#L635" tabindex="-1" data-n="635" aria-label="第 635 行"></a><code>    if (duration &gt;= (UINT64_C(1) &lt;&lt; 63) || now &gt; UINT64_MAX - duration)
+</code></span><span class="line far" id="L636"><a href="#L636" tabindex="-1" data-n="636" aria-label="第 636 行"></a><code>        return -OSLAB_EOVERFLOW;
+</code></span><span class="line far" id="L637"><a href="#L637" tabindex="-1" data-n="637" aria-label="第 637 行"></a><code>    block(WAIT_TIMER, now + duration);
+</code></span><span class="line far comment" id="L638"><a href="#L638" tabindex="-1" data-n="638" aria-label="第 638 行"></a><code>    /* 能从 block 返回，说明时间已到，原任务也已重新得到处理器。剩余时长为零。 */
+</code></span><span class="line far" id="L639"><a href="#L639" tabindex="-1" data-n="639" aria-label="第 639 行"></a><code>    if (frame-&gt;x[11]) {
+</code></span><span class="line far comment" id="L640"><a href="#L640" tabindex="-1" data-n="640" aria-label="第 640 行"></a><code>        /* 按两个 64 位字段依次写回秒和纳秒。 */
+</code></span><span class="line far" id="L641"><a href="#L641" tabindex="-1" data-n="641" aria-label="第 641 行"></a><code>        const uint64_t zero[2] = {0, 0};
+</code></span><span class="line far" id="L642"><a href="#L642" tabindex="-1" data-n="642" aria-label="第 642 行"></a><code>        if (user_copy_out(task_current_space(), frame-&gt;x[11], zero, 16))
+</code></span><span class="line far" id="L643"><a href="#L643" tabindex="-1" data-n="643" aria-label="第 643 行"></a><code>            kernel_fail(&quot;睡眠剩余时间写回失败&quot;);
+</code></span><span class="line" id="L644"><a href="#L644" tabindex="-1" data-n="644" aria-label="第 644 行"></a><code>    }
+</code></span><span class="line" id="L645"><a href="#L645" tabindex="-1" data-n="645" aria-label="第 645 行"></a><code>    return 0;
+</code></span><span class="line" id="L646"><a href="#L646" tabindex="-1" data-n="646" aria-label="第 646 行"></a><code>}
+</code></span><span class="line ins" id="L647"><a href="#L647" tabindex="-1" data-n="647" aria-label="新增第 647 行"></a><code>
+</code></span><span class="line ins comment" id="L648"><a href="#L648" tabindex="-1" data-n="648" aria-label="新增第 648 行"></a><code>/**
+</code></span><span class="line ins comment" id="L649"><a href="#L649" tabindex="-1" data-n="649" aria-label="新增第 649 行"></a><code> * @brief 挂起已登记的接收者，待它被唤醒并重新获得处理器才返回。
+</code></span><span class="line ins comment" id="L650"><a href="#L650" tabindex="-1" data-n="650" aria-label="新增第 650 行"></a><code> * @param queue 等待的队列号。mq.c 已保存队列和接收者的对应关系，这里只记等待原因。
+</code></span><span class="line ins comment" id="L651"><a href="#L651" tabindex="-1" data-n="651" aria-label="新增第 651 行"></a><code> */
+</code></span><span class="line ins" id="L652"><a href="#L652" tabindex="-1" data-n="652" aria-label="新增第 652 行"></a><code>void task_block_queue(uint64_t queue) {
+</code></span><span class="line ins comment" id="L653"><a href="#L653" tabindex="-1" data-n="653" aria-label="新增第 653 行"></a><code>    /* 将队列号显式标成未使用。等待消息没有定时期限，所以第二个参数传 0。 */
+</code></span><span class="line ins" id="L654"><a href="#L654" tabindex="-1" data-n="654" aria-label="新增第 654 行"></a><code>    (void)queue;
+</code></span><span class="line ins" id="L655"><a href="#L655" tabindex="-1" data-n="655" aria-label="新增第 655 行"></a><code>    block(WAIT_QUEUE, 0);
+</code></span><span class="line ins" id="L656"><a href="#L656" tabindex="-1" data-n="656" aria-label="新增第 656 行"></a><code>}
+</code></span><span class="line ins" id="L657"><a href="#L657" tabindex="-1" data-n="657" aria-label="新增第 657 行"></a><code>
+</code></span><span class="line ins comment" id="L658"><a href="#L658" tabindex="-1" data-n="658" aria-label="新增第 658 行"></a><code>/**
+</code></span><span class="line ins comment" id="L659"><a href="#L659" tabindex="-1" data-n="659" aria-label="新增第 659 行"></a><code> * @brief 尝试让消息接收者回到队尾，不立即切换处理器。
+</code></span><span class="line ins comment" id="L660"><a href="#L660" tabindex="-1" data-n="660" aria-label="新增第 660 行"></a><code> * @param id 接收者任务号。无此任务或它已不在等队列时忽略。
+</code></span><span class="line ins comment" id="L661"><a href="#L661" tabindex="-1" data-n="661" aria-label="新增第 661 行"></a><code> */
+</code></span><span class="line ins" id="L662"><a href="#L662" tabindex="-1" data-n="662" aria-label="新增第 662 行"></a><code>void task_wake(uint64_t id) {
+</code></span><span class="line ins comment" id="L663"><a href="#L663" tabindex="-1" data-n="663" aria-label="新增第 663 行"></a><code>    /* 编号和等待原因必须同时匹配，避免旧通知打断同一任务后来的睡眠。 */
+</code></span><span class="line ins" id="L664"><a href="#L664" tabindex="-1" data-n="664" aria-label="新增第 664 行"></a><code>    for (unsigned i = 0; i &lt; TASK_CAPACITY; i++)
+</code></span><span class="line ins" id="L665"><a href="#L665" tabindex="-1" data-n="665" aria-label="新增第 665 行"></a><code>        if (tasks[i].id == id &amp;&amp; tasks[i].state == BLOCKED &amp;&amp; tasks[i].wait == WAIT_QUEUE) {
+</code></span><span class="line ins" id="L666"><a href="#L666" tabindex="-1" data-n="666" aria-label="新增第 666 行"></a><code>            wake_slot(i);
+</code></span><span class="line ins" id="L667"><a href="#L667" tabindex="-1" data-n="667" aria-label="新增第 667 行"></a><code>            return;
+</code></span><span class="line ins" id="L668"><a href="#L668" tabindex="-1" data-n="668" aria-label="新增第 668 行"></a><code>        }
+</code></span><span class="line ins" id="L669"><a href="#L669" tabindex="-1" data-n="669" aria-label="新增第 669 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

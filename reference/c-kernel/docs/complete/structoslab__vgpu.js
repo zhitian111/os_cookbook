@@ -1,0 +1,25 @@
+var structoslab__vgpu =
+[
+    [ "command_lease", "structoslab__vgpu.html#ae86e357f9264d691a48efbdc26fa6955", null ],
+    [ "command_pinned", "structoslab__vgpu.html#ab7fd9bdd84a8539cf65045eb3dc361aa", null ],
+    [ "control_queue", "structoslab__vgpu.html#a6a53df42496c366c99a87321ae1d0ea7", null ],
+    [ "control_queue_lease", "structoslab__vgpu.html#a9e8d32d8cbf5897553e545e80375780e", null ],
+    [ "control_queue_pinned", "structoslab__vgpu.html#aead8f4595269ee7ce555837840b4c3c0", null ],
+    [ "cursor_queue", "structoslab__vgpu.html#adc425ca453aebe21d81606e1ed3dcbe8", null ],
+    [ "cursor_queue_lease", "structoslab__vgpu.html#af9017ea6099626a767d4feab07417759", null ],
+    [ "cursor_queue_pinned", "structoslab__vgpu.html#a5b24e68ef9015bb45b9474db53906c9e", null ],
+    [ "dma", "structoslab__vgpu.html#a92b233151f50773a12b2506d68ba44ec", null ],
+    [ "dma_context", "structoslab__vgpu.html#a7f2c5ac0f1488fa1725b9fbd03f910ee", null ],
+    [ "failed", "structoslab__vgpu.html#ab242daf09709866cee9a88cdd01bd569", null ],
+    [ "frame_lease", "structoslab__vgpu.html#a1909b7f04d6876b8568be02d8be868e4", null ],
+    [ "frame_pinned", "structoslab__vgpu.html#a68dd870b183da03f586dedeae7597b05", null ],
+    [ "height", "structoslab__vgpu.html#a4837b1a0b1033a41284857abc350e8b1", null ],
+    [ "initialized", "structoslab__vgpu.html#a8aa3a1561677d193d08cfe5ffcbafd45", null ],
+    [ "next_fence", "structoslab__vgpu.html#ac361610f55b8c3fd17799bba6154c041", null ],
+    [ "pending_lease", "structoslab__vgpu.html#a65fb3f2d8069a212b3da766f278f8ddf", null ],
+    [ "pending_pinned", "structoslab__vgpu.html#a70d597145c455a1ac60de61f29945c76", null ],
+    [ "queues_ready", "structoslab__vgpu.html#ac8796dd79aa5e9031ff21ac2e1912b8b", null ],
+    [ "registers", "structoslab__vgpu.html#a397bf972cbc22179091ecaedfcbcac1a", null ],
+    [ "resource_id", "structoslab__vgpu.html#a459d1e3e049fa6173d6abd1cf86f5bea", null ],
+    [ "width", "structoslab__vgpu.html#ac1ae19e2ed44013a2eeda18de16ab129", null ]
+];

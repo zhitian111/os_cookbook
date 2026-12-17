@@ -1,0 +1,301 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/uart/line_input.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('line__input_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">line_input.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>把分批到达的串口字节拼成一行。每次处理到行尾或暂时没有字节可读就返回。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
+<code>#include &lt;<a class="el" href="framework_8h_source.html">oslab/framework.h</a>&gt;</code><br />
+</div>
+<p><a href="line__input_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a728052a6a3f0d70489a0832ff971a929" id="r_a728052a6a3f0d70489a0832ff971a929"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a728052a6a3f0d70489a0832ff971a929">reader_is_valid</a> (const struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *reader)</td></tr>
+<tr class="memdesc:a728052a6a3f0d70489a0832ff971a929"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查轮询所需的最小状态，仅读取，不消费输入。  <br /></td></tr>
+<tr class="memitem:a4718d2697eec88b3c4161c5d8b41e05b" id="r_a4718d2697eec88b3c4161c5d8b41e05b"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#a4718d2697eec88b3c4161c5d8b41e05b">begin_next_line</a> (struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *reader)</td></tr>
+<tr class="memdesc:a4718d2697eec88b3c4161c5d8b41e05b"><td class="mdescLeft">&#160;</td><td class="mdescRight">在上次报告一行已结束后的首次轮询中清空正文。  <br /></td></tr>
+<tr class="memitem:a2930fc3ade64e073d893c9dc7f916ad1" id="r_a2930fc3ade64e073d893c9dc7f916ad1"><td class="memItemLeft">enum <a class="el" href="framework_8h.html#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a>&#160;</td><td class="memItemRight"><a class="el" href="#a2930fc3ade64e073d893c9dc7f916ad1">oslab_line_reader_init</a> (struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *reader, char *buffer, size_t capacity)</td></tr>
+<tr class="memdesc:a2930fc3ade64e073d893c9dc7f916ad1"><td class="mdescLeft">&#160;</td><td class="mdescRight">用调用者提供的存储准备一个空读取器，重新初始化会丢弃原来的输入状态。  <br /></td></tr>
+<tr class="memitem:aae75c87ffe6f4b9159f6b59f1383d1b5" id="r_aae75c87ffe6f4b9159f6b59f1383d1b5"><td class="memItemLeft">enum <a class="el" href="framework_8h.html#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a>&#160;</td><td class="memItemRight"><a class="el" href="#aae75c87ffe6f4b9159f6b59f1383d1b5">oslab_line_reader_poll</a> (struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *reader, size_t *out_length)</td></tr>
+<tr class="memdesc:aae75c87ffe6f4b9159f6b59f1383d1b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">消费已到达的字节，直到行尾、遇到须报告的 NUL 或暂时无数据。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>把分批到达的串口字节拼成一行。每次处理到行尾或暂时没有字节可读就返回。 </p>
+
+<p class="definition">在文件 <a class="el" href="line__input_8c_source.html">line_input.c</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a4718d2697eec88b3c4161c5d8b41e05b" name="a4718d2697eec88b3c4161c5d8b41e05b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4718d2697eec88b3c4161c5d8b41e05b">&#9670;&#160;</a></span>begin_next_line()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void begin_next_line </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *</td>          <td class="paramname"><span class="paramname"><em>reader</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>在上次报告一行已结束后的首次轮询中清空正文。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reader</td><td>已初始化且上一行可读的读取器。调用者应已取走上一行。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="line__input_8c_source.html">line_input.c</a> 第 <a class="el" href="line__input_8c_source.html#l00024">24</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2930fc3ade64e073d893c9dc7f916ad1" name="a2930fc3ade64e073d893c9dc7f916ad1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2930fc3ade64e073d893c9dc7f916ad1">&#9670;&#160;</a></span>oslab_line_reader_init()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="framework_8h.html#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a> oslab_line_reader_init </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *</td>          <td class="paramname"><span class="paramname"><em>reader</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">char *</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>capacity</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>用调用者提供的存储准备一个空读取器，重新初始化会丢弃原来的输入状态。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reader</td><td>非空可写的读取器，后续轮询继续使用它。 </td></tr>
+    <tr><td class="paramname">buffer</td><td>在读取器使用期间持续可写的字符数组，初始化时只清零首字节。 </td></tr>
+    <tr><td class="paramname">capacity</td><td>可用字节数，包含结尾的 NUL。至少为 1，不能超过数组实际大小。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 OSLAB_LINE_PENDING。指针为空或容量为零返回 OSLAB_LINE_BAD_ARGUMENT，保留原值。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="line__input_8c_source.html">line_input.c</a> 第 <a class="el" href="line__input_8c_source.html#l00039">39</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aae75c87ffe6f4b9159f6b59f1383d1b5" name="aae75c87ffe6f4b9159f6b59f1383d1b5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae75c87ffe6f4b9159f6b59f1383d1b5">&#9670;&#160;</a></span>oslab_line_reader_poll()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="framework_8h.html#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a> oslab_line_reader_poll </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *</td>          <td class="paramname"><span class="paramname"><em>reader</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t *</td>          <td class="paramname"><span class="paramname"><em>out_length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>消费已到达的字节，直到行尾、遇到须报告的 NUL 或暂时无数据。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reader</td><td>已初始化的读取器。收到完整行或溢出报告后，先取走正文再调用本函数。 </td></tr>
+    <tr><td class="paramname">out_length</td><td>可写的保留字节数，排除行尾和结尾 NUL。错误参数时不写。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>PENDING 和 NUL 均可下次继续同一行。READY 表示整行可用，OVERFLOW 表示只保留前缀。 BAD_ARGUMENT 表示参数无效，未读取串口。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="line__input_8c_source.html">line_input.c</a> 第 <a class="el" href="line__input_8c_source.html#l00065">65</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a728052a6a3f0d70489a0832ff971a929" name="a728052a6a3f0d70489a0832ff971a929"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a728052a6a3f0d70489a0832ff971a929">&#9670;&#160;</a></span>reader_is_valid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool reader_is_valid </td>
+          <td>(</td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *</td>          <td class="paramname"><span class="paramname"><em>reader</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>检查轮询所需的最小状态，仅读取，不消费输入。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reader</td><td>待检查的读取器，允许传 NULL。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>两个指针非空、容量非零且已存正文后仍有位置容纳 NUL 时为真。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="line__input_8c_source.html">line_input.c</a> 第 <a class="el" href="line__input_8c_source.html#l00014">14</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_21d12e0e239de8bf174190a6ea65ac39.html">uart</a></li><li class="navelem"><a href="line__input_8c.html">line_input.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

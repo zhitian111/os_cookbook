@@ -1,0 +1,346 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab6: reference/c-kernel/include/oslab/graphics.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab6
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('graphics_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">graphics.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>实验十二的 GPU 接口。内核提供前两个函数，其余由课程驱动提供。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
+</div>
+<p><a href="graphics_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a0b2332f50bcbcecfe930f8b8277604f1" id="r_a0b2332f50bcbcecfe930f8b8277604f1"><td class="memItemLeft">volatile uint32_t *&#160;</td><td class="memItemRight"><a class="el" href="#a0b2332f50bcbcecfe930f8b8277604f1">oslab_gpu_mmio</a> (void)</td></tr>
+<tr class="memdesc:a0b2332f50bcbcecfe930f8b8277604f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询已发现的 GPU 寄存器窗口。查询本身不独占设备，也不初始化队列。  <br /></td></tr>
+<tr class="memitem:ac80eb4150359cd5950a778f0ae73b690" id="r_ac80eb4150359cd5950a778f0ae73b690"><td class="memItemLeft">const struct oslab_vgpu_dma_ops *&#160;</td><td class="memItemRight"><a class="el" href="#ac80eb4150359cd5950a778f0ae73b690">oslab_dma_ops</a> (void **out_context)</td></tr>
+<tr class="memdesc:ac80eb4150359cd5950a778f0ae73b690"><td class="mdescLeft">&#160;</td><td class="mdescRight">借出 DMA 回调表和配套的上下文。  <br /></td></tr>
+<tr class="memitem:a72805d3452398f6b18ea77721f40a6ef" id="r_a72805d3452398f6b18ea77721f40a6ef"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a72805d3452398f6b18ea77721f40a6ef">oslab_gpu_open</a> (volatile uint32_t **out_mmio)</td></tr>
+<tr class="memdesc:a72805d3452398f6b18ea77721f40a6ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">独占已经复位的 GPU，取得原始寄存器窗口，和显示服务互斥。  <br /></td></tr>
+<tr class="memitem:abb79af2ef3f1e656e1d21652d6d51688" id="r_abb79af2ef3f1e656e1d21652d6d51688"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#abb79af2ef3f1e656e1d21652d6d51688">oslab_gpu_close</a> (volatile uint32_t *mmio)</td></tr>
+<tr class="memdesc:abb79af2ef3f1e656e1d21652d6d51688"><td class="mdescLeft">&#160;</td><td class="mdescRight">归还借用的原始 GPU 端点。  <br /></td></tr>
+<tr class="memitem:aea04edf1ce30f2caf3261b184618600c" id="r_aea04edf1ce30f2caf3261b184618600c"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#aea04edf1ce30f2caf3261b184618600c">oslab_display_start</a> (void)</td></tr>
+<tr class="memdesc:aea04edf1ce30f2caf3261b184618600c"><td class="mdescLeft">&#160;</td><td class="mdescRight">独占 GPU 并启动显示服务。不能同时持有原始会话。  <br /></td></tr>
+<tr class="memitem:aff2e912c13a4005da5fafe5947edf0b4" id="r_aff2e912c13a4005da5fafe5947edf0b4"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#aff2e912c13a4005da5fafe5947edf0b4">oslab_display_stop</a> (void)</td></tr>
+<tr class="memdesc:aff2e912c13a4005da5fafe5947edf0b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">停止显示，确认设备复位以后才归还 DMA 资源。  <br /></td></tr>
+<tr class="memitem:a2fb19c9397bc9afc44feb76e5bebe0b1" id="r_a2fb19c9397bc9afc44feb76e5bebe0b1"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a2fb19c9397bc9afc44feb76e5bebe0b1">oslab_display_present</a> (const uint8_t *pixels, size_t bytes, uint32_t width, uint32_t height)</td></tr>
+<tr class="memdesc:a2fb19c9397bc9afc44feb76e5bebe0b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">向已启动的显示服务提交一帧。调用返回后可以复用内核缓冲区。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>实验十二的 GPU 接口。内核提供前两个函数，其余由课程驱动提供。 </p>
+<p>直接驱动 GPU 和启动显示服务都要独占同一台设备。结束一种用法再换另一种。 </p>
+
+<p class="definition">在文件 <a class="el" href="graphics_8h_source.html">graphics.h</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a2fb19c9397bc9afc44feb76e5bebe0b1" name="a2fb19c9397bc9afc44feb76e5bebe0b1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2fb19c9397bc9afc44feb76e5bebe0b1">&#9670;&#160;</a></span>oslab_display_present()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_display_present </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>pixels</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>width</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>height</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>向已启动的显示服务提交一帧。调用返回后可以复用内核缓冲区。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pixels</td><td>内核中连续可读的 BGRA8888 像素，从左到右逐行紧排。先校验并复制用户数据，再传入内核副本。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">bytes</td><td>帧的实际字节数，必须恰好等于 <span class="tt">width * height * 4</span>，没有行间填充。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">width</td><td>每行 1 到 1280 个逻辑像素，含两端。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">height</td><td>每帧 1 到 720 行，含两端。尺寸小于 16 时驱动在设备端复制边缘像素，调用者不补边。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。尺寸或长度无效返回 <span class="tt">-22</span>，内存不足返回 <span class="tt">-12</span>，未启动或设备错误返回 <span class="tt">-5</span>。 </dd></dl>
+
+</div>
+</div>
+<a id="aea04edf1ce30f2caf3261b184618600c" name="aea04edf1ce30f2caf3261b184618600c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea04edf1ce30f2caf3261b184618600c">&#9670;&#160;</a></span>oslab_display_start()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_display_start </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>独占 GPU 并启动显示服务。不能同时持有原始会话。 </p>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。重复启动或设备被占用返回 <span class="tt">-16</span>，无设备返回 <span class="tt">-19</span>，准备失败返回 <span class="tt">-5</span>。 </dd></dl>
+
+</div>
+</div>
+<a id="aff2e912c13a4005da5fafe5947edf0b4" name="aff2e912c13a4005da5fafe5947edf0b4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aff2e912c13a4005da5fafe5947edf0b4">&#9670;&#160;</a></span>oslab_display_stop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_display_stop </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>停止显示，确认设备复位以后才归还 DMA 资源。 </p>
+<dl class="section return"><dt>返回</dt><dd>成功或原本未启动时返回 0。原始会话占用设备返回 <span class="tt">-16</span>，停止失败返回 <span class="tt">-5</span>，保留设备可能还在使用的内存。 </dd></dl>
+
+</div>
+</div>
+<a id="ac80eb4150359cd5950a778f0ae73b690" name="ac80eb4150359cd5950a778f0ae73b690"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac80eb4150359cd5950a778f0ae73b690">&#9670;&#160;</a></span>oslab_dma_ops()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const struct oslab_vgpu_dma_ops * oslab_dma_ops </td>
+          <td>(</td>
+          <td class="paramtype">void **</td>          <td class="paramname"><span class="paramname"><em>out_context</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>借出 DMA 回调表和配套的上下文。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_context</td><td>非空可写的指针地址，接收传给各个回调的同一个上下文。该值由实现决定，使用者不解释其内部结构。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回只读回调表。尚未接入时返回 <span class="tt">NULL</span>，输出保留原值。 </dd></dl>
+<dl class="section pre"><dt>前置条件</dt><dd>调用者保留输出位置直到返回。提供者在整个设备使用期间保证表和上下文有效，不能返回栈上临时对象。 </dd></dl>
+
+</div>
+</div>
+<a id="abb79af2ef3f1e656e1d21652d6d51688" name="abb79af2ef3f1e656e1d21652d6d51688"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abb79af2ef3f1e656e1d21652d6d51688">&#9670;&#160;</a></span>oslab_gpu_close()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_gpu_close </td>
+          <td>(</td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>mmio</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>归还借用的原始 GPU 端点。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">mmio</td><td>当前会话打开成功时取得的同一个寄存器首地址。先复位设备，再检查归还结果。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>设备状态和两条队列的 QueueReady 都为 0 时成功，返回 0。地址不符返回 <span class="tt">-22</span>，尚未复位返回 <span class="tt">-16</span>，原借用仍有效。 </dd></dl>
+
+</div>
+</div>
+<a id="a0b2332f50bcbcecfe930f8b8277604f1" name="a0b2332f50bcbcecfe930f8b8277604f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b2332f50bcbcecfe930f8b8277604f1">&#9670;&#160;</a></span>oslab_gpu_mmio()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint32_t * oslab_gpu_mmio </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询已发现的 GPU 寄存器窗口。查询本身不独占设备，也不初始化队列。 </p>
+<dl class="section return"><dt>返回</dt><dd>返回按 4 字节对齐的内核地址，没有设备时返回 <span class="tt">NULL</span>。整个 4096 字节窗口在会话期间保持映射。 </dd></dl>
+
+</div>
+</div>
+<a id="a72805d3452398f6b18ea77721f40a6ef" name="a72805d3452398f6b18ea77721f40a6ef"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a72805d3452398f6b18ea77721f40a6ef">&#9670;&#160;</a></span>oslab_gpu_open()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_gpu_open </td>
+          <td>(</td>
+          <td class="paramtype">volatile uint32_t **</td>          <td class="paramname"><span class="paramname"><em>out_mmio</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>独占已经复位的 GPU，取得原始寄存器窗口，和显示服务互斥。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_mmio</td><td>非空、按 8 字节对齐的可写地址，用来存放一个寄存器窗口指针。仅成功后读取。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。输出地址为空返回 <span class="tt">-22</span>，没有设备返回 <span class="tt">-19</span>，设备被占用或未复位返回 <span class="tt">-16</span>，准备失败返回 <span class="tt">-5</span>。失败不改输出。 </dd></dl>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_4a3e6bc7542ec6776de1a701a83c693e.html">include</a></li><li class="navelem"><a href="dir_4e1b11c49a232aab47faf82941b988c7.html">oslab</a></li><li class="navelem"><a href="graphics_8h.html">graphics.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

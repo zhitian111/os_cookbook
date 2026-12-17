@@ -1,0 +1,21 @@
+var searchData=
+[
+  ['r_0',['r',['../structvirtio__gpu__set__scanout.html#af46fc4e915cde3fcc7b86af34f33058e',1,'virtio_gpu_set_scanout::r'],['../structvirtio__gpu__resource__flush.html#a8461ba51262b8ca232db3746d2315d6f',1,'virtio_gpu_resource_flush::r'],['../structvirtio__gpu__transfer__to__host__2d.html#ae7735d1846bb36e9028c8dfc4bf4b96d',1,'virtio_gpu_transfer_to_host_2d::r']]],
+  ['ra_1',['ra',['../structcontext.html#a4d6a08a6a18ecb08028dedab051ee11a',1,'context']]],
+  ['raw_5fendpoint_2',['raw_endpoint',['../session_8c.html#a3c64efa62a5dbd39c0270e9007e944b9',1,'session.c']]],
+  ['ready_3',['ready',['../structoslab__line__reader.html#a8fa629ebd8ed969483d3368a44416f75',1,'oslab_line_reader::ready'],['../devices_8c.html#a65cf7d7f8e531611b245355ab91fd749',1,'ready:&#160;devices.c'],['../task_8c.html#a5808fb3ca87fd1678e0600c88edf20c9',1,'ready:&#160;task.c']]],
+  ['ready_5fhead_4',['ready_head',['../task_8c.html#a143dd3bb2c74052dce2e02a7789f4a91',1,'task.c']]],
+  ['ready_5flength_5',['ready_length',['../task_8c.html#a116e7e2de58ab9f9fc582163e5c434d7',1,'task.c']]],
+  ['reason_6',['reason',['../structtask.html#a97e26e54b5daab4bd21b15b34002fa6d',1,'task::reason'],['../structoslab__user__result.html#aac53db5f95d6298a2cc420a16fafff53',1,'oslab_user_result::reason']]],
+  ['records_7',['records',['../structqueue.html#a1f707c8fe9ccf4eddd84272b8f88be29',1,'queue::records'],['../structoslab__input__events.html#a67e281b47f47e5c595f4077ec84af84d',1,'oslab_input_events::records']]],
+  ['registers_8',['registers',['../structoslab__vgpu.html#a397bf972cbc22179091ecaedfcbcac1a',1,'oslab_vgpu::registers'],['../structoslab__vinput.html#aabe2321941a37de4ff829048cb873d7f',1,'oslab_vinput::registers']]],
+  ['release_9',['release',['../structoslab__vgpu__dma__ops.html#aad54397cad620fb0d2213631e9dd89ca',1,'oslab_vgpu_dma_ops::release'],['../structoslab__vinput__dma__ops.html#a75c7466dc8c0454570bc2001d4f11243',1,'oslab_vinput_dma_ops::release']]],
+  ['requested_5fkind_10',['requested_kind',['../structoslab__mq__message.html#a64d9e746098418435eb33edba92cf75e',1,'oslab_mq_message']]],
+  ['reserved0_11',['reserved0',['../structoslab__minifs__header.html#aa446a1bbf0df2b7a1821ebd2a95c5132',1,'oslab_minifs_header::reserved0'],['../structoslab__minifs__entry.html#a5955f7943efcf9684609edbba80fe9f5',1,'oslab_minifs_entry::reserved0']]],
+  ['reserved1_12',['reserved1',['../structoslab__minifs__header.html#a3078fe95d145c395332f0e3aa1a0cb5b',1,'oslab_minifs_header']]],
+  ['reserved_5fzero_13',['reserved_zero',['../structoslab__mq__record.html#a49d53e0458bdc6c5b2763b774fdd5535',1,'oslab_mq_record::reserved_zero'],['../structoslab__spawn__arg.html#a312b9f6e371bdc7ae6918566bf428ccf',1,'oslab_spawn_arg::reserved_zero']]],
+  ['resource_5fid_14',['resource_id',['../structoslab__vgpu.html#a459d1e3e049fa6173d6abd1cf86f5bea',1,'oslab_vgpu::resource_id'],['../structvirtio__gpu__resource__unref.html#a78ac29336db037b77a1b7a38a2235605',1,'virtio_gpu_resource_unref::resource_id'],['../structvirtio__gpu__resource__create__2d.html#a7921591376ac777c1c27362643be3092',1,'virtio_gpu_resource_create_2d::resource_id'],['../structvirtio__gpu__set__scanout.html#a519442e02a274218948f8005a2153cd6',1,'virtio_gpu_set_scanout::resource_id'],['../structvirtio__gpu__resource__flush.html#a329ab8ca4dd95b381e90f684db83d875',1,'virtio_gpu_resource_flush::resource_id'],['../structvirtio__gpu__transfer__to__host__2d.html#a6968edb2ccf14b321479afc780a9f24f',1,'virtio_gpu_transfer_to_host_2d::resource_id'],['../structvirtio__gpu__resource__attach__backing.html#a8002b43f0fb7c432e1632c585c98bd40',1,'virtio_gpu_resource_attach_backing::resource_id'],['../structvirtio__gpu__resource__detach__backing.html#a159147fa57db8477edbd08e4d74b30a7',1,'virtio_gpu_resource_detach_backing::resource_id']]],
+  ['retain_5funtil_5fjoin_15',['retain_until_join',['../structtask.html#aeb4eb004922a2ed5f4f981ddce148998',1,'task']]],
+  ['ring_5fidx_16',['ring_idx',['../structvirtio__gpu__ctrl__hdr.html#a27a06a93ae7c311f3d7bb173a85869dc',1,'virtio_gpu_ctrl_hdr']]],
+  ['root_17',['root',['../structspace.html#a452a86ad4d6578e229287f88e634aea8',1,'space::root'],['../minifs_8c.html#a5c6bb579e6eeeef500d1d3ad7c8bb906',1,'root:&#160;minifs.c']]]
+];

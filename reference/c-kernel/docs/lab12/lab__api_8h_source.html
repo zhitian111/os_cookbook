@@ -1,0 +1,188 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab12: reference/c-kernel/include/oslab/lab_api.h 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab12
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('lab__api_8h_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">lab_api.h</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="lab__api_8h.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 在 src/main.c 中包含这个文件即可使用实验接口。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> *</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> * 测试入口见 judge.h。内存和用户程序执行见 memory.h。</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment"> * 任务、MiniFS 和队列见 core-services.h。选做的图形实验见 graphics.h。</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"> * 下列四个函数由课程提供，实验五开始可以用它们取出用户程序。</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#ifndef OSLAB_LAB_API_H</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#define OSLAB_LAB_API_H</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span> </div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="preprocessor">#include &quot;<a class="code" href="judge_8h.html">judge.h</a>&quot;</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="preprocessor">#include &quot;<a class="code" href="user-entry_8h.html">user-entry.h</a>&quot;</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#include &quot;<a class="code" href="include_2oslab_2memory_8h.html">memory.h</a>&quot;</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#include &quot;<a class="code" href="core-services_8h.html">core-services.h</a>&quot;</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#include &quot;<a class="code" href="graphics_8h.html">graphics.h</a>&quot;</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span> </div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="preprocessor">#ifndef OSLAB_COURSE_RESOURCES_H</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno"><a class="line" href="lab__api_8h.html#aebeb30eacd3d928ab1494fa8c00bf6d2">   18</a></span><span class="preprocessor">#define OSLAB_COURSE_RESOURCES_H</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="preprocessor">#include &lt;stddef.h&gt;</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="preprocessor">#include &lt;stdint.h&gt;</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="comment"></span> </div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="comment"> * @brief 查询只读输入目录的项数。目录包含教学程序，也包含为验收准备的有意损坏的文件。</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="comment"> * @return 当前文件数 n。目录下标从 0 开始，只有小于 n 的下标有效。</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno"><a class="line" href="lab__api_8h.html#af87b11cecd1d8a2a90512ad9a08f20ac">   26</a></span><span class="keywordtype">size_t</span> <a class="code hl_function" href="lab__api_8h.html#af87b11cecd1d8a2a90512ad9a08f20ac">oslab_course_input_count</a>(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="comment"></span> </div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment"> * @brief 借用目录项名称。名称从 labs 下一级开始，不随宿主机的存放位置改变。</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment"> * @param[in] index 从 0 开始的下标，须小于 `oslab_course_input_count()`。</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"> * @return 指向以 NUL 结尾的只读名称，内核运行期间有效，不能改写或释放。越界返回 `NULL`。</span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno"><a class="line" href="lab__api_8h.html#a76ee1da3c2e70742e60bae34a40444ef">   33</a></span><span class="keyword">const</span> <span class="keywordtype">char</span> *<a class="code hl_function" href="lab__api_8h.html#a76ee1da3c2e70742e60bae34a40444ef">oslab_course_input_name</a>(<span class="keywordtype">size_t</span> index);</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment"></span> </div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment"> * @brief 查询目录项的文件长度。</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"> * @param[in] index 从 0 开始的下标，须小于 `oslab_course_input_count()`。</span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment"> * @return 文件的字节数。下标越界也返回 0，判断空文件前先检查下标。</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno"><a class="line" href="lab__api_8h.html#a6e52d74c8b2f94f1f493cd804dd5cb17">   40</a></span><span class="keywordtype">size_t</span> <a class="code hl_function" href="lab__api_8h.html#a6e52d74c8b2f94f1f493cd804dd5cb17">oslab_course_input_size</a>(<span class="keywordtype">size_t</span> index);</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment"></span> </div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"> * @brief 按目录名复制一个完整文件。原始字节可能来自有意损坏的测试文件，加载前仍要校验。</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"> * @param[in] name 以 NUL 结尾的完整逻辑名，按字节精确匹配，可直接用 `oslab_course_input_name` 的非空返回值。</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment"> * @param[out] destination 内核中的非空可写缓冲区，不能与只读输入重叠。复制时不附加 NUL。</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment"> * @param[in] capacity 实际可写的字节数，至少为文件长度。传 0 只能容纳空文件。</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="comment"> * @return 成功返回文件字节数。指针为空、找不到名称或容量不足时返回 -1，不写入任何字节。</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="comment"> * @pre 名称须可读到结尾。调用者负责保证实际容量，库无法从指针推断缓冲区大小。</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno"><a class="line" href="lab__api_8h.html#ab8393f3a25f2f9a682fccb84a6ac8330">   50</a></span>int64_t <a class="code hl_function" href="lab__api_8h.html#ab8393f3a25f2f9a682fccb84a6ac8330">oslab_course_input_copy</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *name, <span class="keywordtype">void</span> *destination, <span class="keywordtype">size_t</span> capacity);</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="preprocessor">#endif</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span> </div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="acore-services_8h_html"><div class="ttname"><a href="core-services_8h.html">core-services.h</a></div><div class="ttdoc">创建任务、调度、使用 MiniFS 和消息队列。</div></div>
+<div class="ttc" id="agraphics_8h_html"><div class="ttname"><a href="graphics_8h.html">graphics.h</a></div><div class="ttdoc">实验十二的 GPU 接口。内核提供前两个函数，其余由课程驱动提供。</div></div>
+<div class="ttc" id="ainclude_2oslab_2memory_8h_html"><div class="ttname"><a href="include_2oslab_2memory_8h.html">memory.h</a></div><div class="ttdoc">普通页、用户地址空间和用户堆。</div></div>
+<div class="ttc" id="ajudge_8h_html"><div class="ttname"><a href="judge_8h.html">judge.h</a></div><div class="ttdoc">在内核里调用实验测试。</div></div>
+<div class="ttc" id="alab__api_8h_html_a6e52d74c8b2f94f1f493cd804dd5cb17"><div class="ttname"><a href="lab__api_8h.html#a6e52d74c8b2f94f1f493cd804dd5cb17">oslab_course_input_size</a></div><div class="ttdeci">size_t oslab_course_input_size(size_t index)</div><div class="ttdoc">查询目录项的文件长度。</div></div>
+<div class="ttc" id="alab__api_8h_html_a76ee1da3c2e70742e60bae34a40444ef"><div class="ttname"><a href="lab__api_8h.html#a76ee1da3c2e70742e60bae34a40444ef">oslab_course_input_name</a></div><div class="ttdeci">const char * oslab_course_input_name(size_t index)</div><div class="ttdoc">借用目录项名称。名称从 labs 下一级开始，不随宿主机的存放位置改变。</div></div>
+<div class="ttc" id="alab__api_8h_html_ab8393f3a25f2f9a682fccb84a6ac8330"><div class="ttname"><a href="lab__api_8h.html#ab8393f3a25f2f9a682fccb84a6ac8330">oslab_course_input_copy</a></div><div class="ttdeci">int64_t oslab_course_input_copy(const char *name, void *destination, size_t capacity)</div><div class="ttdoc">按目录名复制一个完整文件。原始字节可能来自有意损坏的测试文件，加载前仍要校验。</div></div>
+<div class="ttc" id="alab__api_8h_html_af87b11cecd1d8a2a90512ad9a08f20ac"><div class="ttname"><a href="lab__api_8h.html#af87b11cecd1d8a2a90512ad9a08f20ac">oslab_course_input_count</a></div><div class="ttdeci">size_t oslab_course_input_count(void)</div><div class="ttdoc">查询只读输入目录的项数。目录包含教学程序，也包含为验收准备的有意损坏的文件。</div></div>
+<div class="ttc" id="auser-entry_8h_html"><div class="ttname"><a href="user-entry_8h.html">user-entry.h</a></div><div class="ttdoc">用户程序退出或发生异常时，内核要交还什么。</div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_4a3e6bc7542ec6776de1a701a83c693e.html">include</a></li><li class="navelem"><a href="dir_4e1b11c49a232aab47faf82941b988c7.html">oslab</a></li><li class="navelem"><a href="lab__api_8h.html">lab_api.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

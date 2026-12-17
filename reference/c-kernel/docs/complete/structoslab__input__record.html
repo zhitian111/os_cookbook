@@ -1,0 +1,256 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: oslab_input_record结构体 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('structoslab__input__record.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">oslab_input_record结构体 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>RV64 内核按小端布局交给用户的 16 字节记录。一次按键更新通常还会带一条同步记录。  
+ <a href="#details">更多...</a></p>
+
+<p><code>#include &lt;<a class="el" href="input_8h_source.html">input.h</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+成员变量</h2></td></tr>
+<tr class="memitem:a5e568bd574c70923547d74674c360e77" id="r_a5e568bd574c70923547d74674c360e77"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a5e568bd574c70923547d74674c360e77">type</a></td></tr>
+<tr class="memitem:a719b98009722253074ba7e5d8f149ebf" id="r_a719b98009722253074ba7e5d8f149ebf"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a719b98009722253074ba7e5d8f149ebf">code</a></td></tr>
+<tr class="memitem:aea66028a4be3382302f5e59b5dc1e75e" id="r_aea66028a4be3382302f5e59b5dc1e75e"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#aea66028a4be3382302f5e59b5dc1e75e">value</a></td></tr>
+<tr class="memitem:adb5a1b156740ac903407cb54882e145f" id="r_adb5a1b156740ac903407cb54882e145f"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#adb5a1b156740ac903407cb54882e145f">source</a></td></tr>
+<tr class="memitem:aee88833039df02a7012cff2a2039fde2" id="r_aee88833039df02a7012cff2a2039fde2"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#aee88833039df02a7012cff2a2039fde2">flags</a></td></tr>
+<tr class="memitem:a701b43a2d33263423b032e0879512186" id="r_a701b43a2d33263423b032e0879512186"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a701b43a2d33263423b032e0879512186">sequence</a></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>RV64 内核按小端布局交给用户的 16 字节记录。一次按键更新通常还会带一条同步记录。 </p>
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 第 <a class="el" href="input_8h_source.html#l00012">12</a> 行定义.</p>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">结构体成员变量说明</h2>
+<a id="a719b98009722253074ba7e5d8f149ebf" name="a719b98009722253074ba7e5d8f149ebf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a719b98009722253074ba7e5d8f149ebf">&#9670;&#160;</a></span>code</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_input_record::code</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>type 指定事件类别，code 指定类内编号。两者均为 0 时本次更新结束。 </p>
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 第 <a class="el" href="input_8h_source.html#l00013">13</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aee88833039df02a7012cff2a2039fde2" name="aee88833039df02a7012cff2a2039fde2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee88833039df02a7012cff2a2039fde2">&#9670;&#160;</a></span>flags</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_input_record::flags</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>source 为来源编号，键盘 1、指针 2、合成记录 0。只有溢出记录将 flags 的最低位置 1。 </p>
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 第 <a class="el" href="input_8h_source.html#l00015">15</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a701b43a2d33263423b032e0879512186" name="a701b43a2d33263423b032e0879512186"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a701b43a2d33263423b032e0879512186">&#9670;&#160;</a></span>sequence</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_input_record::sequence</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>队列按接收顺序分配的序号，在 32 位上回绕。被丢弃的记录同样占用序号。 </p>
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 第 <a class="el" href="input_8h_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adb5a1b156740ac903407cb54882e145f" name="adb5a1b156740ac903407cb54882e145f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adb5a1b156740ac903407cb54882e145f">&#9670;&#160;</a></span>source</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_input_record::source</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 第 <a class="el" href="input_8h_source.html#l00015">15</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5e568bd574c70923547d74674c360e77" name="a5e568bd574c70923547d74674c360e77"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5e568bd574c70923547d74674c360e77">&#9670;&#160;</a></span>type</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_input_record::type</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 第 <a class="el" href="input_8h_source.html#l00013">13</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aea66028a4be3382302f5e59b5dc1e75e" name="aea66028a4be3382302f5e59b5dc1e75e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea66028a4be3382302f5e59b5dc1e75e">&#9670;&#160;</a></span>value</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_input_record::value</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>设备上报的有符号事件值。若为溢出记录，此处保存丢弃条数。 </p>
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 第 <a class="el" href="input_8h_source.html#l00014">14</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该结构体的文档由以下文件生成:<ul>
+<li>reference/c-kernel/lib/virtio/input/include/oslab/<a class="el" href="input_8h_source.html">input.h</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="structoslab__input__record.html">oslab_input_record</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

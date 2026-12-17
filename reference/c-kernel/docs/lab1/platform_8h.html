@@ -1,0 +1,388 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab1: reference/c-kernel/include/oslab/platform.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab1
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('platform_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">platform.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>QEMU virt 的物理地址、设备窗口和时钟。  
+<a href="#details">更多...</a></p>
+
+<p><a href="platform_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:a6614533da4a8657873dbcd477e4a53e6" id="r_a6614533da4a8657873dbcd477e4a53e6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a6614533da4a8657873dbcd477e4a53e6">OSLAB_RAM_BASE</a>&#160;&#160;&#160;2147483648</td></tr>
+<tr class="memitem:a25d5a51a640b6edd54570d46e7a52053" id="r_a25d5a51a640b6edd54570d46e7a52053"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a25d5a51a640b6edd54570d46e7a52053">OSLAB_RAM_SIZE</a>&#160;&#160;&#160;268435456</td></tr>
+<tr class="memitem:a169cfffc6eadb19aba3bb2ddb7f9df11" id="r_a169cfffc6eadb19aba3bb2ddb7f9df11"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a169cfffc6eadb19aba3bb2ddb7f9df11">OSLAB_RAM_END</a>&#160;&#160;&#160;2415919104</td></tr>
+<tr class="memitem:a937ea07a492ffc2650e377be843e2cc6" id="r_a937ea07a492ffc2650e377be843e2cc6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a937ea07a492ffc2650e377be843e2cc6">OSLAB_TIMEBASE_FREQUENCY_HZ</a>&#160;&#160;&#160;10000000</td></tr>
+<tr id="define-members-0" class="groupHeader"><td colspan="2"><div class="groupHeader">UART0</div></td></tr>
+<tr><td colspan="2" class="ititle"><div class="groupText"><p>16550 兼容串口。实验一按字节访问寄存器，轮询收发状态。 </p>
+</div></td></tr>
+<tr class="memitem:aea06b6ed7c49557375a7cbfaadc77fd1" id="r_aea06b6ed7c49557375a7cbfaadc77fd1"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aea06b6ed7c49557375a7cbfaadc77fd1">OSLAB_UART0_BASE</a>&#160;&#160;&#160;268435456</td></tr>
+<tr class="memitem:ac7792ae6a9fecf557a8fd019dd57e220" id="r_ac7792ae6a9fecf557a8fd019dd57e220"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac7792ae6a9fecf557a8fd019dd57e220">OSLAB_UART0_SIZE</a>&#160;&#160;&#160;256</td></tr>
+<tr class="memitem:a400263842009e13932f280a2a67f78a6" id="r_a400263842009e13932f280a2a67f78a6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a400263842009e13932f280a2a67f78a6">OSLAB_UART0_INPUT_CLOCK_HZ</a>&#160;&#160;&#160;3686400</td></tr>
+<tr class="memitem:ae662b5a4124a5275db3bb9883352104a" id="r_ae662b5a4124a5275db3bb9883352104a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ae662b5a4124a5275db3bb9883352104a">OSLAB_UART0_INTERRUPT</a>&#160;&#160;&#160;10</td></tr>
+<tr id="define-members-1" class="groupHeader"><td colspan="2"><div class="groupHeader">实时时钟</div></td></tr>
+<tr><td colspan="2" class="ititle"><div class="groupText"><p>这里的 RTC 是 QEMU virt 的设备。设置时钟中断用下方的 time 计数频率。 </p>
+</div></td></tr>
+<tr class="memitem:a1edd7844e2c45f63663dbd86ce34a977" id="r_a1edd7844e2c45f63663dbd86ce34a977"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a1edd7844e2c45f63663dbd86ce34a977">OSLAB_RTC_BASE</a>&#160;&#160;&#160;1052672</td></tr>
+<tr class="memitem:aa6055a1c7dd4be1613c16e9107fa7d93" id="r_aa6055a1c7dd4be1613c16e9107fa7d93"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa6055a1c7dd4be1613c16e9107fa7d93">OSLAB_RTC_SIZE</a>&#160;&#160;&#160;4096</td></tr>
+<tr class="memitem:a761cef29f3b912de94846875bb1fb526" id="r_a761cef29f3b912de94846875bb1fb526"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a761cef29f3b912de94846875bb1fb526">OSLAB_RTC_BASE_TIME</a>&#160;&#160;&#160;&quot;2000-01-01T00:00:00&quot;</td></tr>
+<tr class="memitem:a0c8c3059e377162f2ebc72bf15c798d8" id="r_a0c8c3059e377162f2ebc72bf15c798d8"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0c8c3059e377162f2ebc72bf15c798d8">OSLAB_RTC_CLOCK</a>&#160;&#160;&#160;&quot;vm&quot;</td></tr>
+<tr class="memitem:afdf9d31fe06297ae14f20f89b2bd6c1a" id="r_afdf9d31fe06297ae14f20f89b2bd6c1a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#afdf9d31fe06297ae14f20f89b2bd6c1a">OSLAB_RTC_DRIFTFIX</a>&#160;&#160;&#160;&quot;none&quot;</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>QEMU virt 的物理地址、设备窗口和时钟。 </p>
+<p>分页后通过映射访问这些物理地址。RAM 总范围还包括固件、内核和保留区。 实验四请按《内核功能规范》的内存布局表确定普通页池的边界。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a6614533da4a8657873dbcd477e4a53e6" name="a6614533da4a8657873dbcd477e4a53e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6614533da4a8657873dbcd477e4a53e6">&#9670;&#160;</a></span>OSLAB_RAM_BASE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RAM_BASE&#160;&#160;&#160;2147483648</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>物理内存从 0x80000000 开始。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00010">10</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a169cfffc6eadb19aba3bb2ddb7f9df11" name="a169cfffc6eadb19aba3bb2ddb7f9df11"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a169cfffc6eadb19aba3bb2ddb7f9df11">&#9670;&#160;</a></span>OSLAB_RAM_END</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RAM_END&#160;&#160;&#160;2415919104</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>右边界 0x90000000，最后一字节是 0x8fffffff。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00012">12</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a25d5a51a640b6edd54570d46e7a52053" name="a25d5a51a640b6edd54570d46e7a52053"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a25d5a51a640b6edd54570d46e7a52053">&#9670;&#160;</a></span>OSLAB_RAM_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RAM_SIZE&#160;&#160;&#160;268435456</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>共 256 MiB，单位为字节。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1edd7844e2c45f63663dbd86ce34a977" name="a1edd7844e2c45f63663dbd86ce34a977"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1edd7844e2c45f63663dbd86ce34a977">&#9670;&#160;</a></span>OSLAB_RTC_BASE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RTC_BASE&#160;&#160;&#160;1052672</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>物理地址 0x101000。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00026">26</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a761cef29f3b912de94846875bb1fb526" name="a761cef29f3b912de94846875bb1fb526"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a761cef29f3b912de94846875bb1fb526">&#9670;&#160;</a></span>OSLAB_RTC_BASE_TIME</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RTC_BASE_TIME&#160;&#160;&#160;&quot;2000-01-01T00:00:00&quot;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>启动时的日期和时间。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00028">28</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0c8c3059e377162f2ebc72bf15c798d8" name="a0c8c3059e377162f2ebc72bf15c798d8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0c8c3059e377162f2ebc72bf15c798d8">&#9670;&#160;</a></span>OSLAB_RTC_CLOCK</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RTC_CLOCK&#160;&#160;&#160;&quot;vm&quot;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>跟随虚拟机时钟。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00029">29</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afdf9d31fe06297ae14f20f89b2bd6c1a" name="afdf9d31fe06297ae14f20f89b2bd6c1a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afdf9d31fe06297ae14f20f89b2bd6c1a">&#9670;&#160;</a></span>OSLAB_RTC_DRIFTFIX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RTC_DRIFTFIX&#160;&#160;&#160;&quot;none&quot;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>关闭额外的漂移补偿。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00030">30</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa6055a1c7dd4be1613c16e9107fa7d93" name="aa6055a1c7dd4be1613c16e9107fa7d93"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa6055a1c7dd4be1613c16e9107fa7d93">&#9670;&#160;</a></span>OSLAB_RTC_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_RTC_SIZE&#160;&#160;&#160;4096</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>寄存器窗口占一页。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00027">27</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a937ea07a492ffc2650e377be843e2cc6" name="a937ea07a492ffc2650e377be843e2cc6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a937ea07a492ffc2650e377be843e2cc6">&#9670;&#160;</a></span>OSLAB_TIMEBASE_FREQUENCY_HZ</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_TIMEBASE_FREQUENCY_HZ&#160;&#160;&#160;10000000</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>time 每秒增加 10,000,000。等待 1 毫秒对应 10,000 个计数单位。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00034">34</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aea06b6ed7c49557375a7cbfaadc77fd1" name="aea06b6ed7c49557375a7cbfaadc77fd1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea06b6ed7c49557375a7cbfaadc77fd1">&#9670;&#160;</a></span>OSLAB_UART0_BASE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_UART0_BASE&#160;&#160;&#160;268435456</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>首寄存器的物理地址为 0x10000000。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00017">17</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a400263842009e13932f280a2a67f78a6" name="a400263842009e13932f280a2a67f78a6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a400263842009e13932f280a2a67f78a6">&#9670;&#160;</a></span>OSLAB_UART0_INPUT_CLOCK_HZ</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_UART0_INPUT_CLOCK_HZ&#160;&#160;&#160;3686400</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>用于计算波特率的输入时钟，单位为 Hz。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00019">19</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae662b5a4124a5275db3bb9883352104a" name="ae662b5a4124a5275db3bb9883352104a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae662b5a4124a5275db3bb9883352104a">&#9670;&#160;</a></span>OSLAB_UART0_INTERRUPT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_UART0_INTERRUPT&#160;&#160;&#160;10</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>PLIC 中断源编号。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00020">20</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac7792ae6a9fecf557a8fd019dd57e220" name="ac7792ae6a9fecf557a8fd019dd57e220"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac7792ae6a9fecf557a8fd019dd57e220">&#9670;&#160;</a></span>OSLAB_UART0_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_UART0_SIZE&#160;&#160;&#160;256</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>寄存器窗口共 0x100 字节。 </p>
+
+<p class="definition">在文件 <a class="el" href="platform_8h_source.html">platform.h</a> 第 <a class="el" href="platform_8h_source.html#l00018">18</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_4a3e6bc7542ec6776de1a701a83c693e.html">include</a></li><li class="navelem"><a href="dir_4e1b11c49a232aab47faf82941b988c7.html">oslab</a></li><li class="navelem"><a href="platform_8h.html">platform.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

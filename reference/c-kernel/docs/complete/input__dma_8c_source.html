@@ -1,0 +1,391 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/input/src/input_dma.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('input__dma_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">input_dma.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="input__dma_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/* SPDX-License-Identifier: MIT */</span><span class="comment"></span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * @brief 将输入设备的两条队列接入内核已有的 DMA 回调表。</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &lt;<a class="code" href="graphics_8h.html">oslab/graphics.h</a>&gt;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &lt;<a class="code" href="input_8h.html">oslab/input.h</a>&gt;</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment"></span> </div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"> * @brief 为输入队列借用内核已有的 DMA 分配服务。每个实例保存两份原始租约。</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"> * @param ctx 当前输入实例，在租约归还前须保持地址不变。</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment"> * @param bytes 请求的可用字节数。</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment"> * @param alignment 按字节计的起点对齐要求。</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"> * @param out 成功时写入输入驱动能识别的租约视图，失败时不改。</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment"> * @return 成功返回 true。两个槽都已占用或内核分配失败返回 false。</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00016" data-start="{" data-end="}">
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno"><a class="line" href="input__dma_8c.html#ac065c3fb05cef41e4ddaa9a10a92d3d6">   16</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="input__dma_8c.html#ac065c3fb05cef41e4ddaa9a10a92d3d6">allocate</a>(<span class="keywordtype">void</span> *ctx, <span class="keywordtype">size_t</span> bytes, <span class="keywordtype">size_t</span> alignment, <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *out) {</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input = ctx;</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; 2; ++i) {</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>        <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *lease = &amp;input-&gt;<a class="code hl_variable" href="structoslab__input.html#a84225978f508dd12678c3848455dc368">queues</a>[i];</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>        <span class="comment">/* 每个非空 cpu 指针都代表一份尚未归还的租约，不能给另一条队列复用。 */</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>        <span class="keywordflow">if</span> (lease-&gt;<a class="code hl_variable" href="structoslab__vgpu__lease.html#a5816c6dfa0fa409f91b8ef1fd07d146d">cpu</a>)</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>            <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>        <span class="keywordflow">if</span> (!input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#a762f39e6e8d069469a034f3880cb992a">allocate</a>(input-&gt;<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>, <a class="code hl_variable" href="structoslab__vgpu__lease.html#a1df89e19e09f5a4f8cd387a0fab35509">bytes</a>, alignment, lease))</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>        <span class="comment">/* 输入租约的 cookie 指向原始租约，cpu 字段指向实际内存。后续固定和释放都靠它找回原始凭据。 */</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>        *out = (<span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a>){lease, lease-&gt;<a class="code hl_variable" href="structoslab__vgpu__lease.html#a5816c6dfa0fa409f91b8ef1fd07d146d">cpu</a>, lease-&gt;<a class="code hl_variable" href="structoslab__vgpu__lease.html#a1df89e19e09f5a4f8cd387a0fab35509">bytes</a>, lease-&gt;<a class="code hl_variable" href="structoslab__vgpu__lease.html#a7129d80985b86df66d64ba9e23a0ecfa">gpa</a>};</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    }</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>}</div>
+</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"></span> </div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment"> * @brief 固定一次队列内存，使设备使用期间页和映射保持有效。</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment"> * @param ctx 保存内核 DMA 服务的输入实例。</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment"> * @param view 由本实例分配的输入租约视图。</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment"> * @return 内核成功固定时返回 true，此后须配对一次 unpin。失败返回 false。</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00038" data-start="{" data-end="}">
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno"><a class="line" href="input__dma_8c.html#a649d8713700977f02782bc4c2ba5edef">   38</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="input__dma_8c.html#a649d8713700977f02782bc4c2ba5edef">pin</a>(<span class="keywordtype">void</span> *ctx, <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view) {</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input = ctx;</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    <span class="comment">/* 内核分配器只认原始租约，通过 cookie 找回它，不能把输入视图当成原始结构体。 */</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *lease = view-&gt;<a class="code hl_variable" href="structoslab__vinput__lease.html#a2da624ec118fd639a631bfcd16355af0">cookie</a>;</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    <span class="keywordflow">return</span> input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#afbfa9af2200d5dc9aa038504f16bc988">pin</a>(input-&gt;<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>, lease);</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>}</div>
+</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"></span> </div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment"> * @brief 结束一次成功的固定。调用者须先确认设备已停止访问这条队列。</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="comment"> * @param ctx 当前输入实例。</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="comment"> * @param view 曾在本实例上成功固定且尚未解除固定的视图。</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00050" data-start="{" data-end="}">
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno"><a class="line" href="input__dma_8c.html#a6935691405259ff42687024c41fad20e">   50</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="input__dma_8c.html#a6935691405259ff42687024c41fad20e">unpin</a>(<span class="keywordtype">void</span> *ctx, <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view) {</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input = ctx;</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="comment">/* 解除固定和归还内存是两个步骤，原始租约还要留给 release。 */</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#a8a2176886057a5c3e8ab8360c31806ae">unpin</a>(input-&gt;<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>, view-&gt;<a class="code hl_variable" href="structoslab__vinput__lease.html#a2da624ec118fd639a631bfcd16355af0">cookie</a>);</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>}</div>
+</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"></span> </div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> * @brief 检查一段队列内存是否在租约范围内，并取得设备可用的物理地址。</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment"> * @param ctx 当前输入实例。</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span><span class="comment"> * @param view 仍然有效的输入租约。</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span><span class="comment"> * @param offset 从租约起点算起的字节偏移。</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span><span class="comment"> * @param bytes 设备将访问的字节数。</span></div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span><span class="comment"> * @param out 成功时接收区间起点的 guest 物理地址。</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span><span class="comment"> * @return 原样返回内核地址转换结果，无法覆盖整个区间时返回 false。</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00065" data-start="{" data-end="}">
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno"><a class="line" href="input__dma_8c.html#a9d464781e3c357d5a9b975bb9af55fc7">   65</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="input__dma_8c.html#a9d464781e3c357d5a9b975bb9af55fc7">gpa</a>(<span class="keywordtype">void</span> *ctx, <span class="keyword">const</span> <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view, <span class="keywordtype">size_t</span> offset,</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>                <span class="keywordtype">size_t</span> bytes, uint64_t *out) {</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input = ctx;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="comment">/* 交给分配器核对整个子区间，避免把 CPU 侧虚拟地址直接交给设备。 */</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">return</span> input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#aceabc04d84f4adecea5649d7e9342df1">gpa</a>(input-&gt;<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>, view-&gt;<a class="code hl_variable" href="structoslab__vinput__lease.html#a2da624ec118fd639a631bfcd16355af0">cookie</a>, offset, bytes, out);</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>}</div>
+</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span><span class="comment"></span> </div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment"> * @brief 归还已经结束设备访问的队列内存。</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment"> * @param ctx 当初分配这块内存的输入实例。</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment"> * @param view 未固定或已解除固定的输入租约视图，成功时和原始租约一起清空。</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="comment"> * @return 内核收回成功返回 true，失败返回 false，保留凭据供稍后重试。</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00078" data-start="{" data-end="}">
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno"><a class="line" href="input__dma_8c.html#ab414cf0e199da07db53e4349c7243c54">   78</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="input__dma_8c.html#ab414cf0e199da07db53e4349c7243c54">release</a>(<span class="keywordtype">void</span> *ctx, <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *view) {</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input = ctx;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *lease = view-&gt;<a class="code hl_variable" href="structoslab__vinput__lease.html#a2da624ec118fd639a631bfcd16355af0">cookie</a>;</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="keywordflow">if</span> (!input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#aad54397cad620fb0d2213631e9dd89ca">release</a>(input-&gt;<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>, lease))</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="comment">/* 确认内核收回后才让原始槽重新可用，并清除视图，防止沿用失效地址。 */</span></div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    *lease = (<span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a>){0};</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    *view = (<span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a>){0};</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>}</div>
+</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span><span class="comment"></span> </div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span><span class="comment"> * @brief 向设备发布可用缓冲之前，约束 CPU 对共享内存的访问顺序。</span></div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="comment"> * @param ctx 输入实例，固定平台的屏障无需读取实例状态。</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span><span class="comment"> * @param p 涉及本次交接的队列租约。</span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span><span class="comment"> * @param offset 相对租约起点的字节偏移。</span></div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span><span class="comment"> * @param bytes 要交给设备的区间字节数。</span></div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00096" data-start="{" data-end="}">
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno"><a class="line" href="input__dma_8c.html#a51a44e0a5bd31dbf9199b35578c27c26">   96</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="input__dma_8c.html#a51a44e0a5bd31dbf9199b35578c27c26">sync_device</a>(<span class="keywordtype">void</span> *ctx, <span class="keyword">const</span> <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *p, <span class="keywordtype">size_t</span> offset, <span class="keywordtype">size_t</span> bytes) {</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    (void)ctx;</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    (void)p;</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    (void)offset;</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    (void)bytes;</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="comment">/* 本机 RAM 的缓存一致，屏障作用于访存顺序，无需逐段刷缓存。保证前面的读写先于后续写入。 */</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;fence rw, w&quot;</span> ::: <span class="stringliteral">&quot;memory&quot;</span>);</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>}</div>
+</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment"></span> </div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span><span class="comment"> * @brief 在 CPU 消费设备写入的数据时建立读屏障。</span></div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="comment"> * @param ctx 输入实例，屏障本身不读取实例状态。</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span><span class="comment"> * @param p 设备刚写入的队列租约。</span></div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span><span class="comment"> * @param offset 相对租约起点的字节偏移。</span></div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span><span class="comment"> * @param bytes 准备读取的区间字节数。</span></div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00112" data-start="{" data-end="}">
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno"><a class="line" href="input__dma_8c.html#a16c6e8b1eb8842c9e7aaff3793d88484">  112</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="input__dma_8c.html#a16c6e8b1eb8842c9e7aaff3793d88484">sync_cpu</a>(<span class="keywordtype">void</span> *ctx, <span class="keyword">const</span> <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *p, <span class="keywordtype">size_t</span> offset, <span class="keywordtype">size_t</span> bytes) {</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    (void)ctx;</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    (void)p;</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    (void)offset;</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    (void)bytes;</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>    <span class="comment">/* 缓存一致的 RAM 无需逐段失效缓存。让屏障前的读取先于后续读写，配合驱动检查完成序号。 */</span></div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;fence r, rw&quot;</span> ::: <span class="stringliteral">&quot;memory&quot;</span>);</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>}</div>
+</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span><span class="comment"></span> </div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span><span class="comment"> * @brief 轮询设备状态时执行一次平台等待提示，具体等待方式由共享 DMA 服务决定。</span></div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span><span class="comment"> * @param ctx 当前输入实例，回调时传回与服务配套的内核上下文。</span></div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00125" data-start="{" data-end="}">
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno"><a class="line" href="input__dma_8c.html#adcf2877bf91f23f80a13855a3fbe8f4b">  125</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="input__dma_8c.html#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a>(<span class="keywordtype">void</span> *ctx) {</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input = ctx;</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    <span class="comment">/* 驱动传来的是输入实例，内核服务需要原始分配器上下文。 */</span></div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#ac85cb6d930a7a8c039cd23aaa39d779d">yield</a>(input-&gt;<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>);</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>}</div>
+</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span><span class="comment"></span> </div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span><span class="comment">/** @brief 整个运行期共用的输入 DMA 回调表。具体设备的两份租约和上下文由传入的实例区分。 */</span></div>
+<div class="foldopen" id="foldopen00132" data-start="{" data-end="};">
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno"><a class="line" href="input__dma_8c.html#ae33094f983207bc78adb462ea0d76cfb">  132</a></span><span class="keyword">static</span> <span class="keyword">const</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a> <a class="code hl_variable" href="input__dma_8c.html#ae33094f983207bc78adb462ea0d76cfb">shared</a> = {</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>    <a class="code hl_function" href="input__dma_8c.html#ac065c3fb05cef41e4ddaa9a10a92d3d6">allocate</a>, <a class="code hl_function" href="input__dma_8c.html#a649d8713700977f02782bc4c2ba5edef">pin</a>, <a class="code hl_function" href="input__dma_8c.html#a6935691405259ff42687024c41fad20e">unpin</a>, <a class="code hl_function" href="input__dma_8c.html#a9d464781e3c357d5a9b975bb9af55fc7">gpa</a>, <a class="code hl_function" href="input__dma_8c.html#a51a44e0a5bd31dbf9199b35578c27c26">sync_device</a>, <a class="code hl_function" href="input__dma_8c.html#a16c6e8b1eb8842c9e7aaff3793d88484">sync_cpu</a>, <a class="code hl_function" href="input__dma_8c.html#ab414cf0e199da07db53e4349c7243c54">release</a>, <a class="code hl_function" href="input__dma_8c.html#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a></div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>};</div>
+</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span><span class="comment"></span> </div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span><span class="comment"> * @brief 检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。</span></div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span><span class="comment"> * @param input 首次使用前清零，启动后直到成功停止须始终保留在原地址。</span></div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span><span class="comment"> * @param registers 设备独占的 4096 字节寄存器窗口，按 4 字节对齐并保持映射。</span></div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span><span class="comment"> * @param source 键盘传 1，指针设备传 2。</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span><span class="comment"> * @return 成功返回 true。参数、能力、回调或初始化检查失败返回 false。若 ops 仍非空，保留实例并重试停止。</span></div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00143" data-start="{" data-end="}">
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno"><a class="line" href="input_8h.html#a5dfdbd02ade97186efdd661fe90741e4">  143</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="input_8h.html#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input, <span class="keyword">volatile</span> uint32_t *registers, uint16_t source) {</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>    <span class="keywordflow">if</span> (!input || !registers || input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a> || (source != 1 &amp;&amp; source != 2))</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="comment">/* 键盘和指针设备可能有同一设备类型号。键盘还要能报告编号为 30 的 A 键。 */</span></div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <span class="keywordflow">if</span> (source == 1 &amp;&amp; !<a class="code hl_function" href="virtio__input_8h.html#ae9204575b42e7331ba5aaa47d24c2f69">oslab_vinput_has_key</a>(registers, 30))</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>    <span class="comment">/* 启动前核对所需的全部回调，特别是出错时仍需调用的解除固定和释放操作。 */</span></div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>    <span class="keyword">const</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> *ops = <a class="code hl_function" href="dma_8c.html#a33b616fe793fb6ad28f3e3b149aa02f1">oslab_dma_ops</a>(&amp;input-&gt;<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>);</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>    <span class="keywordflow">if</span> (!ops || !ops-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#a762f39e6e8d069469a034f3880cb992a">allocate</a> || !ops-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#afbfa9af2200d5dc9aa038504f16bc988">pin</a> || !ops-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#a8a2176886057a5c3e8ab8360c31806ae">unpin</a> || !ops-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#aceabc04d84f4adecea5649d7e9342df1">gpa</a> ||</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>        !ops-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#aad54397cad620fb0d2213631e9dd89ca">release</a> || !ops-&gt;<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#ac85cb6d930a7a8c039cd23aaa39d779d">yield</a>)</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>    <span class="comment">/* 先保存回调，再把 input 本身交给底层驱动作为 ctx。初始化一半失败时也能找到所持的租约。 */</span></div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>    input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a> = ops;</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>    input-&gt;<a class="code hl_variable" href="structoslab__input.html#a4ae5c27057428b7e76827ccc8c512ac1">source</a> = source;</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="virtio__input_8h.html#abd4cb090b7f679f480649b970f7fbf0d">oslab_vinput_init</a>(&amp;input-&gt;<a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>, registers, &amp;<a class="code hl_variable" href="input__dma_8c.html#ae33094f983207bc78adb462ea0d76cfb">shared</a>, input))</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>    <span class="comment">/* 已经发布过队列时，必须先确认完成复位。失败后仍保留 input。 */</span></div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>    (void)<a class="code hl_function" href="input_8h.html#a2418958f00e041793cca14c1fdd78900">oslab_input_stop</a>(input);</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>    <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>}</div>
+</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span><span class="comment"></span> </div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span><span class="comment"> * @brief 确认设备和两条队列复位后收回资源，允许在启动失败后重试清理。</span></div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span><span class="comment"> * @param input 启动时的原实例，寄存器和回调须保持有效。</span></div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span><span class="comment"> * @return 成功或已停止返回 true，空指针或清理失败返回 false，失败时保留剩余资源。</span></div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00169" data-start="{" data-end="}">
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno"><a class="line" href="input_8h.html#a2418958f00e041793cca14c1fdd78900">  169</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="input_8h.html#a2418958f00e041793cca14c1fdd78900">oslab_input_stop</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input) {</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>    <span class="keywordflow">if</span> (!input)</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>    <span class="keywordflow">if</span> (input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>) {</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>        <span class="comment">/* 还未登记窗口时没有已发布的队列。否则必须顺利关停，才能清除 ops 表示实例已停用。 */</span></div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>        <span class="keywordflow">if</span> (input-&gt;<a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>.<a class="code hl_variable" href="structoslab__vinput.html#aabe2321941a37de4ff829048cb873d7f">registers</a> &amp;&amp; !<a class="code hl_function" href="virtio__input_8h.html#a19f29211824e0f85668ba6bd5f39ee15">oslab_vinput_shutdown</a>(&amp;input-&gt;<a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>))</div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>        input-&gt;<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a> = NULL;</div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span>    }</div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>}</div>
+</div>
+<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span><span class="comment"></span> </div>
+<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span><span class="comment"> * @brief 非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。</span></div>
+<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span><span class="comment"> * @param input 成功启动、仍在原地址的输入实例。</span></div>
+<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span><span class="comment"> * @param events 持续保存完整更新和当前未完成更新的队列。</span></div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span><span class="comment"> * @return 返回本次取得的原始事件数，范围为 0 到 32。空指针、无数据或驱动停止读取时可返回 0。</span></div>
+<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00187" data-start="{" data-end="}">
+<div class="line"><a id="l00187" name="l00187"></a><span class="lineno"><a class="line" href="input_8h.html#ac0272f72af06f7bbe910d25008163a23">  187</a></span><span class="keywordtype">size_t</span> <a class="code hl_function" href="input_8h.html#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input, <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input__events.html">oslab_input_events</a> *events) {</div>
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span>    <span class="keywordflow">if</span> (!input || !events)</div>
+<div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vinput__event.html">oslab_vinput_event</a> raw;</div>
+<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span>    <span class="keywordtype">size_t</span> n = 0;</div>
+<div class="line"><a id="l00192" name="l00192"></a><span class="lineno">  192</span>    <span class="comment">/* 每条原始记录都参与分组。收到了按键却还没收到 SYN_REPORT 时，n 已增加，可读条数仍可能是 0。 */</span></div>
+<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span>    <span class="keywordflow">while</span> (n &lt; 32 &amp;&amp; <a class="code hl_function" href="virtio__input_8h.html#a595047a64f277c8922ef39ea5bf2013c">oslab_vinput_next</a>(&amp;input-&gt;<a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>, &amp;raw)) {</div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span>        <a class="code hl_function" href="input_8h.html#a7c34546c78e9fa25d3b3e59fde5743aa">oslab_input_push</a>(events, raw, input-&gt;<a class="code hl_variable" href="structoslab__input.html#a4ae5c27057428b7e76827ccc8c512ac1">source</a>);</div>
+<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>        ++n;</div>
+<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>    }</div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>    <span class="keywordflow">return</span> n;</div>
+<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span>}</div>
+</div>
+<div class="ttc" id="adma_8c_html_a33b616fe793fb6ad28f3e3b149aa02f1"><div class="ttname"><a href="dma_8c.html#a33b616fe793fb6ad28f3e3b149aa02f1">oslab_dma_ops</a></div><div class="ttdeci">const struct oslab_vgpu_dma_ops * oslab_dma_ops(void **context)</div><div class="ttdoc">将操作表和租约表配对交给驱动。</div><div class="ttdef"><b>定义</b> <a href="dma_8c_source.html#l00226">dma.c:226</a></div></div>
+<div class="ttc" id="agraphics_8h_html"><div class="ttname"><a href="graphics_8h.html">graphics.h</a></div><div class="ttdoc">实验十二的 GPU 接口。内核提供前两个函数，其余由课程驱动提供。</div></div>
+<div class="ttc" id="ainput_8h_html"><div class="ttname"><a href="input_8h.html">input.h</a></div><div class="ttdoc">把 Virtio 键盘接到已有的 DMA 回调，按完整更新交付事件。</div></div>
+<div class="ttc" id="ainput_8h_html_a2418958f00e041793cca14c1fdd78900"><div class="ttname"><a href="input_8h.html#a2418958f00e041793cca14c1fdd78900">oslab_input_stop</a></div><div class="ttdeci">bool oslab_input_stop(struct oslab_input *input)</div><div class="ttdoc">确认设备和两条队列复位后收回资源，允许在启动失败后重试清理。</div><div class="ttdef"><b>定义</b> <a href="#l00169">input_dma.c:169</a></div></div>
+<div class="ttc" id="ainput_8h_html_a5dfdbd02ade97186efdd661fe90741e4"><div class="ttname"><a href="input_8h.html#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a></div><div class="ttdeci">bool oslab_input_start(struct oslab_input *input, volatile uint32_t *registers, uint16_t source)</div><div class="ttdoc">检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。</div><div class="ttdef"><b>定义</b> <a href="#l00143">input_dma.c:143</a></div></div>
+<div class="ttc" id="ainput_8h_html_a7c34546c78e9fa25d3b3e59fde5743aa"><div class="ttname"><a href="input_8h.html#a7c34546c78e9fa25d3b3e59fde5743aa">oslab_input_push</a></div><div class="ttdeci">void oslab_input_push(struct oslab_input_events *events, struct oslab_vinput_event raw, uint16_t source)</div><div class="ttdoc">按设备顺序接收一条事件，只在本组结束时发布完整更新或溢出记录。</div><div class="ttdef"><b>定义</b> <a href="events_8c_source.html#l00038">events.c:38</a></div></div>
+<div class="ttc" id="ainput_8h_html_ac0272f72af06f7bbe910d25008163a23"><div class="ttname"><a href="input_8h.html#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a></div><div class="ttdeci">size_t oslab_input_poll(struct oslab_input *input, struct oslab_input_events *events)</div><div class="ttdoc">非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。</div><div class="ttdef"><b>定义</b> <a href="#l00187">input_dma.c:187</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a16c6e8b1eb8842c9e7aaff3793d88484"><div class="ttname"><a href="input__dma_8c.html#a16c6e8b1eb8842c9e7aaff3793d88484">sync_cpu</a></div><div class="ttdeci">static void sync_cpu(void *ctx, const struct oslab_vinput_lease *p, size_t offset, size_t bytes)</div><div class="ttdoc">在 CPU 消费设备写入的数据时建立读屏障。</div><div class="ttdef"><b>定义</b> <a href="#l00112">input_dma.c:112</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a51a44e0a5bd31dbf9199b35578c27c26"><div class="ttname"><a href="input__dma_8c.html#a51a44e0a5bd31dbf9199b35578c27c26">sync_device</a></div><div class="ttdeci">static void sync_device(void *ctx, const struct oslab_vinput_lease *p, size_t offset, size_t bytes)</div><div class="ttdoc">向设备发布可用缓冲之前，约束 CPU 对共享内存的访问顺序。</div><div class="ttdef"><b>定义</b> <a href="#l00096">input_dma.c:96</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a649d8713700977f02782bc4c2ba5edef"><div class="ttname"><a href="input__dma_8c.html#a649d8713700977f02782bc4c2ba5edef">pin</a></div><div class="ttdeci">static bool pin(void *ctx, struct oslab_vinput_lease *view)</div><div class="ttdoc">固定一次队列内存，使设备使用期间页和映射保持有效。</div><div class="ttdef"><b>定义</b> <a href="#l00038">input_dma.c:38</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a6935691405259ff42687024c41fad20e"><div class="ttname"><a href="input__dma_8c.html#a6935691405259ff42687024c41fad20e">unpin</a></div><div class="ttdeci">static void unpin(void *ctx, struct oslab_vinput_lease *view)</div><div class="ttdoc">结束一次成功的固定。调用者须先确认设备已停止访问这条队列。</div><div class="ttdef"><b>定义</b> <a href="#l00050">input_dma.c:50</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_a9d464781e3c357d5a9b975bb9af55fc7"><div class="ttname"><a href="input__dma_8c.html#a9d464781e3c357d5a9b975bb9af55fc7">gpa</a></div><div class="ttdeci">static bool gpa(void *ctx, const struct oslab_vinput_lease *view, size_t offset, size_t bytes, uint64_t *out)</div><div class="ttdoc">检查一段队列内存是否在租约范围内，并取得设备可用的物理地址。</div><div class="ttdef"><b>定义</b> <a href="#l00065">input_dma.c:65</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_ab414cf0e199da07db53e4349c7243c54"><div class="ttname"><a href="input__dma_8c.html#ab414cf0e199da07db53e4349c7243c54">release</a></div><div class="ttdeci">static bool release(void *ctx, struct oslab_vinput_lease *view)</div><div class="ttdoc">归还已经结束设备访问的队列内存。</div><div class="ttdef"><b>定义</b> <a href="#l00078">input_dma.c:78</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_ac065c3fb05cef41e4ddaa9a10a92d3d6"><div class="ttname"><a href="input__dma_8c.html#ac065c3fb05cef41e4ddaa9a10a92d3d6">allocate</a></div><div class="ttdeci">static bool allocate(void *ctx, size_t bytes, size_t alignment, struct oslab_vinput_lease *out)</div><div class="ttdoc">为输入队列借用内核已有的 DMA 分配服务。每个实例保存两份原始租约。</div><div class="ttdef"><b>定义</b> <a href="#l00016">input_dma.c:16</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_adcf2877bf91f23f80a13855a3fbe8f4b"><div class="ttname"><a href="input__dma_8c.html#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a></div><div class="ttdeci">static void poll_yield(void *ctx)</div><div class="ttdoc">轮询设备状态时执行一次平台等待提示，具体等待方式由共享 DMA 服务决定。</div><div class="ttdef"><b>定义</b> <a href="#l00125">input_dma.c:125</a></div></div>
+<div class="ttc" id="ainput__dma_8c_html_ae33094f983207bc78adb462ea0d76cfb"><div class="ttname"><a href="input__dma_8c.html#ae33094f983207bc78adb462ea0d76cfb">shared</a></div><div class="ttdeci">static const struct oslab_vinput_dma_ops shared</div><div class="ttdoc">整个运行期共用的输入 DMA 回调表。具体设备的两份租约和上下文由传入的实例区分。</div><div class="ttdef"><b>定义</b> <a href="#l00132">input_dma.c:132</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html"><div class="ttname"><a href="structoslab__input__events.html">oslab_input_events</a></div><div class="ttdoc">先全部清零。收到 SYN_REPORT 后才把暂存区中的整组记录交给读取方。</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00022">input.h:22</a></div></div>
+<div class="ttc" id="astructoslab__input_html"><div class="ttname"><a href="structoslab__input.html">oslab_input</a></div><div class="ttdoc">输入设备和两条队列的分配记录。回调保存了对象内部地址，启动后须留在原处直到成功停止。</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00030">input.h:30</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a26874dcda4a9fd6fa3d514cafcb367e5"><div class="ttname"><a href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">oslab_input::device</a></div><div class="ttdeci">struct oslab_vinput device</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00031">input.h:31</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a2ae05e25d08efabfc114aabde49499f8"><div class="ttname"><a href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">oslab_input::context</a></div><div class="ttdeci">void * context</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00033">input.h:33</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a4ae5c27057428b7e76827ccc8c512ac1"><div class="ttname"><a href="structoslab__input.html#a4ae5c27057428b7e76827ccc8c512ac1">oslab_input::source</a></div><div class="ttdeci">uint16_t source</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00035">input.h:35</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a84225978f508dd12678c3848455dc368"><div class="ttname"><a href="structoslab__input.html#a84225978f508dd12678c3848455dc368">oslab_input::queues</a></div><div class="ttdeci">struct oslab_vgpu_lease queues[2]</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00034">input.h:34</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a86dfd507c019f4ba8382bf4d68d10180"><div class="ttname"><a href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">oslab_input::ops</a></div><div class="ttdeci">const struct oslab_vgpu_dma_ops * ops</div><div class="ttdef"><b>定义</b> <a href="input_8h_source.html#l00032">input.h:32</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a></div><div class="ttdoc">由内核提供、在会话使用期间保持有效的 GPU 内存与等待回调。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00037">virtio_gpu.h:37</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_a762f39e6e8d069469a034f3880cb992a"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#a762f39e6e8d069469a034f3880cb992a">oslab_vgpu_dma_ops::allocate</a></div><div class="ttdeci">bool(*) allocate(void *context, size_t bytes, size_t alignment, struct oslab_vgpu_lease *out_lease)</div><div class="ttdoc">申请一段设备可连续寻址的 DMA 内存，供队列、命令页或像素使用。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00046">virtio_gpu.h:46</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_a8a2176886057a5c3e8ab8360c31806ae"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#a8a2176886057a5c3e8ab8360c31806ae">oslab_vgpu_dma_ops::unpin</a></div><div class="ttdeci">void(*) unpin(void *context, struct oslab_vgpu_lease *lease)</div><div class="ttdoc">结束一次成功的 pin，让 CPU 能够重新使用设备已归还的内存。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00060">virtio_gpu.h:60</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_aad54397cad620fb0d2213631e9dd89ca"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#aad54397cad620fb0d2213631e9dd89ca">oslab_vgpu_dma_ops::release</a></div><div class="ttdeci">bool(*) release(void *context, struct oslab_vgpu_lease *lease)</div><div class="ttdoc">把设备不再使用的一整份租约还给分配器。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00078">virtio_gpu.h:78</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_ac85cb6d930a7a8c039cd23aaa39d779d"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#ac85cb6d930a7a8c039cd23aaa39d779d">oslab_vgpu_dma_ops::yield</a></div><div class="ttdeci">void(*) yield(void *context)</div><div class="ttdoc">轮询设备进度时提供一次短暂等待，返回后还要重新读取状态。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00083">virtio_gpu.h:83</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_aceabc04d84f4adecea5649d7e9342df1"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#aceabc04d84f4adecea5649d7e9342df1">oslab_vgpu_dma_ops::gpa</a></div><div class="ttdeci">bool(*) gpa(void *context, const struct oslab_vgpu_lease *lease, size_t offset, size_t bytes, uint64_t *out_gpa)</div><div class="ttdoc">查询一个完整子区间的设备起点，不能用 CPU 指针代替。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00070">virtio_gpu.h:70</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_afbfa9af2200d5dc9aa038504f16bc988"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#afbfa9af2200d5dc9aa038504f16bc988">oslab_vgpu_dma_ops::pin</a></div><div class="ttdeci">bool(*) pin(void *context, struct oslab_vgpu_lease *lease)</div><div class="ttdoc">开始一次设备借用，期间不得释放这段内存或挪动租约。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00054">virtio_gpu.h:54</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html"><div class="ttname"><a href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a></div><div class="ttdoc">同时标识 CPU 视图、设备地址及所有权的 DMA 租约。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00023">virtio_gpu.h:23</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_a1df89e19e09f5a4f8cd387a0fab35509"><div class="ttname"><a href="structoslab__vgpu__lease.html#a1df89e19e09f5a4f8cd387a0fab35509">oslab_vgpu_lease::bytes</a></div><div class="ttdeci">size_t bytes</div><div class="ttdoc">从起点算起允许访问的字节数，不包括为了凑整页而多分配的尾部。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00031">virtio_gpu.h:31</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_a5816c6dfa0fa409f91b8ef1fd07d146d"><div class="ttname"><a href="structoslab__vgpu__lease.html#a5816c6dfa0fa409f91b8ef1fd07d146d">oslab_vgpu_lease::cpu</a></div><div class="ttdeci">void * cpu</div><div class="ttdoc">CPU 可用的内核虚拟起点。交给设备的地址须由 gpa 回调另行取得。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00029">virtio_gpu.h:29</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_a7129d80985b86df66d64ba9e23a0ecfa"><div class="ttname"><a href="structoslab__vgpu__lease.html#a7129d80985b86df66d64ba9e23a0ecfa">oslab_vgpu_lease::gpa</a></div><div class="ttdeci">uint64_t gpa</div><div class="ttdoc">设备用的客体物理基址，与 cpu 指向同一段内存，数值可以不同。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00033">virtio_gpu.h:33</a></div></div>
+<div class="ttc" id="astructoslab__vinput__dma__ops_html"><div class="ttname"><a href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a></div><div class="ttdoc">内核提供的设备页分配、借用、同步与等待操作。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00033">virtio_input.h:33</a></div></div>
+<div class="ttc" id="astructoslab__vinput__event_html"><div class="ttname"><a href="structoslab__vinput__event.html">oslab_vinput_event</a></div><div class="ttdoc">一条设备输入事件，顺序对应线格式的 2、2、4 字节字段。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00138">virtio_input.h:138</a></div></div>
+<div class="ttc" id="astructoslab__vinput__lease_html"><div class="ttname"><a href="structoslab__vinput__lease.html">oslab_vinput_lease</a></div><div class="ttdoc">一块由 CPU 和输入设备共享的内存及其分配凭据。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00018">virtio_input.h:18</a></div></div>
+<div class="ttc" id="astructoslab__vinput__lease_html_a2da624ec118fd639a631bfcd16355af0"><div class="ttname"><a href="structoslab__vinput__lease.html#a2da624ec118fd639a631bfcd16355af0">oslab_vinput_lease::cookie</a></div><div class="ttdeci">void * cookie</div><div class="ttdoc">标识此分配的适配层私有记录。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00020">virtio_input.h:20</a></div></div>
+<div class="ttc" id="astructoslab__vinput_html_aabe2321941a37de4ff829048cb873d7f"><div class="ttname"><a href="structoslab__vinput.html#aabe2321941a37de4ff829048cb873d7f">oslab_vinput::registers</a></div><div class="ttdeci">volatile uint32_t * registers</div><div class="ttdoc">指向 32 位 MMIO 窗口的 CPU 指针。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00110">virtio_input.h:110</a></div></div>
+<div class="ttc" id="avirtio__input_8h_html_a19f29211824e0f85668ba6bd5f39ee15"><div class="ttname"><a href="virtio__input_8h.html#a19f29211824e0f85668ba6bd5f39ee15">oslab_vinput_shutdown</a></div><div class="ttdeci">bool oslab_vinput_shutdown(struct oslab_vinput *input)</div><div class="ttdoc">停止消费并复位设备，确认两条队列都不再工作后才回收内存。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8c_source.html#l00581">virtio_input.c:581</a></div></div>
+<div class="ttc" id="avirtio__input_8h_html_a595047a64f277c8922ef39ea5bf2013c"><div class="ttname"><a href="virtio__input_8h.html#a595047a64f277c8922ef39ea5bf2013c">oslab_vinput_next</a></div><div class="ttdeci">bool oslab_vinput_next(struct oslab_vinput *input, struct oslab_vinput_event *out_event)</div><div class="ttdoc">非阻塞地解码一条已完成的原始事件，再把原描述符交回设备复用，无需每次分配内存。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8c_source.html#l00492">virtio_input.c:492</a></div></div>
+<div class="ttc" id="avirtio__input_8h_html_abd4cb090b7f679f480649b970f7fbf0d"><div class="ttname"><a href="virtio__input_8h.html#abd4cb090b7f679f480649b970f7fbf0d">oslab_vinput_init</a></div><div class="ttdeci">bool oslab_vinput_init(struct oslab_vinput *input, volatile uint32_t *registers, const struct oslab_vinput_dma_ops *dma, void *context)</div><div class="ttdoc">复位设备、协商传输特性、配置两条队列并通知设备接收事件。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8c_source.html#l00367">virtio_input.c:367</a></div></div>
+<div class="ttc" id="avirtio__input_8h_html_ae9204575b42e7331ba5aaa47d24c2f69"><div class="ttname"><a href="virtio__input_8h.html#ae9204575b42e7331ba5aaa47d24c2f69">oslab_vinput_has_key</a></div><div class="ttdeci">bool oslab_vinput_has_key(volatile uint32_t *registers, uint16_t code)</div><div class="ttdoc">根据 EV_KEY 能力位图判断设备是否支持指定的物理按键，不启动队列。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8c_source.html#l00347">virtio_input.c:347</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_c05e9d5056edb62c79e4873c1da29f64.html">input</a></li><li class="navelem"><a href="dir_5f872a014ed39a555948f03f9d21a2c8.html">src</a></li><li class="navelem"><a href="input__dma_8c.html">input_dma.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

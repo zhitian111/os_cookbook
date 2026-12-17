@@ -1,0 +1,293 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab1: reference/c-kernel/stages/lab1/src/kernel.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab1
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('kernel_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">kernel.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>把字节交给串口，把关机请求交给固件。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;<a class="el" href="framework_8h_source.html">oslab/framework.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="judge_8h_source.html">oslab/judge.h</a>&gt;</code><br />
+<code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
+<code>#include &lt;stdbool.h&gt;</code><br />
+</div>
+<p><a href="kernel_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:aea6c0bbb23cd0ca7d278653eeb541b59" id="r_aea6c0bbb23cd0ca7d278653eeb541b59"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aea6c0bbb23cd0ca7d278653eeb541b59">REFERENCE_KERNEL_H</a></td></tr>
+<tr class="memdesc:aea6c0bbb23cd0ca7d278653eeb541b59"><td class="mdescLeft">&#160;</td><td class="mdescRight">同一编译单元只需一份内核公共声明和内联函数定义。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a158fd3ee2c65db4961ad308b5f8c5daa" id="r_a158fd3ee2c65db4961ad308b5f8c5daa"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#a158fd3ee2c65db4961ad308b5f8c5daa">irq_off</a> (void)</td></tr>
+<tr class="memdesc:a158fd3ee2c65db4961ad308b5f8c5daa"><td class="mdescLeft">&#160;</td><td class="mdescRight">关闭当前 hart 的 S 态中断，保留 sstatus 中的其他位。  <br /></td></tr>
+<tr class="memitem:a7cb1c3b06fb3bf038d21ed4394abe85a" id="r_a7cb1c3b06fb3bf038d21ed4394abe85a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a7cb1c3b06fb3bf038d21ed4394abe85a">kernel_shutdown</a> (void)</td></tr>
+<tr class="memdesc:a7cb1c3b06fb3bf038d21ed4394abe85a"><td class="mdescLeft">&#160;</td><td class="mdescRight">关中断，等串口排空，再请求固件正常关机。即使固件意外返回也不再执行实验代码。  <br /></td></tr>
+<tr class="memitem:aa9a07b1bc10b3610250492120ae379bf" id="r_aa9a07b1bc10b3610250492120ae379bf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a> (const char *message)</td></tr>
+<tr class="memdesc:aa9a07b1bc10b3610250492120ae379bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">打印不可恢复的错误并关机。  <br /></td></tr>
+<tr class="memitem:a50fefe63c76b238eed7dd08eb8374fb6" id="r_a50fefe63c76b238eed7dd08eb8374fb6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a50fefe63c76b238eed7dd08eb8374fb6">uart_write</a> (const void *bytes, size_t length)</td></tr>
+<tr class="memdesc:a50fefe63c76b238eed7dd08eb8374fb6"><td class="mdescLeft">&#160;</td><td class="mdescRight">按内存顺序把一段字节送到串口。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>把字节交给串口，把关机请求交给固件。 </p>
+
+<p class="definition">在文件 <a class="el" href="kernel_8h_source.html">kernel.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="aea6c0bbb23cd0ca7d278653eeb541b59" name="aea6c0bbb23cd0ca7d278653eeb541b59"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea6c0bbb23cd0ca7d278653eeb541b59">&#9670;&#160;</a></span>REFERENCE_KERNEL_H</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REFERENCE_KERNEL_H</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>同一编译单元只需一份内核公共声明和内联函数定义。 </p>
+
+<p class="definition">在文件 <a class="el" href="kernel_8h_source.html">kernel.h</a> 第 <a class="el" href="kernel_8h_source.html#l00007">7</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a158fd3ee2c65db4961ad308b5f8c5daa" name="a158fd3ee2c65db4961ad308b5f8c5daa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a158fd3ee2c65db4961ad308b5f8c5daa">&#9670;&#160;</a></span>irq_off()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void irq_off </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>关闭当前 hart 的 S 态中断，保留 sstatus 中的其他位。 </p>
+
+<p class="definition">在文件 <a class="el" href="kernel_8h_source.html">kernel.h</a> 第 <a class="el" href="kernel_8h_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa9a07b1bc10b3610250492120ae379bf" name="aa9a07b1bc10b3610250492120ae379bf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa9a07b1bc10b3610250492120ae379bf">&#9670;&#160;</a></span>kernel_fail()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void kernel_fail </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>message</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>打印不可恢复的错误并关机。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">message</td><td>以零结尾的原因说明，打印结束前必须一直可读。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="main_8c_source.html">main.c</a> 第 <a class="el" href="main_8c_source.html#l00059">59</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7cb1c3b06fb3bf038d21ed4394abe85a" name="a7cb1c3b06fb3bf038d21ed4394abe85a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7cb1c3b06fb3bf038d21ed4394abe85a">&#9670;&#160;</a></span>kernel_shutdown()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void kernel_shutdown </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>关中断，等串口排空，再请求固件正常关机。即使固件意外返回也不再执行实验代码。 </p>
+
+<p class="definition">在文件 <a class="el" href="main_8c_source.html">main.c</a> 第 <a class="el" href="main_8c_source.html#l00047">47</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a50fefe63c76b238eed7dd08eb8374fb6" name="a50fefe63c76b238eed7dd08eb8374fb6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a50fefe63c76b238eed7dd08eb8374fb6">&#9670;&#160;</a></span>uart_write()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void uart_write </td>
+          <td>(</td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按内存顺序把一段字节送到串口。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">bytes</td><td>至少有 length 字节可读的缓冲区，遇到零字节仍继续。 </td></tr>
+    <tr><td class="paramname">length</td><td>要发送的字节数，传 0 时不读取缓冲区。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="main_8c_source.html">main.c</a> 第 <a class="el" href="main_8c_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_43b6ae831d0e84fdfb3d41ee9e1eb978.html">lab1</a></li><li class="navelem"><a href="dir_9f9b4cd750d4f781841f6e2c1d0a07ad.html">src</a></li><li class="navelem"><a href="kernel_8h.html">kernel.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

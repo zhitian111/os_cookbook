@@ -1,0 +1,23 @@
+var searchData=
+[
+  ['s_0',['s',['../structcontext.html#a178c0103df3572215e009dac5407aa70',1,'context']]],
+  ['satp_1',['satp',['../structreturn__state.html#a4e3dcbd17fd73d74328152f65b717a6f',1,'return_state']]],
+  ['saved_2',['saved',['../struct_0fstruct_0e_8execution.html#ac14116cc7ccb85d68068fb327867a958',1,'[struct].execution']]],
+  ['scause_3',['scause',['../structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f',1,'trap_frame']]],
+  ['seconds_4',['seconds',['../structoslab__timespec.html#ac44d543d4dc7bc93f59da0990fa3a35f',1,'oslab_timespec']]],
+  ['sepc_5',['sepc',['../structtrap__frame.html#ac3eaf66b6e51b7439a03c8dd836aacdc',1,'trap_frame']]],
+  ['skip_5flf_6',['skip_lf',['../structoslab__line__reader.html#a7ba732a9a599676a6a953e052ee7f8be',1,'oslab_line_reader']]],
+  ['slot_7',['slot',['../structpath__entry.html#a98f9080b09af6bdb860ef5ef75caf309',1,'path_entry']]],
+  ['slot_5fsize_8',['slot_size',['../structoslab__minifs__header.html#a69a12baf0762e8ace4f17e733fd4e7de',1,'oslab_minifs_header']]],
+  ['source_5ftask_5fid_9',['source_task_id',['../structoslab__mq__record.html#a84caa84efd4068cdd2b9d991e12081e3',1,'oslab_mq_record']]],
+  ['sp_10',['sp',['../structinitial__stack.html#aed3c70c651f19a048a565fd302491f93',1,'initial_stack::sp'],['../structcontext.html#ab9e5261c88767518d6d50daa3cc7f0fa',1,'context::sp'],['../structloaded__program.html#a039cf24e5098ad17180e9883c37ade62',1,'loaded_program::sp']]],
+  ['space_11',['space',['../structloaded__program.html#a658d2ab8fca44fb718f38730fdf46ef1',1,'loaded_program']]],
+  ['sstatus_12',['sstatus',['../structtrap__frame.html#a9dddeccdfef905b90a281ecbe457aeb1',1,'trap_frame::sstatus'],['../structreturn__state.html#a4f1a8ee76e6e208cd8d17c749668afd4',1,'return_state::sstatus']]],
+  ['stack_13',['stack',['../structtask.html#a4527533e1c28939b2765862e659dfae4',1,'task::stack'],['../struct_0fstruct_0e_8execution.html#a6dfc0fd7798b98cac595a9381ff2ebb6',1,'[struct].execution::stack']]],
+  ['started_14',['started',['../task_8c.html#a43c08d193d555a2b2a61c53d2a4e5a63',1,'task.c']]],
+  ['state_15',['state',['../structtask.html#a52a37a8417e44254f67ab71604ea101b',1,'task::state'],['../structoslab__minifs__entry.html#abf1cfc2556b59e475fffa3491d57c55a',1,'oslab_minifs_entry::state']]],
+  ['status_16',['status',['../structtask.html#ad7ad2107fb2fca92a7cde361350ca02e',1,'task::status'],['../structoslab__user__result.html#a4380217b39a3c3a8e92148aa6532df9d',1,'oslab_user_result::status']]],
+  ['stdin_5fgeneration_17',['stdin_generation',['../services_8c.html#a43e4f310fe2ab73a43a4daa22888d249',1,'services.c']]],
+  ['stdin_5fowner_18',['stdin_owner',['../services_8c.html#a16c310744f16a5cff9fc22ad6b753784',1,'services.c']]],
+  ['stval_19',['stval',['../structtrap__frame.html#af5a4820418ac3ac04f46de84fb1c685b',1,'trap_frame']]]
+];

@@ -1,0 +1,218 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab4: reference/c-kernel/stages/lab4/src/trap.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab4
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('trap_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">trap.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="trap_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 从 trap.S 进来时，寄存器已经存在栈上。改写帧里的 a0 和 sepc，用户程序就能拿到结果、接着走。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;<a class="code" href="kernel_8h.html">kernel.h</a>&quot;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"></span> </div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment">/** @brief trap.S 提供的硬件入口。按寄存器编号保存现场，调用分派函数，再按帧中指定的位置 sret。 */</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno"><a class="line" href="trap_8c.html#a3ceaebb659ebc1f8113f1bb656e1ff59">    8</a></span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="trap_8c.html#a3ceaebb659ebc1f8113f1bb656e1ff59">oslab_trap_entry</a>(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"></span> </div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment"> * @brief 先处理同步执行的用户程序。其余陷阱只接受时钟中断，其他情况报告后停机。</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment"> * @param frame 汇编保存在内核栈上的现场。处理后汇编从同一份帧中取得返回位置与寄存器。</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="keywordtype">void</span> <a class="code hl_function" href="trap_8c.html#a4ec10212f424426c7fe5516b4b1b0760">oslab_trap_dispatch</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *frame);</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment"></span> </div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment"> * @brief 按十六进制输出完整的 RV64 寄存器值。oslab_printf 的 %x 只能接收 unsigned int。</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment"> * @param value 待打印的 64 位值。固定输出 16 位，保留前导零。</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00020" data-start="{" data-end="}">
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno"><a class="line" href="trap_8c.html#a72e86d1ba592e495b21374a8efad4eb9">   20</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="trap_8c.html#a72e86d1ba592e495b21374a8efad4eb9">print_csr</a>(uint64_t value) {</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    <span class="keywordtype">char</span> text[16];</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    <span class="comment">/* 每次取最低四位填在右侧，最后按长度发送，数组无需为结尾的零留位置。 */</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <span class="keywordflow">for</span> (<span class="keywordtype">unsigned</span> i = 0; i &lt; <span class="keyword">sizeof</span> text; i++) {</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>        text[15 - i] = <span class="stringliteral">&quot;0123456789abcdef&quot;</span>[value &amp; 15];</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>        value &gt;&gt;= 4;</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    }</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>    <a class="code hl_function" href="kernel_8h.html#a50fefe63c76b238eed7dd08eb8374fb6">uart_write</a>(text, <span class="keyword">sizeof</span> text);</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>}</div>
+</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment"></span> </div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"> * @brief 按原始陷阱帧输出特权级、原因、指令地址和附加信息，保留现场供后续处理。</span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment"> * @param frame 尚未改作返回现场的只读陷阱帧。</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00034" data-start="{" data-end="}">
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno"><a class="line" href="kernel_8h.html#add6891a9c8819eb0c2002cc24ee51e53">   34</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="kernel_8h.html#add6891a9c8819eb0c2002cc24ee51e53">trap_report</a>(<span class="keyword">const</span> <span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *frame) {</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="comment">/* 当前一定在 S 态处理陷阱。被打断的特权级要从帧中的 SPP 读取。 */</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;[%s 态陷阱] scause=0x&quot;</span>, frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a9dddeccdfef905b90a281ecbe457aeb1">sstatus</a> &amp; 0x100 ? <span class="stringliteral">&quot;S&quot;</span> : <span class="stringliteral">&quot;U&quot;</span>);</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <a class="code hl_function" href="trap_8c.html#a72e86d1ba592e495b21374a8efad4eb9">print_csr</a>(frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f">scause</a>);</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot; sepc=0x&quot;</span>);</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <a class="code hl_function" href="trap_8c.html#a72e86d1ba592e495b21374a8efad4eb9">print_csr</a>(frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#ac3eaf66b6e51b7439a03c8dd836aacdc">sepc</a>);</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot; stval=0x&quot;</span>);</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <a class="code hl_function" href="trap_8c.html#a72e86d1ba592e495b21374a8efad4eb9">print_csr</a>(frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#af5a4820418ac3ac04f46de84fb1c685b">stval</a>);</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    <a class="code hl_function" href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a>(<span class="charliteral">&#39;\n&#39;</span>);</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>}</div>
+</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"></span> </div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment">/** @brief 把汇编入口写入 stvec，并清空 sscratch 表示当前使用内核栈。进入 U 态前才写入栈顶。 */</span></div>
+<div class="foldopen" id="foldopen00046" data-start="{" data-end="}">
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno"><a class="line" href="kernel_8h.html#a254db4530597d8a54643b41a08bb06df">   46</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="kernel_8h.html#a254db4530597d8a54643b41a08bb06df">trap_install</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="comment">/* 从内核陷入时，入口用零值识别已经可用的内核栈，无须改用用户提供的 sp。 */</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;csrw stvec,%0\ncsrw sscratch,zero&quot;</span> ::<span class="stringliteral">&quot;r&quot;</span>(<a class="code hl_function" href="trap_8c.html#a3ceaebb659ebc1f8113f1bb656e1ff59">oslab_trap_entry</a>) : <span class="stringliteral">&quot;memory&quot;</span>);</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>}</div>
+</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="comment"></span> </div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment"> * @brief 先处理同步执行的用户程序。其余陷阱只接受时钟中断，其他情况报告后停机。</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"> * @param frame 汇编保存在内核栈上的现场。处理后汇编从同一份帧中取得返回位置与寄存器。</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00055" data-start="{" data-end="}">
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno"><a class="line" href="trap_8c.html#a4ec10212f424426c7fe5516b4b1b0760">   55</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="trap_8c.html#a4ec10212f424426c7fe5516b4b1b0760">oslab_trap_dispatch</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *frame) {</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <span class="comment">/* 执行短程序的陷阱先交给 user_entry.c。 */</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="kernel_8h.html#a6a50b20f9855380a2e9dbe715b9ddde3">user_handle_trap</a>(frame))</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="comment">/* 最高位为 1 表示中断，低位的 5 表示 S 态时钟。这里先取消它，保留原 sepc。 */</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordflow">if</span> (frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f">scause</a> == ((UINT64_C(1) &lt;&lt; 63) | 5)) {</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        <span class="keywordflow">if</span> (<a class="code hl_function" href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a>(UINT64_MAX).error)</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>            <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;清除时钟中断失败&quot;</span>);</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    }</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    <a class="code hl_function" href="kernel_8h.html#add6891a9c8819eb0c2002cc24ee51e53">trap_report</a>(frame);</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;无法处理这次陷阱&quot;</span>);</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>}</div>
+</div>
+<div class="ttc" id="aframework_8h_html_a268fc581bb044c44479bb1455f12acd1"><div class="ttname"><a href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_time_set_timer(uint64_t absolute_ticks)</div><div class="ttdoc">设置下一次时钟中断的绝对期限。</div></div>
+<div class="ttc" id="aframework_8h_html_ab5f5ae3d94a86a7e5308ff7a5511931d"><div class="ttname"><a href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a></div><div class="ttdeci">int oslab_printf(const char *format,...)</div><div class="ttdoc">格式化一段文字，逐字节调用 oslab_uart_put()。不追加换行，也不等待排空。</div></div>
+<div class="ttc" id="akernel_8h_html"><div class="ttname"><a href="kernel_8h.html">kernel.h</a></div><div class="ttdoc">内核里的地址、寄存器和陷阱帧。汇编按相同的字节偏移读写这份现场。</div></div>
+<div class="ttc" id="akernel_8h_html_a254db4530597d8a54643b41a08bb06df"><div class="ttname"><a href="kernel_8h.html#a254db4530597d8a54643b41a08bb06df">trap_install</a></div><div class="ttdeci">void trap_install(void)</div><div class="ttdoc">把汇编入口写入 stvec，并清空 sscratch 表示当前使用内核栈。进入 U 态前才写入栈顶。</div><div class="ttdef"><b>定义</b> <a href="#l00046">trap.c:46</a></div></div>
+<div class="ttc" id="akernel_8h_html_a50fefe63c76b238eed7dd08eb8374fb6"><div class="ttname"><a href="kernel_8h.html#a50fefe63c76b238eed7dd08eb8374fb6">uart_write</a></div><div class="ttdeci">void uart_write(const void *bytes, size_t length)</div><div class="ttdoc">按内存顺序把一段字节送到串口。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00012">main.c:12</a></div></div>
+<div class="ttc" id="akernel_8h_html_a6a50b20f9855380a2e9dbe715b9ddde3"><div class="ttname"><a href="kernel_8h.html#a6a50b20f9855380a2e9dbe715b9ddde3">user_handle_trap</a></div><div class="ttdeci">bool user_handle_trap(struct trap_frame *frame)</div><div class="ttdoc">只接手当前同步调用从 U 态带回的陷阱。</div><div class="ttdef"><b>定义</b> <a href="user__entry_8c_source.html#l00111">user_entry.c:111</a></div></div>
+<div class="ttc" id="akernel_8h_html_aa9a07b1bc10b3610250492120ae379bf"><div class="ttname"><a href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a></div><div class="ttdeci">void kernel_fail(const char *message)</div><div class="ttdoc">打印不可恢复的错误并关机。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00060">main.c:60</a></div></div>
+<div class="ttc" id="akernel_8h_html_add6891a9c8819eb0c2002cc24ee51e53"><div class="ttname"><a href="kernel_8h.html#add6891a9c8819eb0c2002cc24ee51e53">trap_report</a></div><div class="ttdeci">void trap_report(const struct trap_frame *frame)</div><div class="ttdoc">按原始陷阱帧输出特权级、原因、指令地址和附加信息，保留现场供后续处理。</div><div class="ttdef"><b>定义</b> <a href="#l00034">trap.c:34</a></div></div>
+<div class="ttc" id="amain_8c_html_ad6c836b229031d662f6afe4f3af7abb0"><div class="ttname"><a href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a></div><div class="ttdeci">void oslab_uart_put(uint8_t byte)</div><div class="ttdoc">轮询发送保持寄存器，有位置后放入一个字节。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00022">main.c:22</a></div></div>
+<div class="ttc" id="astructtrap__frame_html"><div class="ttname"><a href="structtrap__frame.html">trap_frame</a></div><div class="ttdoc">trap.S 在内核栈上留出 304 字节。系统调用的 a0、a7 分别在偏移 80、136。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00034">kernel.h:34</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_a920c72295e016e38c6d75d0fd8a3d43f"><div class="ttname"><a href="structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f">trap_frame::scause</a></div><div class="ttdeci">uint64_t scause</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00038">kernel.h:38</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_a9dddeccdfef905b90a281ecbe457aeb1"><div class="ttname"><a href="structtrap__frame.html#a9dddeccdfef905b90a281ecbe457aeb1">trap_frame::sstatus</a></div><div class="ttdeci">uint64_t sstatus</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00036">kernel.h:36</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_ac3eaf66b6e51b7439a03c8dd836aacdc"><div class="ttname"><a href="structtrap__frame.html#ac3eaf66b6e51b7439a03c8dd836aacdc">trap_frame::sepc</a></div><div class="ttdeci">uint64_t sepc</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00037">kernel.h:37</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_af5a4820418ac3ac04f46de84fb1c685b"><div class="ttname"><a href="structtrap__frame.html#af5a4820418ac3ac04f46de84fb1c685b">trap_frame::stval</a></div><div class="ttdeci">uint64_t stval</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00039">kernel.h:39</a></div></div>
+<div class="ttc" id="atrap_8c_html_a3ceaebb659ebc1f8113f1bb656e1ff59"><div class="ttname"><a href="trap_8c.html#a3ceaebb659ebc1f8113f1bb656e1ff59">oslab_trap_entry</a></div><div class="ttdeci">void oslab_trap_entry(void)</div><div class="ttdoc">trap.S 提供的硬件入口。按寄存器编号保存现场，调用分派函数，再按帧中指定的位置 sret。</div></div>
+<div class="ttc" id="atrap_8c_html_a4ec10212f424426c7fe5516b4b1b0760"><div class="ttname"><a href="trap_8c.html#a4ec10212f424426c7fe5516b4b1b0760">oslab_trap_dispatch</a></div><div class="ttdeci">void oslab_trap_dispatch(struct trap_frame *frame)</div><div class="ttdoc">先处理同步执行的用户程序。其余陷阱只接受时钟中断，其他情况报告后停机。</div><div class="ttdef"><b>定义</b> <a href="#l00055">trap.c:55</a></div></div>
+<div class="ttc" id="atrap_8c_html_a72e86d1ba592e495b21374a8efad4eb9"><div class="ttname"><a href="trap_8c.html#a72e86d1ba592e495b21374a8efad4eb9">print_csr</a></div><div class="ttdeci">static void print_csr(uint64_t value)</div><div class="ttdoc">按十六进制输出完整的 RV64 寄存器值。oslab_printf 的 x 只能接收 unsigned int。</div><div class="ttdef"><b>定义</b> <a href="#l00020">trap.c:20</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_325662c4ab68414f7736e4d9b88cc61a.html">lab4</a></li><li class="navelem"><a href="dir_97dc8545875e14bee8ad1046dbc193f3.html">src</a></li><li class="navelem"><a href="trap_8c.html">trap.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,1318 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/input/src/virtio_input.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('virtio__input_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">virtio_input.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>Virtio-MMIO 输入设备的队列配置、事件读取与关闭。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="virtio__input_8h_source.html">oslab/virtio_input.h</a>&quot;</code><br />
+<code>#include &lt;stddef.h&gt;</code><br />
+</div>
+<p><a href="virtio__input_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:vinput_5Fdesc" id="r_vinput_5Fdesc"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvinput__desc.html">vinput_desc</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">split virtqueue 的 16 字节 DMA 缓冲描述符。  <a href="structvinput__desc.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:vinput_5Fused_5Felem" id="r_vinput_5Fused_5Felem"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvinput__used__elem.html">vinput_used_elem</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">已用环的 8 字节条目，包含描述符编号和设备写入字节数。  <a href="structvinput__used__elem.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:oslab_5Fvinput_5Fqueue" id="r_oslab_5Fvinput_5Fqueue"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__vinput__queue.html">oslab_vinput_queue</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">在 CPU 中保存一张队列页的各段指针和本地消费进度。  <a href="structoslab__vinput__queue.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:ab6a7f74fb5e1c638c0f77fad6cc80896" id="r_ab6a7f74fb5e1c638c0f77fad6cc80896"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab6a7f74fb5e1c638c0f77fad6cc80896">REG_MAGIC</a>&#160;&#160;&#160;0x000u</td></tr>
+<tr class="memdesc:ab6a7f74fb5e1c638c0f77fad6cc80896"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于读 MMIO 魔数字段。  <br /></td></tr>
+<tr class="memitem:aa7075c0ae73420685bb4278ee580f3fa" id="r_aa7075c0ae73420685bb4278ee580f3fa"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa7075c0ae73420685bb4278ee580f3fa">REG_VERSION</a>&#160;&#160;&#160;0x004u</td></tr>
+<tr class="memdesc:aa7075c0ae73420685bb4278ee580f3fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于读取 MMIO 传输版本。  <br /></td></tr>
+<tr class="memitem:a7536bef148067419de8358bcd473349a" id="r_a7536bef148067419de8358bcd473349a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a7536bef148067419de8358bcd473349a">REG_DEVICE_ID</a>&#160;&#160;&#160;0x008u</td></tr>
+<tr class="memdesc:a7536bef148067419de8358bcd473349a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于读取 Virtio 设备类型。  <br /></td></tr>
+<tr class="memitem:a4dc10a2247486339191d919d907b4321" id="r_a4dc10a2247486339191d919d907b4321"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a4dc10a2247486339191d919d907b4321">REG_DEVICE_FEATURES</a>&#160;&#160;&#160;0x010u</td></tr>
+<tr class="memdesc:a4dc10a2247486339191d919d907b4321"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于读取所选的设备特性字。  <br /></td></tr>
+<tr class="memitem:a14c804bb8aebca5826aec6687e87e5d8" id="r_a14c804bb8aebca5826aec6687e87e5d8"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a14c804bb8aebca5826aec6687e87e5d8">REG_DEVICE_FEATURES_SEL</a>&#160;&#160;&#160;0x014u</td></tr>
+<tr class="memdesc:a14c804bb8aebca5826aec6687e87e5d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于选择读取哪一个 32 位设备特性字。  <br /></td></tr>
+<tr class="memitem:ac8ce7399747cfafd70dded7a8de7feb4" id="r_ac8ce7399747cfafd70dded7a8de7feb4"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac8ce7399747cfafd70dded7a8de7feb4">REG_DRIVER_FEATURES</a>&#160;&#160;&#160;0x020u</td></tr>
+<tr class="memdesc:ac8ce7399747cfafd70dded7a8de7feb4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于写入所选驱动特性字。  <br /></td></tr>
+<tr class="memitem:a11fbe488cf166626d6649d1891e4a0be" id="r_a11fbe488cf166626d6649d1891e4a0be"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a11fbe488cf166626d6649d1891e4a0be">REG_DRIVER_FEATURES_SEL</a>&#160;&#160;&#160;0x024u</td></tr>
+<tr class="memdesc:a11fbe488cf166626d6649d1891e4a0be"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于选择写入哪一个 32 位驱动特性字。  <br /></td></tr>
+<tr class="memitem:a616e6d7817a6c5028a155bf35d4ce590" id="r_a616e6d7817a6c5028a155bf35d4ce590"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a616e6d7817a6c5028a155bf35d4ce590">REG_QUEUE_SEL</a>&#160;&#160;&#160;0x030u</td></tr>
+<tr class="memdesc:a616e6d7817a6c5028a155bf35d4ce590"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于选择要配置或查询的队列。  <br /></td></tr>
+<tr class="memitem:af474a01ab81790c513e94011f5be3fed" id="r_af474a01ab81790c513e94011f5be3fed"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af474a01ab81790c513e94011f5be3fed">REG_QUEUE_NUM_MAX</a>&#160;&#160;&#160;0x034u</td></tr>
+<tr class="memdesc:af474a01ab81790c513e94011f5be3fed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于读取所选队列支持的最大槽数。  <br /></td></tr>
+<tr class="memitem:a7d0f0d0eacb4b9458bbef0af1854263a" id="r_a7d0f0d0eacb4b9458bbef0af1854263a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a7d0f0d0eacb4b9458bbef0af1854263a">REG_QUEUE_NUM</a>&#160;&#160;&#160;0x038u</td></tr>
+<tr class="memdesc:a7d0f0d0eacb4b9458bbef0af1854263a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于设置实际使用的槽数。  <br /></td></tr>
+<tr class="memitem:aeb78d3ff403dc4f21fcfad979ea64832" id="r_aeb78d3ff403dc4f21fcfad979ea64832"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aeb78d3ff403dc4f21fcfad979ea64832">REG_QUEUE_READY</a>&#160;&#160;&#160;0x044u</td></tr>
+<tr class="memdesc:aeb78d3ff403dc4f21fcfad979ea64832"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于发布或检查所选队列的就绪状态。  <br /></td></tr>
+<tr class="memitem:ab4fb7a8848ea08ccd6d31075281e4118" id="r_ab4fb7a8848ea08ccd6d31075281e4118"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab4fb7a8848ea08ccd6d31075281e4118">REG_QUEUE_NOTIFY</a>&#160;&#160;&#160;0x050u</td></tr>
+<tr class="memdesc:ab4fb7a8848ea08ccd6d31075281e4118"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于向指定队列发送通知。  <br /></td></tr>
+<tr class="memitem:a2306dddc82e5e58f23bd44c1086a5b6f" id="r_a2306dddc82e5e58f23bd44c1086a5b6f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a2306dddc82e5e58f23bd44c1086a5b6f">REG_STATUS</a>&#160;&#160;&#160;0x070u</td></tr>
+<tr class="memdesc:a2306dddc82e5e58f23bd44c1086a5b6f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于读写设备协商及复位状态。  <br /></td></tr>
+<tr class="memitem:a201db23d4235139a1fe354a79123c3d7" id="r_a201db23d4235139a1fe354a79123c3d7"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a201db23d4235139a1fe354a79123c3d7">REG_QUEUE_DESC_LOW</a>&#160;&#160;&#160;0x080u</td></tr>
+<tr class="memdesc:a201db23d4235139a1fe354a79123c3d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于描述符表的设备物理地址低 32 位。  <br /></td></tr>
+<tr class="memitem:a95e6b8a031aa7c386145d84551e2fa12" id="r_a95e6b8a031aa7c386145d84551e2fa12"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a95e6b8a031aa7c386145d84551e2fa12">REG_QUEUE_DESC_HIGH</a>&#160;&#160;&#160;0x084u</td></tr>
+<tr class="memdesc:a95e6b8a031aa7c386145d84551e2fa12"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于描述符表的设备物理地址高 32 位。  <br /></td></tr>
+<tr class="memitem:a55b84af7d9ce27855f7170d7c1f92036" id="r_a55b84af7d9ce27855f7170d7c1f92036"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a55b84af7d9ce27855f7170d7c1f92036">REG_QUEUE_AVAIL_LOW</a>&#160;&#160;&#160;0x090u</td></tr>
+<tr class="memdesc:a55b84af7d9ce27855f7170d7c1f92036"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于可用环的设备物理地址低 32 位。  <br /></td></tr>
+<tr class="memitem:ae2d60cc003aa4fa342a023a745c0932c" id="r_ae2d60cc003aa4fa342a023a745c0932c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ae2d60cc003aa4fa342a023a745c0932c">REG_QUEUE_AVAIL_HIGH</a>&#160;&#160;&#160;0x094u</td></tr>
+<tr class="memdesc:ae2d60cc003aa4fa342a023a745c0932c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于可用环的设备物理地址高 32 位。  <br /></td></tr>
+<tr class="memitem:a60ce14440afcdb0501a71a8942d791ee" id="r_a60ce14440afcdb0501a71a8942d791ee"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a60ce14440afcdb0501a71a8942d791ee">REG_QUEUE_USED_LOW</a>&#160;&#160;&#160;0x0a0u</td></tr>
+<tr class="memdesc:a60ce14440afcdb0501a71a8942d791ee"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于已用环的设备物理地址低 32 位。  <br /></td></tr>
+<tr class="memitem:a6680aade1cccffe9b875ed7ff3c28e83" id="r_a6680aade1cccffe9b875ed7ff3c28e83"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a6680aade1cccffe9b875ed7ff3c28e83">REG_QUEUE_USED_HIGH</a>&#160;&#160;&#160;0x0a4u</td></tr>
+<tr class="memdesc:a6680aade1cccffe9b875ed7ff3c28e83"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于已用环的设备物理地址高 32 位。  <br /></td></tr>
+<tr class="memitem:a679325263fb326462f7410d3292171be" id="r_a679325263fb326462f7410d3292171be"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a679325263fb326462f7410d3292171be">REG_CONFIG</a>&#160;&#160;&#160;0x100u</td></tr>
+<tr class="memdesc:a679325263fb326462f7410d3292171be"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio-MMIO v2 规定的字节偏移，用于输入设备专用配置窗口的起点。  <br /></td></tr>
+<tr class="memitem:a5ea8ce30c6c1b38766f0329c79e92128" id="r_a5ea8ce30c6c1b38766f0329c79e92128"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a5ea8ce30c6c1b38766f0329c79e92128">STATUS_ACKNOWLEDGE</a>&#160;&#160;&#160;1u</td></tr>
+<tr class="memdesc:a5ea8ce30c6c1b38766f0329c79e92128"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio 状态寄存器的第 0 位表明驱动识别了设备。  <br /></td></tr>
+<tr class="memitem:ac24b6296b35eb4821de0bbadc1c86167" id="r_ac24b6296b35eb4821de0bbadc1c86167"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac24b6296b35eb4821de0bbadc1c86167">STATUS_DRIVER</a>&#160;&#160;&#160;2u</td></tr>
+<tr class="memdesc:ac24b6296b35eb4821de0bbadc1c86167"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio 状态寄存器的第 1 位表示驱动可以处理此类设备。  <br /></td></tr>
+<tr class="memitem:ac3bbde2aa81f56a281509b5dab74adcf" id="r_ac3bbde2aa81f56a281509b5dab74adcf"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac3bbde2aa81f56a281509b5dab74adcf">STATUS_DRIVER_OK</a>&#160;&#160;&#160;4u</td></tr>
+<tr class="memdesc:ac3bbde2aa81f56a281509b5dab74adcf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio 状态寄存器的第 2 位表示队列准备完毕，驱动可工作。  <br /></td></tr>
+<tr class="memitem:ab806603463fe5242f24146e185e740b6" id="r_ab806603463fe5242f24146e185e740b6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab806603463fe5242f24146e185e740b6">STATUS_FEATURES_OK</a>&#160;&#160;&#160;8u</td></tr>
+<tr class="memdesc:ab806603463fe5242f24146e185e740b6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio 状态寄存器的第 3 位用于确认双方接受所选特性。  <br /></td></tr>
+<tr class="memitem:a8ab4e1fc45b61b01f90891bbc6148eeb" id="r_a8ab4e1fc45b61b01f90891bbc6148eeb"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a8ab4e1fc45b61b01f90891bbc6148eeb">STATUS_FAILED</a>&#160;&#160;&#160;128u</td></tr>
+<tr class="memdesc:a8ab4e1fc45b61b01f90891bbc6148eeb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio 状态寄存器的第 7 位表示驱动初始化失败。  <br /></td></tr>
+<tr class="memitem:a5337f575f67e918ac0bf3feaa22ed071" id="r_a5337f575f67e918ac0bf3feaa22ed071"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a5337f575f67e918ac0bf3feaa22ed071">QUEUE_EVENT</a>&#160;&#160;&#160;0u</td></tr>
+<tr class="memdesc:a5337f575f67e918ac0bf3feaa22ed071"><td class="mdescLeft">&#160;</td><td class="mdescRight">输入设备协议规定队列 0 提供接收事件的缓冲。  <br /></td></tr>
+<tr class="memitem:a053628e0182198d81c24f907ea48c962" id="r_a053628e0182198d81c24f907ea48c962"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a053628e0182198d81c24f907ea48c962">QUEUE_STATUS</a>&#160;&#160;&#160;1u</td></tr>
+<tr class="memdesc:a053628e0182198d81c24f907ea48c962"><td class="mdescLeft">&#160;</td><td class="mdescRight">协议规定队列 1 用于向设备发送状态，本驱动仅配置该队列。  <br /></td></tr>
+<tr class="memitem:a9a8d681bee8d0d3c318aa6c59de38048" id="r_a9a8d681bee8d0d3c318aa6c59de38048"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a9a8d681bee8d0d3c318aa6c59de38048">QUEUE_LIMIT</a>&#160;&#160;&#160;64u</td></tr>
+<tr class="memdesc:a9a8d681bee8d0d3c318aa6c59de38048"><td class="mdescLeft">&#160;</td><td class="mdescRight">本驱动上限选 64 个事件槽，使整套环与事件缓冲可装入一页。  <br /></td></tr>
+<tr class="memitem:afdc9d3040d091bc95efa994d9886c1f4" id="r_afdc9d3040d091bc95efa994d9886c1f4"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#afdc9d3040d091bc95efa994d9886c1f4">EVENT_BYTES</a>&#160;&#160;&#160;8u</td></tr>
+<tr class="memdesc:afdc9d3040d091bc95efa994d9886c1f4"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备事件为 2 字节类型、2 字节码及 4 字节值，共 8 字节。  <br /></td></tr>
+<tr class="memitem:afbe57fbe2ddd79b491a39455669ca152" id="r_afbe57fbe2ddd79b491a39455669ca152"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#afbe57fbe2ddd79b491a39455669ca152">DESC_F_WRITE</a>&#160;&#160;&#160;2u</td></tr>
+<tr class="memdesc:afbe57fbe2ddd79b491a39455669ca152"><td class="mdescLeft">&#160;</td><td class="mdescRight">描述符第 1 位为 WRITE，设备可填写输入事件。  <br /></td></tr>
+<tr class="memitem:abd75cca73b36693441225591f9c64a63" id="r_abd75cca73b36693441225591f9c64a63"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#abd75cca73b36693441225591f9c64a63">POLL_LIMIT</a>&#160;&#160;&#160;2000000u</td></tr>
+<tr class="memdesc:abd75cca73b36693441225591f9c64a63"><td class="mdescLeft">&#160;</td><td class="mdescRight">实现选用的复位轮询次数上限，不代表固定的真实时间。  <br /></td></tr>
+<tr class="memitem:ad44292a57b4739e64b3ba586412ba880" id="r_ad44292a57b4739e64b3ba586412ba880"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ad44292a57b4739e64b3ba586412ba880">EV_SYN</a>&#160;&#160;&#160;0u</td></tr>
+<tr class="memdesc:ad44292a57b4739e64b3ba586412ba880"><td class="mdescLeft">&#160;</td><td class="mdescRight">输入协议同步事件类型值为零，用于标明更新边界等。  <br /></td></tr>
+<tr class="memitem:aa9584901daa5b7200abdacdfe218d5a4" id="r_aa9584901daa5b7200abdacdfe218d5a4"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa9584901daa5b7200abdacdfe218d5a4">EV_KEY</a>&#160;&#160;&#160;1u</td></tr>
+<tr class="memdesc:aa9584901daa5b7200abdacdfe218d5a4"><td class="mdescLeft">&#160;</td><td class="mdescRight">输入协议按键事件类型编号为 1。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a81e95343cab241ece4e516d024a517f1" id="r_a81e95343cab241ece4e516d024a517f1"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#a81e95343cab241ece4e516d024a517f1">zero_bytes</a> (volatile uint8_t *bytes, size_t count)</td></tr>
+<tr class="memdesc:a81e95343cab241ece4e516d024a517f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">按字节清零驱动状态或队列内存，使用 volatile 保留每次写入。  <br /></td></tr>
+<tr class="memitem:a2e09625e200e30dafcb85771b821a355" id="r_a2e09625e200e30dafcb85771b821a355"><td class="memItemLeft">static size_t&#160;</td><td class="memItemRight"><a class="el" href="#a2e09625e200e30dafcb85771b821a355">align_up</a> (size_t value, size_t alignment)</td></tr>
+<tr class="memdesc:a2e09625e200e30dafcb85771b821a355"><td class="mdescLeft">&#160;</td><td class="mdescRight">在单页队列布局内，将字节位置向上对齐。  <br /></td></tr>
+<tr class="memitem:acff352c91c92efead51a940e77323bf8" id="r_acff352c91c92efead51a940e77323bf8"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#acff352c91c92efead51a940e77323bf8">get_queue_size</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input, uint32_t index, uint16_t *out_size)</td></tr>
+<tr class="memdesc:acff352c91c92efead51a940e77323bf8"><td class="mdescLeft">&#160;</td><td class="mdescRight">选择协议队列，求出设备和驱动都能容纳的最大二次幂槽数。  <br /></td></tr>
+<tr class="memitem:a4bac5bed21570c78f10e12570036ac8e" id="r_a4bac5bed21570c78f10e12570036ac8e"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a4bac5bed21570c78f10e12570036ac8e">configure_queue</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input, uint32_t index, struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *lease, struct <a class="el" href="structoslab__vinput__queue.html">oslab_vinput_queue</a> *queue, uint16_t size, bool event_queue)</td></tr>
+<tr class="memdesc:a4bac5bed21570c78f10e12570036ac8e"><td class="mdescLeft">&#160;</td><td class="mdescRight">在一份 DMA 租约中构造分离环，写入设备寄存器并检查队列就绪状态。  <br /></td></tr>
+<tr class="memitem:ae406a35a3fb6bcb56823486498e472c5" id="r_ae406a35a3fb6bcb56823486498e472c5"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#ae406a35a3fb6bcb56823486498e472c5">input_window</a> (volatile uint32_t *registers)</td></tr>
+<tr class="memdesc:ae406a35a3fb6bcb56823486498e472c5"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询输入配置前先识别设备，避免把其他设备的配置区当作键盘。  <br /></td></tr>
+<tr class="memitem:a8cc278b9019f2c1e53104e45d3a076e1" id="r_a8cc278b9019f2c1e53104e45d3a076e1"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a8cc278b9019f2c1e53104e45d3a076e1">config_query</a> (volatile uint32_t *registers, uint8_t event_type, uint8_t *bitmap, size_t capacity, size_t *out_size)</td></tr>
+<tr class="memdesc:a8cc278b9019f2c1e53104e45d3a076e1"><td class="mdescLeft">&#160;</td><td class="mdescRight">在独占的输入配置窗口中选择一种事件类型，并读回设备的能力位图。  <br /></td></tr>
+<tr class="memitem:ae9204575b42e7331ba5aaa47d24c2f69" id="r_ae9204575b42e7331ba5aaa47d24c2f69"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae9204575b42e7331ba5aaa47d24c2f69">oslab_vinput_has_key</a> (volatile uint32_t *registers, uint16_t code)</td></tr>
+<tr class="memdesc:ae9204575b42e7331ba5aaa47d24c2f69"><td class="mdescLeft">&#160;</td><td class="mdescRight">根据 EV_KEY 能力位图判断设备是否支持指定的物理按键，不启动队列。  <br /></td></tr>
+<tr class="memitem:abd4cb090b7f679f480649b970f7fbf0d" id="r_abd4cb090b7f679f480649b970f7fbf0d"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#abd4cb090b7f679f480649b970f7fbf0d">oslab_vinput_init</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input, volatile uint32_t *registers, const struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a> *dma, void *context)</td></tr>
+<tr class="memdesc:abd4cb090b7f679f480649b970f7fbf0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">复位设备、协商传输特性、配置两条队列并通知设备接收事件。  <br /></td></tr>
+<tr class="memitem:a595047a64f277c8922ef39ea5bf2013c" id="r_a595047a64f277c8922ef39ea5bf2013c"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a595047a64f277c8922ef39ea5bf2013c">oslab_vinput_next</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input, struct <a class="el" href="structoslab__vinput__event.html">oslab_vinput_event</a> *out_event)</td></tr>
+<tr class="memdesc:a595047a64f277c8922ef39ea5bf2013c"><td class="mdescLeft">&#160;</td><td class="mdescRight">非阻塞地解码一条已完成的原始事件，再把原描述符交回设备复用，无需每次分配内存。  <br /></td></tr>
+<tr class="memitem:a636e03e2b3ea7d084e8219da5bec6de8" id="r_a636e03e2b3ea7d084e8219da5bec6de8"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a636e03e2b3ea7d084e8219da5bec6de8">return_queue</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input, unsigned index, struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *lease)</td></tr>
+<tr class="memdesc:a636e03e2b3ea7d084e8219da5bec6de8"><td class="mdescLeft">&#160;</td><td class="mdescRight">在已确认设备复位后归还一条队列。允许只分配未固定，或上次归还未完成。  <br /></td></tr>
+<tr class="memitem:a19f29211824e0f85668ba6bd5f39ee15" id="r_a19f29211824e0f85668ba6bd5f39ee15"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a19f29211824e0f85668ba6bd5f39ee15">oslab_vinput_shutdown</a> (struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *input)</td></tr>
+<tr class="memdesc:a19f29211824e0f85668ba6bd5f39ee15"><td class="mdescLeft">&#160;</td><td class="mdescRight">停止消费并复位设备，确认两条队列都不再工作后才回收内存。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>Virtio-MMIO 输入设备的队列配置、事件读取与关闭。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="afbe57fbe2ddd79b491a39455669ca152" name="afbe57fbe2ddd79b491a39455669ca152"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afbe57fbe2ddd79b491a39455669ca152">&#9670;&#160;</a></span>DESC_F_WRITE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define DESC_F_WRITE&#160;&#160;&#160;2u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>描述符第 1 位为 WRITE，设备可填写输入事件。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00073">73</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa9584901daa5b7200abdacdfe218d5a4" name="aa9584901daa5b7200abdacdfe218d5a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa9584901daa5b7200abdacdfe218d5a4">&#9670;&#160;</a></span>EV_KEY</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define EV_KEY&#160;&#160;&#160;1u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>输入协议按键事件类型编号为 1。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00079">79</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad44292a57b4739e64b3ba586412ba880" name="ad44292a57b4739e64b3ba586412ba880"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad44292a57b4739e64b3ba586412ba880">&#9670;&#160;</a></span>EV_SYN</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define EV_SYN&#160;&#160;&#160;0u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>输入协议同步事件类型值为零，用于标明更新边界等。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00077">77</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afdc9d3040d091bc95efa994d9886c1f4" name="afdc9d3040d091bc95efa994d9886c1f4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afdc9d3040d091bc95efa994d9886c1f4">&#9670;&#160;</a></span>EVENT_BYTES</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define EVENT_BYTES&#160;&#160;&#160;8u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>设备事件为 2 字节类型、2 字节码及 4 字节值，共 8 字节。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00071">71</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abd75cca73b36693441225591f9c64a63" name="abd75cca73b36693441225591f9c64a63"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abd75cca73b36693441225591f9c64a63">&#9670;&#160;</a></span>POLL_LIMIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define POLL_LIMIT&#160;&#160;&#160;2000000u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>实现选用的复位轮询次数上限，不代表固定的真实时间。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00075">75</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5337f575f67e918ac0bf3feaa22ed071" name="a5337f575f67e918ac0bf3feaa22ed071"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5337f575f67e918ac0bf3feaa22ed071">&#9670;&#160;</a></span>QUEUE_EVENT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define QUEUE_EVENT&#160;&#160;&#160;0u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>输入设备协议规定队列 0 提供接收事件的缓冲。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00065">65</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9a8d681bee8d0d3c318aa6c59de38048" name="a9a8d681bee8d0d3c318aa6c59de38048"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9a8d681bee8d0d3c318aa6c59de38048">&#9670;&#160;</a></span>QUEUE_LIMIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define QUEUE_LIMIT&#160;&#160;&#160;64u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>本驱动上限选 64 个事件槽，使整套环与事件缓冲可装入一页。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00069">69</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a053628e0182198d81c24f907ea48c962" name="a053628e0182198d81c24f907ea48c962"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a053628e0182198d81c24f907ea48c962">&#9670;&#160;</a></span>QUEUE_STATUS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define QUEUE_STATUS&#160;&#160;&#160;1u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>协议规定队列 1 用于向设备发送状态，本驱动仅配置该队列。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00067">67</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a679325263fb326462f7410d3292171be" name="a679325263fb326462f7410d3292171be"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a679325263fb326462f7410d3292171be">&#9670;&#160;</a></span>REG_CONFIG</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_CONFIG&#160;&#160;&#160;0x100u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于输入设备专用配置窗口的起点。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00052">52</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4dc10a2247486339191d919d907b4321" name="a4dc10a2247486339191d919d907b4321"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4dc10a2247486339191d919d907b4321">&#9670;&#160;</a></span>REG_DEVICE_FEATURES</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_DEVICE_FEATURES&#160;&#160;&#160;0x010u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于读取所选的设备特性字。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00020">20</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a14c804bb8aebca5826aec6687e87e5d8" name="a14c804bb8aebca5826aec6687e87e5d8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a14c804bb8aebca5826aec6687e87e5d8">&#9670;&#160;</a></span>REG_DEVICE_FEATURES_SEL</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_DEVICE_FEATURES_SEL&#160;&#160;&#160;0x014u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于选择读取哪一个 32 位设备特性字。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00022">22</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7536bef148067419de8358bcd473349a" name="a7536bef148067419de8358bcd473349a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7536bef148067419de8358bcd473349a">&#9670;&#160;</a></span>REG_DEVICE_ID</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_DEVICE_ID&#160;&#160;&#160;0x008u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于读取 Virtio 设备类型。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00018">18</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac8ce7399747cfafd70dded7a8de7feb4" name="ac8ce7399747cfafd70dded7a8de7feb4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8ce7399747cfafd70dded7a8de7feb4">&#9670;&#160;</a></span>REG_DRIVER_FEATURES</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_DRIVER_FEATURES&#160;&#160;&#160;0x020u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于写入所选驱动特性字。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00024">24</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a11fbe488cf166626d6649d1891e4a0be" name="a11fbe488cf166626d6649d1891e4a0be"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a11fbe488cf166626d6649d1891e4a0be">&#9670;&#160;</a></span>REG_DRIVER_FEATURES_SEL</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_DRIVER_FEATURES_SEL&#160;&#160;&#160;0x024u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于选择写入哪一个 32 位驱动特性字。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00026">26</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab6a7f74fb5e1c638c0f77fad6cc80896" name="ab6a7f74fb5e1c638c0f77fad6cc80896"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab6a7f74fb5e1c638c0f77fad6cc80896">&#9670;&#160;</a></span>REG_MAGIC</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_MAGIC&#160;&#160;&#160;0x000u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于读 MMIO 魔数字段。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00014">14</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae2d60cc003aa4fa342a023a745c0932c" name="ae2d60cc003aa4fa342a023a745c0932c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae2d60cc003aa4fa342a023a745c0932c">&#9670;&#160;</a></span>REG_QUEUE_AVAIL_HIGH</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_AVAIL_HIGH&#160;&#160;&#160;0x094u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于可用环的设备物理地址高 32 位。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00046">46</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a55b84af7d9ce27855f7170d7c1f92036" name="a55b84af7d9ce27855f7170d7c1f92036"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a55b84af7d9ce27855f7170d7c1f92036">&#9670;&#160;</a></span>REG_QUEUE_AVAIL_LOW</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_AVAIL_LOW&#160;&#160;&#160;0x090u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于可用环的设备物理地址低 32 位。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00044">44</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a95e6b8a031aa7c386145d84551e2fa12" name="a95e6b8a031aa7c386145d84551e2fa12"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a95e6b8a031aa7c386145d84551e2fa12">&#9670;&#160;</a></span>REG_QUEUE_DESC_HIGH</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_DESC_HIGH&#160;&#160;&#160;0x084u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于描述符表的设备物理地址高 32 位。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00042">42</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a201db23d4235139a1fe354a79123c3d7" name="a201db23d4235139a1fe354a79123c3d7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a201db23d4235139a1fe354a79123c3d7">&#9670;&#160;</a></span>REG_QUEUE_DESC_LOW</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_DESC_LOW&#160;&#160;&#160;0x080u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于描述符表的设备物理地址低 32 位。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00040">40</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab4fb7a8848ea08ccd6d31075281e4118" name="ab4fb7a8848ea08ccd6d31075281e4118"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab4fb7a8848ea08ccd6d31075281e4118">&#9670;&#160;</a></span>REG_QUEUE_NOTIFY</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_NOTIFY&#160;&#160;&#160;0x050u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于向指定队列发送通知。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00036">36</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7d0f0d0eacb4b9458bbef0af1854263a" name="a7d0f0d0eacb4b9458bbef0af1854263a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7d0f0d0eacb4b9458bbef0af1854263a">&#9670;&#160;</a></span>REG_QUEUE_NUM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_NUM&#160;&#160;&#160;0x038u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于设置实际使用的槽数。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00032">32</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af474a01ab81790c513e94011f5be3fed" name="af474a01ab81790c513e94011f5be3fed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af474a01ab81790c513e94011f5be3fed">&#9670;&#160;</a></span>REG_QUEUE_NUM_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_NUM_MAX&#160;&#160;&#160;0x034u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于读取所选队列支持的最大槽数。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00030">30</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aeb78d3ff403dc4f21fcfad979ea64832" name="aeb78d3ff403dc4f21fcfad979ea64832"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb78d3ff403dc4f21fcfad979ea64832">&#9670;&#160;</a></span>REG_QUEUE_READY</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_READY&#160;&#160;&#160;0x044u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于发布或检查所选队列的就绪状态。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00034">34</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a616e6d7817a6c5028a155bf35d4ce590" name="a616e6d7817a6c5028a155bf35d4ce590"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a616e6d7817a6c5028a155bf35d4ce590">&#9670;&#160;</a></span>REG_QUEUE_SEL</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_SEL&#160;&#160;&#160;0x030u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于选择要配置或查询的队列。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00028">28</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6680aade1cccffe9b875ed7ff3c28e83" name="a6680aade1cccffe9b875ed7ff3c28e83"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6680aade1cccffe9b875ed7ff3c28e83">&#9670;&#160;</a></span>REG_QUEUE_USED_HIGH</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_USED_HIGH&#160;&#160;&#160;0x0a4u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于已用环的设备物理地址高 32 位。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00050">50</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a60ce14440afcdb0501a71a8942d791ee" name="a60ce14440afcdb0501a71a8942d791ee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a60ce14440afcdb0501a71a8942d791ee">&#9670;&#160;</a></span>REG_QUEUE_USED_LOW</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_QUEUE_USED_LOW&#160;&#160;&#160;0x0a0u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于已用环的设备物理地址低 32 位。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00048">48</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2306dddc82e5e58f23bd44c1086a5b6f" name="a2306dddc82e5e58f23bd44c1086a5b6f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2306dddc82e5e58f23bd44c1086a5b6f">&#9670;&#160;</a></span>REG_STATUS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_STATUS&#160;&#160;&#160;0x070u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于读写设备协商及复位状态。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00038">38</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa7075c0ae73420685bb4278ee580f3fa" name="aa7075c0ae73420685bb4278ee580f3fa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa7075c0ae73420685bb4278ee580f3fa">&#9670;&#160;</a></span>REG_VERSION</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define REG_VERSION&#160;&#160;&#160;0x004u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio-MMIO v2 规定的字节偏移，用于读取 MMIO 传输版本。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5ea8ce30c6c1b38766f0329c79e92128" name="a5ea8ce30c6c1b38766f0329c79e92128"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ea8ce30c6c1b38766f0329c79e92128">&#9670;&#160;</a></span>STATUS_ACKNOWLEDGE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define STATUS_ACKNOWLEDGE&#160;&#160;&#160;1u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio 状态寄存器的第 0 位表明驱动识别了设备。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00055">55</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac24b6296b35eb4821de0bbadc1c86167" name="ac24b6296b35eb4821de0bbadc1c86167"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac24b6296b35eb4821de0bbadc1c86167">&#9670;&#160;</a></span>STATUS_DRIVER</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define STATUS_DRIVER&#160;&#160;&#160;2u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio 状态寄存器的第 1 位表示驱动可以处理此类设备。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00057">57</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac3bbde2aa81f56a281509b5dab74adcf" name="ac3bbde2aa81f56a281509b5dab74adcf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac3bbde2aa81f56a281509b5dab74adcf">&#9670;&#160;</a></span>STATUS_DRIVER_OK</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define STATUS_DRIVER_OK&#160;&#160;&#160;4u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio 状态寄存器的第 2 位表示队列准备完毕，驱动可工作。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00059">59</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8ab4e1fc45b61b01f90891bbc6148eeb" name="a8ab4e1fc45b61b01f90891bbc6148eeb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8ab4e1fc45b61b01f90891bbc6148eeb">&#9670;&#160;</a></span>STATUS_FAILED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define STATUS_FAILED&#160;&#160;&#160;128u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio 状态寄存器的第 7 位表示驱动初始化失败。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00063">63</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab806603463fe5242f24146e185e740b6" name="ab806603463fe5242f24146e185e740b6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab806603463fe5242f24146e185e740b6">&#9670;&#160;</a></span>STATUS_FEATURES_OK</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define STATUS_FEATURES_OK&#160;&#160;&#160;8u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio 状态寄存器的第 3 位用于确认双方接受所选特性。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00061">61</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a2e09625e200e30dafcb85771b821a355" name="a2e09625e200e30dafcb85771b821a355"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2e09625e200e30dafcb85771b821a355">&#9670;&#160;</a></span>align_up()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t align_up </td>
+          <td>(</td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>alignment</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>在单页队列布局内，将字节位置向上对齐。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">value</td><td>待对齐的页内字节偏移。 </td></tr>
+    <tr><td class="paramname">alignment</td><td>按字节计的对齐粒度，须为正的二次幂。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>返回不小于 value 且满足指定对齐的第一个位置。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00153">153</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8cc278b9019f2c1e53104e45d3a076e1" name="a8cc278b9019f2c1e53104e45d3a076e1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8cc278b9019f2c1e53104e45d3a076e1">&#9670;&#160;</a></span>config_query()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool config_query </td>
+          <td>(</td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint8_t</td>          <td class="paramname"><span class="paramname"><em>event_type</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint8_t *</td>          <td class="paramname"><span class="paramname"><em>bitmap</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>capacity</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t *</td>          <td class="paramname"><span class="paramname"><em>out_size</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>在独占的输入配置窗口中选择一种事件类型，并读回设备的能力位图。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">registers</td><td>已确认属于输入设备的寄存器窗口。 </td></tr>
+    <tr><td class="paramname">event_type</td><td>查询的事件类别，当前驱动使用 EV_SYN 或 EV_KEY。 </td></tr>
+    <tr><td class="paramname">bitmap</td><td>接收完整位图的内核缓冲区。 </td></tr>
+    <tr><td class="paramname">capacity</td><td>缓冲区可写字节数，调用处使用 128 字节。 </td></tr>
+    <tr><td class="paramname">out_size</td><td>成功时接收设备报告的有效字节数，可能为零。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>位图装得下返回 true。超过容量返回 false，不复制任何位图字节，也不更新长度。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00319">319</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4bac5bed21570c78f10e12570036ac8e" name="a4bac5bed21570c78f10e12570036ac8e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4bac5bed21570c78f10e12570036ac8e">&#9670;&#160;</a></span>configure_queue()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool configure_queue </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>lease</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__queue.html">oslab_vinput_queue</a> *</td>          <td class="paramname"><span class="paramname"><em>queue</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint16_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>event_queue</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>在一份 DMA 租约中构造分离环，写入设备寄存器并检查队列就绪状态。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>记录分配和固定进度的输入会话，失败后保留它供 shutdown 清理。 </td></tr>
+    <tr><td class="paramname">index</td><td>协议队列号，0 为事件，1 为状态。 </td></tr>
+    <tr><td class="paramname">lease</td><td>接收本队列的内存和归还凭据，留在 input 中直到释放成功。 </td></tr>
+    <tr><td class="paramname">queue</td><td>接收 CPU 访问各环的指针和游标，事件队列须持久保存，状态队列只在配置时使用。 </td></tr>
+    <tr><td class="paramname">size</td><td>已选定的队列槽数，为 2 至 QUEUE_LIMIT 之间的二次幂。 </td></tr>
+    <tr><td class="paramname">event_queue</td><td>为真时给每个描述符配置设备可写的事件缓冲，并一次性发布。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>配置成功且读回 Ready 为 1 时返回 true。分配、固定、布局、地址或设备检查失败返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00198">198</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acff352c91c92efead51a940e77323bf8" name="acff352c91c92efead51a940e77323bf8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acff352c91c92efead51a940e77323bf8">&#9670;&#160;</a></span>get_queue_size()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool get_queue_size </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint16_t *</td>          <td class="paramname"><span class="paramname"><em>out_size</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>选择协议队列，求出设备和驱动都能容纳的最大二次幂槽数。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>已完成特性协商的输入会话。 </td></tr>
+    <tr><td class="paramname">index</td><td>协议队列号，事件队列为 0，状态队列为 1。 </td></tr>
+    <tr><td class="paramname">out_size</td><td>成功时写入 2 到 QUEUE_LIMIT 间的槽数，失败时保持原值。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>至少有两个槽返回 true。队列缺失或设备容量过小返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00166">166</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae406a35a3fb6bcb56823486498e472c5" name="ae406a35a3fb6bcb56823486498e472c5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae406a35a3fb6bcb56823486498e472c5">&#9670;&#160;</a></span>input_window()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool input_window </td>
+          <td>(</td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>查询输入配置前先识别设备，避免把其他设备的配置区当作键盘。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">registers</td><td>已映射、按 4 字节对齐的 MMIO 窗口，允许传 NULL 表示无设备。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>窗口非空、魔数正确、传输版本为 2 且设备类型为输入设备 18 时返回 true。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00303">303</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae9204575b42e7331ba5aaa47d24c2f69" name="ae9204575b42e7331ba5aaa47d24c2f69"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae9204575b42e7331ba5aaa47d24c2f69">&#9670;&#160;</a></span>oslab_vinput_has_key()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_has_key </td>
+          <td>(</td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint16_t</td>          <td class="paramname"><span class="paramname"><em>code</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>根据 EV_KEY 能力位图判断设备是否支持指定的物理按键，不启动队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">registers</td><td>独占配置访问的 4096 字节 MMIO 窗口，按 4 字节对齐。 </td></tr>
+    <tr><td class="paramname">code</td><td>按键编号，课程用 30 对应的 A 键识别键盘。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>查询成功且对应位为 1 返回 true，窗口无效、查询失败、编号超出位图或未置位返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00347">347</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abd4cb090b7f679f480649b970f7fbf0d" name="abd4cb090b7f679f480649b970f7fbf0d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abd4cb090b7f679f480649b970f7fbf0d">&#9670;&#160;</a></span>oslab_vinput_init()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_init </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a> *</td>          <td class="paramname"><span class="paramname"><em>dma</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>context</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>复位设备、协商传输特性、配置两条队列并通知设备接收事件。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>非活动且由本会话独占的实例。启动后须一直留在原地址，直到成功停止。 </td></tr>
+    <tr><td class="paramname">registers</td><td>已映射的 4096 字节输入设备窗口，按 4 字节对齐，停止前保持有效。 </td></tr>
+    <tr><td class="paramname">dma</td><td>完整的 DMA 回调表，函数指针复制到会话内。 </td></tr>
+    <tr><td class="paramname">context</td><td>回调共享的内核上下文，释放最后一条队列前保持可用。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>设备接受 DRIVER_OK 且已通知事件队列时返回 true。失败返回 false，已记录窗口时须经 shutdown 回收。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00367">367</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a595047a64f277c8922ef39ea5bf2013c" name="a595047a64f277c8922ef39ea5bf2013c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a595047a64f277c8922ef39ea5bf2013c">&#9670;&#160;</a></span>oslab_vinput_next()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_next </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__event.html">oslab_vinput_event</a> *</td>          <td class="paramname"><span class="paramname"><em>out_event</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>非阻塞地解码一条已完成的原始事件，再把原描述符交回设备复用，无需每次分配内存。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>已成功启动、仍在原地址的输入会话。 </td></tr>
+    <tr><td class="paramname">out_event</td><td>接收类型、代码和值的可写内核地址，只在返回 true 后读取。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>完整取到事件返回 true。没有新记录、参数或会话无效返回 false，非法完成记录还会使会话停止读取。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00492">492</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a19f29211824e0f85668ba6bd5f39ee15" name="a19f29211824e0f85668ba6bd5f39ee15"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a19f29211824e0f85668ba6bd5f39ee15">&#9670;&#160;</a></span>oslab_vinput_shutdown()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput_shutdown </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>停止消费并复位设备，确认两条队列都不再工作后才回收内存。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>启动时的原实例，寄存器窗口和 DMA 回调仍可用。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>复位完成且两份租约都已归还返回 true，实例无效、等待超时或回收失败返回 false。失败时须保留未收回的资源。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00581">581</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a636e03e2b3ea7d084e8219da5bec6de8" name="a636e03e2b3ea7d084e8219da5bec6de8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a636e03e2b3ea7d084e8219da5bec6de8">&#9670;&#160;</a></span>return_queue()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool return_queue </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput.html">oslab_vinput</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">unsigned</td>          <td class="paramname"><span class="paramname"><em>index</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>lease</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>在已确认设备复位后归还一条队列。允许只分配未固定，或上次归还未完成。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>仍持有有效 DMA 回调和上下文的会话。 </td></tr>
+    <tr><td class="paramname">index</td><td>与本租约对应的协议队列号，用于读取固定标记。 </td></tr>
+    <tr><td class="paramname">lease</td><td>原租约，释放成功后清零。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>没有待归还内存或已经归还成功返回 true，释放失败返回 false，可稍后重试。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00560">560</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a81e95343cab241ece4e516d024a517f1" name="a81e95343cab241ece4e516d024a517f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a81e95343cab241ece4e516d024a517f1">&#9670;&#160;</a></span>zero_bytes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void zero_bytes </td>
+          <td>(</td>
+          <td class="paramtype">volatile uint8_t *</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>按字节清零驱动状态或队列内存，使用 volatile 保留每次写入。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">bytes</td><td>可连续写入的起点，调用期间由驱动独占。 </td></tr>
+    <tr><td class="paramname">count</td><td>要清零的字节数，为 0 时不访问内存。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8c_source.html">virtio_input.c</a> 第 <a class="el" href="virtio__input_8c_source.html#l00139">139</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_c05e9d5056edb62c79e4873c1da29f64.html">input</a></li><li class="navelem"><a href="dir_5f872a014ed39a555948f03f9d21a2c8.html">src</a></li><li class="navelem"><a href="virtio__input_8c.html">virtio_input.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

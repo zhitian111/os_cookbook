@@ -1,0 +1,27 @@
+var searchData=
+[
+  ['data_5foffset_0',['data_offset',['../structoslab__minifs__header.html#a77b687b927ce7f49e860857d3fbb5174',1,'oslab_minifs_header::data_offset'],['../structoslab__minifs__entry.html#aeff9a94a705da7a289cf7c08b21e9f1f',1,'oslab_minifs_entry::data_offset']]],
+  ['deadline_1',['deadline',['../structtask.html#a6abd4658ba1e48307bcdf344693a5084',1,'task']]],
+  ['desc_5ff_5fnext_2',['DESC_F_NEXT',['../virtio__gpu_8c.html#a4626d520d2d25d99d2050531797e95e0',1,'virtio_gpu.c']]],
+  ['desc_5ff_5fwrite_3',['DESC_F_WRITE',['../virtio__gpu_8c.html#afbe57fbe2ddd79b491a39455669ca152',1,'DESC_F_WRITE:&#160;virtio_gpu.c'],['../virtio__input_8c.html#afbe57fbe2ddd79b491a39455669ca152',1,'DESC_F_WRITE:&#160;virtio_input.c']]],
+  ['descriptors_4',['descriptors',['../structoslab__vgpu__queue.html#a2b7f1b99177abb9a45087774e5c0d305',1,'oslab_vgpu_queue::descriptors'],['../structoslab__vinput__queue.html#ad094dd913d9c6f414898dec7d44926de',1,'oslab_vinput_queue::descriptors']]],
+  ['destroy_5',['destroy',['../mq_8c.html#a3b2cf561e80779bee02c356131f1b74d',1,'mq.c']]],
+  ['device_6',['device',['../structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5',1,'oslab_input']]],
+  ['device_5fcount_7',['DEVICE_COUNT',['../devices_8c.html#a268c0726d6884c56c5c4d0b96ac162cd',1,'devices.c']]],
+  ['device_5ffind_8',['device_find',['../devices_8c.html#a90ef76466a91d698e3094eb5917a65a7',1,'device_find(uint32_t id, size_t *cursor):&#160;devices.c'],['../devices_8h.html#a90ef76466a91d698e3094eb5917a65a7',1,'device_find(uint32_t id, size_t *cursor):&#160;devices.c']]],
+  ['device_5fl0_9',['device_l0',['../devices_8c.html#ac8f3b297b67f121b9f67c4ff177a1d37',1,'devices.c']]],
+  ['device_5fl1_10',['device_l1',['../devices_8c.html#a5377aea6910957101af3a49cda544004',1,'devices.c']]],
+  ['device_5fva_11',['DEVICE_VA',['../devices_8c.html#a4ead245d60a267ae1a09f87866a99f30',1,'devices.c']]],
+  ['devices_2ec_12',['devices.c',['../devices_8c.html',1,'']]],
+  ['devices_2eh_13',['devices.h',['../devices_8h.html',1,'']]],
+  ['devices_5finit_14',['devices_init',['../devices_8c.html#a9f565e36ad8b7dd9da5a5fc6d03d8129',1,'devices_init(void):&#160;devices.c'],['../kernel_8h.html#a9f565e36ad8b7dd9da5a5fc6d03d8129',1,'devices_init(void):&#160;devices.c']]],
+  ['discarding_15',['discarding',['../structoslab__line__reader.html#a208b5174c157b1eaf3c50b7f5867b6cf',1,'oslab_line_reader']]],
+  ['display_16',['display',['../graphics_8c.html#a8a9a14654b444c7dd92f689d2b5b3be5',1,'graphics.c']]],
+  ['display_5factive_17',['display_active',['../session_8c.html#a81a6723c0372038f52260664b8a1c349',1,'session.c']]],
+  ['display_5fgpu_18',['display_gpu',['../session_8c.html#ad8698ce4ec69ef5c7a49543aed0575d8',1,'session.c']]],
+  ['dma_19',['dma',['../structoslab__vgpu.html#a92b233151f50773a12b2506d68ba44ec',1,'oslab_vgpu::dma'],['../structoslab__vinput.html#a310aed3194fc9c3108e9439ae6659772',1,'oslab_vinput::dma']]],
+  ['dma_2ec_20',['dma.c',['../dma_8c.html',1,'']]],
+  ['dma_5fcontext_21',['dma_context',['../structoslab__vgpu.html#a7f2c5ac0f1488fa1725b9fbd03f910ee',1,'oslab_vgpu::dma_context'],['../structoslab__vinput.html#abf8110ed6eb4aee53edbfcca3145d4f3',1,'oslab_vinput::dma_context']]],
+  ['dma_5flease_22',['dma_lease',['../structdma__lease.html',1,'']]],
+  ['dropping_23',['dropping',['../structoslab__input__events.html#a1408e83aab7e7e9b4ac8795803042d70',1,'oslab_input_events']]]
+];

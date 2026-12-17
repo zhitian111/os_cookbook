@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab12 / graphics.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十二　从一个像素到一帧画面（选做）</a> / lab12</div>
+  <div class="headline"><h1>graphics.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>新增</span><nav aria-label="相邻版本"><a class="" href="../complete/graphics.c.html">下一步 complete</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 在用户地址空间和两种 Virtio 设备之间传送一帧像素或一批按键。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>#include &quot;devices.h&quot;
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &quot;memory.h&quot;
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>#include &quot;task.h&quot;
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>#include &lt;oslab/input.h&gt;
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>/** @brief 当前键盘的驱动状态。初始全零，轮询前先看 initialized。 */
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>static struct oslab_input keyboard;
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>/** @brief 轮询积攒的按键记录。应用读走完整的一组以前，队首仍由内核保存。 */
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>static struct oslab_input_events events;
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>/** @brief 从总线第一个窗口开始找设备号 16 的显卡。
+</code></span><span class="line  comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code> * @return 显卡寄存器的内核虚拟地址。未映射或没有显卡时返回 NULL。
+</code></span><span class="line  comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code> */
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>volatile uint32_t *oslab_gpu_mmio(void) {
+</code></span><span class="line  comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    /* 游标从 0 开始，只选首个匹配窗口，后面的窗口留给其他设备。 */
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    size_t cursor = 0;
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    return device_find(16, &amp;cursor);
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>}
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>
+</code></span><span class="line  comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>/** @brief 从用户空间复制一帧像素并同步提交，返回后用户可以立即复用原数组。
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code> * @param f 当前陷阱帧。a0 为用户地址，a1 为字节数，a2 和 a3 为像素宽高，a4 须为 1（BGRA8888）。
+</code></span><span class="line  comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code> * @return 成功返回 0。格式、尺寸或长度不符返回 -EINVAL，堆不足返回 -ENOMEM，其他错误沿用复制或显示服务的返回值。
+</code></span><span class="line  comment" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code> */
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>static int64_t display(struct trap_frame *f) {
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>    uint64_t pointer = f-&gt;x[10], length = f-&gt;x[11], width = f-&gt;x[12], height = f-&gt;x[13];
+</code></span><span class="line  comment" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>    /* 先限制原始参数再相乘，这里的积最多是 3686400。 */
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>    if (f-&gt;x[14] != 1 || width == 0 || height == 0 || width &gt; 1280 || height &gt; 720 ||
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>        length != width * height * 4)
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    /* 先检查源区间，避免给一个无法读取的地址分配整帧内存。 */
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    Space *space = task_current_space();
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    int rc = user_validate(space, pointer, length, false);
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    if (rc != 0)
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>        return rc;
+</code></span><span class="line" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>
+</code></span><span class="line  comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    /* 交 1 × 1 的图像时，这里只取四个字节。设备最小尺寸由驱动在自己的帧里补齐。 */
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>    uint8_t *frame = oslab_heap_alloc(length, 0);
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    if (frame == NULL)
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>        return -OSLAB_ENOMEM;
+</code></span><span class="line" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>    rc = user_copy_in(space, frame, pointer, length);
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>    if (rc == 0)
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>        rc = oslab_display_present(frame, length, (uint32_t)width, (uint32_t)height);
+</code></span><span class="line  comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    /* 驱动已用完副本。复制失败或提交失败也要归还这一帧占的堆空间。 */
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    oslab_heap_free(frame);
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    return rc;
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>}
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>/** @brief 从设备号同为 18 的键盘和指针设备中，挑出支持 A 键的设备并启动队列。
+</code></span><span class="line  comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code> * @return 成功或已启动返回 0。找不到键盘返回 -ENODEV，启动失败返回 -EIO。
+</code></span><span class="line  comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code> */
+</code></span><span class="line" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>int input_init(void) {
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>    if (keyboard.device.initialized)
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>        return 0;
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>    size_t cursor = 0;
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>    volatile uint32_t *r;
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>    while ((r = device_find(18, &amp;cursor)) != NULL) {
+</code></span><span class="line  comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>        /* 30 是 A 的按键编号。跳过不支持它的设备，游标会从下个窗口接着找。 */
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>        if (!oslab_vinput_has_key(r, 30))
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>            continue;
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        if (!oslab_input_start(&amp;keyboard, r, 1))
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>            return -OSLAB_EIO;
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>        oslab_printf(&quot;OSLAB_VIRTIO_INPUT_READY device_id=18 transport_version=2 &quot;
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>                     &quot;source=keyboard queue=64\n&quot;);
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>        return 0;
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    }
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    return -OSLAB_ENODEV;
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>}
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>/** @brief 在串口等待间隙取回已到达的键盘事件。未启动时不访问寄存器，也不等待下次按键。 */
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>void graphics_poll(void) {
+</code></span><span class="line  comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>    /* 初次启动时串口已能使用，键盘可能还没接入，不能提前碰它的队列。 */
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>    if (keyboard.device.initialized)
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>        (void)oslab_input_poll(&amp;keyboard, &amp;events);
+</code></span><span class="line" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>}
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>/** @brief 按完整更新读取键盘记录。写到用户空间以后才允许队列前进。
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code> * @param f 陷阱帧。a0 为用户目标地址，a1 为容量（1 至 16 条），a2 为保留标志，须传 0。
+</code></span><span class="line  comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code> * @return 返回写出的记录数。无完整更新或放不下队首一组时返回 0。参数、设备或写回错误返回负错误码。
+</code></span><span class="line  comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code> */
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>static int64_t input_read(struct trap_frame *f) {
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>    uint64_t address = f-&gt;x[10], capacity = f-&gt;x[11];
+</code></span><span class="line  comment" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>    /* 每条记录占 16 字节。先排除乘法溢出，再判断条数，这两种失败对应不同错误。 */
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>    if (capacity &gt; UINT64_MAX / 16)
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>        return -OSLAB_EOVERFLOW;
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>    if (capacity &lt; 1 || capacity &gt; 16 || f-&gt;x[12] != 0)
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    if (!keyboard.device.initialized)
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>        return -OSLAB_ENODEV;
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    graphics_poll();
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    struct oslab_input_record batch[16];
+</code></span><span class="line  comment" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>    /* 先看能交付几条。没有完整更新时不读取用户地址，也不删除半组事件。 */
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    size_t n = oslab_input_peek(&amp;events, batch, capacity);
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    if (!n)
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>        return 0;
+</code></span><span class="line  comment" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>    /* 检查用户声明的完整容量，只复制实际返回的记录。失败时队首不动。 */
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>    Space *space = task_current_space();
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>    int rc = user_validate(space, address, capacity * sizeof(batch[0]), true);
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>    if (rc != 0)
+</code></span><span class="line" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>        return rc;
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>    rc = user_copy_out(space, address, batch, n * sizeof(batch[0]));
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>    if (rc != 0)
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>        return rc;
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>    return oslab_input_commit(&amp;events, n) ? (int64_t)n : -OSLAB_EIO;
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>}
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>
+</code></span><span class="line  comment" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>/** @brief 分派显示提交和输入读取。
+</code></span><span class="line  comment" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code> * @param frame 当前陷阱帧。上层已筛选调用号，这里只在两种操作间选择。
+</code></span><span class="line  comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code> * @return 显示成功为 0，输入成功为记录数。没有当前任务返回 -ENOSYS，其他失败沿用被调函数的负错误码。
+</code></span><span class="line  comment" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code> */
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>int64_t graphics_syscall(struct trap_frame *frame) {
+</code></span><span class="line  comment" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>    /* 两个调用都要借用当前任务的页表，启动期的内核代码没有这份上下文。 */
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>    if (task_current_id() == 0)
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>        return -OSLAB_ENOSYS;
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>    return frame-&gt;x[17] == OSLAB_SYS_DISPLAY_SUBMIT ? display(frame) : input_read(frame);
+</code></span><span class="line" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

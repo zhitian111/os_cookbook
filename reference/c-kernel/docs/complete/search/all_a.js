@@ -1,0 +1,22 @@
+var searchData=
+[
+  ['id_0',['id',['../structtask.html#aa5eac2d77749b5a59f7091910a58222b',1,'task::id'],['../structvgpu__used__elem.html#a525ea6adca98dc81ec1fb8b164e2cde2',1,'vgpu_used_elem::id'],['../structvinput__used__elem.html#a7c7b865aec34a00d11134af19d9231d4',1,'vinput_used_elem::id']]],
+  ['image_1',['image',['../structimage.html',1,'image'],['../structfilesystem.html#a9117ba7c0b981904c6ff5b5133b2899b',1,'filesystem::image']]],
+  ['image_5fsize_2',['image_size',['../structoslab__minifs__header.html#a82e7e46dd01e1748657726fb2164b378',1,'oslab_minifs_header']]],
+  ['index_5fof_3',['index_of',['../physical__pages_8c.html#a83a0087f6329ca5831a00ad1fa999f57',1,'physical_pages.c']]],
+  ['infinite_4',['INFINITE',['../task_8c.html#aa84a29002ab81c719c0d07bb446296e0',1,'task.c']]],
+  ['initial_5fstack_5',['initial_stack',['../structinitial__stack.html',1,'']]],
+  ['initialize_5fregion_6',['initialize_region',['../heap_8c.html#a17f9b89494404319655d1ca89aec8eca',1,'heap.c']]],
+  ['initialized_7',['initialized',['../structoslab__vgpu.html#a8aa3a1561677d193d08cfe5ffcbafd45',1,'oslab_vgpu::initialized'],['../structoslab__vinput.html#afab5f9a63d936e9b83192baef3ef1085',1,'oslab_vinput::initialized']]],
+  ['input_2eh_8',['input.h',['../input_8h.html',1,'']]],
+  ['input_5fbyte_9',['input_byte',['../services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7',1,'services.c']]],
+  ['input_5fdma_2ec_10',['input_dma.c',['../input__dma_8c.html',1,'']]],
+  ['input_5finit_11',['input_init',['../graphics_8c.html#a01168835fe7c98a4cd228ca936ee1d60',1,'input_init(void):&#160;graphics.c'],['../kernel_8h.html#a01168835fe7c98a4cd228ca936ee1d60',1,'input_init(void):&#160;graphics.c']]],
+  ['input_5fperiod_12',['INPUT_PERIOD',['../task_8c.html#ab8aaa1731555e6f1a0c181671dc571d1',1,'task.c']]],
+  ['input_5fread_13',['input_read',['../graphics_8c.html#a50d47634c8184a65f3aa08128cbd9712',1,'graphics.c']]],
+  ['input_5fwindow_14',['input_window',['../virtio__input_8c.html#ae406a35a3fb6bcb56823486498e472c5',1,'virtio_input.c']]],
+  ['insert_5fand_5fcoalesce_15',['insert_and_coalesce',['../heap_8c.html#a9e5815456dc268b1f5c9e6dac626d1b9',1,'heap.c']]],
+  ['instruction_5ffence_16',['instruction_fence',['../kernel_8h.html#a4f7256116d33096c76d25ea7d5009893',1,'kernel.h']]],
+  ['irq_5foff_17',['irq_off',['../kernel_8h.html#a158fd3ee2c65db4961ad308b5f8c5daa',1,'kernel.h']]],
+  ['is_5fpower_5fof_5ftwo_18',['is_power_of_two',['../heap_8c.html#a5b0bff527aa744c6eb9020995447cde4',1,'heap.c']]]
+];

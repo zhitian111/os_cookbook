@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验一　最后一个字节发完了吗 · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab1</div>
+  <div class="headline"><h1>实验一　最后一个字节发完了吗</h1><a class="primary" href="../../lab1/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab1</code></p>
+  <div class="columns"><article><p>写完一个字节，串口就可以接收下一个字节了吗？如果马上要关机，还要多等哪一步？</p>
+<h2>同一个寄存器，三种读法</h2>
+<p>在 <a class="file" href="main.c.html">main.c</a> 找到偏移量 5。读这个地址得到线路状态。设备随时会更新它，用 <code>volatile</code> 指针才能在循环里反复读到设备的值。</p>
+<ul><li>发一个字节前，等第 5 位变成 1。现在可以再写一个字节了。
+</li><li>关机前，等第 6 位变成 1。移位寄存器里的最后几位也发完了。
+</li><li>试读时只看一次第 0 位。没有数据就返回 <code>-1</code>。若在这里一直等，没人按键时内核就走不下去。</li></ul>
+<h2>运行</h2>
+<p>在本目录执行 <code>make build</code>，然后执行 <code>make judge</code>，选实验一。六项测试都由 <code>oslab_main</code> 中的一次调用发起。用 <code>make run</code> 可以再看一遍串口原文。</p>
+<p><a class="" href="#changes">和实验零对照</a>，看看这一次请求关机之前多做了什么。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab0 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+37</span> </div></li><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+62</span> <span class="less">−5</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab0/index.html">上一步　实验零　第一行内核代码</a><a class="" href="../lab2/index.html">下一步　实验二　回调拿到的数是多少</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

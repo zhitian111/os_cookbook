@@ -1,0 +1,338 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/gpu/include/oslab/virtio_gpu.h 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('virtio__gpu_8h_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">virtio_gpu.h</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="virtio__gpu_8h.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/* SPDX-License-Identifier: MIT */</span><span class="comment"></span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * @brief 课程二维 GPU 驱动与内核 DMA 适配接口。</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> *</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment"> * 内核发现设备、映射寄存器并管理物理页。驱动负责协商、组装协议消息和更新画面。</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"> * 一次 DMA 分配叫作一份租约。CPU 用高半区指针读写，设备用客体物理地址（GPA）访问。</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment"> * 一份租约可多次借给设备，每次成功的 pin 都要在设备结束访问后配对一次 unpin。</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment"> * 直到最终 release 之前，内核始终保留该分配。平台回调还要保证 CPU 与设备之间的数据可见性。</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="preprocessor">#ifndef OSLAB_VIRTIO_GPU_H</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="preprocessor">#define OSLAB_VIRTIO_GPU_H</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span> </div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#include &lt;stdbool.h&gt;</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#include &lt;stddef.h&gt;</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#include &lt;stdint.h&gt;</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment"></span> </div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment">/** @brief 课程显示 ABI 的最大帧宽，1280 个 BGRA 像素。 */</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno"><a class="line" href="virtio__gpu_8h.html#abe526d8e20919fccddcc4905c7c8e9bb">   18</a></span><span class="preprocessor">#define OSLAB_VGPU_MAX_WIDTH 1280u</span><span class="comment"></span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment">/** @brief 课程显示 ABI 的最大帧高，720 行。 */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno"><a class="line" href="virtio__gpu_8h.html#a570a689f4f5ab143bd3a75d84470763f">   20</a></span><span class="preprocessor">#define OSLAB_VGPU_MAX_HEIGHT 720u</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="comment"></span> </div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment">/** @brief 同时标识 CPU 视图、设备地址及所有权的 DMA 租约。 */</span></div>
+<div class="foldopen" id="foldopen00023" data-start="{" data-end="};">
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno"><a class="line" href="structoslab__vgpu__lease.html">   23</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> {<span class="comment"></span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="comment">    /** @brief 不透明的内核所有者标识，空表示尚未持有租约。 */</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno"><a class="line" href="structoslab__vgpu__lease.html#ad5a6aaff81791346f3100d6a7b0069da">   25</a></span>    <span class="keywordtype">void</span> *<a class="code hl_variable" href="structoslab__vgpu__lease.html#ad5a6aaff81791346f3100d6a7b0069da">owner</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment">    /** @brief 本次分配的标识，只能由内核解释。即使新分配复用同一页，也不能沿用旧标识。 */</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno"><a class="line" href="structoslab__vgpu__lease.html#a1c6a6d0f913c9ef111ec905b40e2ca60">   27</a></span>    <span class="keywordtype">void</span> *<a class="code hl_variable" href="structoslab__vgpu__lease.html#a1c6a6d0f913c9ef111ec905b40e2ca60">cookie</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment">    /** @brief CPU 可用的内核虚拟起点。交给设备的地址须由 gpa 回调另行取得。 */</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno"><a class="line" href="structoslab__vgpu__lease.html#a5816c6dfa0fa409f91b8ef1fd07d146d">   29</a></span>    <span class="keywordtype">void</span> *<a class="code hl_variable" href="structoslab__vgpu__lease.html#a5816c6dfa0fa409f91b8ef1fd07d146d">cpu</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment">    /** @brief 从起点算起允许访问的字节数，不包括为了凑整页而多分配的尾部。 */</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno"><a class="line" href="structoslab__vgpu__lease.html#a1df89e19e09f5a4f8cd387a0fab35509">   31</a></span>    <span class="keywordtype">size_t</span> <a class="code hl_variable" href="structoslab__vgpu__lease.html#a1df89e19e09f5a4f8cd387a0fab35509">bytes</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment">    /** @brief 设备用的客体物理基址，与 cpu 指向同一段内存，数值可以不同。 */</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno"><a class="line" href="structoslab__vgpu__lease.html#a7129d80985b86df66d64ba9e23a0ecfa">   33</a></span>    uint64_t <a class="code hl_variable" href="structoslab__vgpu__lease.html#a7129d80985b86df66d64ba9e23a0ecfa">gpa</a>;</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>};</div>
+</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment"></span> </div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment">/** @brief 由内核提供、在会话使用期间保持有效的 GPU 内存与等待回调。 */</span></div>
+<div class="foldopen" id="foldopen00037" data-start="{" data-end="};">
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno"><a class="line" href="structoslab__vgpu__dma__ops.html">   37</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> {<span class="comment"></span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment">    /**</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment">     * @brief 申请一段设备可连续寻址的 DMA 内存，供队列、命令页或像素使用。</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment">     * @param context 与本组回调配套的内核分配器状态。</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment">     * @param bytes 实际需要的正字节数，不按整页扩大可用范围。</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment">     * @param alignment 起点的字节对齐要求，本驱动传入 4096。</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment">     * @param out_lease 成功时接收租约，负责保存到释放完毕。</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment">     * @return 成功返回 true。无法分配时返回 false，不能把无效地址交给设备。</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment">     */</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno"><a class="line" href="structoslab__vgpu__dma__ops.html#a762f39e6e8d069469a034f3880cb992a">   46</a></span>    bool (*<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#a762f39e6e8d069469a034f3880cb992a">allocate</a>)(<span class="keywordtype">void</span> *<a class="code hl_struct" href="structcontext.html">context</a>, <span class="keywordtype">size_t</span> bytes, <span class="keywordtype">size_t</span> alignment,</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>                     <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *out_lease);<span class="comment"></span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="comment">    /**</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="comment">     * @brief 开始一次设备借用，期间不得释放这段内存或挪动租约。</span></div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="comment">     * @param context 分配这份租约时使用的内核状态。</span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment">     * @param lease 尚未借出的有效租约。</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment">     * @return 设备可以使用该段内存时返回 true。失败返回 false，不得发布描述符。</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment">     */</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno"><a class="line" href="structoslab__vgpu__dma__ops.html#afbfa9af2200d5dc9aa038504f16bc988">   54</a></span>    bool (*<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#afbfa9af2200d5dc9aa038504f16bc988">pin</a>)(<span class="keywordtype">void</span> *<a class="code hl_struct" href="structcontext.html">context</a>, <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *lease);<span class="comment"></span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment">    /**</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment">     * @brief 结束一次成功的 pin，让 CPU 能够重新使用设备已归还的内存。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment">     * @param context 与 pin 相同的内核状态。</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment">     * @param lease 已经收到完成通知或确认设备复位的租约，结束借用后仍由驱动持有。</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span><span class="comment">     */</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno"><a class="line" href="structoslab__vgpu__dma__ops.html#a8a2176886057a5c3e8ab8360c31806ae">   60</a></span>    void (*<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#a8a2176886057a5c3e8ab8360c31806ae">unpin</a>)(<span class="keywordtype">void</span> *<a class="code hl_struct" href="structcontext.html">context</a>, <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *lease);<span class="comment"></span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span><span class="comment">    /**</span></div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span><span class="comment">     * @brief 查询一个完整子区间的设备起点，不能用 CPU 指针代替。</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span><span class="comment">     * @param context 管理该租约的内核状态。</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="comment">     * @param lease 仍有效的租约，查询不改变归属。</span></div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span><span class="comment">     * @param offset 从租约起点算起的字节偏移。</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="comment">     * @param bytes 子区间的正字节数，不能超过租约剩余长度。</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="comment">     * @param out_gpa 成功时接收该子区间第一个字节的客体物理地址。</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span><span class="comment">     * @return 租约和整个范围都有效时返回 true，否则返回 false。</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span><span class="comment">     */</span></div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno"><a class="line" href="structoslab__vgpu__dma__ops.html#aceabc04d84f4adecea5649d7e9342df1">   70</a></span>    bool (*<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#aceabc04d84f4adecea5649d7e9342df1">gpa</a>)(<span class="keywordtype">void</span> *<a class="code hl_struct" href="structcontext.html">context</a>, <span class="keyword">const</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *lease,</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>                <span class="keywordtype">size_t</span> offset, <span class="keywordtype">size_t</span> bytes, uint64_t *out_gpa);<span class="comment"></span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment">    /**</span></div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment">     * @brief 把设备不再使用的一整份租约还给分配器。</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment">     * @param context 持有原始分配记录的内核状态。</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment">     * @param lease 已结束全部借用的租约，成功后不可沿用其中的地址。</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="comment">     * @return 归还成功返回 true。失败返回 false，驱动须保留尚未回收的记录。</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="comment">     */</span></div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno"><a class="line" href="structoslab__vgpu__dma__ops.html#aad54397cad620fb0d2213631e9dd89ca">   78</a></span>    bool (*<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#aad54397cad620fb0d2213631e9dd89ca">release</a>)(<span class="keywordtype">void</span> *<a class="code hl_struct" href="structcontext.html">context</a>, <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *lease);<span class="comment"></span></div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="comment">    /**</span></div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="comment">     * @brief 轮询设备进度时提供一次短暂等待，返回后还要重新读取状态。</span></div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span><span class="comment">     * @param context 会话对应的内核状态。回调期间不可重入显示操作或带着共享借用切换任务。</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span><span class="comment">     */</span></div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno"><a class="line" href="structoslab__vgpu__dma__ops.html#ac85cb6d930a7a8c039cd23aaa39d779d">   83</a></span>    void (*<a class="code hl_variable" href="structoslab__vgpu__dma__ops.html#ac85cb6d930a7a8c039cd23aaa39d779d">yield</a>)(<span class="keywordtype">void</span> *<a class="code hl_struct" href="structcontext.html">context</a>);</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>};</div>
+</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span><span class="comment"></span> </div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span><span class="comment">/** @brief 分离环的内部布局，其具体字段由驱动管理。 */</span></div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span><span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a>;</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span><span class="comment"></span> </div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span><span class="comment">/** @brief 一台 GPU 会话持有的寄存器、队列、帧和生命周期状态。 */</span></div>
+<div class="foldopen" id="foldopen00090" data-start="{" data-end="};">
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html">   90</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu.html">oslab_vgpu</a> {<span class="comment"></span></div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="comment">    /** @brief 本会话已映射的 32 位 MMIO 寄存器窗口。 */</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a397bf972cbc22179091ecaedfcbcac1a">   92</a></span>    <span class="keyword">volatile</span> uint32_t *<a class="code hl_variable" href="structoslab__vgpu.html#a397bf972cbc22179091ecaedfcbcac1a">registers</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span><span class="comment">    /** @brief 当前内核 DMA 回调表的副本。 */</span></div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a92b233151f50773a12b2506d68ba44ec">   94</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> <a class="code hl_variable" href="structoslab__vgpu.html#a92b233151f50773a12b2506d68ba44ec">dma</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment">    /** @brief 与 dma 各回调配对的内核状态指针。 */</span></div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a7f2c5ac0f1488fa1725b9fbd03f910ee">   96</a></span>    <span class="keywordtype">void</span> *<a class="code hl_variable" href="structoslab__vgpu.html#a7f2c5ac0f1488fa1725b9fbd03f910ee">dma_context</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span><span class="comment">    /** @brief 控制队列描述符与环的底层分配。 */</span></div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a9e8d32d8cbf5897553e545e80375780e">   98</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> <a class="code hl_variable" href="structoslab__vgpu.html#a9e8d32d8cbf5897553e545e80375780e">control_queue_lease</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="comment">    /** @brief 光标队列描述符与环的底层分配。 */</span></div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#af9017ea6099626a767d4feab07417759">  100</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> <a class="code hl_variable" href="structoslab__vgpu.html#af9017ea6099626a767d4feab07417759">cursor_queue_lease</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span><span class="comment">    /** @brief 设备收发一次请求、响应所用的共享页。 */</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#ae86e357f9264d691a48efbdc26fa6955">  102</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> <a class="code hl_variable" href="structoslab__vgpu.html#ae86e357f9264d691a48efbdc26fa6955">command_lease</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="comment">    /** @brief 当前设备资源绑定的像素后备存储。 */</span></div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a1909b7f04d6876b8568be02d8be868e4">  104</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> <a class="code hl_variable" href="structoslab__vgpu.html#a1909b7f04d6876b8568be02d8be868e4">frame_lease</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment">    /** @brief 首帧或变更尺寸时暂存新图。切换失败时保留新旧两份租约，等设备复位后回收。 */</span></div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a65fb3f2d8069a212b3da766f278f8ddf">  106</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> <a class="code hl_variable" href="structoslab__vgpu.html#a65fb3f2d8069a212b3da766f278f8ddf">pending_lease</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="comment">    /** @brief 控制队列的 CPU 视图，用于发布、回收命令。 */</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a6a53df42496c366c99a87321ae1d0ea7">  108</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a> *<a class="code hl_variable" href="structoslab__vgpu.html#a6a53df42496c366c99a87321ae1d0ea7">control_queue</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span><span class="comment">    /** @brief 光标队列的 CPU 视图。 */</span></div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#adc425ca453aebe21d81606e1ed3dcbe8">  110</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a> *<a class="code hl_variable" href="structoslab__vgpu.html#adc425ca453aebe21d81606e1ed3dcbe8">cursor_queue</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="comment">    /** @brief 当前资源的实际显示宽度，按像素计，包含为满足最小宽度而补的列。 */</span></div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#ac1ae19e2ed44013a2eeda18de16ab129">  112</a></span>    uint32_t <a class="code hl_variable" href="structoslab__vgpu.html#ac1ae19e2ed44013a2eeda18de16ab129">width</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span><span class="comment">    /** @brief 当前资源的实际显示高度，按行计，包含为满足最小高度而补的行。 */</span></div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a4837b1a0b1033a41284857abc350e8b1">  114</a></span>    uint32_t <a class="code hl_variable" href="structoslab__vgpu.html#a4837b1a0b1033a41284857abc350e8b1">height</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span><span class="comment">    /** @brief 当前设备端二维资源编号。首帧前为 0，换图时在 1 和 2 之间轮换。 */</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a459d1e3e049fa6173d6abd1cf86f5bea">  116</a></span>    uint32_t <a class="code hl_variable" href="structoslab__vgpu.html#a459d1e3e049fa6173d6abd1cf86f5bea">resource_id</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span><span class="comment">    /** @brief 下一条同步控制命令要求设备原样回显的序号。 */</span></div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#ac361610f55b8c3fd17799bba6154c041">  118</a></span>    uint64_t <a class="code hl_variable" href="structoslab__vgpu.html#ac361610f55b8c3fd17799bba6154c041">next_fence</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span><span class="comment">    /** @brief 控制队列是否已经 pin 且尚未 unpin，即使初始化中途失败也要记录。 */</span></div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#aead8f4595269ee7ce555837840b4c3c0">  120</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#aead8f4595269ee7ce555837840b4c3c0">control_queue_pinned</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span><span class="comment">    /** @brief 光标队列是否还需配对一次 unpin，复位前保持队列页有效。 */</span></div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a5b24e68ef9015bb45b9474db53906c9e">  122</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#a5b24e68ef9015bb45b9474db53906c9e">cursor_queue_pinned</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span><span class="comment">    /** @brief 命令/响应区是否仍处于设备借用中。 */</span></div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#ab7fd9bdd84a8539cf65045eb3dc361aa">  124</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#ab7fd9bdd84a8539cf65045eb3dc361aa">command_pinned</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span><span class="comment">    /** @brief 当前帧租约是否固定在设备可访问的页上。 */</span></div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a68dd870b183da03f586dedeae7597b05">  126</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#a68dd870b183da03f586dedeae7597b05">frame_pinned</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span><span class="comment">    /** @brief 候选帧租约是否仍持有其设备借用。 */</span></div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a70d597145c455a1ac60de61f29945c76">  128</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#a70d597145c455a1ac60de61f29945c76">pending_pinned</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span><span class="comment">    /** @brief 设备已完成初始化。提交前还须确认 failed 为假。 */</span></div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#a8aa3a1561677d193d08cfe5ffcbafd45">  130</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#a8aa3a1561677d193d08cfe5ffcbafd45">initialized</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span><span class="comment">    /** @brief 控制和光标两个队列均已成功建立时为真。 */</span></div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#ac8796dd79aa5e9031ff21ac2e1912b8b">  132</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#ac8796dd79aa5e9031ff21ac2e1912b8b">queues_ready</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span><span class="comment">    /** @brief 协议或回收失败时置位，阻止继续正常提交。 */</span></div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno"><a class="line" href="structoslab__vgpu.html#ab242daf09709866cee9a88cdd01bd569">  134</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="structoslab__vgpu.html#ab242daf09709866cee9a88cdd01bd569">failed</a>;</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>};</div>
+</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span><span class="comment"></span> </div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span><span class="comment"> * @brief 协商设备特性并初始化显示队列。</span></div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span><span class="comment"> * @param[in,out] gpu 本次会话独占的可写状态，首次使用前清零，成功停止前一直有效。</span></div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span><span class="comment"> * @param[in,out] registers 已映射的 Virtio-MMIO v2 窗口，按 4 字节对齐。先核对 `DeviceID` 为 GPU，使用期间独占映射的 4096 字节。</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span><span class="comment"> * @param[in] dma 驱动需要的 DMA 回调表，整个会话期间一直有效。</span></div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span><span class="comment"> * @param[in,out] context 交给各个回调的内核上下文，须与这张表配套。</span></div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span><span class="comment"> * @return 设备接受特性并完成两条队列的设置时返回 `true`，可连续提交多帧。返回 `false` 时先确认设备不再访问内存，才能回收资源。</span></div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span><span class="keywordtype">bool</span> <a class="code hl_function" href="virtio__gpu_8h.html#aaacecbd208bdd5af528f44d6c13d1c85">oslab_vgpu_init</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vgpu.html">oslab_vgpu</a> *gpu, <span class="keyword">volatile</span> uint32_t *registers,</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>                     <span class="keyword">const</span> <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> *dma, <span class="keywordtype">void</span> *<a class="code hl_struct" href="structcontext.html">context</a>);<span class="comment"></span></div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span><span class="comment"> * @brief 把紧排的 BGRA 图像复制到私有 DMA 内存，上传并等待设备确认。</span></div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span><span class="comment"> * @param[in,out] gpu 已成功初始化且未失败的会话。</span></div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span><span class="comment"> * @param[in] bgra 调用期间可读的像素缓冲。返回后可以复用，驱动不会保留这个指针。同尺寸的帧复用驱动内的资源。</span></div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span><span class="comment"> * @param[in] byte_len 严格等于 `width * height * 4`，不含行间填充。</span></div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span><span class="comment"> * @param[in] width 原图每行 1 到 1280 个像素。少于 16 列时由驱动重复最后一列。</span></div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span><span class="comment"> * @param[in] height 原图 1 到 720 行。少于 16 行时由驱动重复最后一行。</span></div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span><span class="comment"> * @return 设备确认完成本帧更新时返回 `true`，参数无效、分配失败或设备出错时返回 `false`。</span></div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span><span class="keywordtype">bool</span> <a class="code hl_function" href="virtio__gpu_8h.html#a11a9843e382b965eefaa8637d2262f10">oslab_vgpu_present</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vgpu.html">oslab_vgpu</a> *gpu, <span class="keyword">const</span> uint8_t *bgra,</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>                        <span class="keywordtype">size_t</span> byte_len, uint32_t width, uint32_t height);<span class="comment"></span></div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span><span class="comment"> * @brief 请求复位，确认设备状态归零后回收租约。成功关闭后可重新初始化。</span></div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span><span class="comment"> * @param[in,out] gpu 原会话状态，保留设备映射和回调上下文直到复位与回收结束。</span></div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span><span class="comment"> * @return 设备确认复位且租约均已收回时返回 `true`。超时或仍有租约时返回 `false`，保留设备可能使用的内存。</span></div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span><span class="keywordtype">bool</span> <a class="code hl_function" href="virtio__gpu_8h.html#a73dcef990d1e49581084fd6a2c9b6597">oslab_vgpu_shutdown</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vgpu.html">oslab_vgpu</a> *gpu);</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span> </div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="astructcontext_html"><div class="ttname"><a href="structcontext.html">context</a></div><div class="ttdoc">内核换栈时由 task_switch.S 保存的调用现场。用户态寄存器另存在任务栈上的陷阱帧中。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00034">task.c:34</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a></div><div class="ttdoc">由内核提供、在会话使用期间保持有效的 GPU 内存与等待回调。</div><div class="ttdef"><b>定义</b> <a href="#l00037">virtio_gpu.h:37</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_a762f39e6e8d069469a034f3880cb992a"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#a762f39e6e8d069469a034f3880cb992a">oslab_vgpu_dma_ops::allocate</a></div><div class="ttdeci">bool(*) allocate(void *context, size_t bytes, size_t alignment, struct oslab_vgpu_lease *out_lease)</div><div class="ttdoc">申请一段设备可连续寻址的 DMA 内存，供队列、命令页或像素使用。</div><div class="ttdef"><b>定义</b> <a href="#l00046">virtio_gpu.h:46</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_a8a2176886057a5c3e8ab8360c31806ae"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#a8a2176886057a5c3e8ab8360c31806ae">oslab_vgpu_dma_ops::unpin</a></div><div class="ttdeci">void(*) unpin(void *context, struct oslab_vgpu_lease *lease)</div><div class="ttdoc">结束一次成功的 pin，让 CPU 能够重新使用设备已归还的内存。</div><div class="ttdef"><b>定义</b> <a href="#l00060">virtio_gpu.h:60</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_aad54397cad620fb0d2213631e9dd89ca"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#aad54397cad620fb0d2213631e9dd89ca">oslab_vgpu_dma_ops::release</a></div><div class="ttdeci">bool(*) release(void *context, struct oslab_vgpu_lease *lease)</div><div class="ttdoc">把设备不再使用的一整份租约还给分配器。</div><div class="ttdef"><b>定义</b> <a href="#l00078">virtio_gpu.h:78</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_ac85cb6d930a7a8c039cd23aaa39d779d"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#ac85cb6d930a7a8c039cd23aaa39d779d">oslab_vgpu_dma_ops::yield</a></div><div class="ttdeci">void(*) yield(void *context)</div><div class="ttdoc">轮询设备进度时提供一次短暂等待，返回后还要重新读取状态。</div><div class="ttdef"><b>定义</b> <a href="#l00083">virtio_gpu.h:83</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_aceabc04d84f4adecea5649d7e9342df1"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#aceabc04d84f4adecea5649d7e9342df1">oslab_vgpu_dma_ops::gpa</a></div><div class="ttdeci">bool(*) gpa(void *context, const struct oslab_vgpu_lease *lease, size_t offset, size_t bytes, uint64_t *out_gpa)</div><div class="ttdoc">查询一个完整子区间的设备起点，不能用 CPU 指针代替。</div><div class="ttdef"><b>定义</b> <a href="#l00070">virtio_gpu.h:70</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html_afbfa9af2200d5dc9aa038504f16bc988"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html#afbfa9af2200d5dc9aa038504f16bc988">oslab_vgpu_dma_ops::pin</a></div><div class="ttdeci">bool(*) pin(void *context, struct oslab_vgpu_lease *lease)</div><div class="ttdoc">开始一次设备借用，期间不得释放这段内存或挪动租约。</div><div class="ttdef"><b>定义</b> <a href="#l00054">virtio_gpu.h:54</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html"><div class="ttname"><a href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a></div><div class="ttdoc">同时标识 CPU 视图、设备地址及所有权的 DMA 租约。</div><div class="ttdef"><b>定义</b> <a href="#l00023">virtio_gpu.h:23</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_a1c6a6d0f913c9ef111ec905b40e2ca60"><div class="ttname"><a href="structoslab__vgpu__lease.html#a1c6a6d0f913c9ef111ec905b40e2ca60">oslab_vgpu_lease::cookie</a></div><div class="ttdeci">void * cookie</div><div class="ttdoc">本次分配的标识，只能由内核解释。即使新分配复用同一页，也不能沿用旧标识。</div><div class="ttdef"><b>定义</b> <a href="#l00027">virtio_gpu.h:27</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_a1df89e19e09f5a4f8cd387a0fab35509"><div class="ttname"><a href="structoslab__vgpu__lease.html#a1df89e19e09f5a4f8cd387a0fab35509">oslab_vgpu_lease::bytes</a></div><div class="ttdeci">size_t bytes</div><div class="ttdoc">从起点算起允许访问的字节数，不包括为了凑整页而多分配的尾部。</div><div class="ttdef"><b>定义</b> <a href="#l00031">virtio_gpu.h:31</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_a5816c6dfa0fa409f91b8ef1fd07d146d"><div class="ttname"><a href="structoslab__vgpu__lease.html#a5816c6dfa0fa409f91b8ef1fd07d146d">oslab_vgpu_lease::cpu</a></div><div class="ttdeci">void * cpu</div><div class="ttdoc">CPU 可用的内核虚拟起点。交给设备的地址须由 gpa 回调另行取得。</div><div class="ttdef"><b>定义</b> <a href="#l00029">virtio_gpu.h:29</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_a7129d80985b86df66d64ba9e23a0ecfa"><div class="ttname"><a href="structoslab__vgpu__lease.html#a7129d80985b86df66d64ba9e23a0ecfa">oslab_vgpu_lease::gpa</a></div><div class="ttdeci">uint64_t gpa</div><div class="ttdoc">设备用的客体物理基址，与 cpu 指向同一段内存，数值可以不同。</div><div class="ttdef"><b>定义</b> <a href="#l00033">virtio_gpu.h:33</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html_ad5a6aaff81791346f3100d6a7b0069da"><div class="ttname"><a href="structoslab__vgpu__lease.html#ad5a6aaff81791346f3100d6a7b0069da">oslab_vgpu_lease::owner</a></div><div class="ttdeci">void * owner</div><div class="ttdoc">不透明的内核所有者标识，空表示尚未持有租约。</div><div class="ttdef"><b>定义</b> <a href="#l00025">virtio_gpu.h:25</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__queue_html"><div class="ttname"><a href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a></div><div class="ttdoc">一个队列的描述符、共享收发环以及驱动本地游标。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8c_source.html#l00117">virtio_gpu.c:117</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html"><div class="ttname"><a href="structoslab__vgpu.html">oslab_vgpu</a></div><div class="ttdoc">一台 GPU 会话持有的寄存器、队列、帧和生命周期状态。</div><div class="ttdef"><b>定义</b> <a href="#l00090">virtio_gpu.h:90</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a1909b7f04d6876b8568be02d8be868e4"><div class="ttname"><a href="structoslab__vgpu.html#a1909b7f04d6876b8568be02d8be868e4">oslab_vgpu::frame_lease</a></div><div class="ttdeci">struct oslab_vgpu_lease frame_lease</div><div class="ttdoc">当前设备资源绑定的像素后备存储。</div><div class="ttdef"><b>定义</b> <a href="#l00104">virtio_gpu.h:104</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a397bf972cbc22179091ecaedfcbcac1a"><div class="ttname"><a href="structoslab__vgpu.html#a397bf972cbc22179091ecaedfcbcac1a">oslab_vgpu::registers</a></div><div class="ttdeci">volatile uint32_t * registers</div><div class="ttdoc">本会话已映射的 32 位 MMIO 寄存器窗口。</div><div class="ttdef"><b>定义</b> <a href="#l00092">virtio_gpu.h:92</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a459d1e3e049fa6173d6abd1cf86f5bea"><div class="ttname"><a href="structoslab__vgpu.html#a459d1e3e049fa6173d6abd1cf86f5bea">oslab_vgpu::resource_id</a></div><div class="ttdeci">uint32_t resource_id</div><div class="ttdoc">当前设备端二维资源编号。首帧前为 0，换图时在 1 和 2 之间轮换。</div><div class="ttdef"><b>定义</b> <a href="#l00116">virtio_gpu.h:116</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a4837b1a0b1033a41284857abc350e8b1"><div class="ttname"><a href="structoslab__vgpu.html#a4837b1a0b1033a41284857abc350e8b1">oslab_vgpu::height</a></div><div class="ttdeci">uint32_t height</div><div class="ttdoc">当前资源的实际显示高度，按行计，包含为满足最小高度而补的行。</div><div class="ttdef"><b>定义</b> <a href="#l00114">virtio_gpu.h:114</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a5b24e68ef9015bb45b9474db53906c9e"><div class="ttname"><a href="structoslab__vgpu.html#a5b24e68ef9015bb45b9474db53906c9e">oslab_vgpu::cursor_queue_pinned</a></div><div class="ttdeci">bool cursor_queue_pinned</div><div class="ttdoc">光标队列是否还需配对一次 unpin，复位前保持队列页有效。</div><div class="ttdef"><b>定义</b> <a href="#l00122">virtio_gpu.h:122</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a65fb3f2d8069a212b3da766f278f8ddf"><div class="ttname"><a href="structoslab__vgpu.html#a65fb3f2d8069a212b3da766f278f8ddf">oslab_vgpu::pending_lease</a></div><div class="ttdeci">struct oslab_vgpu_lease pending_lease</div><div class="ttdoc">首帧或变更尺寸时暂存新图。切换失败时保留新旧两份租约，等设备复位后回收。</div><div class="ttdef"><b>定义</b> <a href="#l00106">virtio_gpu.h:106</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a68dd870b183da03f586dedeae7597b05"><div class="ttname"><a href="structoslab__vgpu.html#a68dd870b183da03f586dedeae7597b05">oslab_vgpu::frame_pinned</a></div><div class="ttdeci">bool frame_pinned</div><div class="ttdoc">当前帧租约是否固定在设备可访问的页上。</div><div class="ttdef"><b>定义</b> <a href="#l00126">virtio_gpu.h:126</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a6a53df42496c366c99a87321ae1d0ea7"><div class="ttname"><a href="structoslab__vgpu.html#a6a53df42496c366c99a87321ae1d0ea7">oslab_vgpu::control_queue</a></div><div class="ttdeci">struct oslab_vgpu_queue * control_queue</div><div class="ttdoc">控制队列的 CPU 视图，用于发布、回收命令。</div><div class="ttdef"><b>定义</b> <a href="#l00108">virtio_gpu.h:108</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a70d597145c455a1ac60de61f29945c76"><div class="ttname"><a href="structoslab__vgpu.html#a70d597145c455a1ac60de61f29945c76">oslab_vgpu::pending_pinned</a></div><div class="ttdeci">bool pending_pinned</div><div class="ttdoc">候选帧租约是否仍持有其设备借用。</div><div class="ttdef"><b>定义</b> <a href="#l00128">virtio_gpu.h:128</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a7f2c5ac0f1488fa1725b9fbd03f910ee"><div class="ttname"><a href="structoslab__vgpu.html#a7f2c5ac0f1488fa1725b9fbd03f910ee">oslab_vgpu::dma_context</a></div><div class="ttdeci">void * dma_context</div><div class="ttdoc">与 dma 各回调配对的内核状态指针。</div><div class="ttdef"><b>定义</b> <a href="#l00096">virtio_gpu.h:96</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a8aa3a1561677d193d08cfe5ffcbafd45"><div class="ttname"><a href="structoslab__vgpu.html#a8aa3a1561677d193d08cfe5ffcbafd45">oslab_vgpu::initialized</a></div><div class="ttdeci">bool initialized</div><div class="ttdoc">设备已完成初始化。提交前还须确认 failed 为假。</div><div class="ttdef"><b>定义</b> <a href="#l00130">virtio_gpu.h:130</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a92b233151f50773a12b2506d68ba44ec"><div class="ttname"><a href="structoslab__vgpu.html#a92b233151f50773a12b2506d68ba44ec">oslab_vgpu::dma</a></div><div class="ttdeci">struct oslab_vgpu_dma_ops dma</div><div class="ttdoc">当前内核 DMA 回调表的副本。</div><div class="ttdef"><b>定义</b> <a href="#l00094">virtio_gpu.h:94</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_a9e8d32d8cbf5897553e545e80375780e"><div class="ttname"><a href="structoslab__vgpu.html#a9e8d32d8cbf5897553e545e80375780e">oslab_vgpu::control_queue_lease</a></div><div class="ttdeci">struct oslab_vgpu_lease control_queue_lease</div><div class="ttdoc">控制队列描述符与环的底层分配。</div><div class="ttdef"><b>定义</b> <a href="#l00098">virtio_gpu.h:98</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_ab242daf09709866cee9a88cdd01bd569"><div class="ttname"><a href="structoslab__vgpu.html#ab242daf09709866cee9a88cdd01bd569">oslab_vgpu::failed</a></div><div class="ttdeci">bool failed</div><div class="ttdoc">协议或回收失败时置位，阻止继续正常提交。</div><div class="ttdef"><b>定义</b> <a href="#l00134">virtio_gpu.h:134</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_ab7fd9bdd84a8539cf65045eb3dc361aa"><div class="ttname"><a href="structoslab__vgpu.html#ab7fd9bdd84a8539cf65045eb3dc361aa">oslab_vgpu::command_pinned</a></div><div class="ttdeci">bool command_pinned</div><div class="ttdoc">命令/响应区是否仍处于设备借用中。</div><div class="ttdef"><b>定义</b> <a href="#l00124">virtio_gpu.h:124</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_ac1ae19e2ed44013a2eeda18de16ab129"><div class="ttname"><a href="structoslab__vgpu.html#ac1ae19e2ed44013a2eeda18de16ab129">oslab_vgpu::width</a></div><div class="ttdeci">uint32_t width</div><div class="ttdoc">当前资源的实际显示宽度，按像素计，包含为满足最小宽度而补的列。</div><div class="ttdef"><b>定义</b> <a href="#l00112">virtio_gpu.h:112</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_ac361610f55b8c3fd17799bba6154c041"><div class="ttname"><a href="structoslab__vgpu.html#ac361610f55b8c3fd17799bba6154c041">oslab_vgpu::next_fence</a></div><div class="ttdeci">uint64_t next_fence</div><div class="ttdoc">下一条同步控制命令要求设备原样回显的序号。</div><div class="ttdef"><b>定义</b> <a href="#l00118">virtio_gpu.h:118</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_ac8796dd79aa5e9031ff21ac2e1912b8b"><div class="ttname"><a href="structoslab__vgpu.html#ac8796dd79aa5e9031ff21ac2e1912b8b">oslab_vgpu::queues_ready</a></div><div class="ttdeci">bool queues_ready</div><div class="ttdoc">控制和光标两个队列均已成功建立时为真。</div><div class="ttdef"><b>定义</b> <a href="#l00132">virtio_gpu.h:132</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_adc425ca453aebe21d81606e1ed3dcbe8"><div class="ttname"><a href="structoslab__vgpu.html#adc425ca453aebe21d81606e1ed3dcbe8">oslab_vgpu::cursor_queue</a></div><div class="ttdeci">struct oslab_vgpu_queue * cursor_queue</div><div class="ttdoc">光标队列的 CPU 视图。</div><div class="ttdef"><b>定义</b> <a href="#l00110">virtio_gpu.h:110</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_ae86e357f9264d691a48efbdc26fa6955"><div class="ttname"><a href="structoslab__vgpu.html#ae86e357f9264d691a48efbdc26fa6955">oslab_vgpu::command_lease</a></div><div class="ttdeci">struct oslab_vgpu_lease command_lease</div><div class="ttdoc">设备收发一次请求、响应所用的共享页。</div><div class="ttdef"><b>定义</b> <a href="#l00102">virtio_gpu.h:102</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_aead8f4595269ee7ce555837840b4c3c0"><div class="ttname"><a href="structoslab__vgpu.html#aead8f4595269ee7ce555837840b4c3c0">oslab_vgpu::control_queue_pinned</a></div><div class="ttdeci">bool control_queue_pinned</div><div class="ttdoc">控制队列是否已经 pin 且尚未 unpin，即使初始化中途失败也要记录。</div><div class="ttdef"><b>定义</b> <a href="#l00120">virtio_gpu.h:120</a></div></div>
+<div class="ttc" id="astructoslab__vgpu_html_af9017ea6099626a767d4feab07417759"><div class="ttname"><a href="structoslab__vgpu.html#af9017ea6099626a767d4feab07417759">oslab_vgpu::cursor_queue_lease</a></div><div class="ttdeci">struct oslab_vgpu_lease cursor_queue_lease</div><div class="ttdoc">光标队列描述符与环的底层分配。</div><div class="ttdef"><b>定义</b> <a href="#l00100">virtio_gpu.h:100</a></div></div>
+<div class="ttc" id="avirtio__gpu_8h_html_a11a9843e382b965eefaa8637d2262f10"><div class="ttname"><a href="virtio__gpu_8h.html#a11a9843e382b965eefaa8637d2262f10">oslab_vgpu_present</a></div><div class="ttdeci">bool oslab_vgpu_present(struct oslab_vgpu *gpu, const uint8_t *bgra, size_t byte_len, uint32_t width, uint32_t height)</div><div class="ttdoc">同步更新一幅完整画面，依据实际输出尺寸决定是否需要更换设备资源。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8c_source.html#l00746">virtio_gpu.c:746</a></div></div>
+<div class="ttc" id="avirtio__gpu_8h_html_a73dcef990d1e49581084fd6a2c9b6597"><div class="ttname"><a href="virtio__gpu_8h.html#a73dcef990d1e49581084fd6a2c9b6597">oslab_vgpu_shutdown</a></div><div class="ttdeci">bool oslab_vgpu_shutdown(struct oslab_vgpu *gpu)</div><div class="ttdoc">停止输出并复位设备，确认设备放弃 DMA 访问后才逐项回收。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8c_source.html#l00825">virtio_gpu.c:825</a></div></div>
+<div class="ttc" id="avirtio__gpu_8h_html_aaacecbd208bdd5af528f44d6c13d1c85"><div class="ttname"><a href="virtio__gpu_8h.html#aaacecbd208bdd5af528f44d6c13d1c85">oslab_vgpu_init</a></div><div class="ttdeci">bool oslab_vgpu_init(struct oslab_vgpu *gpu, volatile uint32_t *registers, const struct oslab_vgpu_dma_ops *dma, void *context)</div><div class="ttdoc">在空会话上协商现代 Virtio 特性并建立控制队列和光标队列。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8c_source.html#l00622">virtio_gpu.c:622</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_7bad789c3392bf1e7fbe40b55962d8a5.html">gpu</a></li><li class="navelem"><a href="dir_e0bae16bd6531e3f09d7bf661b55a91b.html">include</a></li><li class="navelem"><a href="dir_f13ff2fa88e6cf6596e19420d478eae4.html">oslab</a></li><li class="navelem"><a href="virtio__gpu_8h.html">virtio_gpu.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

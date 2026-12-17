@@ -1,0 +1,767 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab7: reference/c-kernel/stages/lab7/src/memory.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab7
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('stages_2lab7_2src_2memory_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">memory.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>用高半区的管理地址读写物理页，用各空间的页表解释用户地址。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="kernel_8h_source.html">kernel.h</a>&quot;</code><br />
+</div>
+<p><a href="stages_2lab7_2src_2memory_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:space" id="r_space"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structspace.html">space</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。  <a href="structspace.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:a3e4e18c07657e6bcfb4b330dedacdb2e" id="r_a3e4e18c07657e6bcfb4b330dedacdb2e"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a3e4e18c07657e6bcfb4b330dedacdb2e">PAGE_CALLER</a>&#160;&#160;&#160;1u</td></tr>
+<tr class="memdesc:a3e4e18c07657e6bcfb4b330dedacdb2e"><td class="mdescLeft">&#160;</td><td class="mdescRight">普通页仍归接口调用者所有。映射成功后改记为相应空间的编号。  <br /></td></tr>
+<tr class="memitem:a01788c239976a50ddb46282f3a772700" id="r_a01788c239976a50ddb46282f3a772700"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a01788c239976a50ddb46282f3a772700">PAGE_TABLE</a>&#160;&#160;&#160;2u</td></tr>
+<tr class="memdesc:a01788c239976a50ddb46282f3a772700"><td class="mdescLeft">&#160;</td><td class="mdescRight">专供页表使用的页。读写表项之前核对此编号，防止把用户数据当成下级表。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
+类型定义</h2></td></tr>
+<tr class="memitem:acf1274d704cb1c2d7781fa3eb59c16ea" id="r_acf1274d704cb1c2d7781fa3eb59c16ea"><td class="memItemLeft">typedef struct <a class="el" href="structspace.html">space</a>&#160;</td><td class="memItemRight"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a></td></tr>
+<tr class="memdesc:acf1274d704cb1c2d7781fa3eb59c16ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a697b780a06707c305b875fa41221cd3f" id="r_a697b780a06707c305b875fa41221cd3f"><td class="memItemLeft">static uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a697b780a06707c305b875fa41221cd3f">user_owner</a> (const <a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space)</td></tr>
+<tr class="memdesc:a697b780a06707c305b875fa41221cd3f"><td class="mdescLeft">&#160;</td><td class="mdescRight">由私有根页号计算这个空间在归属表中使用的唯一编号。  <br /></td></tr>
+<tr class="memitem:a744de7ad8b1d739e1a54f0e1aae14db3" id="r_a744de7ad8b1d739e1a54f0e1aae14db3"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a> (uintptr_t pa)</td></tr>
+<tr class="memdesc:a744de7ad8b1d739e1a54f0e1aae14db3"><td class="mdescLeft">&#160;</td><td class="mdescRight">把物理页首换成内核可直接读写的高半区地址。  <br /></td></tr>
+<tr class="memitem:a33ac169d60838e1e2f0307ec499ef3e3" id="r_a33ac169d60838e1e2f0307ec499ef3e3"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a> (uint64_t pa, uint32_t owner)</td></tr>
+<tr class="memdesc:a33ac169d60838e1e2f0307ec499ef3e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">只检查一页的登记状态，不占用也不移交该页。  <br /></td></tr>
+<tr class="memitem:a8c6ad3be99aece7fb42cb41ef0e35f6e" id="r_a8c6ad3be99aece7fb42cb41ef0e35f6e"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a8c6ad3be99aece7fb42cb41ef0e35f6e">physical_alloc</a> (uint32_t owner, uint64_t *out)</td></tr>
+<tr class="memdesc:a8c6ad3be99aece7fb42cb41ef0e35f6e"><td class="mdescLeft">&#160;</td><td class="mdescRight">从游标开始最多查一圈。找到空闲页要记下领走它的是谁。  <br /></td></tr>
+<tr class="memitem:a8568d44a989e52109e5656b85f8233f5" id="r_a8568d44a989e52109e5656b85f8233f5"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a8568d44a989e52109e5656b85f8233f5">physical_free</a> (uint64_t pa, uint32_t owner)</td></tr>
+<tr class="memdesc:a8568d44a989e52109e5656b85f8233f5"><td class="mdescLeft">&#160;</td><td class="mdescRight">归还已停止使用的一页，让下次分配先尝试它。  <br /></td></tr>
+<tr class="memitem:a34724626b875a193dbd0668b9d4e4377" id="r_a34724626b875a193dbd0668b9d4e4377"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a34724626b875a193dbd0668b9d4e4377">physical_transfer</a> (uint64_t pa, uint32_t before, uint32_t after)</td></tr>
+<tr class="memdesc:a34724626b875a193dbd0668b9d4e4377"><td class="mdescLeft">&#160;</td><td class="mdescRight">只改一格归属，保留页中原有的字节。  <br /></td></tr>
+<tr class="memitem:ae4f64f126e0b6cda707f6e53aafa25d7" id="r_ae4f64f126e0b6cda707f6e53aafa25d7"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ae4f64f126e0b6cda707f6e53aafa25d7">space_new</a> (bool task_owned, <a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> **out)</td></tr>
+<tr class="memdesc:ae4f64f126e0b6cda707f6e53aafa25d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">构造私有根，接好 S 态仍要访问的设备与内核映射。  <br /></td></tr>
+<tr class="memitem:a26c52730866ea0c4b05d217cba0e1d51" id="r_a26c52730866ea0c4b05d217cba0e1d51"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a26c52730866ea0c4b05d217cba0e1d51">space_destroy</a> (<a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space)</td></tr>
+<tr class="memdesc:a26c52730866ea0c4b05d217cba0e1d51"><td class="mdescLeft">&#160;</td><td class="mdescRight">回收整个私有地址空间。调用前须切走根表并取得销毁权。  <br /></td></tr>
+<tr class="memitem:ac9f5d0eb426d91925597551baec997fa" id="r_ac9f5d0eb426d91925597551baec997fa"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ac9f5d0eb426d91925597551baec997fa">space_new_page</a> (<a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, uint64_t va, uint64_t flags, const void *source, size_t length)</td></tr>
+<tr class="memdesc:ac9f5d0eb426d91925597551baec997fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">取一张零页，在高半区填入开头的字节，再按最终权限交给用户。  <br /></td></tr>
+<tr class="memitem:af34ad82e4a9e7536f657a5a1bdb6c11c" id="r_af34ad82e4a9e7536f657a5a1bdb6c11c"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#af34ad82e4a9e7536f657a5a1bdb6c11c">space_lookup</a> (<a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, uint64_t va, struct <a class="el" href="structoslab__mapping.html">oslab_mapping</a> *out)</td></tr>
+<tr class="memdesc:af34ad82e4a9e7536f657a5a1bdb6c11c"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询一个虚拟字节对应的物理地址和权限，不切换当前根。  <br /></td></tr>
+<tr class="memitem:a4e5daddc08d78308aa24faa7560b0707" id="r_a4e5daddc08d78308aa24faa7560b0707"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4e5daddc08d78308aa24faa7560b0707">space_activate_satp</a> (uint64_t next)</td></tr>
+<tr class="memdesc:a4e5daddc08d78308aa24faa7560b0707"><td class="mdescLeft">&#160;</td><td class="mdescRight">需要换根时写 satp，再让本 hart 的旧地址翻译失效。  <br /></td></tr>
+<tr class="memitem:a6c536ae83a9f07e1fa5b03a18a1ea1ba" id="r_a6c536ae83a9f07e1fa5b03a18a1ea1ba"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a> (<a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, uint64_t va, uint64_t length, bool to_user)</td></tr>
+<tr class="memdesc:a6c536ae83a9f07e1fa5b03a18a1ea1ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">逐页确认整段用户地址可访问，只查页表和归属，不读写数据。  <br /></td></tr>
+<tr class="memitem:ad2fb5ace978114f577f3f78220c847f6" id="r_ad2fb5ace978114f577f3f78220c847f6"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a> (<a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, void *dst, uint64_t va, size_t length)</td></tr>
+<tr class="memdesc:ad2fb5ace978114f577f3f78220c847f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">按用户读权限把数据取到内核，允许跨页。  <br /></td></tr>
+<tr class="memitem:afb138a38437bd4c6be3955596d1899a4" id="r_afb138a38437bd4c6be3955596d1899a4"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a> (<a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, uint64_t va, const void *src, size_t length)</td></tr>
+<tr class="memdesc:afb138a38437bd4c6be3955596d1899a4"><td class="mdescLeft">&#160;</td><td class="mdescRight">按用户写权限把内核数据送到用户空间。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>用高半区的管理地址读写物理页，用各空间的页表解释用户地址。 </p>
+
+<p class="definition">在文件 <a class="el" href="stages_2lab7_2src_2memory_8h_source.html">memory.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a3e4e18c07657e6bcfb4b330dedacdb2e" name="a3e4e18c07657e6bcfb4b330dedacdb2e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3e4e18c07657e6bcfb4b330dedacdb2e">&#9670;&#160;</a></span>PAGE_CALLER</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define PAGE_CALLER&#160;&#160;&#160;1u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>普通页仍归接口调用者所有。映射成功后改记为相应空间的编号。 </p>
+
+<p class="definition">在文件 <a class="el" href="stages_2lab7_2src_2memory_8h_source.html">memory.h</a> 第 <a class="el" href="stages_2lab7_2src_2memory_8h_source.html#l00009">9</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a01788c239976a50ddb46282f3a772700" name="a01788c239976a50ddb46282f3a772700"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a01788c239976a50ddb46282f3a772700">&#9670;&#160;</a></span>PAGE_TABLE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define PAGE_TABLE&#160;&#160;&#160;2u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>专供页表使用的页。读写表项之前核对此编号，防止把用户数据当成下级表。 </p>
+
+<p class="definition">在文件 <a class="el" href="stages_2lab7_2src_2memory_8h_source.html">memory.h</a> 第 <a class="el" href="stages_2lab7_2src_2memory_8h_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">类型定义说明</h2>
+<a id="acf1274d704cb1c2d7781fa3eb59c16ea" name="acf1274d704cb1c2d7781fa3eb59c16ea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acf1274d704cb1c2d7781fa3eb59c16ea">&#9670;&#160;</a></span>Space</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">typedef struct <a class="el" href="structspace.html">space</a> <a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。 </p>
+<p>内核通过此类型访问句柄背后的地址空间。 </p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a744de7ad8b1d739e1a54f0e1aae14db3" name="a744de7ad8b1d739e1a54f0e1aae14db3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a744de7ad8b1d739e1a54f0e1aae14db3">&#9670;&#160;</a></span>kernel_ptr()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * kernel_ptr </td>
+          <td>(</td>
+          <td class="paramtype">uintptr_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把物理页首换成内核可直接读写的高半区地址。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>普通页池中的页首物理地址，单位为字节。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>越界或未按页对齐返回 NULL。非空只说明存在常驻映射，使用前还得核对归属。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00023">23</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8c6ad3be99aece7fb42cb41ef0e35f6e" name="a8c6ad3be99aece7fb42cb41ef0e35f6e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8c6ad3be99aece7fb42cb41ef0e35f6e">&#9670;&#160;</a></span>physical_alloc()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int physical_alloc </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从游标开始最多查一圈。找到空闲页要记下领走它的是谁。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">owner</td><td>新页的非零归属编号，归还或移交时用它核对。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功时接收已清零的页首物理地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。编号为零或输出为空返回 -22，无空闲页返回 -12，失败保留原输出。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00057">57</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8568d44a989e52109e5656b85f8233f5" name="a8568d44a989e52109e5656b85f8233f5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8568d44a989e52109e5656b85f8233f5">&#9670;&#160;</a></span>physical_free()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int physical_free </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>归还已停止使用的一页，让下次分配先尝试它。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>页首物理地址。 </td></tr>
+    <tr><td class="paramname">owner</td><td>当前持有者的非零归属编号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。地址或归属不合法返回 -22，不改记录。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00084">84</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a33ac169d60838e1e2f0307ec499ef3e3" name="a33ac169d60838e1e2f0307ec499ef3e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a33ac169d60838e1e2f0307ec499ef3e3">&#9670;&#160;</a></span>physical_owned()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool physical_owned </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>只检查一页的登记状态，不占用也不移交该页。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>待核对的页首物理地址。 </td></tr>
+    <tr><td class="paramname">owner</td><td>预期的非零归属编号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>地址有效、页已分配且编号吻合时返回 true。传 0 不能用来查空闲页。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00046">46</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a34724626b875a193dbd0668b9d4e4377" name="a34724626b875a193dbd0668b9d4e4377"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a34724626b875a193dbd0668b9d4e4377">&#9670;&#160;</a></span>physical_transfer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int physical_transfer </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>before</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>after</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>只改一格归属，保留页中原有的字节。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>要移交的页首物理地址。 </td></tr>
+    <tr><td class="paramname">before</td><td>必须与当前记录相符的非零编号。 </td></tr>
+    <tr><td class="paramname">after</td><td>接手这张页的非零编号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。地址或编号不合法返回 -22，不改记录。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00100">100</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4e5daddc08d78308aa24faa7560b0707" name="a4e5daddc08d78308aa24faa7560b0707"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4e5daddc08d78308aa24faa7560b0707">&#9670;&#160;</a></span>space_activate_satp()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void space_activate_satp </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>next</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>需要换根时写 satp，再让本 hart 的旧地址翻译失效。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">next</td><td>完整的 satp 寄存器值。新根须继续映射内核代码、栈和正在使用的数据。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="memory_8c_source.html">memory.c</a> 第 <a class="el" href="memory_8c_source.html#l00158">158</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a26c52730866ea0c4b05d217cba0e1d51" name="a26c52730866ea0c4b05d217cba0e1d51"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a26c52730866ea0c4b05d217cba0e1d51">&#9670;&#160;</a></span>space_destroy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int space_destroy </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>回收整个私有地址空间。调用前须切走根表并取得销毁权。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>要释放的空间，成功后这个指针失效。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。空指针返回 -22，根仍活动返回 -16，回收遇到内部错误时返回负值。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="memory_8c_source.html">memory.c</a> 第 <a class="el" href="memory_8c_source.html#l00427">427</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af34ad82e4a9e7536f657a5a1bdb6c11c" name="af34ad82e4a9e7536f657a5a1bdb6c11c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af34ad82e4a9e7536f657a5a1bdb6c11c">&#9670;&#160;</a></span>space_lookup()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int space_lookup </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__mapping.html">oslab_mapping</a> *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询一个虚拟字节对应的物理地址和权限，不切换当前根。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>要查的空间。 </td></tr>
+    <tr><td class="paramname">va</td><td>用户区内的虚拟地址，不要求对齐。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功时接收含偏移的物理地址、接口权限位和页大小。设备页没有 U 位。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。空参数或地址越界返回 -22，无映射返回 -2，页表异常返回 -5。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="memory_8c_source.html">memory.c</a> 第 <a class="el" href="memory_8c_source.html#l00213">213</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae4f64f126e0b6cda707f6e53aafa25d7" name="ae4f64f126e0b6cda707f6e53aafa25d7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae4f64f126e0b6cda707f6e53aafa25d7">&#9670;&#160;</a></span>space_new()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int space_new </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>task_owned</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> **</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>构造私有根，接好 S 态仍要访问的设备与内核映射。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">task_owned</td><td>为 true 时把销毁权留给管理该程序的任务。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功时接收新空间指针，调用者之后负责安排销毁。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。输出为空返回 -22，内存不足返回 -12，建表失败清理已建部分并返回原错误。 </dd></dl>
+<p>&lt; 物理地址 0x101000。</p>
+<p>&lt; 物理地址 0x101000。</p>
+<p>&lt; 首寄存器的物理地址为 0x10000000。</p>
+<p>&lt; 首寄存器的物理地址为 0x10000000。</p>
+
+<p class="definition">在文件 <a class="el" href="memory_8c_source.html">memory.c</a> 第 <a class="el" href="memory_8c_source.html#l00454">454</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac9f5d0eb426d91925597551baec997fa" name="ac9f5d0eb426d91925597551baec997fa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac9f5d0eb426d91925597551baec997fa">&#9670;&#160;</a></span>space_new_page()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int space_new_page </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>flags</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>source</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>取一张零页，在高半区填入开头的字节，再按最终权限交给用户。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>新页所属的空间。 </td></tr>
+    <tr><td class="paramname">va</td><td>要映射的用户虚拟页首。 </td></tr>
+    <tr><td class="paramname">flags</td><td>含 U 的接口权限，复制初值时无须临时授予用户写权限。 </td></tr>
+    <tr><td class="paramname">source</td><td>仅在调用期间借用的内核数据，长度为零时可以是 NULL。 </td></tr>
+    <tr><td class="paramname">length</td><td>从页首开始复制的字节数，至多 4096，其余字节保留为零。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。参数、分配或建表失败返回负值，未映射成功的新页会归还。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="memory_8c_source.html">memory.c</a> 第 <a class="el" href="memory_8c_source.html#l00497">497</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad2fb5ace978114f577f3f78220c847f6" name="ad2fb5ace978114f577f3f78220c847f6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad2fb5ace978114f577f3f78220c847f6">&#9670;&#160;</a></span>user_copy_in()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_copy_in </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>dst</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按用户读权限把数据取到内核，允许跨页。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>源地址空间。 </td></tr>
+    <tr><td class="paramname">dst</td><td>内核独占的可写区，至少容纳 length 字节，不能与源重叠。 </td></tr>
+    <tr><td class="paramname">va</td><td>源的用户虚拟地址。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数，传 0 不访问数据。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。用户范围验证失败返回负错误码，保留整个目的区。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00082">82</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afb138a38437bd4c6be3955596d1899a4" name="afb138a38437bd4c6be3955596d1899a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb138a38437bd4c6be3955596d1899a4">&#9670;&#160;</a></span>user_copy_out()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_copy_out </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>src</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按用户写权限把内核数据送到用户空间。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>目的地址空间。 </td></tr>
+    <tr><td class="paramname">va</td><td>目的用户虚拟地址。 </td></tr>
+    <tr><td class="paramname">src</td><td>内核中可读的 length 个字节，不能与目的区重叠。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数，传 0 不访问数据。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。用户范围验证失败返回负错误码，不写入任何用户页。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00095">95</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a697b780a06707c305b875fa41221cd3f" name="a697b780a06707c305b875fa41221cd3f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a697b780a06707c305b875fa41221cd3f">&#9670;&#160;</a></span>user_owner()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t user_owner </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>由私有根页号计算这个空间在归属表中使用的唯一编号。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>根页已分配且尚未归还的空间。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>根页号加 3。0 留给空闲页，1 和 2 留给普通调用者和页表。根页最后归还，编号在此之前一直有效。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="stages_2lab7_2src_2memory_8h_source.html">memory.h</a> 第 <a class="el" href="stages_2lab7_2src_2memory_8h_source.html#l00027">27</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6c536ae83a9f07e1fa5b03a18a1ea1ba" name="a6c536ae83a9f07e1fa5b03a18a1ea1ba"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6c536ae83a9f07e1fa5b03a18a1ea1ba">&#9670;&#160;</a></span>user_validate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int user_validate </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>va</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>to_user</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>逐页确认整段用户地址可访问，只查页表和归属，不读写数据。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>解释虚拟地址的空间，可以不是当前根。 </td></tr>
+    <tr><td class="paramname">va</td><td>首字节的用户虚拟地址，可以有页内偏移。 </td></tr>
+    <tr><td class="paramname">length</td><td>字节数。为 0 时无需检查空间和地址。 </td></tr>
+    <tr><td class="paramname">to_user</td><td>为 true 要求每页有 U、W，反向读取要求 U、R。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>通过返回 0。末端回绕返回 -75，越界、缺页、权限或归属不符返回 -14。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="user__copy_8c_source.html">user_copy.c</a> 第 <a class="el" href="user__copy_8c_source.html#l00014">14</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_ffa36fc21476331c5b0f7ea2df3a9e28.html">lab7</a></li><li class="navelem"><a href="dir_bb66e188384aaee2349aae63fef3c034.html">src</a></li><li class="navelem"><a href="stages_2lab7_2src_2memory_8h.html">memory.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

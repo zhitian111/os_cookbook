@@ -1,0 +1,394 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/uart/printf.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('printf_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">printf.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>简化的内核 printf。支持的格式见 framework.h，输出由 <a class="el" href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0" title="轮询发送保持寄存器，有位置后放入一个字节。">oslab_uart_put()</a> 完成。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stdarg.h&gt;</code><br />
+<code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
+<code>#include &lt;<a class="el" href="framework_8h_source.html">oslab/framework.h</a>&gt;</code><br />
+</div>
+<p><a href="printf_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:aa122d91d9d85f508239b241795fe6b17" id="r_aa122d91d9d85f508239b241795fe6b17"><td class="memItemLeft"><a class="el" href="#aa122d91d9d85f508239b241795fe6b17">enum </a>&#160;</td><td class="memItemRight">{ <a class="el" href="#aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002">OSLAB_PRINTF_INT_MAX</a> = 0x7fffffff
+ }</td></tr>
+<tr class="memdesc:aa122d91d9d85f508239b241795fe6b17"><td class="mdescLeft">&#160;</td><td class="mdescRight">即使在 RV64 上，printf 的 int 返回值也只有 32 位。  <a href="#aa122d91d9d85f508239b241795fe6b17">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a6666a24d3213935deb5832c94a653bff" id="r_a6666a24d3213935deb5832c94a653bff"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a6666a24d3213935deb5832c94a653bff">emit_byte</a> (uint8_t byte, int *count)</td></tr>
+<tr class="memdesc:a6666a24d3213935deb5832c94a653bff"><td class="mdescLeft">&#160;</td><td class="mdescRight">向串口提交一个字节并更新本次输出总长度。  <br /></td></tr>
+<tr class="memitem:aee77ddbe9922f146547d369179bb5bd0" id="r_aee77ddbe9922f146547d369179bb5bd0"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#aee77ddbe9922f146547d369179bb5bd0">emit_string</a> (const char *text, int *count)</td></tr>
+<tr class="memdesc:aee77ddbe9922f146547d369179bb5bd0"><td class="mdescLeft">&#160;</td><td class="mdescRight">逐字节发送 C 字符串，省略末尾的零。  <br /></td></tr>
+<tr class="memitem:a69ee1f0fc5bd563c99d1ffb6ac42e8bc" id="r_a69ee1f0fc5bd563c99d1ffb6ac42e8bc"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">emit_unsigned</a> (unsigned int value, unsigned int base, int *count)</td></tr>
+<tr class="memdesc:a69ee1f0fc5bd563c99d1ffb6ac42e8bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">把 32 位无符号整数转换成数字字符后发送，不加前缀。  <br /></td></tr>
+<tr class="memitem:af32a149a3bd5a87600141a218f1d6322" id="r_af32a149a3bd5a87600141a218f1d6322"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#af32a149a3bd5a87600141a218f1d6322">emit_signed</a> (int value, int *count)</td></tr>
+<tr class="memdesc:af32a149a3bd5a87600141a218f1d6322"><td class="mdescLeft">&#160;</td><td class="mdescRight">以十进制输出 32 位有符号数，只有负数带符号。  <br /></td></tr>
+<tr class="memitem:ab5f5ae3d94a86a7e5308ff7a5511931d" id="r_ab5f5ae3d94a86a7e5308ff7a5511931d"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a> (const char *format,...)</td></tr>
+<tr class="memdesc:ab5f5ae3d94a86a7e5308ff7a5511931d"><td class="mdescLeft">&#160;</td><td class="mdescRight">解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>简化的内核 printf。支持的格式见 framework.h，输出由 <a class="el" href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0" title="轮询发送保持寄存器，有位置后放入一个字节。">oslab_uart_put()</a> 完成。 </p>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 中定义.</p>
+</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">枚举类型说明</h2>
+<a id="aa122d91d9d85f508239b241795fe6b17" name="aa122d91d9d85f508239b241795fe6b17"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa122d91d9d85f508239b241795fe6b17">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>即使在 RV64 上，printf 的 int 返回值也只有 32 位。 </p>
+<table class="fieldtable">
+<tr><th colspan="2">枚举值</th></tr><tr><td class="fieldname"><a id="aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002" name="aa122d91d9d85f508239b241795fe6b17a1ee0ecf8df92c5e17a214b27447c8002"></a>OSLAB_PRINTF_INT_MAX&#160;</td><td class="fielddoc"><p>单次调用可报告的最大发送字节数。 </p>
+</td></tr>
+</table>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 第 <a class="el" href="printf_8c_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a6666a24d3213935deb5832c94a653bff" name="a6666a24d3213935deb5832c94a653bff"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6666a24d3213935deb5832c94a653bff">&#9670;&#160;</a></span>emit_byte()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool emit_byte </td>
+          <td>(</td>
+          <td class="paramtype">uint8_t</td>          <td class="paramname"><span class="paramname"><em>byte</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>向串口提交一个字节并更新本次输出总长度。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">byte</td><td>原样发送的字节，0 也计入输出。 </td></tr>
+    <tr><td class="paramname">count</td><td>指向本次调用已发送字节数的计数器。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>提交后加一并返回真。计数已达上限时不再发送，返回假。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 第 <a class="el" href="printf_8c_source.html#l00024">24</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af32a149a3bd5a87600141a218f1d6322" name="af32a149a3bd5a87600141a218f1d6322"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af32a149a3bd5a87600141a218f1d6322">&#9670;&#160;</a></span>emit_signed()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool emit_signed </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>以十进制输出 32 位有符号数，只有负数带符号。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">value</td><td>待输出的整数，包括 INT_MIN。 </td></tr>
+    <tr><td class="paramname">count</td><td>指向累计字节数，负号单独计一个字节。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>全部发出返回真，计数不足返回假，已发出的负号或数字不会撤回。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 第 <a class="el" href="printf_8c_source.html#l00087">87</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aee77ddbe9922f146547d369179bb5bd0" name="aee77ddbe9922f146547d369179bb5bd0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee77ddbe9922f146547d369179bb5bd0">&#9670;&#160;</a></span>emit_string()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool emit_string </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>text</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>逐字节发送 C 字符串，省略末尾的零。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">text</td><td>调用期间可读的字符串，空指针按字面文本 (null) 处理。 </td></tr>
+    <tr><td class="paramname">count</td><td>指向累计字节数，已发送的前缀也计入。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>读到字符串结尾返回真，计数达到上限且仍有字节待发时返回假。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 第 <a class="el" href="printf_8c_source.html#l00040">40</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a69ee1f0fc5bd563c99d1ffb6ac42e8bc" name="a69ee1f0fc5bd563c99d1ffb6ac42e8bc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a69ee1f0fc5bd563c99d1ffb6ac42e8bc">&#9670;&#160;</a></span>emit_unsigned()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool emit_unsigned </td>
+          <td>(</td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>base</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>把 32 位无符号整数转换成数字字符后发送，不加前缀。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">value</td><td>要转换的数，0 也会输出一个数字。 </td></tr>
+    <tr><td class="paramname">base</td><td>调用者传 10 或 16，十六进制使用小写字母。 </td></tr>
+    <tr><td class="paramname">count</td><td>指向本次调用累计发送的字节数。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>所有数字发出返回真，计数不足以容纳余下字符返回假，已发前缀保留。 </dd></dl>
+<p>余数 0 到 15 对应的字符表，两种进制共享，程序运行期间只读。</p>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 第 <a class="el" href="printf_8c_source.html#l00059">59</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab5f5ae3d94a86a7e5308ff7a5511931d" name="ab5f5ae3d94a86a7e5308ff7a5511931d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab5f5ae3d94a86a7e5308ff7a5511931d">&#9670;&#160;</a></span>oslab_printf()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int oslab_printf </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>...</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">format</td><td>以 NUL 结束的可读格式串，支持 %、c、s、d、u 和 x。 </td></tr>
+    <tr><td class="paramname">...</td><td>依次匹配占位符。c 和 d 取 int，s 取字符串指针，u 和 x 取 unsigned int。 可变参数不携带类型信息，调用者须保证数量和类型正确。%% 不消耗实参。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回提交的字节数。格式串指针为空、格式有误或计数溢出返回 -1，已发送内容保留。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 第 <a class="el" href="printf_8c_source.html#l00106">106</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_21d12e0e239de8bf174190a6ea65ac39.html">uart</a></li><li class="navelem"><a href="printf_8c.html">printf.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

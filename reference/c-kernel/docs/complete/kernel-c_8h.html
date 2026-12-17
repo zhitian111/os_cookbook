@@ -1,0 +1,368 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: labs/support/teaching/kernel-c.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('kernel-c_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">kernel-c.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>在内核里装载并试跑随课程提供的用户程序。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;<a class="el" href="framework_8h_source.html">oslab/framework.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="lab__api_8h_source.html">oslab/lab_api.h</a>&gt;</code><br />
+</div>
+<p><a href="kernel-c_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a0330fa77b71ff3c19f7f492428d4329d" id="r_a0330fa77b71ff3c19f7f492428d4329d"><td class="memItemLeft">static size_t&#160;</td><td class="memItemRight"><a class="el" href="#a0330fa77b71ff3c19f7f492428d4329d">teaching_length</a> (const char *text)</td></tr>
+<tr class="memdesc:a0330fa77b71ff3c19f7f492428d4329d"><td class="mdescLeft">&#160;</td><td class="mdescRight">计算一个试跑参数的正文长度。  <br /></td></tr>
+<tr class="memitem:a466eba692a0e8b22825a8cc994aa538a" id="r_a466eba692a0e8b22825a8cc994aa538a"><td class="memItemLeft">static int&#160;</td><td class="memItemRight"><a class="el" href="#a466eba692a0e8b22825a8cc994aa538a">teaching_equal</a> (const char *a, const char *b)</td></tr>
+<tr class="memdesc:a466eba692a0e8b22825a8cc994aa538a"><td class="mdescLeft">&#160;</td><td class="mdescRight">逐字节判断两个试跑名是否相同。  <br /></td></tr>
+<tr class="memitem:a8b1a7c96ef06683de9f3f47abd1ce9bb" id="r_a8b1a7c96ef06683de9f3f47abd1ce9bb"><td class="memItemLeft">static int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a8b1a7c96ef06683de9f3f47abd1ce9bb">teaching_create</a> (const char *name, uint64_t argc, const char *const *argv, uint64_t *task)</td></tr>
+<tr class="memdesc:a8b1a7c96ef06683de9f3f47abd1ce9bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">按课程输入名称找 ELF，创建一个任务，暂不调度。  <br /></td></tr>
+<tr class="memitem:adae63c13d55bbefb4c22fdf32ded4113" id="r_adae63c13d55bbefb4c22fdf32ded4113"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#adae63c13d55bbefb4c22fdf32ded4113">teaching_decimal</a> (uint64_t value, char out[21])</td></tr>
+<tr class="memdesc:adae63c13d55bbefb4c22fdf32ded4113"><td class="mdescLeft">&#160;</td><td class="mdescRight">把任务号或队列号写成无符号十进制字符串。  <br /></td></tr>
+<tr class="memitem:a770e15873616c384a6c66656da0d2860" id="r_a770e15873616c384a6c66656da0d2860"><td class="memItemLeft">static int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a770e15873616c384a6c66656da0d2860">teaching_run</a> (const char *mode)</td></tr>
+<tr class="memdesc:a770e15873616c384a6c66656da0d2860"><td class="mdescLeft">&#160;</td><td class="mdescRight">在没有其他任务的内核里试跑一组程序，核对结果并回收已创建的任务和队列。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>在内核里装载并试跑随课程提供的用户程序。 </p>
+
+<p class="definition">在文件 <a class="el" href="kernel-c_8h_source.html">kernel-c.h</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a8b1a7c96ef06683de9f3f47abd1ce9bb" name="a8b1a7c96ef06683de9f3f47abd1ce9bb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8b1a7c96ef06683de9f3f47abd1ce9bb">&#9670;&#160;</a></span>teaching_create()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t teaching_create </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>name</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>argc</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const char *const *</td>          <td class="paramname"><span class="paramname"><em>argv</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>task</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>按课程输入名称找 ELF，创建一个任务，暂不调度。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">name</td><td>非空、以 NUL 结尾的完整逻辑名，例如 <span class="tt">teaching/services.elf</span>。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">argc</td><td>数组项数。这个 C 辅助函数只留了 4 个描述符，允许 0 到 4 项。0 表示改用无参数入口。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">argv</td><td>含 <span class="tt">argc</span> 个字符串指针的数组，包含调用者提供的第 0 项。每项是最多 255 字节的 UTF-8 正文，后接 NUL。无参数可传 <span class="tt">NULL</span>。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">task</td><td>非空、对齐且可写的任务号地址。仅当返回 0 时才读这里的值。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。找不到非空文件、复制失败或参数超过 4 项返回 <span class="tt">-22</span>，分配临时缓冲区失败返回 <span class="tt">-12</span>，创建失败传回内核错误码。 </dd></dl>
+<dl class="section note"><dt>注解</dt><dd>进入任务创建函数前就失败时不写任务号。创建返回后，辅助函数立即释放临时 ELF。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="kernel-c_8h_source.html">kernel-c.h</a> 第 <a class="el" href="kernel-c_8h_source.html#l00041">41</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adae63c13d55bbefb4c22fdf32ded4113" name="adae63c13d55bbefb4c22fdf32ded4113"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adae63c13d55bbefb4c22fdf32ded4113">&#9670;&#160;</a></span>teaching_decimal()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void teaching_decimal </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">char</td>          <td class="paramname"><span class="paramname"><em>out</em></span>[21]&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>把任务号或队列号写成无符号十进制字符串。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">value</td><td>可取整个 64 位无符号范围，最多 20 位十进制数。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out</td><td>至少 21 字节的可写数组，含一个结尾 NUL。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="kernel-c_8h_source.html">kernel-c.h</a> 第 <a class="el" href="kernel-c_8h_source.html#l00075">75</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a466eba692a0e8b22825a8cc994aa538a" name="a466eba692a0e8b22825a8cc994aa538a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a466eba692a0e8b22825a8cc994aa538a">&#9670;&#160;</a></span>teaching_equal()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int teaching_equal </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>b</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>逐字节判断两个试跑名是否相同。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">a</td><td>第一个以 NUL 结尾的非空字符串指针。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">b</td><td>第二个以 NUL 结尾的非空字符串指针。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>两个名称完全相同返回 1，否则返回 0。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="kernel-c_8h_source.html">kernel-c.h</a> 第 <a class="el" href="kernel-c_8h_source.html#l00027">27</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0330fa77b71ff3c19f7f492428d4329d" name="a0330fa77b71ff3c19f7f492428d4329d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0330fa77b71ff3c19f7f492428d4329d">&#9670;&#160;</a></span>teaching_length()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t teaching_length </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>text</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>计算一个试跑参数的正文长度。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">text</td><td>非空指针，须可读到结尾的 NUL。允许空串。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>不含末尾 NUL 的字节数。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="kernel-c_8h_source.html">kernel-c.h</a> 第 <a class="el" href="kernel-c_8h_source.html#l00015">15</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a770e15873616c384a6c66656da0d2860" name="a770e15873616c384a6c66656da0d2860"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a770e15873616c384a6c66656da0d2860">&#9670;&#160;</a></span>teaching_run()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t teaching_run </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>mode</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>在没有其他任务的内核里试跑一组程序，核对结果并回收已创建的任务和队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">mode</td><td>以 NUL 结尾的非空试跑名，按字节精确匹配。 可选 <span class="tt">hello</span>、<span class="tt">cat</span>、<span class="tt">cat-notes</span>、<span class="tt">frame</span>、<span class="tt">heap</span>、<span class="tt">yield</span>、<span class="tt">timer</span>、<span class="tt">sleep</span>、<span class="tt">read</span>、 <span class="tt">files</span>、<span class="tt">files-rw</span>、<span class="tt">ls</span>、<span class="tt">stat-notes</span>、<span class="tt">rename-notes</span>、<span class="tt">mq-fifo</span>、<span class="tt">mq</span>、<span class="tt">install-play</span> 或 <span class="tt">graphics</span>。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>步骤及退出结果均符合预期返回 0。未知名称返回 <span class="tt">-22</span>，退出状态不符返回 <span class="tt">-1</span>。有多个错误时返回第一个。 </dd></dl>
+<dl class="section note"><dt>注解</dt><dd><span class="tt">cat</span> 故意不给文件名，预期退出值是 2，其他模式预期为 0。 </dd></dl>
+<dl class="section pre"><dt>前置条件</dt><dd>先准备所选程序需要的内核服务。<span class="tt">read</span> 需要从终端输入一个字节。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="kernel-c_8h_source.html">kernel-c.h</a> 第 <a class="el" href="kernel-c_8h_source.html#l00092">92</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_bebd83aaf8d4023a6199a571c3b06b14.html">labs</a></li><li class="navelem"><a href="dir_2da1f404584c34747ec817d2f58b7745.html">support</a></li><li class="navelem"><a href="dir_671c038dddd5753e8642ab1a1c571552.html">teaching</a></li><li class="navelem"><a href="kernel-c_8h.html">kernel-c.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

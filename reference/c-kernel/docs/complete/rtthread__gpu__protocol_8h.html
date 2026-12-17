@@ -1,0 +1,369 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/gpu/src/rtthread_gpu_protocol.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('rtthread__gpu__protocol_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">rtthread_gpu_protocol.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>从 RT-Thread 移植的 Virtio GPU 命令编号和消息布局。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stdint.h&gt;</code><br />
+</div>
+<p><a href="rtthread__gpu__protocol_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fctrl_5Fhdr" id="r_virtio_5Fgpu_5Fctrl_5Fhdr"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__ctrl__hdr.html">virtio_gpu_ctrl_hdr</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">每个请求与响应的公共 24 字节头。  <a href="structvirtio__gpu__ctrl__hdr.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Frect" id="r_virtio_5Fgpu_5Frect"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__rect.html">virtio_gpu_rect</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">像素坐标矩形，x 与 y 表示左上角。  <a href="structvirtio__gpu__rect.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fresource_5Funref" id="r_virtio_5Fgpu_5Fresource_5Funref"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__resource__unref.html">virtio_gpu_resource_unref</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">删除指定资源引用的请求布局。  <a href="structvirtio__gpu__resource__unref.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fresource_5Fcreate_5F2d" id="r_virtio_5Fgpu_5Fresource_5Fcreate_5F2d"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__resource__create__2d.html">virtio_gpu_resource_create_2d</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">创建指定宽高与格式的二维资源。  <a href="structvirtio__gpu__resource__create__2d.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fset_5Fscanout" id="r_virtio_5Fgpu_5Fset_5Fscanout"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__set__scanout.html">virtio_gpu_set_scanout</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">把给定资源的矩形区域接到指定输出。  <a href="structvirtio__gpu__set__scanout.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fresource_5Fflush" id="r_virtio_5Fgpu_5Fresource_5Fflush"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__resource__flush.html">virtio_gpu_resource_flush</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">把给定资源上的矩形区域刷新到设备输出。  <a href="structvirtio__gpu__resource__flush.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Ftransfer_5Fto_5Fhost_5F2d" id="r_virtio_5Fgpu_5Ftransfer_5Fto_5Fhost_5F2d"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__transfer__to__host__2d.html">virtio_gpu_transfer_to_host_2d</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">把后备内存中指定偏移处的像素上传至二维资源。  <a href="structvirtio__gpu__transfer__to__host__2d.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fmem_5Fentry" id="r_virtio_5Fgpu_5Fmem_5Fentry"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__mem__entry.html">virtio_gpu_mem_entry</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">描述一段设备可访问的后备存储。  <a href="structvirtio__gpu__mem__entry.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fresource_5Fattach_5Fbacking" id="r_virtio_5Fgpu_5Fresource_5Fattach_5Fbacking"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__resource__attach__backing.html">virtio_gpu_resource_attach_backing</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">绑定内存的请求头，后接 nr_entries 条内存描述。  <a href="structvirtio__gpu__resource__attach__backing.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:virtio_5Fgpu_5Fresource_5Fdetach_5Fbacking" id="r_virtio_5Fgpu_5Fresource_5Fdetach_5Fbacking"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structvirtio__gpu__resource__detach__backing.html">virtio_gpu_resource_detach_backing</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">从指定资源解除其后备内存关联。  <a href="structvirtio__gpu__resource__detach__backing.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:a44b83614db39c7021524825e33879fb0" id="r_a44b83614db39c7021524825e33879fb0"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a44b83614db39c7021524825e33879fb0">VIRTIO_GPU_FLAG_FENCE</a>&#160;&#160;&#160;1u</td></tr>
+<tr class="memdesc:a44b83614db39c7021524825e33879fb0"><td class="mdescLeft">&#160;</td><td class="mdescRight">协议规定 flags 的位 0 请求同步完成，响应须回显 fence_id。  <br /></td></tr>
+<tr class="memitem:a2a4516ec9117adc0502922c008d6d9dd" id="r_a2a4516ec9117adc0502922c008d6d9dd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a2a4516ec9117adc0502922c008d6d9dd">VIRTIO_GPU_FORMAT_B8G8R8A8_UNORM</a>&#160;&#160;&#160;1u</td></tr>
+<tr class="memdesc:a2a4516ec9117adc0502922c008d6d9dd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Virtio GPU 格式编号 1 代表每分量八位的 B、G、R、A 顺序。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:a24bba807de244c8f3c7669cceaee9d95" id="r_a24bba807de244c8f3c7669cceaee9d95"><td class="memItemLeft">enum &#160;</td><td class="memItemRight"><a class="el" href="#a24bba807de244c8f3c7669cceaee9d95">virtio_gpu_ctrl_type</a> { <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a9a7ca1f47debec8d36169a320927a024">VIRTIO_GPU_UNDEFINED</a> = 0
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95ab00f03d7a14b76a5f25c8a87fd71c3b8">VIRTIO_GPU_CMD_GET_DISPLAY_INFO</a> = 0x0100
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a766e6bc24769896eb3bf8e770b785495">VIRTIO_GPU_CMD_RESOURCE_CREATE_2D</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a7898eb2ba7210069eedb9dd06757aeae">VIRTIO_GPU_CMD_RESOURCE_UNREF</a>
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a7fcd62dc82292fd769dd54836bac1966">VIRTIO_GPU_CMD_SET_SCANOUT</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95aa5fde6ff4e7bfffd47adecb95792664b">VIRTIO_GPU_CMD_RESOURCE_FLUSH</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a00e52a7daadd88f3e9b4615861bebfc4">VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a901a8839c35700463a91b64fb9ede7e4">VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING</a>
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95ae3a9021878cbc4cf37c686dcb709c120">VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a01b764031e835a96953e6002ec141ece">VIRTIO_GPU_CMD_GET_CAPSET_INFO</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95aabe7c28a41026c833a2c272860f4b779">VIRTIO_GPU_CMD_GET_CAPSET</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a57015b3516e2b85f2859c1cefdfeeaa7">VIRTIO_GPU_CMD_GET_EDID</a>
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a3489821ef219918dcf88238ce1b28420">VIRTIO_GPU_CMD_RESOURCE_ASSIGN_UUID</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a3a27ecac4ae71a605f20f9a1e26c73df">VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95abb169335cee3a9af071e5e480f1fe0a5">VIRTIO_GPU_CMD_SET_SCANOUT_BLOB</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a6f044939cb954c1d0ff8e52d8348a611">VIRTIO_GPU_CMD_CTX_CREATE</a> = 0x0200
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a1db6464182eeb4c023c825ec31fe59d1">VIRTIO_GPU_CMD_CTX_DESTROY</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95ad9c3f1a258cc97543c5807a2d434874d">VIRTIO_GPU_CMD_CTX_ATTACH_RESOURCE</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a3bd669bf7e66071c49d43d4c5b25bf7a">VIRTIO_GPU_CMD_CTX_DETACH_RESOURCE</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95ad78f1990fffdf23a2250c9e18b4ad1f0">VIRTIO_GPU_CMD_RESOURCE_CREATE_3D</a>
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a5a73468a79a67f21015c71c9ce5f63e7">VIRTIO_GPU_CMD_TRANSFER_TO_HOST_3D</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95acab32b11b2ac8f7a49e08509737f8628">VIRTIO_GPU_CMD_TRANSFER_FROM_HOST_3D</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a4f3282006445b9bbede16bd7d9784673">VIRTIO_GPU_CMD_SUBMIT_3D</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95aeea960a27b3963f5c748fc7f487d029f">VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB</a>
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a508defc81ad50a7c47a83ec505332a36">VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95affda597e059b3db457ae7ed4c689e988">VIRTIO_GPU_CMD_UPDATE_CURSOR</a> = 0x0300
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a17527f1fdeca45541dffb4c89b94b482">VIRTIO_GPU_CMD_MOVE_CURSOR</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95ab3d6603c9a35fe29902e843a2461e980">VIRTIO_GPU_RESP_OK_NODATA</a> = 0x1100
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a94f5e90ffdcf5a61dbe703a6f5dbd228">VIRTIO_GPU_RESP_OK_DISPLAY_INFO</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a1b14fc0427546e8a82d8f9b1d560de56">VIRTIO_GPU_RESP_OK_CAPSET_INFO</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a6441908c17ac697eb017465534bc8eaf">VIRTIO_GPU_RESP_OK_CAPSET</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a0ee651d4ca353c6daa1195c7b198dc3e">VIRTIO_GPU_RESP_OK_EDID</a>
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95ae6b5b82452ba9e39e63c0dac477d6af4">VIRTIO_GPU_RESP_OK_RESOURCE_UUID</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a67505a051eecef8369fe67405f8a00a5">VIRTIO_GPU_RESP_OK_MAP_INFO</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a7ca8536b9437a60e223e6d80e20968f2">VIRTIO_GPU_RESP_ERR_UNSPEC</a> = 0x1200
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a2294aab5a6e312c2cbade71decc5954d">VIRTIO_GPU_RESP_ERR_OUT_OF_MEMORY</a>
+, <br />
+&#160;&#160;<a class="el" href="#a24bba807de244c8f3c7669cceaee9d95ae105b636cbff0f8dea023b679e0587bd">VIRTIO_GPU_RESP_ERR_INVALID_SCANOUT_ID</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a1da81d6944974045ed0c34533cb588ff">VIRTIO_GPU_RESP_ERR_INVALID_RESOURCE_ID</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a148566c65452de11bf3da2750ced3be1">VIRTIO_GPU_RESP_ERR_INVALID_CONTEXT_ID</a>
+, <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95a0c9529e4b1f84a03fe6491d39c46c3c2">VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER</a>
+<br />
+ }</td></tr>
+<tr class="memdesc:a24bba807de244c8f3c7669cceaee9d95"><td class="mdescLeft">&#160;</td><td class="mdescRight">GPU 协议操作码，各组的首值及后续次序由协议规定。  <a href="#a24bba807de244c8f3c7669cceaee9d95">更多...</a><br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>从 RT-Thread 移植的 Virtio GPU 命令编号和消息布局。 </p>
+<p>可跟着第一帧的顺序读这些结构。CREATE_2D 在设备上创建资源，ATTACH_BACKING 告诉设备从哪些客体物理页读取数据，TRANSFER_TO_HOST_2D 把像素上传到资源。 SET_SCANOUT 让指定输出选中它，RESOURCE_FLUSH 报告需要刷新的矩形。 下面还保留上游列出的三维和光标命令，课程显示路径只提交二维控制命令。 </p>
+
+<p class="definition">在文件 <a class="el" href="rtthread__gpu__protocol_8h_source.html">rtthread_gpu_protocol.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a44b83614db39c7021524825e33879fb0" name="a44b83614db39c7021524825e33879fb0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a44b83614db39c7021524825e33879fb0">&#9670;&#160;</a></span>VIRTIO_GPU_FLAG_FENCE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define VIRTIO_GPU_FLAG_FENCE&#160;&#160;&#160;1u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>协议规定 flags 的位 0 请求同步完成，响应须回显 fence_id。 </p>
+
+<p class="definition">在文件 <a class="el" href="rtthread__gpu__protocol_8h_source.html">rtthread_gpu_protocol.h</a> 第 <a class="el" href="rtthread__gpu__protocol_8h_source.html#l00027">27</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2a4516ec9117adc0502922c008d6d9dd" name="a2a4516ec9117adc0502922c008d6d9dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a4516ec9117adc0502922c008d6d9dd">&#9670;&#160;</a></span>VIRTIO_GPU_FORMAT_B8G8R8A8_UNORM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define VIRTIO_GPU_FORMAT_B8G8R8A8_UNORM&#160;&#160;&#160;1u</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Virtio GPU 格式编号 1 代表每分量八位的 B、G、R、A 顺序。 </p>
+
+<p class="definition">在文件 <a class="el" href="rtthread__gpu__protocol_8h_source.html">rtthread_gpu_protocol.h</a> 第 <a class="el" href="rtthread__gpu__protocol_8h_source.html#l00029">29</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">枚举类型说明</h2>
+<a id="a24bba807de244c8f3c7669cceaee9d95" name="a24bba807de244c8f3c7669cceaee9d95"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a24bba807de244c8f3c7669cceaee9d95">&#9670;&#160;</a></span>virtio_gpu_ctrl_type</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#a24bba807de244c8f3c7669cceaee9d95">virtio_gpu_ctrl_type</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>GPU 协议操作码，各组的首值及后续次序由协议规定。 </p>
+<table class="fieldtable">
+<tr><th colspan="2">枚举值</th></tr><tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a9a7ca1f47debec8d36169a320927a024" name="a24bba807de244c8f3c7669cceaee9d95a9a7ca1f47debec8d36169a320927a024"></a>VIRTIO_GPU_UNDEFINED&#160;</td><td class="fielddoc"><p>未指定命令。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95ab00f03d7a14b76a5f25c8a87fd71c3b8" name="a24bba807de244c8f3c7669cceaee9d95ab00f03d7a14b76a5f25c8a87fd71c3b8"></a>VIRTIO_GPU_CMD_GET_DISPLAY_INFO&#160;</td><td class="fielddoc"><p>读取可用扫描输出的信息。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a766e6bc24769896eb3bf8e770b785495" name="a24bba807de244c8f3c7669cceaee9d95a766e6bc24769896eb3bf8e770b785495"></a>VIRTIO_GPU_CMD_RESOURCE_CREATE_2D&#160;</td><td class="fielddoc"><p>在设备上按资源号、尺寸和格式创建二维图像，此时还没有绑定客体内存。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a7898eb2ba7210069eedb9dd06757aeae" name="a24bba807de244c8f3c7669cceaee9d95a7898eb2ba7210069eedb9dd06757aeae"></a>VIRTIO_GPU_CMD_RESOURCE_UNREF&#160;</td><td class="fielddoc"><p>释放设备端资源引用，客体页仍要由驱动另行归还。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a7fcd62dc82292fd769dd54836bac1966" name="a24bba807de244c8f3c7669cceaee9d95a7fcd62dc82292fd769dd54836bac1966"></a>VIRTIO_GPU_CMD_SET_SCANOUT&#160;</td><td class="fielddoc"><p>选择让哪个输出显示哪项资源的哪个矩形，资源号为 0 时关闭该输出。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95aa5fde6ff4e7bfffd47adecb95792664b" name="a24bba807de244c8f3c7669cceaee9d95aa5fde6ff4e7bfffd47adecb95792664b"></a>VIRTIO_GPU_CMD_RESOURCE_FLUSH&#160;</td><td class="fielddoc"><p>通知设备刷新所选矩形，调用前应已完成像素上传。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a00e52a7daadd88f3e9b4615861bebfc4" name="a24bba807de244c8f3c7669cceaee9d95a00e52a7daadd88f3e9b4615861bebfc4"></a>VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D&#160;</td><td class="fielddoc"><p>将后备内存中的指定矩形上传到宿主的二维资源。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a901a8839c35700463a91b64fb9ede7e4" name="a24bba807de244c8f3c7669cceaee9d95a901a8839c35700463a91b64fb9ede7e4"></a>VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING&#160;</td><td class="fielddoc"><p>为资源登记设备可以访问的客体物理区间表，实际传输由另一条命令发起。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95ae3a9021878cbc4cf37c686dcb709c120" name="a24bba807de244c8f3c7669cceaee9d95ae3a9021878cbc4cf37c686dcb709c120"></a>VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING&#160;</td><td class="fielddoc"><p>解除资源与后备内存的绑定，设备确认前仍要保留这些页。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a01b764031e835a96953e6002ec141ece" name="a24bba807de244c8f3c7669cceaee9d95a01b764031e835a96953e6002ec141ece"></a>VIRTIO_GPU_CMD_GET_CAPSET_INFO&#160;</td><td class="fielddoc"><p>查询能力集大小和版本。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95aabe7c28a41026c833a2c272860f4b779" name="a24bba807de244c8f3c7669cceaee9d95aabe7c28a41026c833a2c272860f4b779"></a>VIRTIO_GPU_CMD_GET_CAPSET&#160;</td><td class="fielddoc"><p>按编号和版本取得能力集。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a57015b3516e2b85f2859c1cefdfeeaa7" name="a24bba807de244c8f3c7669cceaee9d95a57015b3516e2b85f2859c1cefdfeeaa7"></a>VIRTIO_GPU_CMD_GET_EDID&#160;</td><td class="fielddoc"><p>读取显示器的扩展显示识别数据（EDID）。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a3489821ef219918dcf88238ce1b28420" name="a24bba807de244c8f3c7669cceaee9d95a3489821ef219918dcf88238ce1b28420"></a>VIRTIO_GPU_CMD_RESOURCE_ASSIGN_UUID&#160;</td><td class="fielddoc"><p>为资源分配 UUID。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a3a27ecac4ae71a605f20f9a1e26c73df" name="a24bba807de244c8f3c7669cceaee9d95a3a27ecac4ae71a605f20f9a1e26c73df"></a>VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB&#160;</td><td class="fielddoc"><p>创建 blob 资源。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95abb169335cee3a9af071e5e480f1fe0a5" name="a24bba807de244c8f3c7669cceaee9d95abb169335cee3a9af071e5e480f1fe0a5"></a>VIRTIO_GPU_CMD_SET_SCANOUT_BLOB&#160;</td><td class="fielddoc"><p>把 blob 资源绑定到扫描输出。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a6f044939cb954c1d0ff8e52d8348a611" name="a24bba807de244c8f3c7669cceaee9d95a6f044939cb954c1d0ff8e52d8348a611"></a>VIRTIO_GPU_CMD_CTX_CREATE&#160;</td><td class="fielddoc"><p>创建三维渲染上下文。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a1db6464182eeb4c023c825ec31fe59d1" name="a24bba807de244c8f3c7669cceaee9d95a1db6464182eeb4c023c825ec31fe59d1"></a>VIRTIO_GPU_CMD_CTX_DESTROY&#160;</td><td class="fielddoc"><p>销毁三维渲染上下文。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95ad9c3f1a258cc97543c5807a2d434874d" name="a24bba807de244c8f3c7669cceaee9d95ad9c3f1a258cc97543c5807a2d434874d"></a>VIRTIO_GPU_CMD_CTX_ATTACH_RESOURCE&#160;</td><td class="fielddoc"><p>将资源附加到指定上下文。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a3bd669bf7e66071c49d43d4c5b25bf7a" name="a24bba807de244c8f3c7669cceaee9d95a3bd669bf7e66071c49d43d4c5b25bf7a"></a>VIRTIO_GPU_CMD_CTX_DETACH_RESOURCE&#160;</td><td class="fielddoc"><p>从上下文分离资源。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95ad78f1990fffdf23a2250c9e18b4ad1f0" name="a24bba807de244c8f3c7669cceaee9d95ad78f1990fffdf23a2250c9e18b4ad1f0"></a>VIRTIO_GPU_CMD_RESOURCE_CREATE_3D&#160;</td><td class="fielddoc"><p>创建三维资源。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a5a73468a79a67f21015c71c9ce5f63e7" name="a24bba807de244c8f3c7669cceaee9d95a5a73468a79a67f21015c71c9ce5f63e7"></a>VIRTIO_GPU_CMD_TRANSFER_TO_HOST_3D&#160;</td><td class="fielddoc"><p>将三维资源数据传入宿主。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95acab32b11b2ac8f7a49e08509737f8628" name="a24bba807de244c8f3c7669cceaee9d95acab32b11b2ac8f7a49e08509737f8628"></a>VIRTIO_GPU_CMD_TRANSFER_FROM_HOST_3D&#160;</td><td class="fielddoc"><p>将三维资源数据从宿主取回。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a4f3282006445b9bbede16bd7d9784673" name="a24bba807de244c8f3c7669cceaee9d95a4f3282006445b9bbede16bd7d9784673"></a>VIRTIO_GPU_CMD_SUBMIT_3D&#160;</td><td class="fielddoc"><p>提交三维命令流。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95aeea960a27b3963f5c748fc7f487d029f" name="a24bba807de244c8f3c7669cceaee9d95aeea960a27b3963f5c748fc7f487d029f"></a>VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB&#160;</td><td class="fielddoc"><p>映射 blob 资源。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a508defc81ad50a7c47a83ec505332a36" name="a24bba807de244c8f3c7669cceaee9d95a508defc81ad50a7c47a83ec505332a36"></a>VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB&#160;</td><td class="fielddoc"><p>撤销 blob 映射。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95affda597e059b3db457ae7ed4c689e988" name="a24bba807de244c8f3c7669cceaee9d95affda597e059b3db457ae7ed4c689e988"></a>VIRTIO_GPU_CMD_UPDATE_CURSOR&#160;</td><td class="fielddoc"><p>更新光标图像和位置。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a17527f1fdeca45541dffb4c89b94b482" name="a24bba807de244c8f3c7669cceaee9d95a17527f1fdeca45541dffb4c89b94b482"></a>VIRTIO_GPU_CMD_MOVE_CURSOR&#160;</td><td class="fielddoc"><p>移动光标而不替换图像。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95ab3d6603c9a35fe29902e843a2461e980" name="a24bba807de244c8f3c7669cceaee9d95ab3d6603c9a35fe29902e843a2461e980"></a>VIRTIO_GPU_RESP_OK_NODATA&#160;</td><td class="fielddoc"><p>请求成功且响应只包含控制头，仍要核对要求回显的完成编号。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a94f5e90ffdcf5a61dbe703a6f5dbd228" name="a24bba807de244c8f3c7669cceaee9d95a94f5e90ffdcf5a61dbe703a6f5dbd228"></a>VIRTIO_GPU_RESP_OK_DISPLAY_INFO&#160;</td><td class="fielddoc"><p>返回可用输出的信息。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a1b14fc0427546e8a82d8f9b1d560de56" name="a24bba807de244c8f3c7669cceaee9d95a1b14fc0427546e8a82d8f9b1d560de56"></a>VIRTIO_GPU_RESP_OK_CAPSET_INFO&#160;</td><td class="fielddoc"><p>返回能力集信息。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a6441908c17ac697eb017465534bc8eaf" name="a24bba807de244c8f3c7669cceaee9d95a6441908c17ac697eb017465534bc8eaf"></a>VIRTIO_GPU_RESP_OK_CAPSET&#160;</td><td class="fielddoc"><p>返回能力集内容。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a0ee651d4ca353c6daa1195c7b198dc3e" name="a24bba807de244c8f3c7669cceaee9d95a0ee651d4ca353c6daa1195c7b198dc3e"></a>VIRTIO_GPU_RESP_OK_EDID&#160;</td><td class="fielddoc"><p>返回输出 EDID 数据。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95ae6b5b82452ba9e39e63c0dac477d6af4" name="a24bba807de244c8f3c7669cceaee9d95ae6b5b82452ba9e39e63c0dac477d6af4"></a>VIRTIO_GPU_RESP_OK_RESOURCE_UUID&#160;</td><td class="fielddoc"><p>返回资源对应 UUID。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a67505a051eecef8369fe67405f8a00a5" name="a24bba807de244c8f3c7669cceaee9d95a67505a051eecef8369fe67405f8a00a5"></a>VIRTIO_GPU_RESP_OK_MAP_INFO&#160;</td><td class="fielddoc"><p>返回 blob 的映射信息。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a7ca8536b9437a60e223e6d80e20968f2" name="a24bba807de244c8f3c7669cceaee9d95a7ca8536b9437a60e223e6d80e20968f2"></a>VIRTIO_GPU_RESP_ERR_UNSPEC&#160;</td><td class="fielddoc"><p>设备报告未分类的错误。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a2294aab5a6e312c2cbade71decc5954d" name="a24bba807de244c8f3c7669cceaee9d95a2294aab5a6e312c2cbade71decc5954d"></a>VIRTIO_GPU_RESP_ERR_OUT_OF_MEMORY&#160;</td><td class="fielddoc"><p>设备报告内存不足。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95ae105b636cbff0f8dea023b679e0587bd" name="a24bba807de244c8f3c7669cceaee9d95ae105b636cbff0f8dea023b679e0587bd"></a>VIRTIO_GPU_RESP_ERR_INVALID_SCANOUT_ID&#160;</td><td class="fielddoc"><p>请求含无效扫描输出编号。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a1da81d6944974045ed0c34533cb588ff" name="a24bba807de244c8f3c7669cceaee9d95a1da81d6944974045ed0c34533cb588ff"></a>VIRTIO_GPU_RESP_ERR_INVALID_RESOURCE_ID&#160;</td><td class="fielddoc"><p>请求含无效资源编号。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a148566c65452de11bf3da2750ced3be1" name="a24bba807de244c8f3c7669cceaee9d95a148566c65452de11bf3da2750ced3be1"></a>VIRTIO_GPU_RESP_ERR_INVALID_CONTEXT_ID&#160;</td><td class="fielddoc"><p>请求含无效上下文编号。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a24bba807de244c8f3c7669cceaee9d95a0c9529e4b1f84a03fe6491d39c46c3c2" name="a24bba807de244c8f3c7669cceaee9d95a0c9529e4b1f84a03fe6491d39c46c3c2"></a>VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER&#160;</td><td class="fielddoc"><p>请求含不合法参数。 </p>
+</td></tr>
+</table>
+
+<p class="definition">在文件 <a class="el" href="rtthread__gpu__protocol_8h_source.html">rtthread_gpu_protocol.h</a> 第 <a class="el" href="rtthread__gpu__protocol_8h_source.html#l00031">31</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_7bad789c3392bf1e7fbe40b55962d8a5.html">gpu</a></li><li class="navelem"><a href="dir_5a0aabe36755fdd9d294dd71524a0578.html">src</a></li><li class="navelem"><a href="rtthread__gpu__protocol_8h.html">rtthread_gpu_protocol.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

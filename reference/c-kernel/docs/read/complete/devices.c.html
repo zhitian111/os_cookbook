@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>complete / devices.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">完整内核</a> / complete</div>
+  <div class="headline"><h1>devices.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab12/devices.c.html">上一步 lab12</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 先映射八个 Virtio 窗口，按寄存器报告的设备编号逐个查找。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>#include &quot;devices.h&quot;
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &quot;memory.h&quot;
+</code></span><span class="line" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/** @brief 设备区的内核虚拟起点。用这个地址读寄存器，页表负责把读写送到物理窗口。 */
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>#define DEVICE_VA UINT64_C(0xffffffc080000000)
+</code></span><span class="line  comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>/** @brief QEMU 在总线上给出 8 个相邻的 4 KiB 窗口。空窗口也占一页，扫描时靠设备号区分。 */
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>#define DEVICE_COUNT 8u
+</code></span><span class="line  comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>/** @brief 取 DEVICE_VA 的第 38 至 30 位，得到 Sv39 根下标 258。其余两级的起始下标都是 0。 */
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>#define ROOT_SLOT ((DEVICE_VA &gt;&gt; 30) &amp; 0x1ffu)
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>/** @brief 链接脚本标出的启动根页表首项。这里修改的根项会随内核映射一起复制到新的用户页表。 */
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>extern uint64_t __boot_page_tables_start[];
+</code></span><span class="line  comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>/** @brief 中间级页表。第 0 项指向 device_l0，其他项保持无效，避免顺便映射无关地址。 */
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>static uint64_t device_l1[512] __attribute__((aligned(4096)));
+</code></span><span class="line  comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>/** @brief 叶表前八项各映射一个窗口。两张表都静态分配并按页对齐，不占用普通页池。 */
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>static uint64_t device_l0[512] __attribute__((aligned(4096)));
+</code></span><span class="line  comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>/** @brief 根项写入且旧地址翻译失效后才置真。扫描前检查此标记，避免访问尚未映射的设备。 */
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>static bool ready;
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>
+</code></span><span class="line  comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>/** @brief 将页表的内核地址编码为 Sv39 非叶项。
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code> * @param table 按 4096 字节对齐、位于内核高地址映射内的下一级表。
+</code></span><span class="line  comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code> * @return 物理页号从第 10 位开始，只置有效位 V。读写执行位均为零，硬件会继续向下查表。
+</code></span><span class="line  comment" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code> */
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>static uint64_t table_pointer(const void *table) {
+</code></span><span class="line  comment" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>    /* 减去高地址偏移才得到物理地址。右移 12 位去掉页内偏移，再把页号放进表项。 */
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>    return ((((uint64_t)table - KERNEL_OFFSET) &gt;&gt; 12) &lt;&lt; 10) | 1;
+</code></span><span class="line" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>}
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>
+</code></span><span class="line  comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>/** @brief 在启动根中接入八个设备窗口。单核启动时调用，随后创建的地址空间共享这两张表。
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code> * @return 成功或已经建好返回 0。根项被其他映射占用返回 -5，保留原项。
+</code></span><span class="line  comment" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code> */
+</code></span><span class="line" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>int devices_init(void) {
+</code></span><span class="line" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    if (ready)
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>        return 0;
+</code></span><span class="line  comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>    /* 即使只用八个窗口，写根项也会替换整个 1 GiB 子树，先确认没有原来的使用者。 */
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    if (__boot_page_tables_start[ROOT_SLOT] != 0)
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>        return -5;
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    for (size_t i = 0; i &lt; DEVICE_COUNT; i++) {
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>        uint64_t pa = UINT64_C(0x10001000) + i * 4096;
+</code></span><span class="line  comment" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>        /* 只置 V、R、W、A、D，不允许用户访问和取指。 */
+</code></span><span class="line" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>        device_l0[i] = ((pa &gt;&gt; 12) &lt;&lt; 10) | UINT64_C(0xc7);
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>    }
+</code></span><span class="line  comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    /* 从下往上连接，最后才让处理器能从根走到填好的叶项。 */
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    device_l1[0] = table_pointer(device_l0);
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    __boot_page_tables_start[ROOT_SLOT] = table_pointer(device_l1);
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    tlb_all();
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    ready = true;
+</code></span><span class="line" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    return 0;
+</code></span><span class="line" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>}
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>/** @brief 按窗口地址从低到高找下一个现代 Virtio 设备。
+</code></span><span class="line  comment" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code> * @param id 设备号。16 是显卡，18 还需检查键位才能区分键盘与指针设备。
+</code></span><span class="line  comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code> * @param[in,out] cursor 下次扫描的下标。首次指向 0，命中后指向下一个窗口，8 表示扫描完毕。
+</code></span><span class="line  comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code> * @return 匹配的寄存器组首地址。尚未建立映射、游标为空或没有匹配项时返回 NULL。
+</code></span><span class="line  comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code> */
+</code></span><span class="line" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>volatile uint32_t *device_find(uint32_t id, size_t *cursor) {
+</code></span><span class="line" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>    if (!ready || cursor == NULL)
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>        return NULL;
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    while (*cursor &lt; DEVICE_COUNT) {
+</code></span><span class="line  comment" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>        /* 后缀自增先用当前下标算地址，再推进游标。即使命中就返回，也不会重复选到同一设备。 */
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>        volatile uint32_t *r = (volatile uint32_t *)(DEVICE_VA + (*cursor)++ * 4096);
+</code></span><span class="line  comment" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>        /* 前三个 32 位寄存器依次是 MagicValue、Version 和 DeviceID。 */
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>        if (r[0] == UINT32_C(0x74726976) &amp;&amp; r[1] == 2 &amp;&amp; r[2] == id)
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>            return r;
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>    }
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    return NULL;
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

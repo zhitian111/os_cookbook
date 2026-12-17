@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab10 / services.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十　同一个名字，两种打开方式</a> / lab10</div>
+  <div class="headline"><h1>services.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab9 比较　<span class="more">+181</span> <span class="less">−9</span></span><nav aria-label="相邻版本"><a class="" href="../lab9/services.c.html">上一步 lab9</a><a class="" href="../lab11/services.c.html">下一步 lab11</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line del comment" id="old2"><a href="#old2" tabindex="-1" data-n="2" aria-label="删除第 2 行"></a><code> * @brief write 用一小块内核数组中转。read 可能要等时钟中断看到新字节，再回到原来的栈。
+</code></span><span class="line ins comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="新增第 2 行"></a><code> * @brief 前台输入从 shell 交给它启动的程序。子任务退出或通知撤销后，再还给 shell。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>#include &quot;services.h&quot;
+</code></span><span class="line ins" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="新增第 5 行"></a><code>#include &quot;argv_stack.h&quot;
+</code></span><span class="line ins" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="新增第 6 行"></a><code>#include &lt;kernel-c.h&gt;
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>/** @brief 当前获准读取串口的任务号。开机时为 0，表示暂时没有前台读者。 */
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>static uint64_t stdin_owner;
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>/** @brief 标准输入归属的代次，每次真正易主才递增一次。阻塞的读者据此判断旧请求是否失效。 */
+</code></span><span class="line far" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>static uint64_t stdin_generation;
+</code></span><span class="line far" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>static int32_t input_byte = -1; /**&lt; 时钟轮询和 read 共用的一个暂存字节。-1 表示空，0 到 255 都是有效输入。 */
+</code></span><span class="line far" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>
+</code></span><span class="line far comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>/**
+</code></span><span class="line far comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code> * @brief 改变输入归属并唤醒旧读者，让它有机会结束原来的 read。未换人时保持原状。
+</code></span><span class="line far comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code> * @param id 已核实的新前台任务号，传 0 清空归属。
+</code></span><span class="line far comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code> */
+</code></span><span class="line far" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>static void change_stdin_owner(uint64_t id) {
+</code></span><span class="line far" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>    uint64_t previous = stdin_owner;
+</code></span><span class="line far" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>    if (previous == id)
+</code></span><span class="line far" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>        return;
+</code></span><span class="line far" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>    stdin_owner = id;
+</code></span><span class="line far comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    /* 归属从 A 转给 B 再转回 A，任务号看起来相同，代次却已不同，A 的旧请求仍会失败。 */
+</code></span><span class="line far" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>    stdin_generation++;
+</code></span><span class="line far" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>    if (previous)
+</code></span><span class="line far" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>        task_wake_input(previous);
+</code></span><span class="line far" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>}
+</code></span><span class="line far" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>
+</code></span><span class="line far comment" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>/**
+</code></span><span class="line far comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code> * @brief 由内核指定标准输入的读者。成功换人会唤醒等输入的旧读者。
+</code></span><span class="line far comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code> * @param id 存活任务号，传 0 撤销指定。
+</code></span><span class="line far comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code> * @return 成功返回 0，任务不存在或已经退出返回 -ENOENT，原归属不变。
+</code></span><span class="line far comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code> */
+</code></span><span class="line far" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>int32_t oslab_task_set_stdin_owner(uint64_t id) {
+</code></span><span class="line far comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    /* 只在检查通过后改变归属。0 用来清空记录，不需要查任务表。 */
+</code></span><span class="line far" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    if (id &amp;&amp; !task_live(id))
+</code></span><span class="line far" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>        return -OSLAB_ENOENT;
+</code></span><span class="line far" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>    change_stdin_owner(id);
+</code></span><span class="line far" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>    return 0;
+</code></span><span class="line" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>}
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>/**
+</code></span><span class="line del comment" id="old41"><a href="#old41" tabindex="-1" data-n="41" aria-label="删除第 41 行"></a><code> * @brief 退出时撤销该任务的前台资格，清理它的队列和等待登记。
+</code></span><span class="line del comment" id="old42"><a href="#old42" tabindex="-1" data-n="42" aria-label="删除第 42 行"></a><code> * @param id 已标记退出的任务号。
+</code></span><span class="line del comment" id="old43"><a href="#old43" tabindex="-1" data-n="43" aria-label="删除第 43 行"></a><code> * @param status 任务表保留的退出状态，这里的清理工作不依赖它。
+</code></span><span class="line del comment" id="old44"><a href="#old44" tabindex="-1" data-n="44" aria-label="删除第 44 行"></a><code> * @param reason 终止原因，无论主动退出还是异常终止都执行相同清理。
+</code></span><span class="line ins comment" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="新增第 43 行"></a><code> * @brief 由内核给已就绪的孩子预约一条完成通知，这一步不移交前台。
+</code></span><span class="line ins comment" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="新增第 44 行"></a><code> * @param owner 持有队列的存活任务号。
+</code></span><span class="line ins comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="新增第 45 行"></a><code> * @param queue 已创建且没有未读记录的队列号。
+</code></span><span class="line ins comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="新增第 46 行"></a><code> * @param child 处于 RUNNABLE 状态的子任务号。
+</code></span><span class="line ins comment" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="新增第 47 行"></a><code> * @return 成功返回 0。任务状态不符返回 -EINVAL，队列号、所有权或预约冲突沿用队列层的负错误码。
+</code></span><span class="line ins comment" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="新增第 48 行"></a><code> */
+</code></span><span class="line ins" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="新增第 49 行"></a><code>int32_t oslab_task_bind_completion(uint64_t owner, uint64_t queue, uint64_t child) {
+</code></span><span class="line ins comment" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="新增第 50 行"></a><code>    /* 这里预约的是已建任务。先确认孩子仍在就绪队列，避免给已经退出的任务预约通知。 */
+</code></span><span class="line ins" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="新增第 51 行"></a><code>    if (!task_live(owner) || !task_runnable(child))
+</code></span><span class="line ins" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="新增第 52 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line ins" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="新增第 53 行"></a><code>    return mq_reserve_completion(owner, queue, child);
+</code></span><span class="line ins" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="新增第 54 行"></a><code>}
+</code></span><span class="line ins" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="新增第 55 行"></a><code>
+</code></span><span class="line ins comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="新增第 56 行"></a><code>/**
+</code></span><span class="line ins comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="新增第 57 行"></a><code> * @brief 删除完成队列时撤销通知。若孩子仍在前台且父任务仍存活，标准输入回到父任务手中。
+</code></span><span class="line ins comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="新增第 58 行"></a><code> * @param owner 刚删除的队列所属的父任务号。
+</code></span><span class="line ins comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="新增第 59 行"></a><code> * @param child 队列原先关联的子任务号，撤销通知不会结束它。
+</code></span><span class="line ins comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="新增第 60 行"></a><code> */
+</code></span><span class="line ins" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="新增第 61 行"></a><code>void services_completion_cancelled(uint64_t owner, uint64_t child) {
+</code></span><span class="line ins comment" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="新增第 62 行"></a><code>    /* 父任务退出也会触发队列清理，因此不能无条件把前台交还给它。 */
+</code></span><span class="line ins" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="新增第 63 行"></a><code>    if (stdin_owner == child &amp;&amp; task_live(owner))
+</code></span><span class="line ins" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="新增第 64 行"></a><code>        change_stdin_owner(owner);
+</code></span><span class="line ins" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="新增第 65 行"></a><code>}
+</code></span><span class="line ins" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="新增第 66 行"></a><code>
+</code></span><span class="line ins comment" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="新增第 67 行"></a><code>/**
+</code></span><span class="line ins comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="新增第 68 行"></a><code> * @brief 先让退出者交还前台，再发布退出结果，最后撤掉等待并销毁它创建的队列。
+</code></span><span class="line ins comment" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="新增第 69 行"></a><code> * @param id 刚被标为退出的任务号。
+</code></span><span class="line ins comment" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="新增第 70 行"></a><code> * @param status 任务表记录的退出状态，正常退出时为 exit 参数低 8 位。
+</code></span><span class="line ins comment" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="新增第 71 行"></a><code> * @param reason 终止原因，决定完成通知报告正常状态还是异常终止。
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code> */
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>void services_task_exit(uint64_t id, int32_t status, uint32_t reason) {
+</code></span><span class="line del comment" id="old47"><a href="#old47" tabindex="-1" data-n="47" aria-label="删除第 47 行"></a><code>    /* 这里只关心退出者的身份。状态和原因留给等待任务结束的调用者读取。 */
+</code></span><span class="line del" id="old48"><a href="#old48" tabindex="-1" data-n="48" aria-label="删除第 48 行"></a><code>    (void)status;
+</code></span><span class="line del" id="old49"><a href="#old49" tabindex="-1" data-n="49" aria-label="删除第 49 行"></a><code>    (void)reason;
+</code></span><span class="line ins comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="新增第 74 行"></a><code>    /* 先利用仍然存在的预约查出父任务，保证父任务收到通知时已经能读下一条命令。没有预约就清空前台。 */
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>    if (stdin_owner == id)
+</code></span><span class="line del" id="old51"><a href="#old51" tabindex="-1" data-n="51" aria-label="删除第 51 行"></a><code>        change_stdin_owner(0);
+</code></span><span class="line ins" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="新增第 76 行"></a><code>        change_stdin_owner(mq_foreground_parent(id));
+</code></span><span class="line ins comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="新增第 77 行"></a><code>    /* 用户异常在任务表中保留详细状态，完成通知则按约定统一报告 -1。 */
+</code></span><span class="line ins" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="新增第 78 行"></a><code>    mq_complete_task(id, reason == OSLAB_MQ_COMPLETION_REASON_TASK_TRAP ? -1 : status, reason);
+</code></span><span class="line" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>    mq_task_exit(id);
+</code></span><span class="line" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>}
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>/**
+</code></span><span class="line far comment" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code> * @brief 在时钟中断中替等待读取的任务暂存一个字节。真正写入用户页要等读者恢复执行。
+</code></span><span class="line far comment" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code> * @return 有等待者且已有字节、已请求唤醒时返回 true，没有等待者或没有字节时返回 false。
+</code></span><span class="line far comment" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code> */
+</code></span><span class="line far" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>bool services_poll_stdin(void) {
+</code></span><span class="line far comment" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>    /* 无人等待读取时不碰串口。上次暂存的字节还没取走时，也不能用下个字节覆盖它。 */
+</code></span><span class="line far" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>    if (!task_has_input_waiters())
+</code></span><span class="line far" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>        return false;
+</code></span><span class="line far" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>    if (input_byte &lt; 0)
+</code></span><span class="line far" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>        input_byte = oslab_uart_try_get();
+</code></span><span class="line far" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>    if (input_byte &lt; 0)
+</code></span><span class="line far" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>        return false;
+</code></span><span class="line far" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    task_wake_input(stdin_owner);
+</code></span><span class="line far" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>    return true;
+</code></span><span class="line far" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>}
+</code></span><span class="line far" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>
+</code></span><span class="line far comment" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>/**
+</code></span><span class="line far comment" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code> * @brief 把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。
+</code></span><span class="line far comment" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code> * @param fd 标准输出为 1，标准错误为 2，两者都使用同一串口。
+</code></span><span class="line far comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code> * @param address 当前任务的源缓冲区首地址。
+</code></span><span class="line far comment" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code> * @param count 请求写出的字节数，0 表示不访问源地址。
+</code></span><span class="line far comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code> * @return 成功返回 count。描述符不合要求返回 -EBADF，地址回绕或不可读返回相应负错误码。
+</code></span><span class="line far comment" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code> */
+</code></span><span class="line far" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>int64_t write_output(uint64_t fd, uint64_t address, size_t count) {
+</code></span><span class="line far" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>    if (fd != 1 &amp;&amp; fd != 2)
+</code></span><span class="line far" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>        return -OSLAB_EBADF;
+</code></span><span class="line far" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>    Space *space = task_current_space();
+</code></span><span class="line far" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>    int rc = user_validate(space, address, count, false);
+</code></span><span class="line far" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>    if (rc)
+</code></span><span class="line far" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>        return rc;
+</code></span><span class="line far comment" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>    /* 用定长内核数组分批中转，用户提供的长度再大也只占用 128 字节的中转空间。 */
+</code></span><span class="line far" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>    uint8_t bytes[128];
+</code></span><span class="line far" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>    for (size_t done = 0; done &lt; count;) {
+</code></span><span class="line far comment" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>        /* 最后一批可能不足 128 字节，只复制和发送尚未处理的部分。 */
+</code></span><span class="line far" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>        size_t n = count - done;
+</code></span><span class="line far" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>        if (n &gt; sizeof(bytes))
+</code></span><span class="line far" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>            n = sizeof(bytes);
+</code></span><span class="line far comment" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>        /* 验证和复制之间没有切换任务，已经验证过的映射若消失，说明内核状态出错。 */
+</code></span><span class="line far" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>        if (user_copy_in(space, bytes, address + done, n))
+</code></span><span class="line far" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>            kernel_fail(&quot;刚检查过的输出地址应当可读&quot;);
+</code></span><span class="line far" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>        uart_write(bytes, n);
+</code></span><span class="line far" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>        done += n;
+</code></span><span class="line far" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    }
+</code></span><span class="line far" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    return (int64_t)count;
+</code></span><span class="line far" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>}
+</code></span><span class="line far" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>
+</code></span><span class="line far comment" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>/**
+</code></span><span class="line far comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code> * @brief 前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。
+</code></span><span class="line far comment" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code> * @param fd 标准输入的描述符，只接受 0。
+</code></span><span class="line far comment" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code> * @param address 用户缓冲区的首地址，非空请求需要整个区间可写。
+</code></span><span class="line far comment" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code> * @param count 缓冲区容量，单位为字节。0 仍检查身份，但不访问地址或串口。
+</code></span><span class="line far comment" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code> * @return 成功返回 1 或 0。没有当前任务返回 -EPERM，描述符错误或失去前台返回 -EBADF，地址错误沿用验证结果。
+</code></span><span class="line far comment" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code> */
+</code></span><span class="line far" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>int64_t read_input(uint64_t fd, uint64_t address, size_t count) {
+</code></span><span class="line far" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>    if (fd != 0)
+</code></span><span class="line far" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>        return -OSLAB_EBADF;
+</code></span><span class="line far" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>    uint64_t id = task_current_id();
+</code></span><span class="line far" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>    if (!id)
+</code></span><span class="line far" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>        return -OSLAB_EPERM;
+</code></span><span class="line far" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>    if (stdin_owner != id)
+</code></span><span class="line far" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>        return -OSLAB_EBADF;
+</code></span><span class="line far" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>    if (!count)
+</code></span><span class="line far" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>        return 0;
+</code></span><span class="line far" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>
+</code></span><span class="line far comment" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>    /* 在第一次可能阻塞前记住代次。每次醒来先判断归属有无变化，再重新检查用户页。 */
+</code></span><span class="line far" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>    uint64_t generation = stdin_generation;
+</code></span><span class="line far" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>    for (;;) {
+</code></span><span class="line far comment" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>        /* 先查整个目的区，哪怕只有最后一页不可写也不能取走按键。 */
+</code></span><span class="line far" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>        int rc = user_validate(task_current_space(), address, count, true);
+</code></span><span class="line far" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>        if (rc)
+</code></span><span class="line far" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>            return rc;
+</code></span><span class="line far comment" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>        /* 中断可能已经取到一个字节，优先消费它。没有暂存数据才直接尝试读串口。 */
+</code></span><span class="line far" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>        if (input_byte &lt; 0)
+</code></span><span class="line far" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>            input_byte = oslab_uart_try_get();
+</code></span><span class="line far" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>        if (input_byte &gt;= 0) {
+</code></span><span class="line far" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>            uint8_t byte = (uint8_t)input_byte;
+</code></span><span class="line far" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>            if (user_copy_out(task_current_space(), address, &amp;byte, 1))
+</code></span><span class="line far" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>                kernel_fail(&quot;刚检查过的输入地址应当可写&quot;);
+</code></span><span class="line far comment" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>            /* 确认已经交给用户以后才腾空暂存位置，字节 0 也能在这里正常返回。 */
+</code></span><span class="line far" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>            input_byte = -1;
+</code></span><span class="line far" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>            return 1;
+</code></span><span class="line far" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>        }
+</code></span><span class="line far comment" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>        /* 中断仍关着。从查看串口到登记等待之间，时钟不会抢先把字节取走。 */
+</code></span><span class="line far" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>        task_block_input();
+</code></span><span class="line far" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>        if (generation != stdin_generation)
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>            return -OSLAB_EBADF;
+</code></span><span class="line" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>    }
+</code></span><span class="line" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>}
+</code></span><span class="line ins" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="新增第 170 行"></a><code>
+</code></span><span class="line ins comment" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="新增第 171 行"></a><code>/** @brief spawn 栈上的预约参数。只在创建任务的同步回调期间借用，回调结束后不再保留指针。 */
+</code></span><span class="line ins" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="新增第 172 行"></a><code>struct spawn_commit {
+</code></span><span class="line ins" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="新增第 173 行"></a><code>    uint64_t owner, queue; /**&lt; owner 是发起启动的父任务号，queue 是它指定的完成队列号。 */
+</code></span><span class="line ins" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="新增第 174 行"></a><code>};
+</code></span><span class="line ins" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="新增第 175 行"></a><code>
+</code></span><span class="line ins comment" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="新增第 176 行"></a><code>/**
+</code></span><span class="line ins comment" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="新增第 177 行"></a><code> * @brief 程序装好后先预约队列，再移交前台，全部成功后创建者才让孩子进入就绪队列。
+</code></span><span class="line ins comment" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="新增第 178 行"></a><code> * @param child 即将分给新任务的正任务号。
+</code></span><span class="line ins comment" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="新增第 179 行"></a><code> * @param context 指向本次 spawn 栈上的 spawn_commit，回调返回前保持有效。
+</code></span><span class="line ins comment" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="新增第 180 行"></a><code> * @return 成功返回 0。预约失败原样返回负错误码，输入归属不变，调用者收回新地址空间。
+</code></span><span class="line ins comment" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="新增第 181 行"></a><code> */
+</code></span><span class="line ins" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="新增第 182 行"></a><code>static int commit_foreground(uint64_t child, void *context) {
+</code></span><span class="line ins" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="新增第 183 行"></a><code>    struct spawn_commit *c = context;
+</code></span><span class="line ins comment" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="新增第 184 行"></a><code>    /* 预约是最后一个可能失败的步骤。把输入移交放在它之后，失败时就不用再找回原来的读者。 */
+</code></span><span class="line ins" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="新增第 185 行"></a><code>    int rc = mq_reserve_completion(c-&gt;owner, c-&gt;queue, child);
+</code></span><span class="line ins" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="新增第 186 行"></a><code>    if (rc)
+</code></span><span class="line ins" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="新增第 187 行"></a><code>        return rc;
+</code></span><span class="line ins" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="新增第 188 行"></a><code>    change_stdin_owner(child);
+</code></span><span class="line ins" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="新增第 189 行"></a><code>    return 0;
+</code></span><span class="line ins" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="新增第 190 行"></a><code>}
+</code></span><span class="line ins" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="新增第 191 行"></a><code>
+</code></span><span class="line ins comment" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="新增第 192 行"></a><code>/**
+</code></span><span class="line ins comment" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="新增第 193 行"></a><code> * @brief 从 MiniFS 按名装载前台程序，安排其退出通知并返回新任务号。
+</code></span><span class="line ins comment" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="新增第 194 行"></a><code> * @param f 父任务的陷阱帧。a0、a1 为程序名地址和字节数，a2 指向额外参数描述符数组，
+</code></span><span class="line ins comment" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="新增第 195 行"></a><code> *   a3 是含程序名的参数总数，a4 是父任务的完成队列号。例如 cat notes 只有 notes 一项描述符，a3 为 2。
+</code></span><span class="line ins comment" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="新增第 196 行"></a><code> * @return 成功返回正的子任务号。参数、队列、前台资格、文件或装载检查失败时返回负错误码，孩子不会运行。
+</code></span><span class="line ins comment" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="新增第 197 行"></a><code> */
+</code></span><span class="line ins" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="新增第 198 行"></a><code>int64_t spawn(struct trap_frame *f) {
+</code></span><span class="line ins" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="新增第 199 行"></a><code>    uint64_t owner = task_current_id(), argc = f-&gt;x[13], name_length = f-&gt;x[11];
+</code></span><span class="line ins" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="新增第 200 行"></a><code>    if (!owner)
+</code></span><span class="line ins" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="新增第 201 行"></a><code>        return -OSLAB_EPERM;
+</code></span><span class="line ins comment" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="新增第 202 行"></a><code>    /* argc 包括程序名，允许 1 到 32 项。只有程序名时没有描述符数组，a2 必须为零。 */
+</code></span><span class="line ins" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="新增第 203 行"></a><code>    if (argc &gt; OSLAB_USER_ARGC_MAX)
+</code></span><span class="line ins" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="新增第 204 行"></a><code>        return -OSLAB_E2BIG;
+</code></span><span class="line ins" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="新增第 205 行"></a><code>    if (!argc || (argc == 1 &amp;&amp; f-&gt;x[12]) || !name_length)
+</code></span><span class="line ins" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="新增第 206 行"></a><code>        return -OSLAB_EINVAL;
+</code></span><span class="line ins" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="新增第 207 行"></a><code>    if (name_length &gt; OSLAB_MINIFS_NAME_BYTES)
+</code></span><span class="line ins" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="新增第 208 行"></a><code>        return -OSLAB_ENAMETOOLONG;
+</code></span><span class="line ins" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="新增第 209 行"></a><code>
+</code></span><span class="line ins comment" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="新增第 210 行"></a><code>    /* 先从父任务的空间取出文件名和额外参数。args 里的每个指针都要落在 bytes 内。 */
+</code></span><span class="line ins" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="新增第 211 行"></a><code>    uint8_t bytes[OSLAB_USER_ARG_TOTAL_BYTES_MAX];
+</code></span><span class="line ins" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="新增第 212 行"></a><code>    struct oslab_argument args[OSLAB_USER_ARGC_MAX];
+</code></span><span class="line ins" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="新增第 213 行"></a><code>    Space *space = task_current_space();
+</code></span><span class="line ins" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="新增第 214 行"></a><code>    int rc = user_copy_in(space, bytes, f-&gt;x[10], name_length);
+</code></span><span class="line ins" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="新增第 215 行"></a><code>    if (rc)
+</code></span><span class="line ins" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="新增第 216 行"></a><code>        return rc;
+</code></span><span class="line ins comment" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="新增第 217 行"></a><code>    /* 这里先拒绝非 ASCII 字节，稍后由 MiniFS 查找时核对首字符和标点规则。 */
+</code></span><span class="line ins" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="新增第 218 行"></a><code>    for (size_t i = 0; i &lt; name_length; i++)
+</code></span><span class="line ins" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="新增第 219 行"></a><code>        if (bytes[i] &gt;= 0x80)
+</code></span><span class="line ins" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="新增第 220 行"></a><code>            return -OSLAB_EINVAL;
+</code></span><span class="line ins" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="新增第 221 行"></a><code>    args[0] = (struct oslab_argument){bytes, name_length};
+</code></span><span class="line ins" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="新增第 222 行"></a><code>
+</code></span><span class="line ins comment" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="新增第 223 行"></a><code>    /* 写栈时才补 NUL，这里检查 4096 字节上限时要把每一个 NUL 都算上。 */
+</code></span><span class="line ins" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="新增第 224 行"></a><code>    size_t total = name_length + 1;
+</code></span><span class="line ins" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="新增第 225 行"></a><code>    for (size_t i = 1; i &lt; argc; i++) {
+</code></span><span class="line ins comment" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="新增第 226 行"></a><code>        /* argv[0] 已由程序名提供，所以第 i 个字符串对应数组下标 i - 1。相加前先防止地址回绕。 */
+</code></span><span class="line ins" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="新增第 227 行"></a><code>        size_t offset = (i - 1) * sizeof(struct oslab_spawn_arg);
+</code></span><span class="line ins" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="新增第 228 行"></a><code>        if (f-&gt;x[12] &gt; UINT64_MAX - offset)
+</code></span><span class="line ins" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="新增第 229 行"></a><code>            return -OSLAB_EOVERFLOW;
+</code></span><span class="line ins" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="新增第 230 行"></a><code>        struct oslab_spawn_arg arg;
+</code></span><span class="line ins" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="新增第 231 行"></a><code>        rc = user_copy_in(space, &amp;arg, f-&gt;x[12] + offset, sizeof(arg));
+</code></span><span class="line ins" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="新增第 232 行"></a><code>        if (rc)
+</code></span><span class="line ins" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="新增第 233 行"></a><code>            return rc;
+</code></span><span class="line ins comment" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="新增第 234 行"></a><code>        /* 保留字段必须为零。每个参数最多 255 字节，还要给它在总长中留一个终止字节。 */
+</code></span><span class="line ins" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="新增第 235 行"></a><code>        if (arg.reserved_zero)
+</code></span><span class="line ins" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="新增第 236 行"></a><code>            return -OSLAB_EINVAL;
+</code></span><span class="line ins" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="新增第 237 行"></a><code>        if (arg.length &gt; OSLAB_USER_ARG_BYTES_MAX)
+</code></span><span class="line ins" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="新增第 238 行"></a><code>            return -OSLAB_ENAMETOOLONG;
+</code></span><span class="line ins" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="新增第 239 行"></a><code>        if (arg.length + 1 &gt; sizeof(bytes) - total)
+</code></span><span class="line ins" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="新增第 240 行"></a><code>            return -OSLAB_E2BIG;
+</code></span><span class="line ins comment" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="新增第 241 行"></a><code>        /* 描述符中的 bytes 是另一个用户地址，不能直接传给装载器。复制后按 UTF-8 校验，允许空串，拒绝内嵌 NUL。 */
+</code></span><span class="line ins" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="新增第 242 行"></a><code>        uint8_t *start = bytes + total;
+</code></span><span class="line ins" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="新增第 243 行"></a><code>        rc = user_copy_in(space, start, arg.bytes, arg.length);
+</code></span><span class="line ins" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="新增第 244 行"></a><code>        if (rc)
+</code></span><span class="line ins" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="新增第 245 行"></a><code>            return rc;
+</code></span><span class="line ins" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="新增第 246 行"></a><code>        if (!valid_argument(start, arg.length))
+</code></span><span class="line ins" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="新增第 247 行"></a><code>            return -OSLAB_EINVAL;
+</code></span><span class="line ins" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="新增第 248 行"></a><code>        args[i] = (struct oslab_argument){start, arg.length};
+</code></span><span class="line ins" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="新增第 249 行"></a><code>        total += arg.length + 1;
+</code></span><span class="line ins" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="新增第 250 行"></a><code>    }
+</code></span><span class="line ins" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="新增第 251 行"></a><code>
+</code></span><span class="line ins comment" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="新增第 252 行"></a><code>    /* 先检查队列，但暂时不预约。等成功装入程序后，才有可以绑定的任务号。 */
+</code></span><span class="line ins" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="新增第 253 行"></a><code>    uint64_t queue = f-&gt;x[14];
+</code></span><span class="line ins" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="新增第 254 行"></a><code>    rc = mq_validate_completion(owner, queue);
+</code></span><span class="line ins" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="新增第 255 行"></a><code>    if (rc)
+</code></span><span class="line ins" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="新增第 256 行"></a><code>        return rc;
+</code></span><span class="line ins comment" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="新增第 257 行"></a><code>    /* 只有当前前台任务有权移交输入。查到的 ELF 借自镜像，装载期间不会调度其他任务改写它。 */
+</code></span><span class="line ins" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="新增第 258 行"></a><code>    if (stdin_owner != owner)
+</code></span><span class="line ins" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="新增第 259 行"></a><code>        return -OSLAB_EBUSY;
+</code></span><span class="line ins" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="新增第 260 行"></a><code>    const uint8_t *elf;
+</code></span><span class="line ins" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="新增第 261 行"></a><code>    uint64_t length;
+</code></span><span class="line ins" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="新增第 262 行"></a><code>    rc = oslab_minifs_lookup(bytes, name_length, &amp;elf, &amp;length);
+</code></span><span class="line ins" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="新增第 263 行"></a><code>    if (rc)
+</code></span><span class="line ins" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="新增第 264 行"></a><code>        return rc;
+</code></span><span class="line ins comment" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="新增第 265 行"></a><code>    /* 回调在新任务入队前同步执行，可以借用这里的局部变量。false 允许退出后自动回收任务槽，
+</code></span><span class="line ins comment" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="新增第 266 行"></a><code>     * 退出结果另有完成队列保存。 */
+</code></span><span class="line ins" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="新增第 267 行"></a><code>    struct spawn_commit context = {owner, queue};
+</code></span><span class="line ins" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="新增第 268 行"></a><code>    uint64_t child = 0;
+</code></span><span class="line ins" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="新增第 269 行"></a><code>    rc = task_create_program(elf, length, argc, args, false, commit_foreground, &amp;context,
+</code></span><span class="line ins" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="新增第 270 行"></a><code>                             &amp;child);
+</code></span><span class="line ins comment" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="新增第 271 行"></a><code>    /* 内核直接创建时用 EAGAIN 表示槽满。用户的 spawn 把它计作 ENOMEM。 */
+</code></span><span class="line ins" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="新增第 272 行"></a><code>    if (rc == -OSLAB_EAGAIN)
+</code></span><span class="line ins" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="新增第 273 行"></a><code>        rc = -OSLAB_ENOMEM;
+</code></span><span class="line ins" id="L274"><a href="#L274" tabindex="-1" data-n="274" aria-label="新增第 274 行"></a><code>    return rc ? rc : (int64_t)child;
+</code></span><span class="line ins" id="L275"><a href="#L275" tabindex="-1" data-n="275" aria-label="新增第 275 行"></a><code>}
+</code></span><span class="line ins" id="L276"><a href="#L276" tabindex="-1" data-n="276" aria-label="新增第 276 行"></a><code>
+</code></span><span class="line ins comment" id="L277"><a href="#L277" tabindex="-1" data-n="277" aria-label="新增第 277 行"></a><code>/**
+</code></span><span class="line ins comment" id="L278"><a href="#L278" tabindex="-1" data-n="278" aria-label="新增第 278 行"></a><code> * @brief 挂载课程镜像，先运行 files 创建 notes，再启动第一个前台程序 shell。
+</code></span><span class="line ins comment" id="L279"><a href="#L279" tabindex="-1" data-n="279" aria-label="新增第 279 行"></a><code> * 准备或调度失败时报告内核错误，调度结束后回收 shell、打印退出状态并关机，不再返回。
+</code></span><span class="line ins comment" id="L280"><a href="#L280" tabindex="-1" data-n="280" aria-label="新增第 280 行"></a><code> */
+</code></span><span class="line ins" id="L281"><a href="#L281" tabindex="-1" data-n="281" aria-label="新增第 281 行"></a><code>_Noreturn void services_run_shell(void) {
+</code></span><span class="line ins comment" id="L282"><a href="#L282" tabindex="-1" data-n="282" aria-label="新增第 282 行"></a><code>    /* 先把链接进内核的镜像挂为本次运行的根，接下来运行的程序和 shell 共用这份可写镜像。 */
+</code></span><span class="line ins" id="L283"><a href="#L283" tabindex="-1" data-n="283" aria-label="新增第 283 行"></a><code>    services_mount_course();
+</code></span><span class="line ins comment" id="L284"><a href="#L284" tabindex="-1" data-n="284" aria-label="新增第 284 行"></a><code>    /* files 创建的 notes 留给稍后在 shell 中输入的 cat notes。 */
+</code></span><span class="line ins" id="L285"><a href="#L285" tabindex="-1" data-n="285" aria-label="新增第 285 行"></a><code>    if (teaching_run(&quot;files&quot;))
+</code></span><span class="line ins" id="L286"><a href="#L286" tabindex="-1" data-n="286" aria-label="新增第 286 行"></a><code>        kernel_fail(&quot;未能创建 notes&quot;);
+</code></span><span class="line ins" id="L287"><a href="#L287" tabindex="-1" data-n="287" aria-label="新增第 287 行"></a><code>    const uint8_t *elf;
+</code></span><span class="line ins" id="L288"><a href="#L288" tabindex="-1" data-n="288" aria-label="新增第 288 行"></a><code>    uint64_t length, id;
+</code></span><span class="line ins comment" id="L289"><a href="#L289" tabindex="-1" data-n="289" aria-label="新增第 289 行"></a><code>    /** @brief 镜像中的程序名，同时作为首个用户参数。传给查找和装载时都要扣掉 C 字符串末尾的 NUL。 */
+</code></span><span class="line ins" id="L290"><a href="#L290" tabindex="-1" data-n="290" aria-label="新增第 290 行"></a><code>    static const uint8_t shell[] = &quot;shell&quot;;
+</code></span><span class="line ins" id="L291"><a href="#L291" tabindex="-1" data-n="291" aria-label="新增第 291 行"></a><code>    if (oslab_minifs_lookup(shell, sizeof(shell) - 1, &amp;elf, &amp;length))
+</code></span><span class="line ins" id="L292"><a href="#L292" tabindex="-1" data-n="292" aria-label="新增第 292 行"></a><code>        kernel_fail(&quot;课程镜像里缺少 shell&quot;);
+</code></span><span class="line ins comment" id="L293"><a href="#L293" tabindex="-1" data-n="293" aria-label="新增第 293 行"></a><code>    /* 由内核直接创建并设为可等待，退出后保留结果供 join 读取。第一个程序没有父任务，也无需预约通知。 */
+</code></span><span class="line ins" id="L294"><a href="#L294" tabindex="-1" data-n="294" aria-label="新增第 294 行"></a><code>    struct oslab_argument arg = {shell, sizeof(shell) - 1};
+</code></span><span class="line ins" id="L295"><a href="#L295" tabindex="-1" data-n="295" aria-label="新增第 295 行"></a><code>    if (task_create_program(elf, length, 1, &amp;arg, true, NULL, NULL, &amp;id))
+</code></span><span class="line ins" id="L296"><a href="#L296" tabindex="-1" data-n="296" aria-label="新增第 296 行"></a><code>        kernel_fail(&quot;装载 shell 失败&quot;);
+</code></span><span class="line ins" id="L297"><a href="#L297" tabindex="-1" data-n="297" aria-label="新增第 297 行"></a><code>    if (oslab_task_set_stdin_owner(id))
+</code></span><span class="line ins" id="L298"><a href="#L298" tabindex="-1" data-n="298" aria-label="新增第 298 行"></a><code>        kernel_fail(&quot;无法把标准输入交给 shell&quot;);
+</code></span><span class="line ins comment" id="L299"><a href="#L299" tabindex="-1" data-n="299" aria-label="新增第 299 行"></a><code>    /* 先确定标准输入读者再启动时钟。shell 等待按键时，时钟轮询能唤醒它。 */
+</code></span><span class="line ins" id="L300"><a href="#L300" tabindex="-1" data-n="300" aria-label="新增第 300 行"></a><code>    timer_start();
+</code></span><span class="line ins" id="L301"><a href="#L301" tabindex="-1" data-n="301" aria-label="新增第 301 行"></a><code>    oslab_printf(&quot;OSLAB_INITIAL_TASK_READY\n&quot;);
+</code></span><span class="line ins" id="L302"><a href="#L302" tabindex="-1" data-n="302" aria-label="新增第 302 行"></a><code>    if (oslab_task_run())
+</code></span><span class="line ins" id="L303"><a href="#L303" tabindex="-1" data-n="303" aria-label="新增第 303 行"></a><code>        kernel_fail(&quot;运行 shell 失败&quot;);
+</code></span><span class="line ins comment" id="L304"><a href="#L304" tabindex="-1" data-n="304" aria-label="新增第 304 行"></a><code>    /* 调度器已没有就绪或阻塞任务。取出 shell 的退出信息，释放为 join 保留的任务槽。 */
+</code></span><span class="line ins" id="L305"><a href="#L305" tabindex="-1" data-n="305" aria-label="新增第 305 行"></a><code>    int32_t status;
+</code></span><span class="line ins" id="L306"><a href="#L306" tabindex="-1" data-n="306" aria-label="新增第 306 行"></a><code>    uint32_t reason;
+</code></span><span class="line ins" id="L307"><a href="#L307" tabindex="-1" data-n="307" aria-label="新增第 307 行"></a><code>    if (oslab_task_join(id, &amp;status, &amp;reason))
+</code></span><span class="line ins" id="L308"><a href="#L308" tabindex="-1" data-n="308" aria-label="新增第 308 行"></a><code>        kernel_fail(&quot;回收 shell 失败&quot;);
+</code></span><span class="line ins comment" id="L309"><a href="#L309" tabindex="-1" data-n="309" aria-label="新增第 309 行"></a><code>    /* 关中断并把下一次定时事件推到最远，避免关机输出期间再次进入时钟处理。 */
+</code></span><span class="line ins" id="L310"><a href="#L310" tabindex="-1" data-n="310" aria-label="新增第 310 行"></a><code>    irq_off();
+</code></span><span class="line ins" id="L311"><a href="#L311" tabindex="-1" data-n="311" aria-label="新增第 311 行"></a><code>    (void)oslab_sbi_time_set_timer(UINT64_MAX);
+</code></span><span class="line ins" id="L312"><a href="#L312" tabindex="-1" data-n="312" aria-label="新增第 312 行"></a><code>    oslab_printf(&quot;OSLAB_REFERENCE_EXIT status=%d\n&quot;, status);
+</code></span><span class="line ins" id="L313"><a href="#L313" tabindex="-1" data-n="313" aria-label="新增第 313 行"></a><code>    kernel_shutdown();
+</code></span><span class="line ins" id="L314"><a href="#L314" tabindex="-1" data-n="314" aria-label="新增第 314 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

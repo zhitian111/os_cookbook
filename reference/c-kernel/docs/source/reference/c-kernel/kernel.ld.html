@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>kernel.ld · OSLab C</title>
+  <link rel="stylesheet" href="../../../guide.css">
+  <script defer src="../../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../../index.html#chapters">实验导读</a>
+    <a class="" href="../../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../../index.html#libraries">库与启动代码</a></div><h1>kernel.ld</h1><p class="muted">reference/c-kernel/kernel.ld</p><div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 把内核和课程资源放进 RAM，再给每一段安排运行地址和权限。
+</code></span><span class="line" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> *
+</code></span><span class="line  comment" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code> * 想知道某个地址为什么能读或能执行，可以沿三个地方查。
+</code></span><span class="line  comment" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code> *   1. SECTIONS 把输入放进输出段，AT(...) 给出装载地址。
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code> *   2. PHDRS 指定每个 PT_LOAD 的读、写和执行权限。
+</code></span><span class="line  comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code> *   3. tools/page_table.py 读取 ELF，boot/start.S 根据生成的描述符填写页表。
+</code></span><span class="line  comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code> */
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>OUTPUT_ARCH(riscv)
+</code></span><span class="line  comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>/* 内核在高半区运行。OpenSBI 交出控制权时分页还没开启，所以入口写物理地址。 */
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>ENTRY(__kernel_entry_phys)
+</code></span><span class="line" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>/* 对这里列出的高半区映射，虚拟地址减去物理地址总是这个差值。
+</code></span><span class="line  comment" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code> * 例如 _start 的运行地址是 0xffffffc000200000，装载地址是 0x80200000。 */
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>DIRECT_MAP_OFFSET = 0xffffffbf80000000;
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>
+</code></span><span class="line  comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>/* 为内核镜像留出 [0x80200000, 0x82000000)。最后一页要让给临时栈。 */
+</code></span><span class="line  comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>/* 固件交出控制权时取指的物理起点，前面是固件等保留内存。 */
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>KERNEL_IMAGE_PHYS_START = 0x80200000;
+</code></span><span class="line  comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>/* 镜像预留区的物理尾后地址。镜像本身不能挤占区间末尾的临时栈。 */
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>KERNEL_IMAGE_PHYS_END = 0x82000000;
+</code></span><span class="line  comment" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>/* 同一批入口指令的链接地址。开启分页并完成跳转后才按这个高地址执行。 */
+</code></span><span class="line" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>KERNEL_IMAGE_VMA_START = 0xffffffc000200000;
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>/* 镜像区的高地址上界，也用作向低地址增长的临时栈顶。 */
+</code></span><span class="line" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>KERNEL_IMAGE_VMA_END = 0xffffffc002000000;
+</code></span><span class="line  comment" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>/* 临时栈只占 4096 字节。还没有正式栈时用它完成早期准备。 */
+</code></span><span class="line" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>BOOT_TEMP_STACK_BYTES = 0x00001000;
+</code></span><span class="line  comment" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>/* 临时栈在高地址镜像区中的下界，由区间末端向下量出一页。 */
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>BOOT_TEMP_STACK_VMA = KERNEL_IMAGE_VMA_END - BOOT_TEMP_STACK_BYTES;
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>/* 用高地址下界减去映射偏移，得到分页前可用的物理下界。 */
+</code></span><span class="line" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>BOOT_TEMP_STACK_PHYS = BOOT_TEMP_STACK_VMA - DIRECT_MAP_OFFSET;
+</code></span><span class="line  comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>/* 入口符号换算量。把链接地址减去它，才能写入 ELF 里给固件使用的入口。 */
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>BOOT_ENTRY_VMA_TO_PHYS = DIRECT_MAP_OFFSET;
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>/* 跳到高半区后换用 64 KiB 的正式栈。栈的低地址端和前面的镜像之间空出一页。 */
+</code></span><span class="line  comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>/* 正式内核栈占用的第一字节。下方的保护页留空以便发现越界。 */
+</code></span><span class="line" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>KERNEL_STACK_PHYS_START = 0x82001000;
+</code></span><span class="line  comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>/* 栈容量按字节计。准备 sp 时取起点加容量，并保持 16 字节对齐。 */
+</code></span><span class="line" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>KERNEL_STACK_BYTES = 0x00010000;
+</code></span><span class="line  comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>/* 高地址栈的低端，不能直接用作向下增长的初始 sp。 */
+</code></span><span class="line" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>KERNEL_STACK_VMA_START = 0xffffffc002001000;
+</code></span><span class="line" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>
+</code></span><span class="line  comment" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>/* 正式栈之后再空出一页。这里的 16 MiB 固定堆在进入 oslab_main 前就能用了。 */
+</code></span><span class="line  comment" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>/* 固定堆的物理下界，与栈上界相隔一页。 */
+</code></span><span class="line" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>KERNEL_HEAP_PHYS_START = 0x82012000;
+</code></span><span class="line  comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>/* 堆的字节容量，按 16 MiB 保留。这些页面不会再进入普通页分配器。 */
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>KERNEL_HEAP_BYTES = 0x01000000;
+</code></span><span class="line  comment" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>/* 堆管理器使用的高地址起点，分配结果是内核指针。 */
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>KERNEL_HEAP_VMA_START = 0xffffffc002012000;
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>/* 启动页表区共 64 KiB。第一张是根表，其余的表由启动代码按需分配。 */
+</code></span><span class="line  comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>/* 第一张根表的物理起点。写 satp 时取其物理页号。 */
+</code></span><span class="line" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>BOOT_TABLES_PHYS_START = 0x83013000;
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>/* 按字节保留 16 张 4 KiB 表，包含根表本身。 */
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>BOOT_TABLES_BYTES = 0x00010000;
+</code></span><span class="line  comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>/* 高地址代码通过这里读启动表，查看表项不必切回分页前的环境。 */
+</code></span><span class="line" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>BOOT_TABLES_VMA_START = 0xffffffc003013000;
+</code></span><span class="line" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code>
+</code></span><span class="line  comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code>/* 分别给 ramdisk、测试代码和测试输入留 36、4、8 MiB。
+</code></span><span class="line  comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code> * 每段内容实际占多少字节，等到链接完才知道。 */
+</code></span><span class="line  comment" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>/* 初始镜像在内存中的装载位置，内核启动后的修改也留在内存中。 */
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>RAMDISK_PHYS_START = 0x83023000;
+</code></span><span class="line  comment" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>/* 可容纳的最大字节数。挂载时只统计到 __ramdisk_used_end 为止。 */
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>RAMDISK_BYTES = 0x02400000;
+</code></span><span class="line  comment" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>/* 内核以这个虚拟地址作为镜像开头。文件项里的偏移从这里量起。 */
+</code></span><span class="line" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>RAMDISK_VMA_START = 0xffffffc003023000;
+</code></span><span class="line  comment" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>/* 公开测试代码和数据在物理内存里的预留起点。 */
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>TESTCASE_API_PHYS_START = 0x85423000;
+</code></span><span class="line  comment" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>/* 公开测试区域的字节上限，避免链接时覆盖后面的用户程序输入。 */
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>TESTCASE_API_BYTES = 0x00400000;
+</code></span><span class="line  comment" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>/* 内核调用测试入口时使用的高地址区域起点。 */
+</code></span><span class="line" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>TESTCASE_API_VMA_START = 0xffffffc005423000;
+</code></span><span class="line  comment" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>/* 内嵌用户程序资源的物理起点，和内存盘分开存放。 */
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>TESTCASE_ELF_PHYS_START = 0x85823000;
+</code></span><span class="line  comment" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>/* 内嵌测试输入的字节容量。末端也是普通页池的物理起点。 */
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>TESTCASE_ELF_BYTES = 0x00800000;
+</code></span><span class="line  comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>/* 内核读取测试输入的虚拟起点。真正运行用户程序前还要装入它自己的地址空间。 */
+</code></span><span class="line" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>TESTCASE_ELF_VMA_START = 0xffffffc005823000;
+</code></span><span class="line" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>/* ELF 的权限位从低到高是 X、W、R。5 为读和执行，4 为只读，6 为读写。
+</code></span><span class="line  comment" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code> * 启动工具再把它们换算成 Sv39 页表项里的权限位。 */
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>PHDRS
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>{
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>  kernel_text PT_LOAD FLAGS(5);
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>  boot_temp_stack PT_LOAD FLAGS(6);
+</code></span><span class="line" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>  kernel_rodata PT_LOAD FLAGS(4);
+</code></span><span class="line" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code>  kernel_data PT_LOAD FLAGS(6);
+</code></span><span class="line" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code>  kernel_stack PT_LOAD FLAGS(6);
+</code></span><span class="line" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code>  kernel_heap PT_LOAD FLAGS(6);
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>  boot_page_tables PT_LOAD FLAGS(6);
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>  ramdisk PT_LOAD FLAGS(6);
+</code></span><span class="line" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>  testcase_api PT_LOAD FLAGS(5);
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>  testcase_elf PT_LOAD FLAGS(4);
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>}
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>SECTIONS
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>{
+</code></span><span class="line" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>  . = KERNEL_IMAGE_VMA_START;
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>  __kernel_image_start = KERNEL_IMAGE_VMA_START;
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>  __kernel_image_phys_start = KERNEL_IMAGE_PHYS_START;
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>
+</code></span><span class="line  comment" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>  /* 把入口放在最前面。固件直接跳到这里，链接器找不到普通调用者，
+</code></span><span class="line  comment" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>   * 需要 KEEP 防止入口被当成无用代码删除。 */
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>  .text : AT(ADDR(.text) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>  {
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>    KEEP(*(.text.entry))
+</code></span><span class="line" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>    *(.text .text.*)
+</code></span><span class="line" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>  } :kernel_text
+</code></span><span class="line" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>
+</code></span><span class="line" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>  . = ALIGN(0x1000);
+</code></span><span class="line  comment" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>  /* 只读数据另起一页。即便没有输入，BYTE(0) 也会为它保留一个字节。 */
+</code></span><span class="line" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>  .rodata : AT(ADDR(.rodata) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>  {
+</code></span><span class="line" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>    *(.rodata .rodata.*)
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>    BYTE(0)
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>  } :kernel_rodata
+</code></span><span class="line" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>
+</code></span><span class="line" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code>  . = ALIGN(0x1000);
+</code></span><span class="line  comment" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code>  /* 可写数据。gp 放在小数据区附近。 */
+</code></span><span class="line" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>  .data : AT(ADDR(.data) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>  {
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>    *(.data .data.*)
+</code></span><span class="line  comment" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>    /* 加 0x800 后，以 gp 为基准的 12 位有符号偏移可以向前覆盖到这里。 */
+</code></span><span class="line" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    __global_pointer$ = . + 0x800;
+</code></span><span class="line" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    *(.sdata .sdata.*)
+</code></span><span class="line" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>  } :kernel_data
+</code></span><span class="line" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>
+</code></span><span class="line" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>  . = ALIGN(0x1000);
+</code></span><span class="line  comment" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>  /* NOLOAD 只留内存，不在文件里存放一大段零。
+</code></span><span class="line  comment" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>   * 启动时只清空 [__bss_start, __bss_end)，已经建立的页表和课程资源都在外面。 */
+</code></span><span class="line" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>  .bss (NOLOAD) : AT(ADDR(.bss) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>  {
+</code></span><span class="line" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>    __bss_start = .;
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>    *(.bss .bss.*)
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>    *(.sbss .sbss.*)
+</code></span><span class="line" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>    *(COMMON)
+</code></span><span class="line  comment" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>    /* 即使没有全局变量，这个区间也至少有一个字节。 */
+</code></span><span class="line" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>    . += 1;
+</code></span><span class="line" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code>    __bss_end = .;
+</code></span><span class="line" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code>  } :kernel_data
+</code></span><span class="line  comment" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>  /* 镜像到这里就写完了，后面还要给临时栈留出空间。 */
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>  __kernel_image_used_end = .;
+</code></span><span class="line" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>
+</code></span><span class="line  comment" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>  /* 临时栈占预留区的最后一页，分页前用它的物理地址。 */
+</code></span><span class="line" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>  . = BOOT_TEMP_STACK_VMA;
+</code></span><span class="line" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>  .boot_temp_stack (NOLOAD) : AT(BOOT_TEMP_STACK_PHYS)
+</code></span><span class="line" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code>  {
+</code></span><span class="line" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code>    __boot_temp_stack_start = .;
+</code></span><span class="line" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code>    . += BOOT_TEMP_STACK_BYTES;
+</code></span><span class="line" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code>    __boot_temp_stack_end = .;
+</code></span><span class="line" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>    __boot_temp_stack_top = .;
+</code></span><span class="line" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>  } :boot_temp_stack
+</code></span><span class="line" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>  __boot_temp_stack_phys_start = BOOT_TEMP_STACK_PHYS;
+</code></span><span class="line" id="L154"><a href="#L154" tabindex="-1" data-n="154" aria-label="第 154 行"></a><code>  __boot_temp_stack_phys_end = BOOT_TEMP_STACK_PHYS + BOOT_TEMP_STACK_BYTES;
+</code></span><span class="line" id="L155"><a href="#L155" tabindex="-1" data-n="155" aria-label="第 155 行"></a><code>  __kernel_entry_phys = KERNEL_IMAGE_PHYS_START;
+</code></span><span class="line  comment" id="L156"><a href="#L156" tabindex="-1" data-n="156" aria-label="第 156 行"></a><code>  /* 优先用汇编定义的标号。分页前下断点时，取它的物理地址。 */
+</code></span><span class="line" id="L157"><a href="#L157" tabindex="-1" data-n="157" aria-label="第 157 行"></a><code>  PROVIDE(__boot_entry_stack_ready = _start);
+</code></span><span class="line" id="L158"><a href="#L158" tabindex="-1" data-n="158" aria-label="第 158 行"></a><code>  __boot_entry_stack_ready_phys = __boot_entry_stack_ready - BOOT_ENTRY_VMA_TO_PHYS;
+</code></span><span class="line" id="L159"><a href="#L159" tabindex="-1" data-n="159" aria-label="第 159 行"></a><code>  ASSERT(__kernel_image_used_end &lt;= __boot_temp_stack_start, &quot;kernel image payload overlaps physical-entry temporary stack&quot;)
+</code></span><span class="line" id="L160"><a href="#L160" tabindex="-1" data-n="160" aria-label="第 160 行"></a><code>  ASSERT(__boot_temp_stack_end == KERNEL_IMAGE_VMA_END, &quot;temporary stack must end at kernel image reservation boundary&quot;)
+</code></span><span class="line" id="L161"><a href="#L161" tabindex="-1" data-n="161" aria-label="第 161 行"></a><code>
+</code></span><span class="line" id="L162"><a href="#L162" tabindex="-1" data-n="162" aria-label="第 162 行"></a><code>  __kernel_image_end = KERNEL_IMAGE_VMA_END;
+</code></span><span class="line" id="L163"><a href="#L163" tabindex="-1" data-n="163" aria-label="第 163 行"></a><code>  __kernel_image_phys_end = KERNEL_IMAGE_PHYS_END;
+</code></span><span class="line" id="L164"><a href="#L164" tabindex="-1" data-n="164" aria-label="第 164 行"></a><code>
+</code></span><span class="line  comment" id="L165"><a href="#L165" tabindex="-1" data-n="165" aria-label="第 165 行"></a><code>  /* 各个 end 都是右边界。栈从 __kernel_stack_top 向低地址增长。 */
+</code></span><span class="line" id="L166"><a href="#L166" tabindex="-1" data-n="166" aria-label="第 166 行"></a><code>  __kernel_stack_start = KERNEL_STACK_VMA_START;
+</code></span><span class="line" id="L167"><a href="#L167" tabindex="-1" data-n="167" aria-label="第 167 行"></a><code>  __kernel_stack_phys_start = KERNEL_STACK_PHYS_START;
+</code></span><span class="line" id="L168"><a href="#L168" tabindex="-1" data-n="168" aria-label="第 168 行"></a><code>  . = KERNEL_STACK_VMA_START;
+</code></span><span class="line" id="L169"><a href="#L169" tabindex="-1" data-n="169" aria-label="第 169 行"></a><code>  .kernel_stack (NOLOAD) : AT(KERNEL_STACK_PHYS_START)
+</code></span><span class="line" id="L170"><a href="#L170" tabindex="-1" data-n="170" aria-label="第 170 行"></a><code>  {
+</code></span><span class="line" id="L171"><a href="#L171" tabindex="-1" data-n="171" aria-label="第 171 行"></a><code>    . += KERNEL_STACK_BYTES;
+</code></span><span class="line" id="L172"><a href="#L172" tabindex="-1" data-n="172" aria-label="第 172 行"></a><code>  } :kernel_stack
+</code></span><span class="line" id="L173"><a href="#L173" tabindex="-1" data-n="173" aria-label="第 173 行"></a><code>  __kernel_stack_end = .;
+</code></span><span class="line" id="L174"><a href="#L174" tabindex="-1" data-n="174" aria-label="第 174 行"></a><code>  __kernel_stack_top = .;
+</code></span><span class="line" id="L175"><a href="#L175" tabindex="-1" data-n="175" aria-label="第 175 行"></a><code>  __kernel_stack_phys_end = KERNEL_STACK_PHYS_START + KERNEL_STACK_BYTES;
+</code></span><span class="line" id="L176"><a href="#L176" tabindex="-1" data-n="176" aria-label="第 176 行"></a><code>
+</code></span><span class="line" id="L177"><a href="#L177" tabindex="-1" data-n="177" aria-label="第 177 行"></a><code>  __kernel_heap_start = KERNEL_HEAP_VMA_START;
+</code></span><span class="line" id="L178"><a href="#L178" tabindex="-1" data-n="178" aria-label="第 178 行"></a><code>  __kernel_heap_phys_start = KERNEL_HEAP_PHYS_START;
+</code></span><span class="line" id="L179"><a href="#L179" tabindex="-1" data-n="179" aria-label="第 179 行"></a><code>  . = KERNEL_HEAP_VMA_START;
+</code></span><span class="line" id="L180"><a href="#L180" tabindex="-1" data-n="180" aria-label="第 180 行"></a><code>  .kernel_heap (NOLOAD) : AT(KERNEL_HEAP_PHYS_START)
+</code></span><span class="line" id="L181"><a href="#L181" tabindex="-1" data-n="181" aria-label="第 181 行"></a><code>  {
+</code></span><span class="line" id="L182"><a href="#L182" tabindex="-1" data-n="182" aria-label="第 182 行"></a><code>    . += KERNEL_HEAP_BYTES;
+</code></span><span class="line" id="L183"><a href="#L183" tabindex="-1" data-n="183" aria-label="第 183 行"></a><code>  } :kernel_heap
+</code></span><span class="line  comment" id="L184"><a href="#L184" tabindex="-1" data-n="184" aria-label="第 184 行"></a><code>  /* usable_end 限定分配器可以使用的范围，reserved_end 标出保留区末尾。
+</code></span><span class="line  comment" id="L185"><a href="#L185" tabindex="-1" data-n="185" aria-label="第 185 行"></a><code>   * 这次启动映射了整块内核堆，两者相同。 */
+</code></span><span class="line" id="L186"><a href="#L186" tabindex="-1" data-n="186" aria-label="第 186 行"></a><code>  __kernel_heap_usable_end = .;
+</code></span><span class="line" id="L187"><a href="#L187" tabindex="-1" data-n="187" aria-label="第 187 行"></a><code>  __kernel_heap_reserved_end = .;
+</code></span><span class="line" id="L188"><a href="#L188" tabindex="-1" data-n="188" aria-label="第 188 行"></a><code>  __kernel_heap_phys_reserved_end = KERNEL_HEAP_PHYS_START + KERNEL_HEAP_BYTES;
+</code></span><span class="line" id="L189"><a href="#L189" tabindex="-1" data-n="189" aria-label="第 189 行"></a><code>
+</code></span><span class="line" id="L190"><a href="#L190" tabindex="-1" data-n="190" aria-label="第 190 行"></a><code>  __boot_page_tables_start = BOOT_TABLES_VMA_START;
+</code></span><span class="line" id="L191"><a href="#L191" tabindex="-1" data-n="191" aria-label="第 191 行"></a><code>  __boot_page_tables_phys_start = BOOT_TABLES_PHYS_START;
+</code></span><span class="line" id="L192"><a href="#L192" tabindex="-1" data-n="192" aria-label="第 192 行"></a><code>  . = BOOT_TABLES_VMA_START;
+</code></span><span class="line" id="L193"><a href="#L193" tabindex="-1" data-n="193" aria-label="第 193 行"></a><code>  .boot_page_tables : AT(BOOT_TABLES_PHYS_START)
+</code></span><span class="line" id="L194"><a href="#L194" tabindex="-1" data-n="194" aria-label="第 194 行"></a><code>  {
+</code></span><span class="line" id="L195"><a href="#L195" tabindex="-1" data-n="195" aria-label="第 195 行"></a><code>    KEEP(*(.boot_page_tables .boot_page_tables.*))
+</code></span><span class="line" id="L196"><a href="#L196" tabindex="-1" data-n="196" aria-label="第 196 行"></a><code>  } :boot_page_tables
+</code></span><span class="line  comment" id="L197"><a href="#L197" tabindex="-1" data-n="197" aria-label="第 197 行"></a><code>  /* 汇编给根表留了一页，__boot_page_tables_end 则覆盖预留的全部 64 KiB。
+</code></span><span class="line  comment" id="L198"><a href="#L198" tabindex="-1" data-n="198" aria-label="第 198 行"></a><code>   * 下面的 NOLOAD 小段让相应的 PT_LOAD 保留下来，又不用把整个保留区写进文件。 */
+</code></span><span class="line" id="L199"><a href="#L199" tabindex="-1" data-n="199" aria-label="第 199 行"></a><code>  __boot_page_tables_used_end = .;
+</code></span><span class="line" id="L200"><a href="#L200" tabindex="-1" data-n="200" aria-label="第 200 行"></a><code>  .boot_page_tables_anchor (NOLOAD) : AT(ADDR(.boot_page_tables_anchor) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L201"><a href="#L201" tabindex="-1" data-n="201" aria-label="第 201 行"></a><code>  {
+</code></span><span class="line" id="L202"><a href="#L202" tabindex="-1" data-n="202" aria-label="第 202 行"></a><code>    . += 1;
+</code></span><span class="line" id="L203"><a href="#L203" tabindex="-1" data-n="203" aria-label="第 203 行"></a><code>  } :boot_page_tables
+</code></span><span class="line" id="L204"><a href="#L204" tabindex="-1" data-n="204" aria-label="第 204 行"></a><code>  __boot_page_tables_end = BOOT_TABLES_VMA_START + BOOT_TABLES_BYTES;
+</code></span><span class="line" id="L205"><a href="#L205" tabindex="-1" data-n="205" aria-label="第 205 行"></a><code>  __boot_page_tables_phys_end = BOOT_TABLES_PHYS_START + BOOT_TABLES_BYTES;
+</code></span><span class="line" id="L206"><a href="#L206" tabindex="-1" data-n="206" aria-label="第 206 行"></a><code>
+</code></span><span class="line  comment" id="L207"><a href="#L207" tabindex="-1" data-n="207" aria-label="第 207 行"></a><code>  /* 启动时随 ELF 一起装入可写的 MiniFS 镜像。挂载时请用
+</code></span><span class="line  comment" id="L208"><a href="#L208" tabindex="-1" data-n="208" aria-label="第 208 行"></a><code>   * [__ramdisk_start, __ramdisk_used_end)。__ramdisk_end 只表示预留区的上界。 */
+</code></span><span class="line" id="L209"><a href="#L209" tabindex="-1" data-n="209" aria-label="第 209 行"></a><code>  __ramdisk_start = RAMDISK_VMA_START;
+</code></span><span class="line" id="L210"><a href="#L210" tabindex="-1" data-n="210" aria-label="第 210 行"></a><code>  __ramdisk_phys_start = RAMDISK_PHYS_START;
+</code></span><span class="line" id="L211"><a href="#L211" tabindex="-1" data-n="211" aria-label="第 211 行"></a><code>  . = RAMDISK_VMA_START;
+</code></span><span class="line" id="L212"><a href="#L212" tabindex="-1" data-n="212" aria-label="第 212 行"></a><code>  .ramdisk : AT(RAMDISK_PHYS_START)
+</code></span><span class="line" id="L213"><a href="#L213" tabindex="-1" data-n="213" aria-label="第 213 行"></a><code>  {
+</code></span><span class="line" id="L214"><a href="#L214" tabindex="-1" data-n="214" aria-label="第 214 行"></a><code>    KEEP(*(.ramdisk .ramdisk.*))
+</code></span><span class="line" id="L215"><a href="#L215" tabindex="-1" data-n="215" aria-label="第 215 行"></a><code>  } :ramdisk
+</code></span><span class="line" id="L216"><a href="#L216" tabindex="-1" data-n="216" aria-label="第 216 行"></a><code>  __ramdisk_used_end = .;
+</code></span><span class="line" id="L217"><a href="#L217" tabindex="-1" data-n="217" aria-label="第 217 行"></a><code>  .ramdisk_anchor (NOLOAD) : AT(ADDR(.ramdisk_anchor) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L218"><a href="#L218" tabindex="-1" data-n="218" aria-label="第 218 行"></a><code>  {
+</code></span><span class="line" id="L219"><a href="#L219" tabindex="-1" data-n="219" aria-label="第 219 行"></a><code>    . += 1;
+</code></span><span class="line" id="L220"><a href="#L220" tabindex="-1" data-n="220" aria-label="第 220 行"></a><code>  } :ramdisk
+</code></span><span class="line" id="L221"><a href="#L221" tabindex="-1" data-n="221" aria-label="第 221 行"></a><code>  __ramdisk_end = RAMDISK_VMA_START + RAMDISK_BYTES;
+</code></span><span class="line" id="L222"><a href="#L222" tabindex="-1" data-n="222" aria-label="第 222 行"></a><code>  __ramdisk_phys_end = RAMDISK_PHYS_START + RAMDISK_BYTES;
+</code></span><span class="line" id="L223"><a href="#L223" tabindex="-1" data-n="223" aria-label="第 223 行"></a><code>  ramdisk_start = __ramdisk_start;
+</code></span><span class="line" id="L224"><a href="#L224" tabindex="-1" data-n="224" aria-label="第 224 行"></a><code>  ramdisk_end = __ramdisk_end;
+</code></span><span class="line" id="L225"><a href="#L225" tabindex="-1" data-n="225" aria-label="第 225 行"></a><code>
+</code></span><span class="line  comment" id="L226"><a href="#L226" tabindex="-1" data-n="226" aria-label="第 226 行"></a><code>  /* 测试函数在可执行段。它们要修改的变量仍放在普通 .data 或 .bss 里。 */
+</code></span><span class="line" id="L227"><a href="#L227" tabindex="-1" data-n="227" aria-label="第 227 行"></a><code>  __testcase_api_start = TESTCASE_API_VMA_START;
+</code></span><span class="line" id="L228"><a href="#L228" tabindex="-1" data-n="228" aria-label="第 228 行"></a><code>  __testcase_api_phys_start = TESTCASE_API_PHYS_START;
+</code></span><span class="line" id="L229"><a href="#L229" tabindex="-1" data-n="229" aria-label="第 229 行"></a><code>  . = TESTCASE_API_VMA_START;
+</code></span><span class="line" id="L230"><a href="#L230" tabindex="-1" data-n="230" aria-label="第 230 行"></a><code>  .testcase_api : AT(TESTCASE_API_PHYS_START)
+</code></span><span class="line" id="L231"><a href="#L231" tabindex="-1" data-n="231" aria-label="第 231 行"></a><code>  {
+</code></span><span class="line" id="L232"><a href="#L232" tabindex="-1" data-n="232" aria-label="第 232 行"></a><code>    KEEP(*(.testcase_api .testcase_api.*))
+</code></span><span class="line" id="L233"><a href="#L233" tabindex="-1" data-n="233" aria-label="第 233 行"></a><code>  } :testcase_api
+</code></span><span class="line" id="L234"><a href="#L234" tabindex="-1" data-n="234" aria-label="第 234 行"></a><code>  __testcase_api_used_end = .;
+</code></span><span class="line" id="L235"><a href="#L235" tabindex="-1" data-n="235" aria-label="第 235 行"></a><code>  .testcase_api_anchor (NOLOAD) : AT(ADDR(.testcase_api_anchor) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L236"><a href="#L236" tabindex="-1" data-n="236" aria-label="第 236 行"></a><code>  {
+</code></span><span class="line" id="L237"><a href="#L237" tabindex="-1" data-n="237" aria-label="第 237 行"></a><code>    . += 1;
+</code></span><span class="line" id="L238"><a href="#L238" tabindex="-1" data-n="238" aria-label="第 238 行"></a><code>  } :testcase_api
+</code></span><span class="line" id="L239"><a href="#L239" tabindex="-1" data-n="239" aria-label="第 239 行"></a><code>  __testcase_api_end = TESTCASE_API_VMA_START + TESTCASE_API_BYTES;
+</code></span><span class="line" id="L240"><a href="#L240" tabindex="-1" data-n="240" aria-label="第 240 行"></a><code>  __testcase_api_phys_end = TESTCASE_API_PHYS_START + TESTCASE_API_BYTES;
+</code></span><span class="line" id="L241"><a href="#L241" tabindex="-1" data-n="241" aria-label="第 241 行"></a><code>  testcase_api_start = __testcase_api_start;
+</code></span><span class="line" id="L242"><a href="#L242" tabindex="-1" data-n="242" aria-label="第 242 行"></a><code>  testcase_api_end = __testcase_api_end;
+</code></span><span class="line" id="L243"><a href="#L243" tabindex="-1" data-n="243" aria-label="第 243 行"></a><code>
+</code></span><span class="line  comment" id="L244"><a href="#L244" tabindex="-1" data-n="244" aria-label="第 244 行"></a><code>  /* 测试输入目录只读。__course_inputs_start 到 __course_inputs_end
+</code></span><span class="line  comment" id="L245"><a href="#L245" tabindex="-1" data-n="245" aria-label="第 245 行"></a><code>   * 是按名称取文件时可以访问的区间，末尾未使用的空间不在里面。 */
+</code></span><span class="line" id="L246"><a href="#L246" tabindex="-1" data-n="246" aria-label="第 246 行"></a><code>  __testcase_elf_start = TESTCASE_ELF_VMA_START;
+</code></span><span class="line" id="L247"><a href="#L247" tabindex="-1" data-n="247" aria-label="第 247 行"></a><code>  __testcase_elf_phys_start = TESTCASE_ELF_PHYS_START;
+</code></span><span class="line" id="L248"><a href="#L248" tabindex="-1" data-n="248" aria-label="第 248 行"></a><code>  . = TESTCASE_ELF_VMA_START;
+</code></span><span class="line" id="L249"><a href="#L249" tabindex="-1" data-n="249" aria-label="第 249 行"></a><code>  .testcase_elf : AT(TESTCASE_ELF_PHYS_START)
+</code></span><span class="line" id="L250"><a href="#L250" tabindex="-1" data-n="250" aria-label="第 250 行"></a><code>  {
+</code></span><span class="line" id="L251"><a href="#L251" tabindex="-1" data-n="251" aria-label="第 251 行"></a><code>    __course_inputs_start = .;
+</code></span><span class="line" id="L252"><a href="#L252" tabindex="-1" data-n="252" aria-label="第 252 行"></a><code>    KEEP(*(.testcase_elf .testcase_elf.*))
+</code></span><span class="line" id="L253"><a href="#L253" tabindex="-1" data-n="253" aria-label="第 253 行"></a><code>    __course_inputs_end = .;
+</code></span><span class="line" id="L254"><a href="#L254" tabindex="-1" data-n="254" aria-label="第 254 行"></a><code>  } :testcase_elf
+</code></span><span class="line" id="L255"><a href="#L255" tabindex="-1" data-n="255" aria-label="第 255 行"></a><code>  __testcase_elf_used_end = .;
+</code></span><span class="line" id="L256"><a href="#L256" tabindex="-1" data-n="256" aria-label="第 256 行"></a><code>  .testcase_elf_anchor (NOLOAD) : AT(ADDR(.testcase_elf_anchor) - DIRECT_MAP_OFFSET)
+</code></span><span class="line" id="L257"><a href="#L257" tabindex="-1" data-n="257" aria-label="第 257 行"></a><code>  {
+</code></span><span class="line" id="L258"><a href="#L258" tabindex="-1" data-n="258" aria-label="第 258 行"></a><code>    . += 1;
+</code></span><span class="line" id="L259"><a href="#L259" tabindex="-1" data-n="259" aria-label="第 259 行"></a><code>  } :testcase_elf
+</code></span><span class="line" id="L260"><a href="#L260" tabindex="-1" data-n="260" aria-label="第 260 行"></a><code>  __testcase_elf_end = TESTCASE_ELF_VMA_START + TESTCASE_ELF_BYTES;
+</code></span><span class="line" id="L261"><a href="#L261" tabindex="-1" data-n="261" aria-label="第 261 行"></a><code>  __testcase_elf_phys_end = TESTCASE_ELF_PHYS_START + TESTCASE_ELF_BYTES;
+</code></span><span class="line" id="L262"><a href="#L262" tabindex="-1" data-n="262" aria-label="第 262 行"></a><code>  testcase_elf_start = __testcase_elf_start;
+</code></span><span class="line" id="L263"><a href="#L263" tabindex="-1" data-n="263" aria-label="第 263 行"></a><code>  testcase_elf_end = __testcase_elf_end;
+</code></span><span class="line" id="L264"><a href="#L264" tabindex="-1" data-n="264" aria-label="第 264 行"></a><code>
+</code></span><span class="line  comment" id="L265"><a href="#L265" tabindex="-1" data-n="265" aria-label="第 265 行"></a><code>  /* 链接时核对各区容量。构建工具还会比较前后两次链接得到的映射。 */
+</code></span><span class="line" id="L266"><a href="#L266" tabindex="-1" data-n="266" aria-label="第 266 行"></a><code>  ASSERT(__kernel_image_used_end &lt;= KERNEL_IMAGE_VMA_END, &quot;kernel image exceeds kernel reservation&quot;)
+</code></span><span class="line" id="L267"><a href="#L267" tabindex="-1" data-n="267" aria-label="第 267 行"></a><code>  ASSERT(SIZEOF(.kernel_stack) == KERNEL_STACK_BYTES, &quot;kernel stack reservation size drift&quot;)
+</code></span><span class="line" id="L268"><a href="#L268" tabindex="-1" data-n="268" aria-label="第 268 行"></a><code>  ASSERT(SIZEOF(.kernel_heap) == KERNEL_HEAP_BYTES, &quot;kernel heap reservation size drift&quot;)
+</code></span><span class="line" id="L269"><a href="#L269" tabindex="-1" data-n="269" aria-label="第 269 行"></a><code>  ASSERT(SIZEOF(.boot_page_tables) &lt;= BOOT_TABLES_BYTES, &quot;boot page tables exceed kernel reservation&quot;)
+</code></span><span class="line" id="L270"><a href="#L270" tabindex="-1" data-n="270" aria-label="第 270 行"></a><code>  ASSERT(SIZEOF(.ramdisk) &lt;= RAMDISK_BYTES, &quot;ramdisk exceeds reserved resource slot&quot;)
+</code></span><span class="line" id="L271"><a href="#L271" tabindex="-1" data-n="271" aria-label="第 271 行"></a><code>  ASSERT(SIZEOF(.testcase_api) &lt;= TESTCASE_API_BYTES, &quot;test API exceeds reserved resource slot&quot;)
+</code></span><span class="line" id="L272"><a href="#L272" tabindex="-1" data-n="272" aria-label="第 272 行"></a><code>  ASSERT(SIZEOF(.testcase_elf) &lt;= TESTCASE_ELF_BYTES, &quot;test ELF exceeds reserved resource slot&quot;)
+</code></span><span class="line" id="L273"><a href="#L273" tabindex="-1" data-n="273" aria-label="第 273 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

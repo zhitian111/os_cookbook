@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab10 / trap.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十　同一个名字，两种打开方式</a> / lab10</div>
+  <div class="headline"><h1>trap.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab9 比较　<span class="more">+9</span> <span class="less">−6</span></span><nav aria-label="相邻版本"><a class="" href="../lab9/trap.c.html">上一步 lab9</a><a class="" href="../lab11/trap.c.html">下一步 lab11</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="gap" aria-hidden="true">···</span><span class="line far comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line far comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 一次陷阱可能来自正在运行的任务，也可能来自内核单独执行的用户程序。先看谁正在用这张栈。
+</code></span><span class="line far comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line far" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line far" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &quot;services.h&quot;
+</code></span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line far comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/** @brief trap.S 提供的硬件入口。按寄存器编号保存现场，调用分派函数，再按帧中指定的位置 sret。 */
+</code></span><span class="line far" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>extern void oslab_trap_entry(void);
+</code></span><span class="line far" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>
+</code></span><span class="line far comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>/**
+</code></span><span class="line far comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code> * @brief 分派用户程序和内核的陷阱。时钟可能打断任意指令，只有用户 ecall 要跳过四字节。
+</code></span><span class="line far comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code> * @param frame 汇编保存在内核栈上的现场。处理后汇编从同一份帧中取得返回位置与寄存器。
+</code></span><span class="line far comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code> */
+</code></span><span class="line far" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>void oslab_trap_dispatch(struct trap_frame *frame);
+</code></span><span class="line far" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>
+</code></span><span class="line far comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>/**
+</code></span><span class="line far comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code> * @brief 在汇编恢复寄存器前处理延后的抢占请求。
+</code></span><span class="line far comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code> * @param frame 即将交给 sret 的帧，可能已改为内核返回现场。
+</code></span><span class="line far comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code> */
+</code></span><span class="line far" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>void oslab_pre_user_return(struct trap_frame *frame);
+</code></span><span class="line far" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>
+</code></span><span class="line far comment" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>/**
+</code></span><span class="line far comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code> * @brief 按十六进制输出完整的 RV64 寄存器值。oslab_printf 的 %x 只能接收 unsigned int。
+</code></span><span class="line far comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code> * @param value 待打印的 64 位值。固定输出 16 位，保留前导零。
+</code></span><span class="line far comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code> */
+</code></span><span class="line far" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>static void print_csr(uint64_t value) {
+</code></span><span class="line far" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>    char text[16];
+</code></span><span class="line far comment" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>    /* 每次取最低四位填在右侧，最后按长度发送，数组无需为结尾的零留位置。 */
+</code></span><span class="line far" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>    for (unsigned i = 0; i &lt; sizeof text; i++) {
+</code></span><span class="line far" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>        text[15 - i] = &quot;0123456789abcdef&quot;[value &amp; 15];
+</code></span><span class="line far" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code>        value &gt;&gt;= 4;
+</code></span><span class="line far" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>    }
+</code></span><span class="line far" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>    uart_write(text, sizeof text);
+</code></span><span class="line far" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>}
+</code></span><span class="line far" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>
+</code></span><span class="line far comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>/**
+</code></span><span class="line far comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code> * @brief 按原始陷阱帧输出特权级、原因、指令地址和附加信息，保留现场供后续处理。
+</code></span><span class="line far comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code> * @param frame 尚未改作返回现场的只读陷阱帧。
+</code></span><span class="line far comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code> */
+</code></span><span class="line far" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>void trap_report(const struct trap_frame *frame) {
+</code></span><span class="line far comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    /* 当前一定在 S 态处理陷阱。被打断的特权级要从帧中的 SPP 读取。 */
+</code></span><span class="line far" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    oslab_printf(&quot;[%s 态陷阱] scause=0x&quot;, frame-&gt;sstatus &amp; 0x100 ? &quot;S&quot; : &quot;U&quot;);
+</code></span><span class="line far" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>    print_csr(frame-&gt;scause);
+</code></span><span class="line far" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>    oslab_printf(&quot; sepc=0x&quot;);
+</code></span><span class="line far" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>    print_csr(frame-&gt;sepc);
+</code></span><span class="line far" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>    oslab_printf(&quot; stval=0x&quot;);
+</code></span><span class="line far" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>    print_csr(frame-&gt;stval);
+</code></span><span class="line far" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>    oslab_uart_put(&#x27;\n&#x27;);
+</code></span><span class="line far" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>}
+</code></span><span class="line far" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>
+</code></span><span class="line far comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>/** @brief 把汇编入口写入 stvec，并清空 sscratch 表示当前使用内核栈。进入 U 态前才写入栈顶。 */
+</code></span><span class="line far" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>void trap_install(void) {
+</code></span><span class="line far comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    /* 从内核陷入时，入口用零值识别已经可用的内核栈，无须改用用户提供的 sp。 */
+</code></span><span class="line far" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>    __asm__ volatile(&quot;csrw stvec,%0\ncsrw sscratch,zero&quot; ::&quot;r&quot;(oslab_trap_entry) : &quot;memory&quot;);
+</code></span><span class="line far" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>}
+</code></span><span class="line far" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>
+</code></span><span class="line far comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>/**
+</code></span><span class="line far comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code> * @brief 按 a7 分派任务的 ecall，只有 exit 永久离开用户程序。
+</code></span><span class="line far comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code> * @param frame 从 a0 开始取参数。返回前将结果或负错误码写回帧的 a0，并越过 ecall。
+</code></span><span class="line far comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code> */
+</code></span><span class="line far" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>static void syscall(struct trap_frame *frame) {
+</code></span><span class="line far" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    uint64_t number = frame-&gt;x[17];
+</code></span><span class="line far" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>    int64_t result;
+</code></span><span class="line far comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>    /* ecall 占 4 字节。即使调用号未知，也要跳到它后面。 */
+</code></span><span class="line far" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>    frame-&gt;sepc += 4;
+</code></span><span class="line far" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code>    switch (number) {
+</code></span><span class="line far" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>    case OSLAB_SYS_EXIT:
+</code></span><span class="line far comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>        /* 任务接口只取退出状态的低八位。后面的 1 表示主动退出。 */
+</code></span><span class="line far" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>        task_exit_current((uint8_t)frame-&gt;x[10], 1);
+</code></span><span class="line far" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>    case OSLAB_SYS_BRK:
+</code></span><span class="line far comment" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>        /* brk 直接返回堆顶地址。用当前任务自己的空间解释 a0。 */
+</code></span><span class="line far" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code>        result = (int64_t)oslab_space_brk(task_current_space(), frame-&gt;x[10]);
+</code></span><span class="line far" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>        break;
+</code></span><span class="line far" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>    case OSLAB_SYS_SLEEP:
+</code></span><span class="line far" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>        result = task_sleep(frame);
+</code></span><span class="line far" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>        break;
+</code></span><span class="line far" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>    case OSLAB_SYS_YIELD:
+</code></span><span class="line far" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code>        result = 0;
+</code></span><span class="line far" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code>        break;
+</code></span><span class="line far" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code>    case OSLAB_SYS_READ:
+</code></span><span class="line far" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>        result = read_input(frame-&gt;x[10], frame-&gt;x[11], frame-&gt;x[12]);
+</code></span><span class="line far" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>        break;
+</code></span><span class="line" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>    case OSLAB_SYS_WRITE:
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>        result = write_output(frame-&gt;x[10], frame-&gt;x[11], frame-&gt;x[12]);
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>        break;
+</code></span><span class="line ins comment" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="新增第 86 行"></a><code>    /* 同一类调用把整帧交给相应模块，仍由 a7 区分具体操作。 */
+</code></span><span class="line ins" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="新增第 87 行"></a><code>    case OSLAB_SYS_MQ_CREATE:
+</code></span><span class="line ins" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="新增第 88 行"></a><code>    case OSLAB_SYS_MQ_SEND:
+</code></span><span class="line ins" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="新增第 89 行"></a><code>    case OSLAB_SYS_MQ_RECV:
+</code></span><span class="line ins" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="新增第 90 行"></a><code>    case OSLAB_SYS_MQ_DESTROY:
+</code></span><span class="line ins" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="新增第 91 行"></a><code>        result = mq_syscall(frame);
+</code></span><span class="line ins" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="新增第 92 行"></a><code>        break;
+</code></span><span class="line" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code>    case OSLAB_SYS_FILE_CREATE:
+</code></span><span class="line" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code>    case OSLAB_SYS_FILE_DELETE:
+</code></span><span class="line" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code>    case OSLAB_SYS_FILE_READ:
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>    case OSLAB_SYS_FILE_WRITE:
+</code></span><span class="line far" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>    case OSLAB_SYS_FILE_NEXT:
+</code></span><span class="line far" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>    case OSLAB_SYS_FILE_STAT:
+</code></span><span class="line" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code>    case OSLAB_SYS_FILE_RENAME:
+</code></span><span class="line" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code>        result = minifs_syscall(frame);
+</code></span><span class="line" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code>        break;
+</code></span><span class="line del comment" id="old95"><a href="#old95" tabindex="-1" data-n="95" aria-label="删除第 95 行"></a><code>    /* 同一类调用把整帧交给相应模块，仍由 a7 区分具体操作。 */
+</code></span><span class="line del" id="old96"><a href="#old96" tabindex="-1" data-n="96" aria-label="删除第 96 行"></a><code>    case OSLAB_SYS_MQ_CREATE:
+</code></span><span class="line del" id="old97"><a href="#old97" tabindex="-1" data-n="97" aria-label="删除第 97 行"></a><code>    case OSLAB_SYS_MQ_SEND:
+</code></span><span class="line del" id="old98"><a href="#old98" tabindex="-1" data-n="98" aria-label="删除第 98 行"></a><code>    case OSLAB_SYS_MQ_RECV:
+</code></span><span class="line del" id="old99"><a href="#old99" tabindex="-1" data-n="99" aria-label="删除第 99 行"></a><code>    case OSLAB_SYS_MQ_DESTROY:
+</code></span><span class="line del" id="old100"><a href="#old100" tabindex="-1" data-n="100" aria-label="删除第 100 行"></a><code>        result = mq_syscall(frame);
+</code></span><span class="line ins" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="新增第 102 行"></a><code>    case OSLAB_SYS_SPAWN:
+</code></span><span class="line ins" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="新增第 103 行"></a><code>        result = spawn(frame);
+</code></span><span class="line" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>        break;
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>    default:
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>        result = -OSLAB_ENOSYS;
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>        break;
+</code></span><span class="line far" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code>    }
+</code></span><span class="line far" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code>
+</code></span><span class="line far comment" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code>    /* 换栈之前把返回值写入原来的帧。任务再被选中，汇编就从这里恢复 a0。 */
+</code></span><span class="line far" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code>    frame-&gt;x[10] = (uint64_t)result;
+</code></span><span class="line far" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>    if (number == OSLAB_SYS_YIELD)
+</code></span><span class="line far" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>        task_yield_current();
+</code></span><span class="line far" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>}
+</code></span><span class="line far" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>
+</code></span><span class="line far comment" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>/**
+</code></span><span class="line far comment" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code> * @brief 分派用户程序和内核的陷阱。时钟可能打断任意指令，只有用户 ecall 要跳过四字节。
+</code></span><span class="line far comment" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code> * @param frame 汇编保存在内核栈上的现场。处理后汇编从同一份帧中取得返回位置与寄存器。
+</code></span><span class="line far comment" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code> */
+</code></span><span class="line far" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code>void oslab_trap_dispatch(struct trap_frame *frame) {
+</code></span><span class="line far comment" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code>    /* 先让 user_entry.c 检查这是不是由 oslab_space_execute 进入的程序。 */
+</code></span><span class="line far" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>    if (user_handle_trap(frame))
+</code></span><span class="line far" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>        return;
+</code></span><span class="line far comment" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>    /* 最高位为 1 表示中断，低位的 5 表示 S 态时钟。允许打断用户任务，也允许在调度器空闲时到来。 */
+</code></span><span class="line far" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code>    if (frame-&gt;scause == ((UINT64_C(1) &lt;&lt; 63) | 5))
+</code></span><span class="line far" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code>        task_timer();
+</code></span><span class="line far" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code>    else if (frame-&gt;scause == 8 &amp;&amp; !(frame-&gt;sstatus &amp; 0x100))
+</code></span><span class="line far" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>        syscall(frame);
+</code></span><span class="line far" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>    else {
+</code></span><span class="line far" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>        trap_report(frame);
+</code></span><span class="line far comment" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code>        /* 只有当前任务自己的同步异常能按任务退出处理。其余情况缺少安全的恢复点。 */
+</code></span><span class="line far" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code>        if (!(frame-&gt;sstatus &amp; 0x100) &amp;&amp; !(frame-&gt;scause &gt;&gt; 63) &amp;&amp; task_current_id())
+</code></span><span class="line far" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code>            task_exit_current(128 + (int32_t)(frame-&gt;scause &amp; 255), 2);
+</code></span><span class="line far" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>        kernel_fail(&quot;无法处理这次陷阱&quot;);
+</code></span><span class="line far" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>    }
+</code></span><span class="line far" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>}
+</code></span><span class="line far" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code>
+</code></span><span class="line far comment" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code>/**
+</code></span><span class="line far comment" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code> * @brief 在汇编恢复寄存器前处理延后的抢占请求。
+</code></span><span class="line far comment" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code> * @param frame 即将交给 sret 的帧，可能已改为内核返回现场。
+</code></span><span class="line far comment" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code> */
+</code></span><span class="line far" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>void oslab_pre_user_return(struct trap_frame *frame) {
+</code></span><span class="line far comment" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>    /* 进入 U 态以前才检查是否用完了时间片。单独执行的小程序不参与轮转。 */
+</code></span><span class="line far" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code>    if (!user_running())
+</code></span><span class="line far" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code>        task_before_user_return(frame);
+</code></span><span class="line far" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

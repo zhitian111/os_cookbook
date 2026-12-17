@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab11 / task.h · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验十一　第二条命令还管用吗</a> / lab11</div>
+  <div class="headline"><h1>task.h</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>沿用</span><nav aria-label="相邻版本"><a class="" href="../lab10/task.h.html">上一步 lab10</a><a class="" href="../lab12/task.h.html">下一步 lab12</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line  comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="第 2 行"></a><code> * @brief 用户程序有自己的栈。陷入内核以后，还有另一份栈要随任务一起保留。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#ifndef REFERENCE_TASK_H
+</code></span><span class="line  comment" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>/** @brief 防止同一编译单元经不同头文件重复定义任务结构。 */
+</code></span><span class="line" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>#define REFERENCE_TASK_H
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>#include &quot;kernel.h&quot;
+</code></span><span class="line" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>#include &quot;memory.h&quot;
+</code></span><span class="line" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code>
+</code></span><span class="line  comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>/** @brief 同时保留的任务槽数上限。已退出、还在等 join 的任务仍占一槽。 */
+</code></span><span class="line" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>#define TASK_CAPACITY 4
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>
+</code></span><span class="line  comment" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>/** @brief ELF 装载成功后交给任务的资源和初始用户寄存器值。由回收任务的一方释放地址空间。 */
+</code></span><span class="line" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>struct loaded_program {
+</code></span><span class="line" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>    Space *space;   /**&lt; 拥有用户映射的私有地址空间，不能在程序运行中销毁。 */
+</code></span><span class="line" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>    uint64_t entry, /**&lt; 第一条用户指令的虚拟地址，指向 ELF 中可执行的文件内容。 */
+</code></span><span class="line" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>        sp,         /**&lt; 初始用户栈指针，按 16 字节对齐，指向 argc。 */
+</code></span><span class="line" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code>        argc;       /**&lt; 传给 a0 的参数个数。argv 指针表从 sp + 8 开始。 */
+</code></span><span class="line" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code>};
+</code></span><span class="line" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>
+</code></span><span class="line  comment" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>/**
+</code></span><span class="line  comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code> * @brief 检查 ELF，创建私有映射并写好用户栈。中途失败会收回已分配的页。
+</code></span><span class="line  comment" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code> * @param elf 调用期间可读的内核文件缓冲区。
+</code></span><span class="line  comment" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code> * @param length 文件的实际字节数。
+</code></span><span class="line  comment" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code> * @param argc 包含程序名在内的参数个数，无参时为 0。
+</code></span><span class="line  comment" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code> * @param args 由内核提供的参数描述符数组，argc 为 0 时可为 NULL。
+</code></span><span class="line  comment" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code> * @param out 成功后接收程序和地址空间，失败时保持原值。
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code> * @return 成功返回 0，格式、参数或内存操作出错返回负错误码。
+</code></span><span class="line  comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code> */
+</code></span><span class="line" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code>int elf_load(const uint8_t *elf, size_t length, size_t argc, const struct oslab_argument *args,
+</code></span><span class="line" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>             struct loaded_program *out);
+</code></span><span class="line" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>
+</code></span><span class="line  comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>/**
+</code></span><span class="line  comment" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code> * @brief 先找空槽、装好程序，完成可选的前台交接后才放入就绪队列。
+</code></span><span class="line  comment" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code> * @param elf 调用期间可读的内核 ELF 缓冲区。
+</code></span><span class="line  comment" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code> * @param length 文件的实际字节数。
+</code></span><span class="line  comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code> * @param argc 参数个数，0 表示无参数。
+</code></span><span class="line  comment" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code> * @param args 内核参数表，按长度借用到装载结束，argc 为 0 时可为 NULL。
+</code></span><span class="line  comment" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code> * @param joinable 为真时保留退出任务等 join，否则允许调度器自动回收。
+</code></span><span class="line  comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code> * @param commit 可为 NULL。否则入队前以候选任务号和 ctx 调用一次，返回非零则撤销装载。
+</code></span><span class="line  comment" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code> * @param ctx 原样交给 commit 的上下文，只需在回调期间有效。
+</code></span><span class="line  comment" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code> * @param out 接收非零任务号。非空时先清零，失败不留下可用的号。
+</code></span><span class="line  comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code> * @return 成功返回 0，槽满、编号耗尽、装载或回调失败返回负错误码。
+</code></span><span class="line  comment" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code> */
+</code></span><span class="line" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>int task_create_program(const uint8_t *elf, size_t length, size_t argc,
+</code></span><span class="line" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>                        const struct oslab_argument *args, bool joinable,
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>                        int (*commit)(uint64_t, void *), void *ctx, uint64_t *out);
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>/**
+</code></span><span class="line  comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code> * @brief 取得正在占用处理器的任务号。
+</code></span><span class="line  comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code> * @return 本次启动内唯一的正整数。控制权在内核调用者手中时返回 0。
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code> */
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>uint64_t task_current_id(void);
+</code></span><span class="line" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>
+</code></span><span class="line  comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>/**
+</code></span><span class="line  comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code> * @brief 为当前任务的系统调用借用地址空间。
+</code></span><span class="line  comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code> * @return 任务正在运行时返回其空间，否则返回 NULL。借用者不得销毁它。
+</code></span><span class="line  comment" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code> */
+</code></span><span class="line" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>Space *task_current_space(void);
+</code></span><span class="line" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>
+</code></span><span class="line  comment" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>/**
+</code></span><span class="line  comment" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code> * @brief 判断能否以某个任务的身份继续操作。
+</code></span><span class="line  comment" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code> * @param id 要核对的任务号。
+</code></span><span class="line  comment" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="第 66 行"></a><code> * @return 就绪、运行或阻塞时为真。不存在或已退出时为假，即使尚未 join。
+</code></span><span class="line  comment" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code> */
+</code></span><span class="line" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="第 68 行"></a><code>bool task_live(uint64_t id);
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>
+</code></span><span class="line  comment" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>/**
+</code></span><span class="line  comment" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code> * @brief 检查任务是否正在就绪队列中等待调度。
+</code></span><span class="line  comment" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="第 72 行"></a><code> * @param id 要查找的任务号。
+</code></span><span class="line  comment" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code> * @return 仅 RUNNABLE 为真。已经在运行、尚未唤醒、已退出或查无此号均为假。
+</code></span><span class="line  comment" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code> */
+</code></span><span class="line" id="L75"><a href="#L75" tabindex="-1" data-n="75" aria-label="第 75 行"></a><code>bool task_runnable(uint64_t id);
+</code></span><span class="line" id="L76"><a href="#L76" tabindex="-1" data-n="76" aria-label="第 76 行"></a><code>
+</code></span><span class="line  comment" id="L77"><a href="#L77" tabindex="-1" data-n="77" aria-label="第 77 行"></a><code>/**
+</code></span><span class="line  comment" id="L78"><a href="#L78" tabindex="-1" data-n="78" aria-label="第 78 行"></a><code> * @brief 挂起已登记的接收者，待它被唤醒并重新获得处理器才返回。
+</code></span><span class="line  comment" id="L79"><a href="#L79" tabindex="-1" data-n="79" aria-label="第 79 行"></a><code> * @param queue 等待的队列号。mq.c 已保存队列和接收者的对应关系，这里只记等待原因。
+</code></span><span class="line  comment" id="L80"><a href="#L80" tabindex="-1" data-n="80" aria-label="第 80 行"></a><code> */
+</code></span><span class="line" id="L81"><a href="#L81" tabindex="-1" data-n="81" aria-label="第 81 行"></a><code>void task_block_queue(uint64_t queue);
+</code></span><span class="line" id="L82"><a href="#L82" tabindex="-1" data-n="82" aria-label="第 82 行"></a><code>
+</code></span><span class="line  comment" id="L83"><a href="#L83" tabindex="-1" data-n="83" aria-label="第 83 行"></a><code>/** @brief 把当前任务标成等待标准输入并切走。返回后还要重新检查输入归属和可读字节。 */
+</code></span><span class="line" id="L84"><a href="#L84" tabindex="-1" data-n="84" aria-label="第 84 行"></a><code>void task_block_input(void);
+</code></span><span class="line" id="L85"><a href="#L85" tabindex="-1" data-n="85" aria-label="第 85 行"></a><code>
+</code></span><span class="line  comment" id="L86"><a href="#L86" tabindex="-1" data-n="86" aria-label="第 86 行"></a><code>/**
+</code></span><span class="line  comment" id="L87"><a href="#L87" tabindex="-1" data-n="87" aria-label="第 87 行"></a><code> * @brief 尝试让消息接收者回到队尾，不立即切换处理器。
+</code></span><span class="line  comment" id="L88"><a href="#L88" tabindex="-1" data-n="88" aria-label="第 88 行"></a><code> * @param id 接收者任务号。无此任务或它已不在等队列时忽略。
+</code></span><span class="line  comment" id="L89"><a href="#L89" tabindex="-1" data-n="89" aria-label="第 89 行"></a><code> */
+</code></span><span class="line" id="L90"><a href="#L90" tabindex="-1" data-n="90" aria-label="第 90 行"></a><code>void task_wake(uint64_t id);
+</code></span><span class="line" id="L91"><a href="#L91" tabindex="-1" data-n="91" aria-label="第 91 行"></a><code>
+</code></span><span class="line  comment" id="L92"><a href="#L92" tabindex="-1" data-n="92" aria-label="第 92 行"></a><code>/**
+</code></span><span class="line  comment" id="L93"><a href="#L93" tabindex="-1" data-n="93" aria-label="第 93 行"></a><code> * @brief 判断是否需要定期轮询串口。
+</code></span><span class="line  comment" id="L94"><a href="#L94" tabindex="-1" data-n="94" aria-label="第 94 行"></a><code> * @return 至少一个任务因等待标准输入而阻塞时为真。
+</code></span><span class="line  comment" id="L95"><a href="#L95" tabindex="-1" data-n="95" aria-label="第 95 行"></a><code> */
+</code></span><span class="line" id="L96"><a href="#L96" tabindex="-1" data-n="96" aria-label="第 96 行"></a><code>bool task_has_input_waiters(void);
+</code></span><span class="line" id="L97"><a href="#L97" tabindex="-1" data-n="97" aria-label="第 97 行"></a><code>
+</code></span><span class="line  comment" id="L98"><a href="#L98" tabindex="-1" data-n="98" aria-label="第 98 行"></a><code>/**
+</code></span><span class="line  comment" id="L99"><a href="#L99" tabindex="-1" data-n="99" aria-label="第 99 行"></a><code> * @brief 按任务号唤醒标准输入读者，使它能取字节或发现前台已经易主。
+</code></span><span class="line  comment" id="L100"><a href="#L100" tabindex="-1" data-n="100" aria-label="第 100 行"></a><code> * @param id 等待读取的任务号。只唤醒仍因输入而阻塞的任务。
+</code></span><span class="line  comment" id="L101"><a href="#L101" tabindex="-1" data-n="101" aria-label="第 101 行"></a><code> */
+</code></span><span class="line" id="L102"><a href="#L102" tabindex="-1" data-n="102" aria-label="第 102 行"></a><code>void task_wake_input(uint64_t id);
+</code></span><span class="line" id="L103"><a href="#L103" tabindex="-1" data-n="103" aria-label="第 103 行"></a><code>
+</code></span><span class="line  comment" id="L104"><a href="#L104" tabindex="-1" data-n="104" aria-label="第 104 行"></a><code>/** @brief 把当前任务排到队尾并切回调度器。即使队中只有自己，也等再次被选中才返回。 */
+</code></span><span class="line" id="L105"><a href="#L105" tabindex="-1" data-n="105" aria-label="第 105 行"></a><code>void task_yield_current(void);
+</code></span><span class="line" id="L106"><a href="#L106" tabindex="-1" data-n="106" aria-label="第 106 行"></a><code>
+</code></span><span class="line  comment" id="L107"><a href="#L107" tabindex="-1" data-n="107" aria-label="第 107 行"></a><code>/**
+</code></span><span class="line  comment" id="L108"><a href="#L108" tabindex="-1" data-n="108" aria-label="第 108 行"></a><code> * @brief 保存退出结果并永久交出处理器。换回调用者的栈后才能回收本任务。
+</code></span><span class="line  comment" id="L109"><a href="#L109" tabindex="-1" data-n="109" aria-label="第 109 行"></a><code> * @param status 正常退出码，或 128 加同步异常码的低八位。
+</code></span><span class="line  comment" id="L110"><a href="#L110" tabindex="-1" data-n="110" aria-label="第 110 行"></a><code> * @param reason 正常退出为 1，用户异常为 2，供 join 区分状态的来源。
+</code></span><span class="line  comment" id="L111"><a href="#L111" tabindex="-1" data-n="111" aria-label="第 111 行"></a><code> */
+</code></span><span class="line" id="L112"><a href="#L112" tabindex="-1" data-n="112" aria-label="第 112 行"></a><code>_Noreturn void task_exit_current(int32_t status, uint32_t reason);
+</code></span><span class="line" id="L113"><a href="#L113" tabindex="-1" data-n="113" aria-label="第 113 行"></a><code>
+</code></span><span class="line  comment" id="L114"><a href="#L114" tabindex="-1" data-n="114" aria-label="第 114 行"></a><code>/** @brief 处理这一拍已到期的睡眠和串口轮询。时间片用尽时先记下请求，等返回 U 态前再轮换。 */
+</code></span><span class="line" id="L115"><a href="#L115" tabindex="-1" data-n="115" aria-label="第 115 行"></a><code>void task_timer(void);
+</code></span><span class="line" id="L116"><a href="#L116" tabindex="-1" data-n="116" aria-label="第 116 行"></a><code>
+</code></span><span class="line  comment" id="L117"><a href="#L117" tabindex="-1" data-n="117" aria-label="第 117 行"></a><code>/**
+</code></span><span class="line  comment" id="L118"><a href="#L118" tabindex="-1" data-n="118" aria-label="第 118 行"></a><code> * @brief 按用户指定的秒和纳秒暂停当前任务，非零时长向上取整到整拍。
+</code></span><span class="line  comment" id="L119"><a href="#L119" tabindex="-1" data-n="119" aria-label="第 119 行"></a><code> * @param frame a0 指向 16 字节请求，a1 为可写的剩余时间地址或 0。两者都是用户地址。
+</code></span><span class="line  comment" id="L120"><a href="#L120" tabindex="-1" data-n="120" aria-label="第 120 行"></a><code> * @return 成功返回 0。地址、时长或换算有误时返回负错误码，不阻塞也不写回。
+</code></span><span class="line  comment" id="L121"><a href="#L121" tabindex="-1" data-n="121" aria-label="第 121 行"></a><code> */
+</code></span><span class="line" id="L122"><a href="#L122" tabindex="-1" data-n="122" aria-label="第 122 行"></a><code>int64_t task_sleep(struct trap_frame *frame);
+</code></span><span class="line" id="L123"><a href="#L123" tabindex="-1" data-n="123" aria-label="第 123 行"></a><code>
+</code></span><span class="line  comment" id="L124"><a href="#L124" tabindex="-1" data-n="124" aria-label="第 124 行"></a><code>/**
+</code></span><span class="line  comment" id="L125"><a href="#L125" tabindex="-1" data-n="125" aria-label="第 125 行"></a><code> * @brief 检查即将恢复的特权级。时间片到期且准备回 U 态时，先让出处理器。
+</code></span><span class="line  comment" id="L126"><a href="#L126" tabindex="-1" data-n="126" aria-label="第 126 行"></a><code> * @param frame trap.S 尚未恢复的陷阱帧，sstatus 的 SPP 位为 0 表示返回用户态。
+</code></span><span class="line  comment" id="L127"><a href="#L127" tabindex="-1" data-n="127" aria-label="第 127 行"></a><code> */
+</code></span><span class="line" id="L128"><a href="#L128" tabindex="-1" data-n="128" aria-label="第 128 行"></a><code>void task_before_user_return(struct trap_frame *frame);
+</code></span><span class="line" id="L129"><a href="#L129" tabindex="-1" data-n="129" aria-label="第 129 行"></a><code>
+</code></span><span class="line  comment" id="L130"><a href="#L130" tabindex="-1" data-n="130" aria-label="第 130 行"></a><code>/**
+</code></span><span class="line  comment" id="L131"><a href="#L131" tabindex="-1" data-n="131" aria-label="第 131 行"></a><code> * @brief 检查单独执行用户代码所用的静态保存区。
+</code></span><span class="line  comment" id="L132"><a href="#L132" tabindex="-1" data-n="132" aria-label="第 132 行"></a><code> * @return 从借出现场到汇编返回并写好结果这段时间为真。
+</code></span><span class="line  comment" id="L133"><a href="#L133" tabindex="-1" data-n="133" aria-label="第 133 行"></a><code> */
+</code></span><span class="line" id="L134"><a href="#L134" tabindex="-1" data-n="134" aria-label="第 134 行"></a><code>bool user_running(void);
+</code></span><span class="line" id="L135"><a href="#L135" tabindex="-1" data-n="135" aria-label="第 135 行"></a><code>
+</code></span><span class="line  comment" id="L136"><a href="#L136" tabindex="-1" data-n="136" aria-label="第 136 行"></a><code>/**
+</code></span><span class="line  comment" id="L137"><a href="#L137" tabindex="-1" data-n="137" aria-label="第 137 行"></a><code> * @brief 只接手当前同步调用从 U 态带回的陷阱。
+</code></span><span class="line  comment" id="L138"><a href="#L138" tabindex="-1" data-n="138" aria-label="第 138 行"></a><code> * @param frame 汇编保存的现场，可改写为继续执行的用户帧或返回调用者的内核帧。
+</code></span><span class="line  comment" id="L139"><a href="#L139" tabindex="-1" data-n="139" aria-label="第 139 行"></a><code> * @return 已处理为真。来源不符或不识别的中断返回假，留给分派函数。
+</code></span><span class="line  comment" id="L140"><a href="#L140" tabindex="-1" data-n="140" aria-label="第 140 行"></a><code> */
+</code></span><span class="line" id="L141"><a href="#L141" tabindex="-1" data-n="141" aria-label="第 141 行"></a><code>bool user_handle_trap(struct trap_frame *frame);
+</code></span><span class="line" id="L142"><a href="#L142" tabindex="-1" data-n="142" aria-label="第 142 行"></a><code>
+</code></span><span class="line  comment" id="L143"><a href="#L143" tabindex="-1" data-n="143" aria-label="第 143 行"></a><code>/**
+</code></span><span class="line  comment" id="L144"><a href="#L144" tabindex="-1" data-n="144" aria-label="第 144 行"></a><code> * @brief 在指定的根页表上同步运行用户代码。返回前恢复调用者的页表和寄存器。
+</code></span><span class="line  comment" id="L145"><a href="#L145" tabindex="-1" data-n="145" aria-label="第 145 行"></a><code> * @param root 页对齐的物理根表地址，须保留内核代码、栈和静态区映射。
+</code></span><span class="line  comment" id="L146"><a href="#L146" tabindex="-1" data-n="146" aria-label="第 146 行"></a><code> * @param entry 用户区内的起始虚拟地址，按 2 字节对齐。
+</code></span><span class="line  comment" id="L147"><a href="#L147" tabindex="-1" data-n="147" aria-label="第 147 行"></a><code> * @param sp 初始用户栈指针，16 字节对齐，可等于 USER_HIGH。
+</code></span><span class="line  comment" id="L148"><a href="#L148" tabindex="-1" data-n="148" aria-label="第 148 行"></a><code> * @param out 可写的结束结果。仅进入过用户态才写入，正常退出的原因为 1，出错为 2。
+</code></span><span class="line  comment" id="L149"><a href="#L149" tabindex="-1" data-n="149" aria-label="第 149 行"></a><code> * @return 完成执行返回 0，包括用户异常。参数错误返回 -OSLAB_EINVAL，重入返回 -OSLAB_EBUSY。
+</code></span><span class="line  comment" id="L150"><a href="#L150" tabindex="-1" data-n="150" aria-label="第 150 行"></a><code> */
+</code></span><span class="line" id="L151"><a href="#L151" tabindex="-1" data-n="151" aria-label="第 151 行"></a><code>int user_execute_root(uint64_t root, uint64_t entry, uint64_t sp,
+</code></span><span class="line" id="L152"><a href="#L152" tabindex="-1" data-n="152" aria-label="第 152 行"></a><code>                      struct oslab_user_result *out);
+</code></span><span class="line" id="L153"><a href="#L153" tabindex="-1" data-n="153" aria-label="第 153 行"></a><code>#endif
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

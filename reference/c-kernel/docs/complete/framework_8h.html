@@ -1,0 +1,1410 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/include/oslab/framework.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('framework_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">framework.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>从内核入口到串口、行输入、固定堆和固件调用。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stdbool.h&gt;</code><br />
+<code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
+<code>#include &lt;<a class="el" href="abi_8h_source.html">oslab/abi.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="platform_8h_source.html">oslab/platform.h</a>&gt;</code><br />
+</div>
+<p><a href="framework_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:oslab_5Fline_5Freader" id="r_oslab_5Fline_5Freader"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__line__reader.html">oslab_line_reader</a></td></tr>
+<tr class="memitem:OslabSbiRet" id="r_OslabSbiRet"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a9c510c23b6ba7785ba51fedc0f106c46" id="r_a9c510c23b6ba7785ba51fedc0f106c46"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a9c510c23b6ba7785ba51fedc0f106c46">oslab_main</a> (void)</td></tr>
+<tr class="memdesc:a9c510c23b6ba7785ba51fedc0f106c46"><td class="mdescLeft">&#160;</td><td class="mdescRight">完整参考从这里接手启动汇编准备好的栈、页表和堆，测试完成后进入交互，直到 shell 退出。  <br /></td></tr>
+<tr id="func-members-0" class="groupHeader"><td colspan="2"><div class="groupHeader">串口收发</div></td></tr>
+<tr><td colspan="2" class="ititle"><div class="groupText"><p>原样传递每个字节。回车、换行和退格都留给上层处理。 </p>
+</div></td></tr>
+<tr class="memitem:ad6c836b229031d662f6afe4f3af7abb0" id="r_ad6c836b229031d662f6afe4f3af7abb0"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a> (uint8_t byte)</td></tr>
+<tr class="memdesc:ad6c836b229031d662f6afe4f3af7abb0"><td class="mdescLeft">&#160;</td><td class="mdescRight">轮询发送保持寄存器，有位置后放入一个字节。  <br /></td></tr>
+<tr class="memitem:a4ab4011b1b0c4481004b4a030367bea8" id="r_a4ab4011b1b0c4481004b4a030367bea8"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a4ab4011b1b0c4481004b4a030367bea8">oslab_uart_try_get</a> (void)</td></tr>
+<tr class="memdesc:a4ab4011b1b0c4481004b4a030367bea8"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询一次线路状态，有数据才读接收寄存器。  <br /></td></tr>
+<tr class="memitem:a900591e01e40ec7a4da2723261590aa5" id="r_a900591e01e40ec7a4da2723261590aa5"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a900591e01e40ec7a4da2723261590aa5">oslab_uart_flush</a> (void)</td></tr>
+<tr class="memdesc:a900591e01e40ec7a4da2723261590aa5"><td class="mdescLeft">&#160;</td><td class="mdescRight">阻塞到保持寄存器和移位寄存器都空。最后几位抵达线路之前不能请求关机。  <br /></td></tr>
+<tr id="func-members-1" class="groupHeader"><td colspan="2"><div class="groupHeader">内存操作</div></td></tr>
+<tr><td colspan="2" class="ititle"><div class="groupText"><p>调用前要保证整段可读或可写。涉及用户地址时还要查页表、核对权限。 填充和复制都返回原来的目的地址。 </p>
+</div></td></tr>
+<tr class="memitem:adf0ec6061f28e650638b22b6391cef89" id="r_adf0ec6061f28e650638b22b6391cef89"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#adf0ec6061f28e650638b22b6391cef89">memset</a> (void *destination, int value, size_t bytes)</td></tr>
+<tr class="memdesc:adf0ec6061f28e650638b22b6391cef89"><td class="mdescLeft">&#160;</td><td class="mdescRight">把同一个字节重复写入连续的内核内存。  <br /></td></tr>
+<tr class="memitem:a982416767426993d36dd949863cce587" id="r_a982416767426993d36dd949863cce587"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#a982416767426993d36dd949863cce587">memcpy</a> (void *destination, const void *source, size_t bytes)</td></tr>
+<tr class="memdesc:a982416767426993d36dd949863cce587"><td class="mdescLeft">&#160;</td><td class="mdescRight">在两段不重叠的内核缓冲区之间复制数据。  <br /></td></tr>
+<tr class="memitem:a6674cf4cc5ca2bf4d3092f85c82a75ae" id="r_a6674cf4cc5ca2bf4d3092f85c82a75ae"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#a6674cf4cc5ca2bf4d3092f85c82a75ae">memmove</a> (void *destination, const void *source, size_t bytes)</td></tr>
+<tr class="memdesc:a6674cf4cc5ca2bf4d3092f85c82a75ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">按相对位置选择复制方向，允许源区和目的区重叠。  <br /></td></tr>
+<tr class="memitem:a557a8ed336048337d781997888358a29" id="r_a557a8ed336048337d781997888358a29"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a557a8ed336048337d781997888358a29">memcmp</a> (const void *left, const void *right, size_t bytes)</td></tr>
+<tr class="memdesc:a557a8ed336048337d781997888358a29"><td class="mdescLeft">&#160;</td><td class="mdescRight">按无符号字节的先后顺序比较两段内核数据。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:ac2853b4324a762f582eb6c57b354040e" id="r_ac2853b4324a762f582eb6c57b354040e"><td class="memItemLeft">uintptr_t&#160;</td><td class="memItemRight"><a class="el" href="#ac2853b4324a762f582eb6c57b354040e">oslab_firmware_dtb_phys</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-member-group" class="groupheader"><a id="member-group" name="member-group"></a>
+固定的 16 MiB 内核堆</h2></td></tr>
+<tr><td class="ititle" colspan="2"><p>启动时就能按字节分配。实验四管理物理页时要把这个区域留出来。 </p>
+</td></tr>
+<tr class="memitem:a3f7e116fefb894466d95113d115d8ade" id="r_a3f7e116fefb894466d95113d115d8ade"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a3f7e116fefb894466d95113d115d8ade">OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT</a>&#160;&#160;&#160;((size_t)16)</td></tr>
+<tr class="memitem:ab1b4f46c8be9163e21b1f0b4c13215c4" id="r_ab1b4f46c8be9163e21b1f0b4c13215c4"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab1b4f46c8be9163e21b1f0b4c13215c4">OSLAB_KERNEL_HEAP_MAX_ALIGNMENT</a>&#160;&#160;&#160;((size_t)4096)</td></tr>
+<tr class="memitem:a0e30dbf7a583f2445ac3930c21dec4b9" id="r_a0e30dbf7a583f2445ac3930c21dec4b9"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#a0e30dbf7a583f2445ac3930c21dec4b9">oslab_heap_alloc</a> (size_t size, size_t alignment)</td></tr>
+<tr class="memdesc:a0e30dbf7a583f2445ac3930c21dec4b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">从链表头开始，找到第一个能容纳块头、对齐填充和请求内容的空闲块。  <br /></td></tr>
+<tr class="memitem:a29721d3fdff9c3a54c39e52a274064e6" id="r_a29721d3fdff9c3a54c39e52a274064e6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a29721d3fdff9c3a54c39e52a274064e6">oslab_heap_free</a> (void *pointer)</td></tr>
+<tr class="memdesc:a29721d3fdff9c3a54c39e52a274064e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">按原始分配记录归还整块内存，包括块头和两端的对齐填充。  <br /></td></tr>
+<tr class="memitem:aed49f542b771c320850c332c4ded0694" id="r_aed49f542b771c320850c332c4ded0694"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#aed49f542b771c320850c332c4ded0694">oslab_heap_usable_bytes</a> (void)</td></tr>
+<tr class="memdesc:aed49f542b771c320850c332c4ded0694"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询初始化时登记的堆总容量，分配、切块和合并都不改变它。  <br /></td></tr>
+<tr class="memitem:afa9887484e0702370281a7e983426a97" id="r_afa9887484e0702370281a7e983426a97"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#afa9887484e0702370281a7e983426a97">oslab_heap_initialize</a> (void)</td></tr>
+<tr class="memdesc:afa9887484e0702370281a7e983426a97"><td class="mdescLeft">&#160;</td><td class="mdescRight">启动汇编建立高半区映射后调用一次，从链接符号取得堆边界并建立空闲链表。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-member-group" class="groupheader"><a id="member-group" name="member-group"></a>
+从 S 态调用 OpenSBI</h2></td></tr>
+<tr><td class="ititle" colspan="2"><p>a7 选扩展，a6 选功能。固件返回的错误值和用户系统调用的错误码分开解释。 </p>
+</td></tr>
+<tr class="memitem:a0c8e07bf3f6e4314e706ff861cd1c789" id="r_a0c8e07bf3f6e4314e706ff861cd1c789"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0c8e07bf3f6e4314e706ff861cd1c789">OSLAB_SBI_EID_BASE</a>&#160;&#160;&#160;0x10UL</td></tr>
+<tr class="memitem:ac4f095891237fbf518d8b7fdd844b2d3" id="r_ac4f095891237fbf518d8b7fdd844b2d3"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac4f095891237fbf518d8b7fdd844b2d3">OSLAB_SBI_EID_TIME</a>&#160;&#160;&#160;0x54494d45UL</td></tr>
+<tr class="memitem:a0a18430cb3561703d10fba08e9536300" id="r_a0a18430cb3561703d10fba08e9536300"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0a18430cb3561703d10fba08e9536300">OSLAB_SBI_EID_SRST</a>&#160;&#160;&#160;0x53525354UL</td></tr>
+<tr class="memitem:aefef1f4c007d6ff10638b575bd8a0a6d" id="r_aefef1f4c007d6ff10638b575bd8a0a6d"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aefef1f4c007d6ff10638b575bd8a0a6d">OSLAB_SBI_SRST_TYPE_SHUTDOWN</a>&#160;&#160;&#160;UINT32_C(0)</td></tr>
+<tr class="memitem:a430a13501c99a0d59a00bfb856978e91" id="r_a430a13501c99a0d59a00bfb856978e91"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a430a13501c99a0d59a00bfb856978e91">OSLAB_SBI_SRST_REASON_NONE</a>&#160;&#160;&#160;UINT32_C(0)</td></tr>
+<tr class="memitem:a17599bb091ed95c689085d99d7f59014" id="r_a17599bb091ed95c689085d99d7f59014"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a17599bb091ed95c689085d99d7f59014">OSLAB_SBI_SUCCESS</a>&#160;&#160;&#160;0L</td></tr>
+<tr class="memitem:adb096cced38dd1097d84a20e7501a71f" id="r_adb096cced38dd1097d84a20e7501a71f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#adb096cced38dd1097d84a20e7501a71f">OSLAB_SBI_ERR_FAILED</a>&#160;&#160;&#160;(-1L)</td></tr>
+<tr class="memitem:a568bd6e1199d2fe3c976984ec7701836" id="r_a568bd6e1199d2fe3c976984ec7701836"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a568bd6e1199d2fe3c976984ec7701836">OSLAB_SBI_ERR_NOT_SUPPORTED</a>&#160;&#160;&#160;(-2L)</td></tr>
+<tr class="memitem:a15dbee7bcbe7daa4cf8d2f59aab2c333" id="r_a15dbee7bcbe7daa4cf8d2f59aab2c333"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a15dbee7bcbe7daa4cf8d2f59aab2c333">OSLAB_SBI_ERR_INVALID_PARAM</a>&#160;&#160;&#160;(-3L)</td></tr>
+<tr class="memitem:a7f04eae8b03d43f0a171c60b2c01bc86" id="r_a7f04eae8b03d43f0a171c60b2c01bc86"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a7f04eae8b03d43f0a171c60b2c01bc86">OSLAB_SBI_ERR_DENIED</a>&#160;&#160;&#160;(-4L)</td></tr>
+<tr class="memitem:aad4b26c718737e8133fb8d8fd9661fc2" id="r_aad4b26c718737e8133fb8d8fd9661fc2"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aad4b26c718737e8133fb8d8fd9661fc2">OSLAB_SBI_ERR_INVALID_ADDRESS</a>&#160;&#160;&#160;(-5L)</td></tr>
+<tr class="memitem:a1e4c06df99c2338eee126a3849ce81e3" id="r_a1e4c06df99c2338eee126a3849ce81e3"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a1e4c06df99c2338eee126a3849ce81e3">OSLAB_SBI_ERR_ALREADY_AVAILABLE</a>&#160;&#160;&#160;(-6L)</td></tr>
+<tr class="memitem:a58aece54af0d760850095ee0da720e9d" id="r_a58aece54af0d760850095ee0da720e9d"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a58aece54af0d760850095ee0da720e9d">OSLAB_SBI_ERR_ALREADY_STARTED</a>&#160;&#160;&#160;(-7L)</td></tr>
+<tr class="memitem:a2fb29b0e91c35a759295ae5d47c86a2b" id="r_a2fb29b0e91c35a759295ae5d47c86a2b"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a2fb29b0e91c35a759295ae5d47c86a2b">OSLAB_SBI_ERR_ALREADY_STOPPED</a>&#160;&#160;&#160;(-8L)</td></tr>
+<tr class="memitem:acba9da2775048f92561ef27bd967ede7" id="r_acba9da2775048f92561ef27bd967ede7"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#acba9da2775048f92561ef27bd967ede7">OSLAB_SBI_ERR_NO_SHMEM</a>&#160;&#160;&#160;(-9L)</td></tr>
+<tr class="memitem:af2b5444725c4696ecf98e5bb751942fe" id="r_af2b5444725c4696ecf98e5bb751942fe"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af2b5444725c4696ecf98e5bb751942fe">OSLAB_SBI_ERR_INVALID_STATE</a>&#160;&#160;&#160;(-10L)</td></tr>
+<tr class="memitem:ab4220198857a9aa527c054f3057e2899" id="r_ab4220198857a9aa527c054f3057e2899"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab4220198857a9aa527c054f3057e2899">OSLAB_SBI_ERR_BAD_RANGE</a>&#160;&#160;&#160;(-11L)</td></tr>
+<tr class="memitem:aad629c5e4aa0ce96d071e79193c1e6aa" id="r_aad629c5e4aa0ce96d071e79193c1e6aa"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aad629c5e4aa0ce96d071e79193c1e6aa">OSLAB_SBI_ERR_TIMEOUT</a>&#160;&#160;&#160;(-12L)</td></tr>
+<tr class="memitem:a52056597d8bca69bb31a4ae6c6d4b7ee" id="r_a52056597d8bca69bb31a4ae6c6d4b7ee"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a52056597d8bca69bb31a4ae6c6d4b7ee">OSLAB_SBI_ERR_IO</a>&#160;&#160;&#160;(-13L)</td></tr>
+<tr class="memitem:aeda704709c09c015c84bf1529c6f26f7" id="r_aeda704709c09c015c84bf1529c6f26f7"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aeda704709c09c015c84bf1529c6f26f7">OSLAB_SBI_ERR_DENIED_LOCKED</a>&#160;&#160;&#160;(-14L)</td></tr>
+<tr class="memitem:a92544e80a28d374eb8b42a3ccb7b6b21" id="r_a92544e80a28d374eb8b42a3ccb7b6b21"><td class="memItemLeft">typedef struct OslabSbiRet&#160;</td><td class="memItemRight"><a class="el" href="#a92544e80a28d374eb8b42a3ccb7b6b21">OslabSbiRet</a></td></tr>
+<tr class="memitem:a2d893b8a07ea26186f23aad4095039b1" id="r_a2d893b8a07ea26186f23aad4095039b1"><td class="memItemLeft">typedef <a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a></td></tr>
+<tr class="memdesc:a2d893b8a07ea26186f23aad4095039b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">对外接口沿用的 SBI 双字结果别名。先看 error，再根据具体调用解释 value。  <br /></td></tr>
+<tr class="memitem:ac6858796d138119f08b8662f281b0f5e" id="r_ac6858796d138119f08b8662f281b0f5e"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#ac6858796d138119f08b8662f281b0f5e">oslab_sbi_base_get_spec_version</a> (void)</td></tr>
+<tr class="memdesc:ac6858796d138119f08b8662f281b0f5e"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询固件支持的 SBI 规范版本。  <br /></td></tr>
+<tr class="memitem:aee8ee230a681949fc76fe9d18bb2ccdb" id="r_aee8ee230a681949fc76fe9d18bb2ccdb"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#aee8ee230a681949fc76fe9d18bb2ccdb">oslab_sbi_base_probe_extension</a> (unsigned long eid)</td></tr>
+<tr class="memdesc:aee8ee230a681949fc76fe9d18bb2ccdb"><td class="mdescLeft">&#160;</td><td class="mdescRight">通过 BASE 查询特定扩展能否调用。  <br /></td></tr>
+<tr class="memitem:a268fc581bb044c44479bb1455f12acd1" id="r_a268fc581bb044c44479bb1455f12acd1"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a> (uint64_t absolute_ticks)</td></tr>
+<tr class="memdesc:a268fc581bb044c44479bb1455f12acd1"><td class="mdescLeft">&#160;</td><td class="mdescRight">指定下一次时钟中断的绝对时刻，替换固件此前的预约。  <br /></td></tr>
+<tr class="memitem:aab18f203f668fd9c12085df2c6d41307" id="r_aab18f203f668fd9c12085df2c6d41307"><td class="memItemLeft"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a>&#160;</td><td class="memItemRight"><a class="el" href="#aab18f203f668fd9c12085df2c6d41307">oslab_sbi_system_reset</a> (uint32_t reset_type, uint32_t reset_reason)</td></tr>
+<tr class="memdesc:aab18f203f668fd9c12085df2c6d41307"><td class="mdescLeft">&#160;</td><td class="mdescRight">请求固件关机或重启，调用前自行排空串口。  <br /></td></tr>
+<tr class="memitem:a715b59a9183e179b004fb8057d858d50" id="r_a715b59a9183e179b004fb8057d858d50"><td class="memItemLeft"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#a715b59a9183e179b004fb8057d858d50">oslab_sbi_get_impl_id</a> (void)</td></tr>
+<tr class="memdesc:a715b59a9183e179b004fb8057d858d50"><td class="mdescLeft">&#160;</td><td class="mdescRight">向 BASE 查询当前固件是哪一种 SBI 实现。  <br /></td></tr>
+<tr class="memitem:add2b9e2799b09ef719717604f0e06977" id="r_add2b9e2799b09ef719717604f0e06977"><td class="memItemLeft"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#add2b9e2799b09ef719717604f0e06977">oslab_sbi_get_impl_version</a> (void)</td></tr>
+<tr class="memdesc:add2b9e2799b09ef719717604f0e06977"><td class="mdescLeft">&#160;</td><td class="mdescRight">查询固件自身的版本，具体编码由实现决定。  <br /></td></tr>
+<tr class="memitem:aeba868d630978ec1007e843f1f682593" id="r_aeba868d630978ec1007e843f1f682593"><td class="memItemLeft"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#aeba868d630978ec1007e843f1f682593">oslab_sbi_get_mvendorid</a> (void)</td></tr>
+<tr class="memdesc:aeba868d630978ec1007e843f1f682593"><td class="mdescLeft">&#160;</td><td class="mdescRight">请固件代读机器态的 mvendorid，识别当前处理器厂商。  <br /></td></tr>
+<tr class="memitem:a6ef693e748f4851b422663723bdac8aa" id="r_a6ef693e748f4851b422663723bdac8aa"><td class="memItemLeft"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6ef693e748f4851b422663723bdac8aa">oslab_sbi_get_marchid</a> (void)</td></tr>
+<tr class="memdesc:a6ef693e748f4851b422663723bdac8aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">请固件代读机器态的 marchid，识别当前处理器架构。  <br /></td></tr>
+<tr class="memitem:a5eb8322ed62882cd695b97ac9a687ab1" id="r_a5eb8322ed62882cd695b97ac9a687ab1"><td class="memItemLeft"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a>&#160;</td><td class="memItemRight"><a class="el" href="#a5eb8322ed62882cd695b97ac9a687ab1">oslab_sbi_get_mimpid</a> (void)</td></tr>
+<tr class="memdesc:a5eb8322ed62882cd695b97ac9a687ab1"><td class="mdescLeft">&#160;</td><td class="mdescRight">请固件代读机器态的 mimpid，区分同一架构的不同处理器实现。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-member-group" class="groupheader"><a id="member-group" name="member-group"></a>
+格式化输出和行输入</h2></td></tr>
+<tr class="memitem:a020104f5db8246af4f3069261b49a7fb" id="r_a020104f5db8246af4f3069261b49a7fb"><td class="memItemLeft">enum &#160;</td><td class="memItemRight"><a class="el" href="#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a> { <br />
+&#160;&#160;<a class="el" href="#a020104f5db8246af4f3069261b49a7fbadb6286dc0ba0525c3cefecbe5879dacb">OSLAB_LINE_PENDING</a> = 0
+, <a class="el" href="#a020104f5db8246af4f3069261b49a7fba14d5b862bdf972483eae4169d6be3012">OSLAB_LINE_READY</a> = 1
+, <a class="el" href="#a020104f5db8246af4f3069261b49a7fba4e8166995f22f2b3451134951e465d4b">OSLAB_LINE_OVERFLOW</a> = 2
+, <a class="el" href="#a020104f5db8246af4f3069261b49a7fba0d54a1478ddf7f34c7908cf1dd8fd030">OSLAB_LINE_NUL</a> = 3
+, <br />
+&#160;&#160;<a class="el" href="#a020104f5db8246af4f3069261b49a7fba90e837808900ccb9b26a0b53fee167a0">OSLAB_LINE_BAD_ARGUMENT</a> = 4
+<br />
+ }</td></tr>
+<tr class="memitem:ab5f5ae3d94a86a7e5308ff7a5511931d" id="r_ab5f5ae3d94a86a7e5308ff7a5511931d"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a> (const char *format,...)</td></tr>
+<tr class="memdesc:ab5f5ae3d94a86a7e5308ff7a5511931d"><td class="mdescLeft">&#160;</td><td class="mdescRight">解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。  <br /></td></tr>
+<tr class="memitem:a2930fc3ade64e073d893c9dc7f916ad1" id="r_a2930fc3ade64e073d893c9dc7f916ad1"><td class="memItemLeft">enum <a class="el" href="#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a>&#160;</td><td class="memItemRight"><a class="el" href="#a2930fc3ade64e073d893c9dc7f916ad1">oslab_line_reader_init</a> (struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *reader, char *buffer, size_t capacity)</td></tr>
+<tr class="memdesc:a2930fc3ade64e073d893c9dc7f916ad1"><td class="mdescLeft">&#160;</td><td class="mdescRight">用调用者提供的存储准备一个空读取器，重新初始化会丢弃原来的输入状态。  <br /></td></tr>
+<tr class="memitem:aae75c87ffe6f4b9159f6b59f1383d1b5" id="r_aae75c87ffe6f4b9159f6b59f1383d1b5"><td class="memItemLeft">enum <a class="el" href="#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a>&#160;</td><td class="memItemRight"><a class="el" href="#aae75c87ffe6f4b9159f6b59f1383d1b5">oslab_line_reader_poll</a> (struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *reader, size_t *out_length)</td></tr>
+<tr class="memdesc:aae75c87ffe6f4b9159f6b59f1383d1b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">消费已到达的字节，直到行尾、遇到须报告的 NUL 或暂时无数据。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>从内核入口到串口、行输入、固定堆和固件调用。 </p>
+<p>先在 <a class="el" href="main_8c.html" title="从启动代码接过控制权，在同一次开机里跑完各组用例，再启动 shell。">src/main.c</a> 找到 <a class="el" href="#a9c510c23b6ba7785ba51fedc0f106c46" title="完整参考从这里接手启动汇编准备好的栈、页表和堆，测试完成后进入交互，直到 shell 退出。">oslab_main()</a>。实验一要写的三个函数在本页 “串口收发”一节。格式化输出和行输入都要用到它们，实现在 lib/uart/。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a3f7e116fefb894466d95113d115d8ade" name="a3f7e116fefb894466d95113d115d8ade"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3f7e116fefb894466d95113d115d8ade">&#9670;&#160;</a></span>OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_KERNEL_HEAP_DEFAULT_ALIGNMENT&#160;&#160;&#160;((size_t)16)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>默认按 16 字节对齐。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00116">116</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab1b4f46c8be9163e21b1f0b4c13215c4" name="ab1b4f46c8be9163e21b1f0b4c13215c4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab1b4f46c8be9163e21b1f0b4c13215c4">&#9670;&#160;</a></span>OSLAB_KERNEL_HEAP_MAX_ALIGNMENT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_KERNEL_HEAP_MAX_ALIGNMENT&#160;&#160;&#160;((size_t)4096)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>最大对齐为一页。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00117">117</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0c8e07bf3f6e4314e706ff861cd1c789" name="a0c8e07bf3f6e4314e706ff861cd1c789"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0c8e07bf3f6e4314e706ff861cd1c789">&#9670;&#160;</a></span>OSLAB_SBI_EID_BASE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_EID_BASE&#160;&#160;&#160;0x10UL</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>查询版本和可用扩展。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00192">192</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0a18430cb3561703d10fba08e9536300" name="a0a18430cb3561703d10fba08e9536300"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0a18430cb3561703d10fba08e9536300">&#9670;&#160;</a></span>OSLAB_SBI_EID_SRST</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_EID_SRST&#160;&#160;&#160;0x53525354UL</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>关机或重启。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00194">194</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac4f095891237fbf518d8b7fdd844b2d3" name="ac4f095891237fbf518d8b7fdd844b2d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac4f095891237fbf518d8b7fdd844b2d3">&#9670;&#160;</a></span>OSLAB_SBI_EID_TIME</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_EID_TIME&#160;&#160;&#160;0x54494d45UL</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>设置时钟中断。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00193">193</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1e4c06df99c2338eee126a3849ce81e3" name="a1e4c06df99c2338eee126a3849ce81e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1e4c06df99c2338eee126a3849ce81e3">&#9670;&#160;</a></span>OSLAB_SBI_ERR_ALREADY_AVAILABLE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_ALREADY_AVAILABLE&#160;&#160;&#160;(-6L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>已经可用。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00204">204</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a58aece54af0d760850095ee0da720e9d" name="a58aece54af0d760850095ee0da720e9d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a58aece54af0d760850095ee0da720e9d">&#9670;&#160;</a></span>OSLAB_SBI_ERR_ALREADY_STARTED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_ALREADY_STARTED&#160;&#160;&#160;(-7L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>已经启动。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00205">205</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2fb29b0e91c35a759295ae5d47c86a2b" name="a2fb29b0e91c35a759295ae5d47c86a2b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2fb29b0e91c35a759295ae5d47c86a2b">&#9670;&#160;</a></span>OSLAB_SBI_ERR_ALREADY_STOPPED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_ALREADY_STOPPED&#160;&#160;&#160;(-8L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>已经停止。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00206">206</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab4220198857a9aa527c054f3057e2899" name="ab4220198857a9aa527c054f3057e2899"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab4220198857a9aa527c054f3057e2899">&#9670;&#160;</a></span>OSLAB_SBI_ERR_BAD_RANGE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_BAD_RANGE&#160;&#160;&#160;(-11L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>范围无效。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00209">209</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7f04eae8b03d43f0a171c60b2c01bc86" name="a7f04eae8b03d43f0a171c60b2c01bc86"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7f04eae8b03d43f0a171c60b2c01bc86">&#9670;&#160;</a></span>OSLAB_SBI_ERR_DENIED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_DENIED&#160;&#160;&#160;(-4L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>操作被拒绝。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00202">202</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aeda704709c09c015c84bf1529c6f26f7" name="aeda704709c09c015c84bf1529c6f26f7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeda704709c09c015c84bf1529c6f26f7">&#9670;&#160;</a></span>OSLAB_SBI_ERR_DENIED_LOCKED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_DENIED_LOCKED&#160;&#160;&#160;(-14L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>目标已锁定，操作被拒绝。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00212">212</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adb096cced38dd1097d84a20e7501a71f" name="adb096cced38dd1097d84a20e7501a71f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adb096cced38dd1097d84a20e7501a71f">&#9670;&#160;</a></span>OSLAB_SBI_ERR_FAILED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_FAILED&#160;&#160;&#160;(-1L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>其他失败。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00199">199</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aad4b26c718737e8133fb8d8fd9661fc2" name="aad4b26c718737e8133fb8d8fd9661fc2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aad4b26c718737e8133fb8d8fd9661fc2">&#9670;&#160;</a></span>OSLAB_SBI_ERR_INVALID_ADDRESS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_INVALID_ADDRESS&#160;&#160;&#160;(-5L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>地址无效。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00203">203</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a15dbee7bcbe7daa4cf8d2f59aab2c333" name="a15dbee7bcbe7daa4cf8d2f59aab2c333"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15dbee7bcbe7daa4cf8d2f59aab2c333">&#9670;&#160;</a></span>OSLAB_SBI_ERR_INVALID_PARAM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_INVALID_PARAM&#160;&#160;&#160;(-3L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>参数无效。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00201">201</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af2b5444725c4696ecf98e5bb751942fe" name="af2b5444725c4696ecf98e5bb751942fe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af2b5444725c4696ecf98e5bb751942fe">&#9670;&#160;</a></span>OSLAB_SBI_ERR_INVALID_STATE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_INVALID_STATE&#160;&#160;&#160;(-10L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>当前状态不允许此操作。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00208">208</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a52056597d8bca69bb31a4ae6c6d4b7ee" name="a52056597d8bca69bb31a4ae6c6d4b7ee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a52056597d8bca69bb31a4ae6c6d4b7ee">&#9670;&#160;</a></span>OSLAB_SBI_ERR_IO</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_IO&#160;&#160;&#160;(-13L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>输入输出失败。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00211">211</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acba9da2775048f92561ef27bd967ede7" name="acba9da2775048f92561ef27bd967ede7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acba9da2775048f92561ef27bd967ede7">&#9670;&#160;</a></span>OSLAB_SBI_ERR_NO_SHMEM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_NO_SHMEM&#160;&#160;&#160;(-9L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>没有可用的共享内存。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00207">207</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a568bd6e1199d2fe3c976984ec7701836" name="a568bd6e1199d2fe3c976984ec7701836"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a568bd6e1199d2fe3c976984ec7701836">&#9670;&#160;</a></span>OSLAB_SBI_ERR_NOT_SUPPORTED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_NOT_SUPPORTED&#160;&#160;&#160;(-2L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>不支持此操作。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00200">200</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aad629c5e4aa0ce96d071e79193c1e6aa" name="aad629c5e4aa0ce96d071e79193c1e6aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aad629c5e4aa0ce96d071e79193c1e6aa">&#9670;&#160;</a></span>OSLAB_SBI_ERR_TIMEOUT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_ERR_TIMEOUT&#160;&#160;&#160;(-12L)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>等待超时。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00210">210</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a430a13501c99a0d59a00bfb856978e91" name="a430a13501c99a0d59a00bfb856978e91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a430a13501c99a0d59a00bfb856978e91">&#9670;&#160;</a></span>OSLAB_SBI_SRST_REASON_NONE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_SRST_REASON_NONE&#160;&#160;&#160;UINT32_C(0)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>正常结束。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00196">196</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aefef1f4c007d6ff10638b575bd8a0a6d" name="aefef1f4c007d6ff10638b575bd8a0a6d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aefef1f4c007d6ff10638b575bd8a0a6d">&#9670;&#160;</a></span>OSLAB_SBI_SRST_TYPE_SHUTDOWN</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_SRST_TYPE_SHUTDOWN&#160;&#160;&#160;UINT32_C(0)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>关机。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00195">195</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a17599bb091ed95c689085d99d7f59014" name="a17599bb091ed95c689085d99d7f59014"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a17599bb091ed95c689085d99d7f59014">&#9670;&#160;</a></span>OSLAB_SBI_SUCCESS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SBI_SUCCESS&#160;&#160;&#160;0L</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>调用成功。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00198">198</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">类型定义说明</h2>
+<a id="a2d893b8a07ea26186f23aad4095039b1" name="a2d893b8a07ea26186f23aad4095039b1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2d893b8a07ea26186f23aad4095039b1">&#9670;&#160;</a></span>oslab_sbi_word_result_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">typedef <a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> <a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>对外接口沿用的 SBI 双字结果别名。先看 error，再根据具体调用解释 value。 </p>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00220">220</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a92544e80a28d374eb8b42a3ccb7b6b21" name="a92544e80a28d374eb8b42a3ccb7b6b21"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a92544e80a28d374eb8b42a3ccb7b6b21">&#9670;&#160;</a></span>OslabSbiRet</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">typedef struct OslabSbiRet OslabSbiRet</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>先检查 error。只有调用成功且该功能定义了结果时，才读取 value。 </p>
+
+</div>
+</div>
+<a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">枚举类型说明</h2>
+<a id="a020104f5db8246af4f3069261b49a7fb" name="a020104f5db8246af4f3069261b49a7fb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a020104f5db8246af4f3069261b49a7fb">&#9670;&#160;</a></span>oslab_line_result</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>轮询一次后，根据结果决定是否已经读完这一行。 </p>
+<table class="fieldtable">
+<tr><th colspan="2">枚举值</th></tr><tr><td class="fieldname"><a id="a020104f5db8246af4f3069261b49a7fbadb6286dc0ba0525c3cefecbe5879dacb" name="a020104f5db8246af4f3069261b49a7fbadb6286dc0ba0525c3cefecbe5879dacb"></a>OSLAB_LINE_PENDING&#160;</td><td class="fielddoc"><p>还没读到行尾，下次继续。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a020104f5db8246af4f3069261b49a7fba14d5b862bdf972483eae4169d6be3012" name="a020104f5db8246af4f3069261b49a7fba14d5b862bdf972483eae4169d6be3012"></a>OSLAB_LINE_READY&#160;</td><td class="fielddoc"><p>读到完整一行，缓冲区里不含行尾。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a020104f5db8246af4f3069261b49a7fba4e8166995f22f2b3451134951e465d4b" name="a020104f5db8246af4f3069261b49a7fba4e8166995f22f2b3451134951e465d4b"></a>OSLAB_LINE_OVERFLOW&#160;</td><td class="fielddoc"><p>行太长，已丢掉多余字节并读过行尾。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a020104f5db8246af4f3069261b49a7fba0d54a1478ddf7f34c7908cf1dd8fd030" name="a020104f5db8246af4f3069261b49a7fba0d54a1478ddf7f34c7908cf1dd8fd030"></a>OSLAB_LINE_NUL&#160;</td><td class="fielddoc"><p>刚读到 NUL。保留前面的字节，下次接着读同一行。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a020104f5db8246af4f3069261b49a7fba90e837808900ccb9b26a0b53fee167a0" name="a020104f5db8246af4f3069261b49a7fba90e837808900ccb9b26a0b53fee167a0"></a>OSLAB_LINE_BAD_ARGUMENT&#160;</td><td class="fielddoc"><p>参数无效，没从串口取走字节。 </p>
+</td></tr>
+</table>
+
+<p class="definition">在文件 <a class="el" href="framework_8h_source.html">framework.h</a> 第 <a class="el" href="framework_8h_source.html#l00065">65</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a557a8ed336048337d781997888358a29" name="a557a8ed336048337d781997888358a29"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a557a8ed336048337d781997888358a29">&#9670;&#160;</a></span>memcmp()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int memcmp </td>
+          <td>(</td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>left</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>right</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按无符号字节的先后顺序比较两段内核数据。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">left</td><td>作为比较左侧的可读内核缓冲区。 </td></tr>
+    <tr><td class="paramname">right</td><td>作为比较右侧的可读内核缓冲区。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>两侧均可读的比较长度，按字节计，可以包含零字节。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>相等或长度为零时返回 0。否则返回首对不同字节的左值减右值，负数表示左侧较小。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="lib_2runtime_2memory_8c_source.html">memory.c</a> 第 <a class="el" href="lib_2runtime_2memory_8c_source.html#l00070">70</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a982416767426993d36dd949863cce587" name="a982416767426993d36dd949863cce587"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a982416767426993d36dd949863cce587">&#9670;&#160;</a></span>memcpy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * memcpy </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>destination</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>source</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在两段不重叠的内核缓冲区之间复制数据。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">destination</td><td>可写的内核目的区，至少有 bytes 字节。 </td></tr>
+    <tr><td class="paramname">source</td><td>可读的内核源区，可能和目的区重叠时应调用 memmove。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>要复制的字节数，传 0 不读写，遇到零字节也不提前停止。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>原始 destination 指针。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="lib_2runtime_2memory_8c_source.html">memory.c</a> 第 <a class="el" href="lib_2runtime_2memory_8c_source.html#l00031">31</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6674cf4cc5ca2bf4d3092f85c82a75ae" name="a6674cf4cc5ca2bf4d3092f85c82a75ae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6674cf4cc5ca2bf4d3092f85c82a75ae">&#9670;&#160;</a></span>memmove()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * memmove </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>destination</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>source</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按相对位置选择复制方向，允许源区和目的区重叠。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">destination</td><td>可写 bytes 字节的内核目的区。 </td></tr>
+    <tr><td class="paramname">source</td><td>可读 bytes 字节的内核源区，可以与目的区同址。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>复制的字节数，传 0 不读写数据。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>原始 destination 指针，内容与复制前的源区相同。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="lib_2runtime_2memory_8c_source.html">memory.c</a> 第 <a class="el" href="lib_2runtime_2memory_8c_source.html#l00047">47</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adf0ec6061f28e650638b22b6391cef89" name="adf0ec6061f28e650638b22b6391cef89"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adf0ec6061f28e650638b22b6391cef89">&#9670;&#160;</a></span>memset()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * memset </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>destination</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把同一个字节重复写入连续的内核内存。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">destination</td><td>至少可以写入 bytes 字节的内核地址。 </td></tr>
+    <tr><td class="paramname">value</td><td>填充值，只用转换为 unsigned char 后的低八位。 </td></tr>
+    <tr><td class="paramname">bytes</td><td>要填写的字节数，传 0 不访问数据。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>原始 destination 指针，便于调用者继续使用同一缓冲区。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="lib_2runtime_2memory_8c_source.html">memory.c</a> 第 <a class="el" href="lib_2runtime_2memory_8c_source.html#l00015">15</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0e30dbf7a583f2445ac3930c21dec4b9" name="a0e30dbf7a583f2445ac3930c21dec4b9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0e30dbf7a583f2445ac3930c21dec4b9">&#9670;&#160;</a></span>oslab_heap_alloc()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * oslab_heap_alloc </td>
+          <td>(</td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>alignment</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从链表头开始，找到第一个能容纳块头、对齐填充和请求内容的空闲块。 </p>
+<p>例如，块起点已经按 16 字节对齐，申请 13 字节，要求 16 字节对齐。 在 RV64 上，块头占 24 字节。按下面的偏移摆放，下一块仍从 16 的倍数开始。</p>
+<pre class="fragment">* 0       8                       32           45   48
+* |  pad  |        header         |  payload   |pad | next ...
+* </pre><p>返回的是偏移 32 的地址。释放时要从偏移 0 开始归还整整 48 字节。</p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">size</td><td>需要的字节数，必须大于零。返回的内存未经初始化。 </td></tr>
+    <tr><td class="paramname">alignment</td><td>返回地址的字节对齐。传 0 采用默认值 16，否则须为 16 到 4096 之间的 2 的幂。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回至少可用 size 字节的首指针。堆未就绪、参数无效或无块能容纳请求时返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00162">162</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a29721d3fdff9c3a54c39e52a274064e6" name="a29721d3fdff9c3a54c39e52a274064e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29721d3fdff9c3a54c39e52a274064e6">&#9670;&#160;</a></span>oslab_heap_free()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void oslab_heap_free </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>pointer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按原始分配记录归还整块内存，包括块头和两端的对齐填充。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pointer</td><td>本堆分配且尚未归还的原指针。NULL 无操作。归还后不可再访问原内存。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00300">300</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afa9887484e0702370281a7e983426a97" name="afa9887484e0702370281a7e983426a97"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa9887484e0702370281a7e983426a97">&#9670;&#160;</a></span>oslab_heap_initialize()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_heap_initialize </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>启动汇编建立高半区映射后调用一次，从链接符号取得堆边界并建立空闲链表。 </p>
+<dl class="section return"><dt>返回</dt><dd>首次初始化成功返回 true。布局错误或重复调用返回 false，保留原有分配。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00122">122</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aed49f542b771c320850c332c4ded0694" name="aed49f542b771c320850c332c4ded0694"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed49f542b771c320850c332c4ded0694">&#9670;&#160;</a></span>oslab_heap_usable_bytes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t oslab_heap_usable_bytes </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询初始化时登记的堆总容量，分配、切块和合并都不改变它。 </p>
+<dl class="section return"><dt>返回</dt><dd>初始化前返回 0，之后返回包含块头和填充开销在内的总字节数。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="heap_8c_source.html">heap.c</a> 第 <a class="el" href="heap_8c_source.html#l00335">335</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2930fc3ade64e073d893c9dc7f916ad1" name="a2930fc3ade64e073d893c9dc7f916ad1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2930fc3ade64e073d893c9dc7f916ad1">&#9670;&#160;</a></span>oslab_line_reader_init()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a> oslab_line_reader_init </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *</td>          <td class="paramname"><span class="paramname"><em>reader</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">char *</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>capacity</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>用调用者提供的存储准备一个空读取器，重新初始化会丢弃原来的输入状态。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reader</td><td>非空可写的读取器，后续轮询继续使用它。 </td></tr>
+    <tr><td class="paramname">buffer</td><td>在读取器使用期间持续可写的字符数组，初始化时只清零首字节。 </td></tr>
+    <tr><td class="paramname">capacity</td><td>可用字节数，包含结尾的 NUL。至少为 1，不能超过数组实际大小。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 OSLAB_LINE_PENDING。指针为空或容量为零返回 OSLAB_LINE_BAD_ARGUMENT，保留原值。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="line__input_8c_source.html">line_input.c</a> 第 <a class="el" href="line__input_8c_source.html#l00039">39</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aae75c87ffe6f4b9159f6b59f1383d1b5" name="aae75c87ffe6f4b9159f6b59f1383d1b5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae75c87ffe6f4b9159f6b59f1383d1b5">&#9670;&#160;</a></span>oslab_line_reader_poll()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#a020104f5db8246af4f3069261b49a7fb">oslab_line_result</a> oslab_line_reader_poll </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__line__reader.html">oslab_line_reader</a> *</td>          <td class="paramname"><span class="paramname"><em>reader</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t *</td>          <td class="paramname"><span class="paramname"><em>out_length</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>消费已到达的字节，直到行尾、遇到须报告的 NUL 或暂时无数据。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reader</td><td>已初始化的读取器。收到完整行或溢出报告后，先取走正文再调用本函数。 </td></tr>
+    <tr><td class="paramname">out_length</td><td>可写的保留字节数，排除行尾和结尾 NUL。错误参数时不写。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>PENDING 和 NUL 均可下次继续同一行。READY 表示整行可用，OVERFLOW 表示只保留前缀。 BAD_ARGUMENT 表示参数无效，未读取串口。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="line__input_8c_source.html">line_input.c</a> 第 <a class="el" href="line__input_8c_source.html#l00065">65</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9c510c23b6ba7785ba51fedc0f106c46" name="a9c510c23b6ba7785ba51fedc0f106c46"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9c510c23b6ba7785ba51fedc0f106c46">&#9670;&#160;</a></span>oslab_main()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void oslab_main </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>完整参考从这里接手启动汇编准备好的栈、页表和堆，测试完成后进入交互，直到 shell 退出。 </p>
+
+<p class="definition">在文件 <a class="el" href="main_8c_source.html">main.c</a> 第 <a class="el" href="main_8c_source.html#l00069">69</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab5f5ae3d94a86a7e5308ff7a5511931d" name="ab5f5ae3d94a86a7e5308ff7a5511931d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab5f5ae3d94a86a7e5308ff7a5511931d">&#9670;&#160;</a></span>oslab_printf()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int oslab_printf </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>...</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">format</td><td>以 NUL 结束的可读格式串，支持 %、c、s、d、u 和 x。 </td></tr>
+    <tr><td class="paramname">...</td><td>依次匹配占位符。c 和 d 取 int，s 取字符串指针，u 和 x 取 unsigned int。 可变参数不携带类型信息，调用者须保证数量和类型正确。%% 不消耗实参。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回提交的字节数。格式串指针为空、格式有误或计数溢出返回 -1，已发送内容保留。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="printf_8c_source.html">printf.c</a> 第 <a class="el" href="printf_8c_source.html#l00106">106</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac6858796d138119f08b8662f281b0f5e" name="ac6858796d138119f08b8662f281b0f5e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6858796d138119f08b8662f281b0f5e">&#9670;&#160;</a></span>oslab_sbi_base_get_spec_version()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_base_get_spec_version </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询固件支持的 SBI 规范版本。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时 value 的第 30 至 24 位为主版本，低 24 位为次版本。失败时忽略 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00048">48</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aee8ee230a681949fc76fe9d18bb2ccdb" name="aee8ee230a681949fc76fe9d18bb2ccdb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee8ee230a681949fc76fe9d18bb2ccdb">&#9670;&#160;</a></span>oslab_sbi_base_probe_extension()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_base_probe_extension </td>
+          <td>(</td>
+          <td class="paramtype">unsigned long</td>          <td class="paramname"><span class="paramname"><em>eid</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>通过 BASE 查询特定扩展能否调用。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">eid</td><td>待查扩展号，按有符号 32 位整数扩展到机器字。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时 value 非零表示可用，零表示不支持。查询失败时忽略 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00079">79</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a715b59a9183e179b004fb8057d858d50" name="a715b59a9183e179b004fb8057d858d50"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a715b59a9183e179b004fb8057d858d50">&#9670;&#160;</a></span>oslab_sbi_get_impl_id()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_impl_id </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>向 BASE 查询当前固件是哪一种 SBI 实现。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取固件实现编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00058">58</a> 行定义.</p>
+
+</div>
+</div>
+<a id="add2b9e2799b09ef719717604f0e06977" name="add2b9e2799b09ef719717604f0e06977"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add2b9e2799b09ef719717604f0e06977">&#9670;&#160;</a></span>oslab_sbi_get_impl_version()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_impl_version </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询固件自身的版本，具体编码由实现决定。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取实现定义的版本值。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00068">68</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6ef693e748f4851b422663723bdac8aa" name="a6ef693e748f4851b422663723bdac8aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ef693e748f4851b422663723bdac8aa">&#9670;&#160;</a></span>oslab_sbi_get_marchid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_marchid </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请固件代读机器态的 marchid，识别当前处理器架构。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取处理器架构编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00099">99</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5eb8322ed62882cd695b97ac9a687ab1" name="a5eb8322ed62882cd695b97ac9a687ab1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5eb8322ed62882cd695b97ac9a687ab1">&#9670;&#160;</a></span>oslab_sbi_get_mimpid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_mimpid </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请固件代读机器态的 mimpid，区分同一架构的不同处理器实现。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取处理器实现编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00109">109</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aeba868d630978ec1007e843f1f682593" name="aeba868d630978ec1007e843f1f682593"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeba868d630978ec1007e843f1f682593">&#9670;&#160;</a></span>oslab_sbi_get_mvendorid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a2d893b8a07ea26186f23aad4095039b1">oslab_sbi_word_result_t</a> oslab_sbi_get_mvendorid </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请固件代读机器态的 mvendorid，识别当前处理器厂商。 </p>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 时从 value 读取处理器厂商编号。失败时只看 error。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00089">89</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aab18f203f668fd9c12085df2c6d41307" name="aab18f203f668fd9c12085df2c6d41307"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aab18f203f668fd9c12085df2c6d41307">&#9670;&#160;</a></span>oslab_sbi_system_reset()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_system_reset </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>reset_type</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>reset_reason</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>请求固件关机或重启，调用前自行排空串口。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reset_type</td><td>0 请求关机，1 请求冷重启，2 请求热重启，可用类型取决于固件。 </td></tr>
+    <tr><td class="paramname">reset_reason</td><td>0 表示不指定原因，1 表示系统故障。正常关机两个参数都传 0。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功时不返回。若固件拒绝，error 给出失败原因，忽略 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00144">144</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a268fc581bb044c44479bb1455f12acd1" name="a268fc581bb044c44479bb1455f12acd1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a268fc581bb044c44479bb1455f12acd1">&#9670;&#160;</a></span>oslab_sbi_time_set_timer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structOslabSbiRet.html">OslabSbiRet</a> oslab_sbi_time_set_timer </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>absolute_ticks</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>指定下一次时钟中断的绝对时刻，替换固件此前的预约。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">absolute_ticks</td><td>期望触发时 time 的 64 位读数，单位为拍。传 UINT64_MAX 推到最远。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>error 为 0 表示设置成功，否则为固件错误码。此功能不用 value。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="sbi_8c_source.html">sbi.c</a> 第 <a class="el" href="sbi_8c_source.html#l00120">120</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a900591e01e40ec7a4da2723261590aa5" name="a900591e01e40ec7a4da2723261590aa5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a900591e01e40ec7a4da2723261590aa5">&#9670;&#160;</a></span>oslab_uart_flush()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void oslab_uart_flush </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>阻塞到保持寄存器和移位寄存器都空。最后几位抵达线路之前不能请求关机。 </p>
+<p>&lt; 首寄存器的物理地址为 0x10000000。</p>
+
+<p class="definition">在文件 <a class="el" href="main_8c_source.html">main.c</a> 第 <a class="el" href="main_8c_source.html#l00042">42</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad6c836b229031d662f6afe4f3af7abb0" name="ad6c836b229031d662f6afe4f3af7abb0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad6c836b229031d662f6afe4f3af7abb0">&#9670;&#160;</a></span>oslab_uart_put()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void oslab_uart_put </td>
+          <td>(</td>
+          <td class="paramtype">uint8_t</td>          <td class="paramname"><span class="paramname"><em>byte</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>轮询发送保持寄存器，有位置后放入一个字节。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">byte</td><td>原样写给设备的 8 位值。返回时线路上可能仍在发送前一个字节。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<p>&lt; 首寄存器的物理地址为 0x10000000。</p>
+
+<p class="definition">在文件 <a class="el" href="main_8c_source.html">main.c</a> 第 <a class="el" href="main_8c_source.html#l00022">22</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4ab4011b1b0c4481004b4a030367bea8" name="a4ab4011b1b0c4481004b4a030367bea8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4ab4011b1b0c4481004b4a030367bea8">&#9670;&#160;</a></span>oslab_uart_try_get()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_uart_try_get </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>查询一次线路状态，有数据才读接收寄存器。 </p>
+<dl class="section return"><dt>返回</dt><dd>取出的字节值为 0 至 255。没有新字节时返回 -1，不在这里等待。 </dd></dl>
+<p>&lt; 首寄存器的物理地址为 0x10000000。</p>
+
+<p class="definition">在文件 <a class="el" href="main_8c_source.html">main.c</a> 第 <a class="el" href="main_8c_source.html#l00033">33</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">变量说明</h2>
+<a id="ac2853b4324a762f582eb6c57b354040e" name="ac2853b4324a762f582eb6c57b354040e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2853b4324a762f582eb6c57b354040e">&#9670;&#160;</a></span>oslab_firmware_dtb_phys</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uintptr_t oslab_firmware_dtb_phys</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel extern">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>固件交给启动汇编的设备树物理地址。先映射，再核对头部和长度。 </p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_4a3e6bc7542ec6776de1a701a83c693e.html">include</a></li><li class="navelem"><a href="dir_4e1b11c49a232aab47faf82941b988c7.html">oslab</a></li><li class="navelem"><a href="framework_8h.html">framework.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

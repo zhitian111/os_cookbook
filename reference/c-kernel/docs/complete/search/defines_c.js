@@ -1,0 +1,27 @@
+var searchData=
+[
+  ['records_0',['RECORDS',['../mq_8c.html#a4c31abb35fa9c7625dba2ee433f00dcc',1,'mq.c']]],
+  ['reference_5fkernel_5fh_1',['REFERENCE_KERNEL_H',['../kernel_8h.html#aea6c0bbb23cd0ca7d278653eeb541b59',1,'kernel.h']]],
+  ['reference_5ftask_5fh_2',['REFERENCE_TASK_H',['../task_8h.html#a0309f2f956d8161759c20242dc70f84e',1,'task.h']]],
+  ['reg_5fconfig_3',['REG_CONFIG',['../virtio__input_8c.html#a679325263fb326462f7410d3292171be',1,'virtio_input.c']]],
+  ['reg_5fdevice_5ffeatures_4',['REG_DEVICE_FEATURES',['../virtio__gpu_8c.html#a4dc10a2247486339191d919d907b4321',1,'REG_DEVICE_FEATURES:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a4dc10a2247486339191d919d907b4321',1,'REG_DEVICE_FEATURES:&#160;virtio_input.c']]],
+  ['reg_5fdevice_5ffeatures_5fsel_5',['REG_DEVICE_FEATURES_SEL',['../virtio__gpu_8c.html#a14c804bb8aebca5826aec6687e87e5d8',1,'REG_DEVICE_FEATURES_SEL:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a14c804bb8aebca5826aec6687e87e5d8',1,'REG_DEVICE_FEATURES_SEL:&#160;virtio_input.c']]],
+  ['reg_5fdevice_5fid_6',['REG_DEVICE_ID',['../virtio__gpu_8c.html#a7536bef148067419de8358bcd473349a',1,'REG_DEVICE_ID:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a7536bef148067419de8358bcd473349a',1,'REG_DEVICE_ID:&#160;virtio_input.c']]],
+  ['reg_5fdriver_5ffeatures_7',['REG_DRIVER_FEATURES',['../virtio__gpu_8c.html#ac8ce7399747cfafd70dded7a8de7feb4',1,'REG_DRIVER_FEATURES:&#160;virtio_gpu.c'],['../virtio__input_8c.html#ac8ce7399747cfafd70dded7a8de7feb4',1,'REG_DRIVER_FEATURES:&#160;virtio_input.c']]],
+  ['reg_5fdriver_5ffeatures_5fsel_8',['REG_DRIVER_FEATURES_SEL',['../virtio__gpu_8c.html#a11fbe488cf166626d6649d1891e4a0be',1,'REG_DRIVER_FEATURES_SEL:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a11fbe488cf166626d6649d1891e4a0be',1,'REG_DRIVER_FEATURES_SEL:&#160;virtio_input.c']]],
+  ['reg_5fmagic_9',['REG_MAGIC',['../virtio__gpu_8c.html#ab6a7f74fb5e1c638c0f77fad6cc80896',1,'REG_MAGIC:&#160;virtio_gpu.c'],['../virtio__input_8c.html#ab6a7f74fb5e1c638c0f77fad6cc80896',1,'REG_MAGIC:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5favail_5fhigh_10',['REG_QUEUE_AVAIL_HIGH',['../virtio__gpu_8c.html#ae2d60cc003aa4fa342a023a745c0932c',1,'REG_QUEUE_AVAIL_HIGH:&#160;virtio_gpu.c'],['../virtio__input_8c.html#ae2d60cc003aa4fa342a023a745c0932c',1,'REG_QUEUE_AVAIL_HIGH:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5favail_5flow_11',['REG_QUEUE_AVAIL_LOW',['../virtio__gpu_8c.html#a55b84af7d9ce27855f7170d7c1f92036',1,'REG_QUEUE_AVAIL_LOW:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a55b84af7d9ce27855f7170d7c1f92036',1,'REG_QUEUE_AVAIL_LOW:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fdesc_5fhigh_12',['REG_QUEUE_DESC_HIGH',['../virtio__gpu_8c.html#a95e6b8a031aa7c386145d84551e2fa12',1,'REG_QUEUE_DESC_HIGH:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a95e6b8a031aa7c386145d84551e2fa12',1,'REG_QUEUE_DESC_HIGH:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fdesc_5flow_13',['REG_QUEUE_DESC_LOW',['../virtio__gpu_8c.html#a201db23d4235139a1fe354a79123c3d7',1,'REG_QUEUE_DESC_LOW:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a201db23d4235139a1fe354a79123c3d7',1,'REG_QUEUE_DESC_LOW:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fnotify_14',['REG_QUEUE_NOTIFY',['../virtio__gpu_8c.html#ab4fb7a8848ea08ccd6d31075281e4118',1,'REG_QUEUE_NOTIFY:&#160;virtio_gpu.c'],['../virtio__input_8c.html#ab4fb7a8848ea08ccd6d31075281e4118',1,'REG_QUEUE_NOTIFY:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fnum_15',['REG_QUEUE_NUM',['../virtio__gpu_8c.html#a7d0f0d0eacb4b9458bbef0af1854263a',1,'REG_QUEUE_NUM:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a7d0f0d0eacb4b9458bbef0af1854263a',1,'REG_QUEUE_NUM:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fnum_5fmax_16',['REG_QUEUE_NUM_MAX',['../virtio__gpu_8c.html#af474a01ab81790c513e94011f5be3fed',1,'REG_QUEUE_NUM_MAX:&#160;virtio_gpu.c'],['../virtio__input_8c.html#af474a01ab81790c513e94011f5be3fed',1,'REG_QUEUE_NUM_MAX:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fready_17',['REG_QUEUE_READY',['../virtio__gpu_8c.html#aeb78d3ff403dc4f21fcfad979ea64832',1,'REG_QUEUE_READY:&#160;virtio_gpu.c'],['../virtio__input_8c.html#aeb78d3ff403dc4f21fcfad979ea64832',1,'REG_QUEUE_READY:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fsel_18',['REG_QUEUE_SEL',['../virtio__gpu_8c.html#a616e6d7817a6c5028a155bf35d4ce590',1,'REG_QUEUE_SEL:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a616e6d7817a6c5028a155bf35d4ce590',1,'REG_QUEUE_SEL:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fused_5fhigh_19',['REG_QUEUE_USED_HIGH',['../virtio__gpu_8c.html#a6680aade1cccffe9b875ed7ff3c28e83',1,'REG_QUEUE_USED_HIGH:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a6680aade1cccffe9b875ed7ff3c28e83',1,'REG_QUEUE_USED_HIGH:&#160;virtio_input.c']]],
+  ['reg_5fqueue_5fused_5flow_20',['REG_QUEUE_USED_LOW',['../virtio__gpu_8c.html#a60ce14440afcdb0501a71a8942d791ee',1,'REG_QUEUE_USED_LOW:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a60ce14440afcdb0501a71a8942d791ee',1,'REG_QUEUE_USED_LOW:&#160;virtio_input.c']]],
+  ['reg_5fstatus_21',['REG_STATUS',['../virtio__gpu_8c.html#a2306dddc82e5e58f23bd44c1086a5b6f',1,'REG_STATUS:&#160;virtio_gpu.c'],['../virtio__input_8c.html#a2306dddc82e5e58f23bd44c1086a5b6f',1,'REG_STATUS:&#160;virtio_input.c']]],
+  ['reg_5fversion_22',['REG_VERSION',['../virtio__gpu_8c.html#aa7075c0ae73420685bb4278ee580f3fa',1,'REG_VERSION:&#160;virtio_gpu.c'],['../virtio__input_8c.html#aa7075c0ae73420685bb4278ee580f3fa',1,'REG_VERSION:&#160;virtio_input.c']]],
+  ['root_5fslot_23',['ROOT_SLOT',['../devices_8c.html#a1d2dcb762cb8f337ca7341422b6ba011',1,'devices.c']]]
+];

@@ -1,0 +1,325 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab10: reference/c-kernel/stages/lab10/src/user_entry.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab10
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('user__entry_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">user_entry.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="user__entry_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 在指定的根页表上执行一段用户程序。用户代码退出或出错时，让最后一次 sret 回到内核的返回指令。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;<a class="code" href="task_8h.html">task.h</a>&quot;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"></span> </div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment">/** @brief 内核调用者的原始现场，raw_user.S 在进入用户态之前保存。与用户陷阱帧分开存放。 */</span></div>
+<div class="foldopen" id="foldopen00008" data-start="{" data-end="};">
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno"><a class="line" href="structreturn__state.html">    8</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structreturn__state.html">return_state</a> {</div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno"><a class="line" href="structreturn__state.html#a7f58ac220e8efba49a2f0e20291b599b">    9</a></span>    uint64_t <a class="code hl_variable" href="structreturn__state.html#a7f58ac220e8efba49a2f0e20291b599b">x</a>[32], <span class="comment">/**&lt; 按编号保存通用寄存器。恢复 x1 和 x2 就有了原来的返回地址和栈。 */</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno"><a class="line" href="structreturn__state.html#a4f1a8ee76e6e208cd8d17c749668afd4">   10</a></span>        <a class="code hl_variable" href="structreturn__state.html#a4f1a8ee76e6e208cd8d17c749668afd4">sstatus</a>,    <span class="comment">/**&lt; 关中断前的特权状态，返回时用它还原原有中断开关。 */</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno"><a class="line" href="structreturn__state.html#a4e3dcbd17fd73d74328152f65b717a6f">   11</a></span>        <a class="code hl_variable" href="structreturn__state.html#a4e3dcbd17fd73d74328152f65b717a6f">satp</a>;       <span class="comment">/**&lt; 调用前生效的地址翻译配置，退出用户程序时恢复。 */</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span>};</div>
+</div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span> </div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment">/* raw_user.S 先保存 32 个通用寄存器，再写 sstatus 和 satp。 */</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="keyword">_Static_assert</span>(offsetof(<span class="keyword">struct</span> <a class="code hl_struct" href="structreturn__state.html">return_state</a>, sstatus) == 256, <span class="stringliteral">&quot;sstatus 的偏移须与汇编一致&quot;</span>);</div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="keyword">_Static_assert</span>(offsetof(<span class="keyword">struct</span> <a class="code hl_struct" href="structreturn__state.html">return_state</a>, satp) == 264, <span class="stringliteral">&quot;satp 的偏移须与汇编一致&quot;</span>);</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="keyword">_Static_assert</span>(<span class="keyword">sizeof</span>(<span class="keyword">struct </span><a class="code hl_struct" href="structreturn__state.html">return_state</a>) == 272, <span class="stringliteral">&quot;返回现场须与汇编一致&quot;</span>);</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment"></span> </div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment">/** @brief 一次同步执行独占的内核存储。用户程序运行期间，调用者的原栈保持不动。 */</span></div>
+<div class="foldopen" id="foldopen00020" data-start="{" data-end="};">
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno"><a class="line" href="struct_0fstruct_0e_8execution.html">   20</a></span><span class="keyword">static</span> <span class="keyword">struct </span>{</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="struct_0fstruct_0e_8execution.html#a997b59889f187befbbd5be000f79164a">active</a>;                       <span class="comment">/**&lt; 从占用现场一直到写好结果为真，也用于拒绝重入。 */</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structreturn__state.html">return_state</a> <a class="code hl_variable" href="struct_0fstruct_0e_8execution.html#a316ec06fa957be9ad859253c4a8ce7f5">saved</a>;         <span class="comment">/**&lt; 原调用现场。进入 U 态后只读，到本次返回为止。 */</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    _Alignas(16) uint8_t <a class="code hl_variable" href="struct_0fstruct_0e_8execution.html#a3f5e1689bf3c285b926bf665aa75418e">stack</a>[16384]; <span class="comment">/**&lt; 独立的 16 KiB 陷阱栈，栈顶按 16 字节对齐。 */</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno"><a class="line" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">   24</a></span>} <a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>; <span class="comment">/**&lt; 全机共用这一份保存区，同一时刻只容纳一次同步调用。 */</span></div>
+</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment"></span> </div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="comment"> * @brief 保存内核现场，切换页表和栈，用第一次 sret 进入 U 态。</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment"> * @param satp 含 Sv39 模式号与物理根页号的新寄存器值。</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment"> * @param entry 作为 sepc 的用户入口虚拟地址。</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment"> * @param sp 作为 x2 的初始用户栈指针。</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"> * @param kernel_sp 存入 sscratch 的内核栈顶，供 trap.S 换栈。</span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment"> * @param context 可写的调用者现场，返回前不得覆盖。</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment"> * @return 返回 finish 留在 a0 的非负退出状态或负错误码。</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno"><a class="line" href="user__entry_8c.html#a6095e942ef74cf5af308a53618e54850">   35</a></span><span class="keyword">extern</span> int64_t <a class="code hl_function" href="user__entry_8c.html#a6095e942ef74cf5af308a53618e54850">oslab_raw_user_run</a>(uint64_t <a class="code hl_variable" href="structreturn__state.html#a4e3dcbd17fd73d74328152f65b717a6f">satp</a>, uint64_t entry, uint64_t sp,</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>                                  uint64_t kernel_sp, <span class="keyword">struct</span> <a class="code hl_struct" href="structreturn__state.html">return_state</a> *<a class="code hl_struct" href="structcontext.html">context</a>);</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"></span> </div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment">/** @brief 最后一次 sret 的目标。此时已恢复调用者的 ra、sp 和页表，ret 直接返回原调用点。 */</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno"><a class="line" href="user__entry_8c.html#af6c0db2ef6068ab69f3becac3cdd29c3">   39</a></span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="user__entry_8c.html#af6c0db2ef6068ab69f3becac3cdd29c3">oslab_raw_user_resume</a>(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment"></span> </div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment"> * @brief 检查单独执行用户代码所用的静态保存区。</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"> * @return 从借出现场到汇编返回并写好结果这段时间为真。</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00045" data-start="{" data-end="}">
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno"><a class="line" href="task_8h.html#a89f21472ec6c66bffc4898a56b4dec6b">   45</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="task_8h.html#a89f21472ec6c66bffc4898a56b4dec6b">user_running</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    <span class="comment">/* 标志覆盖进入用户态和处理陷阱两段时间，不能只看处理器当前所在的特权级。 */</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="keywordflow">return</span> <a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.active;</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>}</div>
+</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="comment"></span> </div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment"> * @brief 在指定的根页表上同步运行用户代码。返回前恢复调用者的页表和寄存器。</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment"> * @param root 页对齐的物理根表地址，须保留内核代码、栈和静态区映射。</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"> * @param entry 用户区内的起始虚拟地址，按 2 字节对齐。</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment"> * @param sp 初始用户栈指针，16 字节对齐，可等于 USER_HIGH。</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"> * @param out 可写的结束结果。仅进入过用户态才写入，正常退出的原因为 1，出错为 2。</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment"> * @return 完成执行返回 0，包括用户异常。参数错误返回 -OSLAB_EINVAL，重入返回 -OSLAB_EBUSY。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00058" data-start="{" data-end="}">
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno"><a class="line" href="task_8h.html#ad77be377bfe96c81fafbb31fad9bd9d4">   58</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="task_8h.html#ad77be377bfe96c81fafbb31fad9bd9d4">user_execute_root</a>(uint64_t root, uint64_t entry, uint64_t sp,</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>                      <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__user__result.html">oslab_user_result</a> *out) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="comment">/* 先核对地址范围和对齐。入口是否真的可执行由首次取指检验，取指异常也会留下结果。 */</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keywordflow">if</span> (!out || (root &amp; 4095) || root &lt; 0x80200000 || root &gt;= 0x90000000 || entry &lt; <a class="code hl_define" href="kernel_8h.html#a98fb1f60d5d329f6d80131077444b315">USER_LOW</a> ||</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>        entry &gt;= <a class="code hl_define" href="kernel_8h.html#aae7916a357b77576272271be7afe091c">USER_HIGH</a> || (entry &amp; 1) || sp &lt; USER_LOW || sp &gt; <a class="code hl_define" href="kernel_8h.html#aae7916a357b77576272271be7afe091c">USER_HIGH</a> || (sp &amp; 15))</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a>;</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.active)</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a8f5ee1e38b623ec479d52e39e50f7a44">OSLAB_EBUSY</a>;</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span> </div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="comment">/* 只有一份 saved 和一张陷阱栈，须等本次调用返回以后才能再借。 */</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.active = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="comment">/* 模式号 8 放在最高四位。根表按 4 KiB 对齐，右移 12 位换成物理页号。 */</span></div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    uint64_t <a class="code hl_variable" href="structreturn__state.html#a4e3dcbd17fd73d74328152f65b717a6f">satp</a> = (UINT64_C(8) &lt;&lt; 60) | (root &gt;&gt; 12);</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    uintptr_t top = (uintptr_t)<a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.stack + <span class="keyword">sizeof</span> <a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.stack;</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    int64_t status = <a class="code hl_function" href="user__entry_8c.html#a6095e942ef74cf5af308a53618e54850">oslab_raw_user_run</a>(<a class="code hl_variable" href="structreturn__state.html#a4e3dcbd17fd73d74328152f65b717a6f">satp</a>, entry, sp, top, &amp;<a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.saved);</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="comment">/* 已回到原页表。汇编的返回值描述程序结果，本函数返回的 0 表示这次执行已经完成。 */</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    *out = (<span class="keyword">struct </span><a class="code hl_struct" href="structoslab__user__result.html">oslab_user_result</a>){<a class="code hl_variable" href="structoslab__user__result.html#a4380217b39a3c3a8e92148aa6532df9d">status</a>, <a class="code hl_variable" href="structoslab__user__result.html#a4380217b39a3c3a8e92148aa6532df9d">status</a> &gt;= 0 ? 1 : 2};</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    <span class="comment">/* 至此才可让下一次调用复用保存区和陷阱栈。 */</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>    <a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.active = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>}</div>
+</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="comment"></span> </div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span><span class="comment"> * @brief 借用已有空间同步执行用户程序，返回时空间仍归调用者。</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span><span class="comment"> * @param space 非空的有效内核空间句柄，调用期间不得销毁。</span></div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span><span class="comment"> * @param entry 按 2 字节对齐的用户入口虚拟地址。</span></div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span><span class="comment"> * @param sp 按 16 字节对齐的用户栈指针，允许取用户区上界。</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span><span class="comment"> * @param out 接收程序状态和结束原因。未进入 U 态时保持原值。</span></div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span><span class="comment"> * @return 执行完成返回 0，参数错误或保存区忙返回负错误码。</span></div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00088" data-start="{" data-end="}">
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno"><a class="line" href="user__entry_8c.html#a6c29d5a13bdc50141498de36bbaadb34">   88</a></span>int32_t <a class="code hl_function" href="user__entry_8c.html#a6c29d5a13bdc50141498de36bbaadb34">oslab_space_execute</a>(<span class="keywordtype">void</span> *<a class="code hl_struct" href="structspace.html">space</a>, uint64_t entry, uint64_t sp,</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>                            <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__user__result.html">oslab_user_result</a> *out) {</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    <span class="keywordflow">if</span> (!<a class="code hl_struct" href="structspace.html">space</a>)</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a>;</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="comment">/* 外部句柄指向内核维护的 Space。取出根表物理地址后，实际切换由汇编完成。 */</span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="task_8h.html#ad77be377bfe96c81fafbb31fad9bd9d4">user_execute_root</a>(((<a class="code hl_typedef" href="stages_2lab10_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *)<a class="code hl_struct" href="structspace.html">space</a>)-&gt;root, entry, sp, out);</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>}</div>
+</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment"></span> </div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span><span class="comment"> * @brief 把即将恢复的帧改成内核调用者的现场。</span></div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="comment"> * @param frame 本次调用的用户陷阱帧，trap.S 即将从中恢复寄存器。</span></div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="comment"> * @param result 代替原 a0 的结果，汇编 ret 后由 oslab_raw_user_run 的调用者接收。</span></div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00101" data-start="{" data-end="}">
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno"><a class="line" href="user__entry_8c.html#ad675e24e5b3f47d131501b40828fb07f">  101</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="user__entry_8c.html#ad675e24e5b3f47d131501b40828fb07f">finish</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *frame, int64_t result) {</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="comment">/* 恢复原页表后仍能访问内核静态区和陷阱栈。先恢复全套寄存器，再单独覆盖返回值。 */</span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    <a class="code hl_function" href="memory_8c.html#a4e5daddc08d78308aa24faa7560b0707">space_activate_satp</a>(<a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.saved.satp);</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="keywordflow">for</span> (<span class="keywordtype">unsigned</span> i = 0; i &lt; 32; i++)</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>        frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[i] = <a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.saved.x[i];</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[10] = (uint64_t)result;</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="comment">/* SPP 置 1，返回 S 态。把原来的 SIE 放进 SPIE，等 sret 恢复。 */</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a9dddeccdfef905b90a281ecbe457aeb1">sstatus</a> = (<a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.saved.sstatus &amp; ~UINT64_C(0x122)) | 0x100 |</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>                     ((<a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.saved.sstatus &amp; 2) &lt;&lt; 4);</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>    <span class="comment">/* 令 sret 先跳到汇编中的 ret，随后由恢复的 ra 指回原函数。回到内核后 sscratch 应为零。 */</span></div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#ac3eaf66b6e51b7439a03c8dd836aacdc">sepc</a> = (uintptr_t)<a class="code hl_function" href="user__entry_8c.html#af6c0db2ef6068ab69f3becac3cdd29c3">oslab_raw_user_resume</a>;</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#ac1091c06e5dd891f738e7cf11e14f924">kernel_sp</a> = 0;</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>}</div>
+</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="comment"></span> </div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span><span class="comment"> * @brief 只接手当前同步调用从 U 态带回的陷阱。</span></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span><span class="comment"> * @param frame 汇编保存的现场，可改写为继续执行的用户帧或返回调用者的内核帧。</span></div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span><span class="comment"> * @return 已处理为真。来源不符或不识别的中断返回假，留给分派函数。</span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00120" data-start="{" data-end="}">
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno"><a class="line" href="task_8h.html#a6a50b20f9855380a2e9dbe715b9ddde3">  120</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="task_8h.html#a6a50b20f9855380a2e9dbe715b9ddde3">user_handle_trap</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structtrap__frame.html">trap_frame</a> *frame) {</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <span class="keywordflow">if</span> (!<a class="code hl_variable" href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a>.active || (frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a9dddeccdfef905b90a281ecbe457aeb1">sstatus</a> &amp; 0x100))</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    <span class="comment">/* 原因码 8 对应 U 态 ecall。a7 选择调用，a0 在 exit 时给出状态。 */</span></div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    <span class="keywordflow">if</span> (frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f">scause</a> == 8) {</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>        <span class="keywordflow">if</span> (frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[17] == <a class="code hl_define" href="abi_8h.html#ad7dbb525d865b7f5345b3c201052b374">OSLAB_SYS_EXIT</a>) {</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>            uint64_t code = frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[10];</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>            <span class="comment">/* 保留整个非负的 32 位有符号状态。超出范围时用 -EINVAL 结束这次执行。 */</span></div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>            <a class="code hl_function" href="user__entry_8c.html#ad675e24e5b3f47d131501b40828fb07f">finish</a>(frame, code &lt;= INT32_MAX ? (int64_t)code : -<a class="code hl_define" href="abi_8h.html#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a>);</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>        } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>            <span class="comment">/* 同步执行只提供 exit。其他调用把错误交给用户处理，程序仍可继续。 */</span></div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>            frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">x</a>[10] = (uint64_t)-<a class="code hl_define" href="abi_8h.html#a87450d9143ece0f4675fb47a019ea4d2">OSLAB_ENOSYS</a>;</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>            <span class="comment">/* ecall 占 4 字节，返回时要跳过它。 */</span></div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>            frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#ac3eaf66b6e51b7439a03c8dd836aacdc">sepc</a> += 4;</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>        }</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f">scause</a> == ((UINT64_C(1) &lt;&lt; 63) | 5)) {</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>        <span class="comment">/* 时钟中断可以打断任意指令。处理完仍从原来的 sepc 继续。 */</span></div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>        <span class="keywordflow">if</span> (<a class="code hl_function" href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a>(UINT64_MAX).error)</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>            <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;取消用户程序的时钟失败&quot;</span>);</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (!(frame-&gt;<a class="code hl_variable" href="structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f">scause</a> &gt;&gt; 63)) {</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>        <span class="comment">/* 同步异常若照原 sepc 返回，可能立刻重复触发。先记录原始现场，再终止这次执行。 */</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>        <a class="code hl_function" href="kernel_8h.html#add6891a9c8819eb0c2002cc24ee51e53">trap_report</a>(frame);</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>        <a class="code hl_function" href="user__entry_8c.html#ad675e24e5b3f47d131501b40828fb07f">finish</a>(frame, -<a class="code hl_define" href="abi_8h.html#a6ae468e45a511c9dbfb58c742c6344cd">OSLAB_EFAULT</a>);</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>    }</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>}</div>
+</div>
+<div class="ttc" id="aabi_8h_html_a21bcdfc8f380bcc3b3b0eb61832f67ef"><div class="ttname"><a href="abi_8h.html#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a></div><div class="ttdeci">#define OSLAB_EINVAL</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00090">abi.h:90</a></div></div>
+<div class="ttc" id="aabi_8h_html_a6ae468e45a511c9dbfb58c742c6344cd"><div class="ttname"><a href="abi_8h.html#a6ae468e45a511c9dbfb58c742c6344cd">OSLAB_EFAULT</a></div><div class="ttdeci">#define OSLAB_EFAULT</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00082">abi.h:82</a></div></div>
+<div class="ttc" id="aabi_8h_html_a87450d9143ece0f4675fb47a019ea4d2"><div class="ttname"><a href="abi_8h.html#a87450d9143ece0f4675fb47a019ea4d2">OSLAB_ENOSYS</a></div><div class="ttdeci">#define OSLAB_ENOSYS</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00098">abi.h:98</a></div></div>
+<div class="ttc" id="aabi_8h_html_a8f5ee1e38b623ec479d52e39e50f7a44"><div class="ttname"><a href="abi_8h.html#a8f5ee1e38b623ec479d52e39e50f7a44">OSLAB_EBUSY</a></div><div class="ttdeci">#define OSLAB_EBUSY</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00084">abi.h:84</a></div></div>
+<div class="ttc" id="aabi_8h_html_ad7dbb525d865b7f5345b3c201052b374"><div class="ttname"><a href="abi_8h.html#ad7dbb525d865b7f5345b3c201052b374">OSLAB_SYS_EXIT</a></div><div class="ttdeci">#define OSLAB_SYS_EXIT</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00024">abi.h:24</a></div></div>
+<div class="ttc" id="aframework_8h_html_a268fc581bb044c44479bb1455f12acd1"><div class="ttname"><a href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_time_set_timer(uint64_t absolute_ticks)</div><div class="ttdoc">设置下一次时钟中断的绝对期限。</div></div>
+<div class="ttc" id="akernel_8h_html_a98fb1f60d5d329f6d80131077444b315"><div class="ttname"><a href="kernel_8h.html#a98fb1f60d5d329f6d80131077444b315">USER_LOW</a></div><div class="ttdeci">#define USER_LOW</div><div class="ttdoc">用户虚拟地址区间的起点。低 64 KiB 留空，便于发现空指针附近的访问。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00024">kernel.h:24</a></div></div>
+<div class="ttc" id="akernel_8h_html_aa9a07b1bc10b3610250492120ae379bf"><div class="ttname"><a href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a></div><div class="ttdeci">void kernel_fail(const char *message)</div><div class="ttdoc">打印不可恢复的错误并关机。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00060">main.c:60</a></div></div>
+<div class="ttc" id="akernel_8h_html_aae7916a357b77576272271be7afe091c"><div class="ttname"><a href="kernel_8h.html#aae7916a357b77576272271be7afe091c">USER_HIGH</a></div><div class="ttdeci">#define USER_HIGH</div><div class="ttdoc">用户地址范围的上界，不含这一地址。空栈的 sp 可以取这个值，取指或访存不能从这里开始。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00026">kernel.h:26</a></div></div>
+<div class="ttc" id="akernel_8h_html_add6891a9c8819eb0c2002cc24ee51e53"><div class="ttname"><a href="kernel_8h.html#add6891a9c8819eb0c2002cc24ee51e53">trap_report</a></div><div class="ttdeci">void trap_report(const struct trap_frame *frame)</div><div class="ttdoc">按原始陷阱帧输出特权级、原因、指令地址和附加信息，保留现场供后续处理。</div><div class="ttdef"><b>定义</b> <a href="trap_8c_source.html#l00040">trap.c:40</a></div></div>
+<div class="ttc" id="amemory_8c_html_a4e5daddc08d78308aa24faa7560b0707"><div class="ttname"><a href="memory_8c.html#a4e5daddc08d78308aa24faa7560b0707">space_activate_satp</a></div><div class="ttdeci">void space_activate_satp(uint64_t next)</div><div class="ttdoc">需要换根时写 satp，再让本 hart 的旧地址翻译失效。</div><div class="ttdef"><b>定义</b> <a href="memory_8c_source.html#l00158">memory.c:158</a></div></div>
+<div class="ttc" id="astages_2lab10_2src_2memory_8h_html_acf1274d704cb1c2d7781fa3eb59c16ea"><div class="ttname"><a href="stages_2lab10_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a></div><div class="ttdeci">struct space Space</div><div class="ttdoc">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。</div></div>
+<div class="ttc" id="astruct_0fstruct_0e_8execution_html_a316ec06fa957be9ad859253c4a8ce7f5"><div class="ttname"><a href="struct_0fstruct_0e_8execution.html#a316ec06fa957be9ad859253c4a8ce7f5">[struct].execution::saved</a></div><div class="ttdeci">struct return_state saved</div></div>
+<div class="ttc" id="astruct_0fstruct_0e_8execution_html_a3f5e1689bf3c285b926bf665aa75418e"><div class="ttname"><a href="struct_0fstruct_0e_8execution.html#a3f5e1689bf3c285b926bf665aa75418e">[struct].execution::stack</a></div><div class="ttdeci">uint8_t stack[16384]</div></div>
+<div class="ttc" id="astruct_0fstruct_0e_8execution_html_a997b59889f187befbbd5be000f79164a"><div class="ttname"><a href="struct_0fstruct_0e_8execution.html#a997b59889f187befbbd5be000f79164a">[struct].execution::active</a></div><div class="ttdeci">bool active</div></div>
+<div class="ttc" id="astructcontext_html"><div class="ttname"><a href="structcontext.html">context</a></div><div class="ttdoc">内核换栈时由 task_switch.S 保存的调用现场。用户态寄存器另存在任务栈上的陷阱帧中。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00034">task.c:34</a></div></div>
+<div class="ttc" id="astructoslab__user__result_html"><div class="ttname"><a href="structoslab__user__result.html">oslab_user_result</a></div><div class="ttdef"><b>定义</b> <a href="user-entry_8h_source.html#l00020">user-entry.h:20</a></div></div>
+<div class="ttc" id="astructoslab__user__result_html_a4380217b39a3c3a8e92148aa6532df9d"><div class="ttname"><a href="structoslab__user__result.html#a4380217b39a3c3a8e92148aa6532df9d">oslab_user_result::status</a></div><div class="ttdeci">int64_t status</div><div class="ttdef"><b>定义</b> <a href="user-entry_8h_source.html#l00021">user-entry.h:21</a></div></div>
+<div class="ttc" id="astructreturn__state_html"><div class="ttname"><a href="structreturn__state.html">return_state</a></div><div class="ttdoc">内核调用者的原始现场，raw_user.S 在进入用户态之前保存。与用户陷阱帧分开存放。</div><div class="ttdef"><b>定义</b> <a href="#l00008">user_entry.c:8</a></div></div>
+<div class="ttc" id="astructreturn__state_html_a4e3dcbd17fd73d74328152f65b717a6f"><div class="ttname"><a href="structreturn__state.html#a4e3dcbd17fd73d74328152f65b717a6f">return_state::satp</a></div><div class="ttdeci">uint64_t satp</div><div class="ttdef"><b>定义</b> <a href="#l00011">user_entry.c:11</a></div></div>
+<div class="ttc" id="astructreturn__state_html_a4f1a8ee76e6e208cd8d17c749668afd4"><div class="ttname"><a href="structreturn__state.html#a4f1a8ee76e6e208cd8d17c749668afd4">return_state::sstatus</a></div><div class="ttdeci">uint64_t sstatus</div><div class="ttdef"><b>定义</b> <a href="#l00010">user_entry.c:10</a></div></div>
+<div class="ttc" id="astructreturn__state_html_a7f58ac220e8efba49a2f0e20291b599b"><div class="ttname"><a href="structreturn__state.html#a7f58ac220e8efba49a2f0e20291b599b">return_state::x</a></div><div class="ttdeci">uint64_t x[32]</div><div class="ttdef"><b>定义</b> <a href="#l00009">user_entry.c:9</a></div></div>
+<div class="ttc" id="astructspace_html"><div class="ttname"><a href="structspace.html">space</a></div><div class="ttdoc">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。</div><div class="ttdef"><b>定义</b> <a href="stages_2lab10_2src_2memory_8h_source.html#l00014">memory.h:14</a></div></div>
+<div class="ttc" id="astructtrap__frame_html"><div class="ttname"><a href="structtrap__frame.html">trap_frame</a></div><div class="ttdoc">trap.S 在内核栈上留出 304 字节。系统调用的 a0、a7 分别在偏移 80、136。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00035">kernel.h:35</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_a920c72295e016e38c6d75d0fd8a3d43f"><div class="ttname"><a href="structtrap__frame.html#a920c72295e016e38c6d75d0fd8a3d43f">trap_frame::scause</a></div><div class="ttdeci">uint64_t scause</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00039">kernel.h:39</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_a9dddeccdfef905b90a281ecbe457aeb1"><div class="ttname"><a href="structtrap__frame.html#a9dddeccdfef905b90a281ecbe457aeb1">trap_frame::sstatus</a></div><div class="ttdeci">uint64_t sstatus</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00037">kernel.h:37</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_ac1091c06e5dd891f738e7cf11e14f924"><div class="ttname"><a href="structtrap__frame.html#ac1091c06e5dd891f738e7cf11e14f924">trap_frame::kernel_sp</a></div><div class="ttdeci">uint64_t kernel_sp</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00041">kernel.h:41</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_ac3eaf66b6e51b7439a03c8dd836aacdc"><div class="ttname"><a href="structtrap__frame.html#ac3eaf66b6e51b7439a03c8dd836aacdc">trap_frame::sepc</a></div><div class="ttdeci">uint64_t sepc</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00038">kernel.h:38</a></div></div>
+<div class="ttc" id="astructtrap__frame_html_aff3a0a088e7f5479fd3be28dbe4da1f5"><div class="ttname"><a href="structtrap__frame.html#aff3a0a088e7f5479fd3be28dbe4da1f5">trap_frame::x</a></div><div class="ttdeci">uint64_t x[32]</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00036">kernel.h:36</a></div></div>
+<div class="ttc" id="atask_8h_html"><div class="ttname"><a href="task_8h.html">task.h</a></div><div class="ttdoc">用户程序有自己的栈。陷入内核以后，还有另一份栈要随任务一起保留。</div></div>
+<div class="ttc" id="atask_8h_html_a6a50b20f9855380a2e9dbe715b9ddde3"><div class="ttname"><a href="task_8h.html#a6a50b20f9855380a2e9dbe715b9ddde3">user_handle_trap</a></div><div class="ttdeci">bool user_handle_trap(struct trap_frame *frame)</div><div class="ttdoc">只接手当前同步调用从 U 态带回的陷阱。</div><div class="ttdef"><b>定义</b> <a href="#l00120">user_entry.c:120</a></div></div>
+<div class="ttc" id="atask_8h_html_a89f21472ec6c66bffc4898a56b4dec6b"><div class="ttname"><a href="task_8h.html#a89f21472ec6c66bffc4898a56b4dec6b">user_running</a></div><div class="ttdeci">bool user_running(void)</div><div class="ttdoc">检查单独执行用户代码所用的静态保存区。</div><div class="ttdef"><b>定义</b> <a href="#l00045">user_entry.c:45</a></div></div>
+<div class="ttc" id="atask_8h_html_ad77be377bfe96c81fafbb31fad9bd9d4"><div class="ttname"><a href="task_8h.html#ad77be377bfe96c81fafbb31fad9bd9d4">user_execute_root</a></div><div class="ttdeci">int user_execute_root(uint64_t root, uint64_t entry, uint64_t sp, struct oslab_user_result *out)</div><div class="ttdoc">在指定的根页表上同步运行用户代码。返回前恢复调用者的页表和寄存器。</div><div class="ttdef"><b>定义</b> <a href="#l00058">user_entry.c:58</a></div></div>
+<div class="ttc" id="auser__entry_8c_html_a4f8cca110208d64f42cb4164bc6fe149"><div class="ttname"><a href="user__entry_8c.html#a4f8cca110208d64f42cb4164bc6fe149">execution</a></div><div class="ttdeci">static struct @325153075016057114361342312104255113200202125113 execution</div></div>
+<div class="ttc" id="auser__entry_8c_html_a6095e942ef74cf5af308a53618e54850"><div class="ttname"><a href="user__entry_8c.html#a6095e942ef74cf5af308a53618e54850">oslab_raw_user_run</a></div><div class="ttdeci">int64_t oslab_raw_user_run(uint64_t satp, uint64_t entry, uint64_t sp, uint64_t kernel_sp, struct return_state *context)</div><div class="ttdoc">保存内核现场，切换页表和栈，用第一次 sret 进入 U 态。</div></div>
+<div class="ttc" id="auser__entry_8c_html_a6c29d5a13bdc50141498de36bbaadb34"><div class="ttname"><a href="user__entry_8c.html#a6c29d5a13bdc50141498de36bbaadb34">oslab_space_execute</a></div><div class="ttdeci">int32_t oslab_space_execute(void *space, uint64_t entry, uint64_t sp, struct oslab_user_result *out)</div><div class="ttdoc">借用已有空间同步执行用户程序，返回时空间仍归调用者。</div><div class="ttdef"><b>定义</b> <a href="#l00088">user_entry.c:88</a></div></div>
+<div class="ttc" id="auser__entry_8c_html_ad675e24e5b3f47d131501b40828fb07f"><div class="ttname"><a href="user__entry_8c.html#ad675e24e5b3f47d131501b40828fb07f">finish</a></div><div class="ttdeci">static void finish(struct trap_frame *frame, int64_t result)</div><div class="ttdoc">把即将恢复的帧改成内核调用者的现场。</div><div class="ttdef"><b>定义</b> <a href="#l00101">user_entry.c:101</a></div></div>
+<div class="ttc" id="auser__entry_8c_html_af6c0db2ef6068ab69f3becac3cdd29c3"><div class="ttname"><a href="user__entry_8c.html#af6c0db2ef6068ab69f3becac3cdd29c3">oslab_raw_user_resume</a></div><div class="ttdeci">void oslab_raw_user_resume(void)</div><div class="ttdoc">最后一次 sret 的目标。此时已恢复调用者的 ra、sp 和页表，ret 直接返回原调用点。</div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_2df0f135829c5ae6e3d3bd7e85ed3cc6.html">lab10</a></li><li class="navelem"><a href="dir_2adac184ca0d67347eb31c6091aab62d.html">src</a></li><li class="navelem"><a href="user__entry_8c.html">user_entry.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

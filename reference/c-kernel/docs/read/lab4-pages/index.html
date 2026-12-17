@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验四　先分两张页 · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab4-pages</div>
+  <div class="headline"><h1>实验四　先分两张页</h1><a class="primary" href="../../lab4-pages/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab4-pages</code></p>
+  <div class="columns"><article><p>我们拿到的两个数是物理地址。把它们直接当成指针，内核能写进去吗？</p>
+<h2>归还第一页</h2>
+<p>在本目录依次运行 <code>make build</code>、<code>make run</code>。在一串物理页检查之前，找这两行。</p>
+<pre>两页各自读回 A B
+归还第一页后，第二页读回 B</pre>
+<p>沿 <a class="file" href="main.c.html">main.c</a> 的 <code>oslab_main</code> 往下看。还在用启动页表时，先调 <code>teaching_map_pool()</code>。从这里起，内核就能用 <code>kernel_ptr</code> 把页池里的物理地址换成可读写的指针。两张页同时有映射，归还第一页后，我们只读第二张。</p>
+<h2>最后一张页交给谁</h2>
+<p>打开 <a class="file" href="physical_pages.c.html">physical_pages.c</a>。页池还没交给用户程序，每一格只需记空闲或已分配。沿着 <code>oslab_page_alloc</code> 中的循环找一找，分到最后一张时，下次从哪一格查起？查完一圈仍没有空位，为什么调用者原来写在输出参数里的数还在？</p>
+<p>执行 <code>make judge</code>，展开 <code>all</code>、实验四，停在“物理页 4 项”上回车。两种语言各调用一次同一个分配器，全部成功应有 8 条记录。地址空间的用例还没调用。</p>
+<p><a class="" href="#changes">对照上一步</a>，看看去掉时钟循环以后，哪些工作仍在 S 态完成。下一步 <code>lab4-map</code> 会用页表页和用户数据页，原来那一格就得记清楚谁有权归还。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab3-s 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+7</span> <a class="enhanced delta" href="kernel.h.html#diff">看改动</a></div></li><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+8</span> <span class="less">−22</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li><li><div><a class="file" href="physical_pages.c.html">physical_pages.c</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+77</span> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.c.html">trap.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab3-s/index.html">上一步　实验三　时钟中断从哪里返回</a><a class="" href="../lab4-map/index.html">下一步　实验四　同一个地址，两个字母</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

@@ -1,0 +1,855 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/src/dma.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('dma_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">dma.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>用普通物理页为 GPU 和键盘提供 DMA 缓冲区。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;<a class="el" href="virtio__gpu_8h_source.html">oslab/virtio_gpu.h</a>&gt;</code><br />
+<code>#include &quot;<a class="el" href="src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+</div>
+<p><a href="dma_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:dma_5Flease" id="r_dma_5Flease"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structdma__lease.html">dma_lease</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">内核保管的一次连续页分配记录。单核 S 态串行操作，轮询期间不允许重入。 驱动只拿到字段副本。租约有效时，CPU 和设备看到的是两种地址下的同一片物理内存。  <a href="structdma__lease.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:af5d4c3e035d21556e06e24b7d113b6ce" id="r_af5d4c3e035d21556e06e24b7d113b6ce"><td class="memItemLeft">static struct <a class="el" href="structdma__lease.html">dma_lease</a> *&#160;</td><td class="memItemRight"><a class="el" href="#af5d4c3e035d21556e06e24b7d113b6ce">allocate</a> (size_t bytes, size_t alignment)</td></tr>
+<tr class="memdesc:af5d4c3e035d21556e06e24b7d113b6ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">给设备预留一段已清零的连续页，并把租约插到表头。  <br /></td></tr>
+<tr class="memitem:a8dfdb07402f47fc753346a2e3377da3e" id="r_a8dfdb07402f47fc753346a2e3377da3e"><td class="memItemLeft">static struct <a class="el" href="structdma__lease.html">dma_lease</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a8dfdb07402f47fc753346a2e3377da3e">find_lease</a> (void *cookie)</td></tr>
+<tr class="memdesc:a8dfdb07402f47fc753346a2e3377da3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">沿内核链表寻找还有效的分配。  <br /></td></tr>
+<tr class="memitem:af879a3a9ecd0cd7f211e6158c3b57918" id="r_af879a3a9ecd0cd7f211e6158c3b57918"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#af879a3a9ecd0cd7f211e6158c3b57918">pin</a> (struct <a class="el" href="structdma__lease.html">dma_lease</a> *p)</td></tr>
+<tr class="memdesc:af879a3a9ecd0cd7f211e6158c3b57918"><td class="mdescLeft">&#160;</td><td class="mdescRight">固定整段物理页，在设备可能访问期间禁止归还。实际读写的是队列中已提交的区间。  <br /></td></tr>
+<tr class="memitem:abbee6b38d0543fe0eb3a5c846079f01b" id="r_abbee6b38d0543fe0eb3a5c846079f01b"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#abbee6b38d0543fe0eb3a5c846079f01b">unpin</a> (struct <a class="el" href="structdma__lease.html">dma_lease</a> *p)</td></tr>
+<tr class="memdesc:abbee6b38d0543fe0eb3a5c846079f01b"><td class="mdescLeft">&#160;</td><td class="mdescRight">解除固定，允许归还这段物理页。固定期间各槽的读写次序仍由驱动按请求管理。  <br /></td></tr>
+<tr class="memitem:ac4af5fcb8db0a7f34018d9bba8f8e57c" id="r_ac4af5fcb8db0a7f34018d9bba8f8e57c"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#ac4af5fcb8db0a7f34018d9bba8f8e57c">address</a> (const struct <a class="el" href="structdma__lease.html">dma_lease</a> *p, size_t offset, size_t bytes, uint64_t *out)</td></tr>
+<tr class="memdesc:ac4af5fcb8db0a7f34018d9bba8f8e57c"><td class="mdescLeft">&#160;</td><td class="mdescRight">把租约内的一段字节换算成设备能使用的物理地址。  <br /></td></tr>
+<tr class="memitem:ac0ba18f5f624ae3c6b34c44a96b6aaab" id="r_ac0ba18f5f624ae3c6b34c44a96b6aaab"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#ac0ba18f5f624ae3c6b34c44a96b6aaab">release</a> (struct <a class="el" href="structdma__lease.html">dma_lease</a> *p)</td></tr>
+<tr class="memdesc:ac0ba18f5f624ae3c6b34c44a96b6aaab"><td class="mdescLeft">&#160;</td><td class="mdescRight">完整归还一段连续页，再从内核链表摘下租约。  <br /></td></tr>
+<tr class="memitem:a6251a38c03193e566237cad2b0e5355a" id="r_a6251a38c03193e566237cad2b0e5355a"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a6251a38c03193e566237cad2b0e5355a">gpu_allocate</a> (void *ctx, size_t bytes, size_t alignment, struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *out)</td></tr>
+<tr class="memdesc:a6251a38c03193e566237cad2b0e5355a"><td class="mdescLeft">&#160;</td><td class="mdescRight">为显卡或键盘创建一份驱动可持有的租约副本。  <br /></td></tr>
+<tr class="memitem:a0b3afeb14cd9f42e7499bde080c8d62c" id="r_a0b3afeb14cd9f42e7499bde080c8d62c"><td class="memItemLeft">static struct <a class="el" href="structdma__lease.html">dma_lease</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a0b3afeb14cd9f42e7499bde080c8d62c">gpu_lease</a> (void *ctx, const struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *view)</td></tr>
+<tr class="memdesc:a0b3afeb14cd9f42e7499bde080c8d62c"><td class="mdescLeft">&#160;</td><td class="mdescRight">从驱动副本找到内核持有的原始记录。  <br /></td></tr>
+<tr class="memitem:aa0926776ad846db4c0e117055ca34ec5" id="r_aa0926776ad846db4c0e117055ca34ec5"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#aa0926776ad846db4c0e117055ca34ec5">gpu_pin</a> (void *ctx, struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *p)</td></tr>
+<tr class="memdesc:aa0926776ad846db4c0e117055ca34ec5"><td class="mdescLeft">&#160;</td><td class="mdescRight">验证副本，再把页面固定给设备。  <br /></td></tr>
+<tr class="memitem:a7812065dd37d3a4ea69af042afb48411" id="r_a7812065dd37d3a4ea69af042afb48411"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#a7812065dd37d3a4ea69af042afb48411">gpu_unpin</a> (void *ctx, struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *p)</td></tr>
+<tr class="memdesc:a7812065dd37d3a4ea69af042afb48411"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备已停止访问后解除固定，无效副本不影响其他租约。  <br /></td></tr>
+<tr class="memitem:a4f53454c8549791b1131fa8bd6bbd1d3" id="r_a4f53454c8549791b1131fa8bd6bbd1d3"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a4f53454c8549791b1131fa8bd6bbd1d3">gpu_gpa</a> (void *ctx, const struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *p, size_t offset, size_t bytes, uint64_t *out)</td></tr>
+<tr class="memdesc:a4f53454c8549791b1131fa8bd6bbd1d3"><td class="mdescLeft">&#160;</td><td class="mdescRight">驱动按字节区间查询来宾物理地址。  <br /></td></tr>
+<tr class="memitem:a182523737579ce3770e23485f0c88bd1" id="r_a182523737579ce3770e23485f0c88bd1"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a182523737579ce3770e23485f0c88bd1">gpu_release</a> (void *ctx, struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *p)</td></tr>
+<tr class="memdesc:a182523737579ce3770e23485f0c88bd1"><td class="mdescLeft">&#160;</td><td class="mdescRight">归还物理页并作废驱动手里的副本。  <br /></td></tr>
+<tr class="memitem:adcf2877bf91f23f80a13855a3fbe8f4b" id="r_adcf2877bf91f23f80a13855a3fbe8f4b"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a> (void *ctx)</td></tr>
+<tr class="memdesc:adcf2877bf91f23f80a13855a3fbe8f4b"><td class="mdescLeft">&#160;</td><td class="mdescRight">等待设备时只停顿一条指令。驱动仍独占队列，切到别的任务可能再次进入同一驱动。  <br /></td></tr>
+<tr class="memitem:a33b616fe793fb6ad28f3e3b149aa02f1" id="r_a33b616fe793fb6ad28f3e3b149aa02f1"><td class="memItemLeft">const struct <a class="el" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a33b616fe793fb6ad28f3e3b149aa02f1">oslab_dma_ops</a> (void **context)</td></tr>
+<tr class="memdesc:a33b616fe793fb6ad28f3e3b149aa02f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">将操作表和租约表配对交给驱动。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:ab0901f2ca432ab206b3671165bc13782" id="r_ab0901f2ca432ab206b3671165bc13782"><td class="memItemLeft">static struct <a class="el" href="structdma__lease.html">dma_lease</a> *&#160;</td><td class="memItemRight"><a class="el" href="#ab0901f2ca432ab206b3671165bc13782">leases</a></td></tr>
+<tr class="memdesc:ab0901f2ca432ab206b3671165bc13782"><td class="mdescLeft">&#160;</td><td class="mdescRight">所有有效租约的链表头。回调用表头变量的地址识别这一组分配，增删节点不影响该地址。  <br /></td></tr>
+<tr class="memitem:adcbf04d1234140261fe6efb1edce04a2" id="r_adcbf04d1234140261fe6efb1edce04a2"><td class="memItemLeft">static uintptr_t&#160;</td><td class="memItemRight"><a class="el" href="#adcbf04d1234140261fe6efb1edce04a2">next_id</a> = 1</td></tr>
+<tr class="memdesc:adcbf04d1234140261fe6efb1edce04a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">下一个可分配的编号。从 1 起，回绕到 0 后拒绝新请求，防止旧句柄命中新租约。  <br /></td></tr>
+<tr class="memitem:abab0074661d20b36232e5957a09ce957" id="r_abab0074661d20b36232e5957a09ce957"><td class="memItemLeft">static const struct <a class="el" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a>&#160;</td><td class="memItemRight"><a class="el" href="#abab0074661d20b36232e5957a09ce957">gpu_ops</a></td></tr>
+<tr class="memdesc:abab0074661d20b36232e5957a09ce957"><td class="mdescLeft">&#160;</td><td class="mdescRight">显卡和键盘共用的六个操作。静态存放，驱动跨多次请求保存这张表的地址仍然有效。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>用普通物理页为 GPU 和键盘提供 DMA 缓冲区。 </p>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="ac4af5fcb8db0a7f34018d9bba8f8e57c" name="ac4af5fcb8db0a7f34018d9bba8f8e57c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac4af5fcb8db0a7f34018d9bba8f8e57c">&#9670;&#160;</a></span>address()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool address </td>
+          <td>(</td>
+          <td class="paramtype">const struct <a class="el" href="structdma__lease.html">dma_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>offset</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>把租约内的一段字节换算成设备能使用的物理地址。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir"></td><td class="paramname">p</td><td>当前有效租约，固定期间也能查。 </td></tr>
+    <tr><td class="paramdir"></td><td class="paramname">offset</td><td>从申请起点算起的字节数。 </td></tr>
+    <tr><td class="paramdir"></td><td class="paramname">bytes</td><td>非零长度，整个区间须落在申请的有效字节内。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out</td><td>成功时接收物理起点，失败时不改写。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>区间有效且输出位置非空时返回 true。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00102">102</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af5d4c3e035d21556e06e24b7d113b6ce" name="af5d4c3e035d21556e06e24b7d113b6ce"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af5d4c3e035d21556e06e24b7d113b6ce">&#9670;&#160;</a></span>allocate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structdma__lease.html">dma_lease</a> * allocate </td>
+          <td>(</td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>alignment</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>给设备预留一段已清零的连续页，并把租约插到表头。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">bytes</td><td>有效长度，单位为字节。至少 1，向上取整到整页时不能溢出。 </td></tr>
+    <tr><td class="paramname">alignment</td><td>物理首地址必须是这个字节数的整数倍，至少一页。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>初始归 CPU 使用的租约。编号用尽、参数不合规、堆或连续页不足时返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00035">35</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8dfdb07402f47fc753346a2e3377da3e" name="a8dfdb07402f47fc753346a2e3377da3e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8dfdb07402f47fc753346a2e3377da3e">&#9670;&#160;</a></span>find_lease()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structdma__lease.html">dma_lease</a> * find_lease </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>cookie</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>沿内核链表寻找还有效的分配。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">cookie</td><td>驱动交还的编号，不能当作指向节点的地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>编号匹配的节点，已经归还或编号不存在时返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00062">62</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6251a38c03193e566237cad2b0e5355a" name="a6251a38c03193e566237cad2b0e5355a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6251a38c03193e566237cad2b0e5355a">&#9670;&#160;</a></span>gpu_allocate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool gpu_allocate </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>alignment</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>为显卡或键盘创建一份驱动可持有的租约副本。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir"></td><td class="paramname">ctx</td><td>与回调表一起取得的上下文。 </td></tr>
+    <tr><td class="paramdir"></td><td class="paramname">bytes</td><td>申请的有效字节数，必须大于 0。 </td></tr>
+    <tr><td class="paramdir"></td><td class="paramname">alignment</td><td>物理起点的对齐字节数，至少 4096。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out</td><td>非空的驱动记录，成功时一次写入。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 true。上下文不匹配、输出为空或分配失败返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00136">136</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4f53454c8549791b1131fa8bd6bbd1d3" name="a4f53454c8549791b1131fa8bd6bbd1d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4f53454c8549791b1131fa8bd6bbd1d3">&#9670;&#160;</a></span>gpu_gpa()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool gpu_gpa </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>offset</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>驱动按字节区间查询来宾物理地址。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir"></td><td class="paramname">ctx</td><td>原回调上下文。 </td></tr>
+    <tr><td class="paramdir"></td><td class="paramname">p</td><td>未归还的租约副本。 </td></tr>
+    <tr><td class="paramdir"></td><td class="paramname">offset</td><td>相对于申请起点的字节偏移。 </td></tr>
+    <tr><td class="paramdir"></td><td class="paramname">bytes</td><td>设备将访问的非零字节数。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out</td><td>成功时写入首字节的物理地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>副本有效、范围在申请内且能写出结果时为 true。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00189">189</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0b3afeb14cd9f42e7499bde080c8d62c" name="a0b3afeb14cd9f42e7499bde080c8d62c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b3afeb14cd9f42e7499bde080c8d62c">&#9670;&#160;</a></span>gpu_lease()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structdma__lease.html">dma_lease</a> * gpu_lease </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>view</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>从驱动副本找到内核持有的原始记录。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>取得回调表时保存的上下文。 </td></tr>
+    <tr><td class="paramname">view</td><td>驱动交还的租约，编号、长度和两种地址都应保持原样。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>校验通过时借用内核节点，过期、改动过或属于其他表的记录返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00152">152</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa0926776ad846db4c0e117055ca34ec5" name="aa0926776ad846db4c0e117055ca34ec5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa0926776ad846db4c0e117055ca34ec5">&#9670;&#160;</a></span>gpu_pin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool gpu_pin </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>验证副本，再把页面固定给设备。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>原回调上下文。 </td></tr>
+    <tr><td class="paramname">p</td><td>驱动保存的有效租约。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>首次交给设备返回 true，重复固定或副本无效返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00167">167</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a182523737579ce3770e23485f0c88bd1" name="a182523737579ce3770e23485f0c88bd1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a182523737579ce3770e23485f0c88bd1">&#9670;&#160;</a></span>gpu_release()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool gpu_release </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>归还物理页并作废驱动手里的副本。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir"></td><td class="paramname">ctx</td><td>原回调上下文。 </td></tr>
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">p</td><td>可写租约。成功时清零，失败时保留供驱动重试。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>只有释放页和内核记录都成功时才返回 true。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00200">200</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7812065dd37d3a4ea69af042afb48411" name="a7812065dd37d3a4ea69af042afb48411"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7812065dd37d3a4ea69af042afb48411">&#9670;&#160;</a></span>gpu_unpin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void gpu_unpin </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>设备已停止访问后解除固定，无效副本不影响其他租约。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>原回调上下文。 </td></tr>
+    <tr><td class="paramname">p</td><td>确定没有在途请求的租约，包括尚未提交就回滚的情形。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00176">176</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a33b616fe793fb6ad28f3e3b149aa02f1" name="a33b616fe793fb6ad28f3e3b149aa02f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a33b616fe793fb6ad28f3e3b149aa02f1">&#9670;&#160;</a></span>oslab_dma_ops()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const struct <a class="el" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> * oslab_dma_ops </td>
+          <td>(</td>
+          <td class="paramtype">void **</td>          <td class="paramname"><span class="paramname"><em>context</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>将操作表和租约表配对交给驱动。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">context</td><td>非空的指针槽，接收表头变量的地址，每次回调都要原样传回。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>静态操作表的地址。输出位置为空时返回 NULL。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00226">226</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af879a3a9ecd0cd7f211e6158c3b57918" name="af879a3a9ecd0cd7f211e6158c3b57918"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af879a3a9ecd0cd7f211e6158c3b57918">&#9670;&#160;</a></span>pin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool pin </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structdma__lease.html">dma_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>固定整段物理页，在设备可能访问期间禁止归还。实际读写的是队列中已提交的区间。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>由当前租约表查到的节点。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 true。节点不存在或上次借出还没结束时返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00074">74</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adcf2877bf91f23f80a13855a3fbe8f4b" name="adcf2877bf91f23f80a13855a3fbe8f4b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adcf2877bf91f23f80a13855a3fbe8f4b">&#9670;&#160;</a></span>poll_yield()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void poll_yield </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>等待设备时只停顿一条指令。驱动仍独占队列，切到别的任务可能再次进入同一驱动。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ctx</td><td>为适配统一的回调签名保留，在这里不访问租约表。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00211">211</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac0ba18f5f624ae3c6b34c44a96b6aaab" name="ac0ba18f5f624ae3c6b34c44a96b6aaab"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac0ba18f5f624ae3c6b34c44a96b6aaab">&#9670;&#160;</a></span>release()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool release </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structdma__lease.html">dma_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>完整归还一段连续页，再从内核链表摘下租约。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>表中归 CPU 使用的节点。成功后该指针立即失效。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>已归还返回 true。空节点、设备占用或页池拒绝归还时返回 false，保留原记录。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00114">114</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abbee6b38d0543fe0eb3a5c846079f01b" name="abbee6b38d0543fe0eb3a5c846079f01b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abbee6b38d0543fe0eb3a5c846079f01b">&#9670;&#160;</a></span>unpin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void unpin </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structdma__lease.html">dma_lease</a> *</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>解除固定，允许归还这段物理页。固定期间各槽的读写次序仍由驱动按请求管理。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>交给设备的租约。空指针或未固定的租约不改变状态。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section pre"><dt>前置条件</dt><dd>整段都不再供设备访问。未提交即可回滚，已经提交须等待完成或复位，超时不能视为完成。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00087">87</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">变量说明</h2>
+<a id="abab0074661d20b36232e5957a09ce957" name="abab0074661d20b36232e5957a09ce957"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abab0074661d20b36232e5957a09ce957">&#9670;&#160;</a></span>gpu_ops</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const struct <a class="el" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> gpu_ops</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<b>初始值:</b><div class="fragment"><div class="line">                                     = {</div>
+<div class="line">    <a class="code hl_function" href="#a6251a38c03193e566237cad2b0e5355a">gpu_allocate</a>, <a class="code hl_function" href="#aa0926776ad846db4c0e117055ca34ec5">gpu_pin</a>, <a class="code hl_function" href="#a7812065dd37d3a4ea69af042afb48411">gpu_unpin</a>, <a class="code hl_function" href="#a4f53454c8549791b1131fa8bd6bbd1d3">gpu_gpa</a>, <a class="code hl_function" href="#a182523737579ce3770e23485f0c88bd1">gpu_release</a>, <a class="code hl_function" href="#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a></div>
+<div class="line">}</div>
+<div class="ttc" id="adma_8c_html_a182523737579ce3770e23485f0c88bd1"><div class="ttname"><a href="#a182523737579ce3770e23485f0c88bd1">gpu_release</a></div><div class="ttdeci">static bool gpu_release(void *ctx, struct oslab_vgpu_lease *p)</div><div class="ttdoc">归还物理页并作废驱动手里的副本。</div><div class="ttdef"><b>定义</b> <a href="dma_8c_source.html#l00200">dma.c:200</a></div></div>
+<div class="ttc" id="adma_8c_html_a4f53454c8549791b1131fa8bd6bbd1d3"><div class="ttname"><a href="#a4f53454c8549791b1131fa8bd6bbd1d3">gpu_gpa</a></div><div class="ttdeci">static bool gpu_gpa(void *ctx, const struct oslab_vgpu_lease *p, size_t offset, size_t bytes, uint64_t *out)</div><div class="ttdoc">驱动按字节区间查询来宾物理地址。</div><div class="ttdef"><b>定义</b> <a href="dma_8c_source.html#l00189">dma.c:189</a></div></div>
+<div class="ttc" id="adma_8c_html_a6251a38c03193e566237cad2b0e5355a"><div class="ttname"><a href="#a6251a38c03193e566237cad2b0e5355a">gpu_allocate</a></div><div class="ttdeci">static bool gpu_allocate(void *ctx, size_t bytes, size_t alignment, struct oslab_vgpu_lease *out)</div><div class="ttdoc">为显卡或键盘创建一份驱动可持有的租约副本。</div><div class="ttdef"><b>定义</b> <a href="dma_8c_source.html#l00136">dma.c:136</a></div></div>
+<div class="ttc" id="adma_8c_html_a7812065dd37d3a4ea69af042afb48411"><div class="ttname"><a href="#a7812065dd37d3a4ea69af042afb48411">gpu_unpin</a></div><div class="ttdeci">static void gpu_unpin(void *ctx, struct oslab_vgpu_lease *p)</div><div class="ttdoc">设备已停止访问后解除固定，无效副本不影响其他租约。</div><div class="ttdef"><b>定义</b> <a href="dma_8c_source.html#l00176">dma.c:176</a></div></div>
+<div class="ttc" id="adma_8c_html_aa0926776ad846db4c0e117055ca34ec5"><div class="ttname"><a href="#aa0926776ad846db4c0e117055ca34ec5">gpu_pin</a></div><div class="ttdeci">static bool gpu_pin(void *ctx, struct oslab_vgpu_lease *p)</div><div class="ttdoc">验证副本，再把页面固定给设备。</div><div class="ttdef"><b>定义</b> <a href="dma_8c_source.html#l00167">dma.c:167</a></div></div>
+<div class="ttc" id="adma_8c_html_adcf2877bf91f23f80a13855a3fbe8f4b"><div class="ttname"><a href="#adcf2877bf91f23f80a13855a3fbe8f4b">poll_yield</a></div><div class="ttdeci">static void poll_yield(void *ctx)</div><div class="ttdoc">等待设备时只停顿一条指令。驱动仍独占队列，切到别的任务可能再次进入同一驱动。</div><div class="ttdef"><b>定义</b> <a href="dma_8c_source.html#l00211">dma.c:211</a></div></div>
+</div><!-- fragment -->
+<p>显卡和键盘共用的六个操作。静态存放，驱动跨多次请求保存这张表的地址仍然有效。 </p>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00218">218</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab0901f2ca432ab206b3671165bc13782" name="ab0901f2ca432ab206b3671165bc13782"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab0901f2ca432ab206b3671165bc13782">&#9670;&#160;</a></span>leases</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structdma__lease.html">dma_lease</a>* leases</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>所有有效租约的链表头。回调用表头变量的地址识别这一组分配，增删节点不影响该地址。 </p>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00026">26</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adcbf04d1234140261fe6efb1edce04a2" name="adcbf04d1234140261fe6efb1edce04a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adcbf04d1234140261fe6efb1edce04a2">&#9670;&#160;</a></span>next_id</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uintptr_t next_id = 1</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>下一个可分配的编号。从 1 起，回绕到 0 后拒绝新请求，防止旧句柄命中新租约。 </p>
+
+<p class="definition">在文件 <a class="el" href="dma_8c_source.html">dma.c</a> 第 <a class="el" href="dma_8c_source.html#l00028">28</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_e9045b0fec41af2a6c5c36708c6555c0.html">src</a></li><li class="navelem"><a href="dma_8c.html">dma.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

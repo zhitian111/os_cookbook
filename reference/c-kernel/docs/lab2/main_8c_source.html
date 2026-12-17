@@ -1,0 +1,302 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab2: reference/c-kernel/stages/lab2/src/main.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab2
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('main_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">main.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="main_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 传入 7 和 9，分别看看外部函数调用了几次我们的回调。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;<a class="code" href="kernel_8h.html">kernel.h</a>&quot;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"></span> </div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment">/** @brief 按内存顺序把一段字节送到串口。</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment"> * @param bytes 至少有 length 字节可读的缓冲区，遇到零字节仍继续。</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"> * @param length 要发送的字节数，传 0 时不读取缓冲区。</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00011" data-start="{" data-end="}">
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno"><a class="line" href="kernel_8h.html#a50fefe63c76b238eed7dd08eb8374fb6">   11</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="kernel_8h.html#a50fefe63c76b238eed7dd08eb8374fb6">uart_write</a>(<span class="keyword">const</span> <span class="keywordtype">void</span> *bytes, <span class="keywordtype">size_t</span> length) {</div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span>    <span class="comment">/* 用字节指针前进，循环次数由长度决定，内容无需以零结尾。 */</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span>    <span class="keyword">const</span> uint8_t *p = bytes;</div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; length; i++)</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span>        <a class="code hl_function" href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a>(p[i]);</div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>}</div>
+</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment"></span> </div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment">/** @brief 轮询发送保持寄存器，有位置后放入一个字节。</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment"> * @param byte 原样写给设备的 8 位值。返回时线路上可能仍在发送前一个字节。</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00021" data-start="{" data-end="}">
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno"><a class="line" href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">   21</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a>(uint8_t <span class="keywordtype">byte</span>) {</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    <span class="keyword">volatile</span> uint8_t *uart = (<span class="keyword">volatile</span> uint8_t *)(uintptr_t)<a class="code hl_define" href="platform_8h.html#aea06b6ed7c49557375a7cbfaadc77fd1">OSLAB_UART0_BASE</a>;</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <span class="comment">/* 偏移 5 是线路状态寄存器。第 5 位为 1，允许再写一个字节。 */</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    <span class="keywordflow">while</span> ((uart[5] &amp; 0x20) == 0)</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>        __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;nop&quot;</span>);</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    uart[0] = byte;</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>}</div>
+</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment"></span> </div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment">/** @brief 查询一次线路状态，有数据才读接收寄存器。</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment"> * @return 取出的字节值为 0 至 255。没有新字节时返回 -1，不在这里等待。</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00032" data-start="{" data-end="}">
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno"><a class="line" href="main_8c.html#a4ab4011b1b0c4481004b4a030367bea8">   32</a></span>int32_t <a class="code hl_function" href="main_8c.html#a4ab4011b1b0c4481004b4a030367bea8">oslab_uart_try_get</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keyword">volatile</span> uint8_t *uart = (<span class="keyword">volatile</span> uint8_t *)(uintptr_t)<a class="code hl_define" href="platform_8h.html#aea06b6ed7c49557375a7cbfaadc77fd1">OSLAB_UART0_BASE</a>;</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="comment">/* 第 0 位为 1 才读偏移 0。读一次就取走一个字节。 */</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="keywordflow">return</span> (uart[5] &amp; 1) != 0 ? (int32_t)uart[0] : -1;</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>}</div>
+</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"></span> </div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment">/** @brief 阻塞到保持寄存器和移位寄存器都空。最后几位抵达线路之前不能请求关机。 */</span></div>
+<div class="foldopen" id="foldopen00039" data-start="{" data-end="}">
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno"><a class="line" href="main_8c.html#a900591e01e40ec7a4da2723261590aa5">   39</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="main_8c.html#a900591e01e40ec7a4da2723261590aa5">oslab_uart_flush</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    <span class="keyword">volatile</span> uint8_t *uart = (<span class="keyword">volatile</span> uint8_t *)(uintptr_t)<a class="code hl_define" href="platform_8h.html#aea06b6ed7c49557375a7cbfaadc77fd1">OSLAB_UART0_BASE</a>;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="comment">/* 线路状态第 6 位表示最后一个字节已经送完，单看第 5 位会提前返回。 */</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    <span class="keywordflow">while</span> ((uart[5] &amp; 0x40) == 0)</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>        __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;nop&quot;</span>);</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>}</div>
+</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment"></span> </div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment">/** @brief 关中断，等串口排空，再请求固件正常关机。即使固件意外返回也不再执行实验代码。 */</span></div>
+<div class="foldopen" id="foldopen00047" data-start="{" data-end="}">
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno"><a class="line" href="kernel_8h.html#a7cb1c3b06fb3bf038d21ed4394abe85a">   47</a></span>_Noreturn <span class="keywordtype">void</span> <a class="code hl_function" href="kernel_8h.html#a7cb1c3b06fb3bf038d21ed4394abe85a">kernel_shutdown</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="comment">/* 停止接收新的中断，防止刚刚排空串口又有中断处理函数输出。 */</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <a class="code hl_function" href="kernel_8h.html#a158fd3ee2c65db4961ad308b5f8c5daa">irq_off</a>();</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <a class="code hl_function" href="main_8c.html#a900591e01e40ec7a4da2723261590aa5">oslab_uart_flush</a>();</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    (void)<a class="code hl_function" href="framework_8h.html#aab18f203f668fd9c12085df2c6d41307">oslab_sbi_system_reset</a>(0, 0);</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keywordflow">for</span> (;;)</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>        __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;wfi&quot;</span>);</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>}</div>
+</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"></span> </div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment">/** @brief 打印不可恢复的错误并关机。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> * @param message 以零结尾的原因说明，打印结束前必须一直可读。</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00059" data-start="{" data-end="}">
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno"><a class="line" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">   59</a></span>_Noreturn <span class="keywordtype">void</span> <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *message) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="comment">/* 把原因放在关机前打印，kernel_shutdown 会等这行文字全部送完。 */</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;[C阶段参考] 内核错误：%s\n&quot;</span>, message);</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <a class="code hl_function" href="kernel_8h.html#a7cb1c3b06fb3bf038d21ed4394abe85a">kernel_shutdown</a>();</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>}</div>
+</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="comment"></span> </div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span><span class="comment">/** @brief 调用另一个编译单元里的加法。</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="comment"> * @param value 原始输入，本例用 7 和 9。</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="comment"> * @return value 加 5。</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno"><a class="line" href="main_8c.html#a757894b9b361899bc68bc54c4ce6bd41">   69</a></span><span class="keyword">extern</span> uint64_t <a class="code hl_function" href="main_8c.html#a757894b9b361899bc68bc54c4ce6bd41">oslab_linking_external_add</a>(uint64_t value);</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="comment"></span> </div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span><span class="comment">/** @brief 让库函数反过来调用内核提供的函数。</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment"> * @param value 传给库的原始值。</span></div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment"> * @param callback 接收 value 加 1 的函数，必须可调用并返回一个 64 位无符号数。</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment"> * @return 回调的返回值再加 2。</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno"><a class="line" href="main_8c.html#adfdacdff6dcc110ed1ec78334c76be00">   76</a></span><span class="keyword">extern</span> uint64_t <a class="code hl_function" href="main_8c.html#adfdacdff6dcc110ed1ec78334c76be00">oslab_linking_external_callback</a>(uint64_t value, uint64_t (*callback)(uint64_t));</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="comment"></span> </div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span><span class="comment">/** @brief 本次输入实际触发的回调次数。每次调用外部函数前清零。 */</span></div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno"><a class="line" href="main_8c.html#a7fdd23c592095c2bd32d98a52ecb288f">   79</a></span><span class="keyword">static</span> <span class="keywordtype">unsigned</span> <a class="code hl_variable" href="main_8c.html#a7fdd23c592095c2bd32d98a52ecb288f">calls</a>;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="comment"></span> </div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span><span class="comment">/** @brief 记下一次回调并计算乘积。</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span><span class="comment"> * @param x 外部函数已经加过 1 的值。</span></div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span><span class="comment"> * @return x 的三倍，外部函数还会对这个结果加 2。</span></div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00085" data-start="{" data-end="}">
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno"><a class="line" href="main_8c.html#ad15c52e9ca116a805d20170bc84fb13b">   85</a></span><span class="keyword">static</span> uint64_t <a class="code hl_function" href="main_8c.html#ad15c52e9ca116a805d20170bc84fb13b">triple</a>(uint64_t x) {</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="comment">/* 库只负责加一和最后加二。在乘三的这一步计数，才能发现库重复调用回调。 */</span></div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    ++<a class="code hl_variable" href="main_8c.html#a7fdd23c592095c2bd32d98a52ecb288f">calls</a>;</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    <span class="keywordflow">return</span> x * 3;</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>}</div>
+</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span><span class="comment"></span> </div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="comment">/** @brief 让同一输入走直接调用和回调两条路，同时核对返回值与调用次数。</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span><span class="comment"> * @param x 传给两条路径的原始整数。本例选小数值便于心算。</span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00094" data-start="{" data-end="}">
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno"><a class="line" href="main_8c.html#a103cfa7059d051c98688c2fd9fe574fe">   94</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="main_8c.html#a103cfa7059d051c98688c2fd9fe574fe">try_input</a>(uint64_t x) {</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    <span class="comment">/* 每个输入单独计数，即使两次回调返回相同的值也能发现多调用。 */</span></div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <a class="code hl_variable" href="main_8c.html#a7fdd23c592095c2bd32d98a52ecb288f">calls</a> = 0;</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    uint64_t direct = <a class="code hl_function" href="main_8c.html#a757894b9b361899bc68bc54c4ce6bd41">oslab_linking_external_add</a>(x);</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    uint64_t back = <a class="code hl_function" href="main_8c.html#adfdacdff6dcc110ed1ec78334c76be00">oslab_linking_external_callback</a>(x, <a class="code hl_function" href="main_8c.html#ad15c52e9ca116a805d20170bc84fb13b">triple</a>);</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;x=%u direct=%u callback=%u calls=%u\n&quot;</span>, (<span class="keywordtype">unsigned</span>)x, (<span class="keywordtype">unsigned</span>)direct,</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>                 (<span class="keywordtype">unsigned</span>)back, <a class="code hl_variable" href="main_8c.html#a7fdd23c592095c2bd32d98a52ecb288f">calls</a>);</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="keywordflow">if</span> (direct != x + 5 || back != (x + 1) * 3 + 2 || <a class="code hl_variable" href="main_8c.html#a7fdd23c592095c2bd32d98a52ecb288f">calls</a> != 1)</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>        <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;检查回调的参数和次数&quot;</span>);</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>}</div>
+</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment"></span> </div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment">/** @brief 分别试用外部函数、回调、固件时钟和内核堆，再进入本组测试。 */</span></div>
+<div class="foldopen" id="foldopen00106" data-start="{" data-end="}">
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno"><a class="line" href="main_8c.html#a9c510c23b6ba7785ba51fedc0f106c46">  106</a></span>_Noreturn <span class="keywordtype">void</span> <a class="code hl_function" href="main_8c.html#a9c510c23b6ba7785ba51fedc0f106c46">oslab_main</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="comment">/* 连续试两个输入可以发现回调写死了结果，或把上次的次数也算了进来。 */</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <a class="code hl_function" href="main_8c.html#a103cfa7059d051c98688c2fd9fe574fe">try_input</a>(7);</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    <a class="code hl_function" href="main_8c.html#a103cfa7059d051c98688c2fd9fe574fe">try_input</a>(9);</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span> </div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    <span class="comment">/* 先确认 TIME 可用。约好一秒后的中断，随即把期限移到最大值。 */</span></div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    <a class="code hl_struct" href="structOslabSbiRet.html">OslabSbiRet</a> time = <a class="code hl_function" href="framework_8h.html#aee8ee230a681949fc76fe9d18bb2ccdb">oslab_sbi_base_probe_extension</a>(0x54494d45);</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    <span class="keywordflow">if</span> (time.<a class="code hl_variable" href="structOslabSbiRet.html#a3e92ee22968b85c9c73dfc281e2c08c7">error</a> || !time.<a class="code hl_variable" href="structOslabSbiRet.html#a6a35e0bde6b4fb791115c62f0733826d">value</a>)</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>        <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;没有可用的 TIME 扩展&quot;</span>);</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    uint64_t now;</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;rdtime %0&quot;</span> : <span class="stringliteral">&quot;=r&quot;</span>(now));</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a>(now + 10000000).error ||</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>        <a class="code hl_function" href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a>(UINT64_MAX).error)</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>        <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;设置 TIME 失败&quot;</span>);</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span> </div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <span class="comment">/* 试写刚分到的最后一个字节。归还后只用读回的数。 */</span></div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>    <span class="keyword">volatile</span> uint8_t *bytes = <a class="code hl_function" href="framework_8h.html#a0e30dbf7a583f2445ac3930c21dec4b9">oslab_heap_alloc</a>(32, 16);</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    <span class="keywordflow">if</span> (!bytes)</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>        <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;分配失败&quot;</span>);</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>    bytes[31] = 90;</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    <span class="keywordtype">unsigned</span> last = bytes[31];</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    <a class="code hl_function" href="framework_8h.html#a29721d3fdff9c3a54c39e52a274064e6">oslab_heap_free</a>((<span class="keywordtype">void</span> *)bytes);</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;TIME available, bytes[31]=%u\n&quot;</span>, last);</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>    <span class="keywordflow">if</span> (last != 90)</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>        <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;堆对象读回错误&quot;</span>);</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>    <a class="code hl_function" href="judge_8h.html#aeba17c29f0bff5a8c4d7fdc92c652ea6">oslab_judge_lab_2_testcase</a>();</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>    <a class="code hl_function" href="kernel_8h.html#a7cb1c3b06fb3bf038d21ed4394abe85a">kernel_shutdown</a>();</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>}</div>
+</div>
+<div class="ttc" id="aframework_8h_html_a0e30dbf7a583f2445ac3930c21dec4b9"><div class="ttname"><a href="framework_8h.html#a0e30dbf7a583f2445ac3930c21dec4b9">oslab_heap_alloc</a></div><div class="ttdeci">void * oslab_heap_alloc(size_t size, size_t alignment)</div><div class="ttdoc">从内核堆申请一块尚未初始化的连续内存。</div></div>
+<div class="ttc" id="aframework_8h_html_a268fc581bb044c44479bb1455f12acd1"><div class="ttname"><a href="framework_8h.html#a268fc581bb044c44479bb1455f12acd1">oslab_sbi_time_set_timer</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_time_set_timer(uint64_t absolute_ticks)</div><div class="ttdoc">设置下一次时钟中断的绝对期限。</div></div>
+<div class="ttc" id="aframework_8h_html_a29721d3fdff9c3a54c39e52a274064e6"><div class="ttname"><a href="framework_8h.html#a29721d3fdff9c3a54c39e52a274064e6">oslab_heap_free</a></div><div class="ttdeci">void oslab_heap_free(void *pointer)</div><div class="ttdoc">归还整块内核堆内存，块头记录了需要收回的范围。</div></div>
+<div class="ttc" id="aframework_8h_html_aab18f203f668fd9c12085df2c6d41307"><div class="ttname"><a href="framework_8h.html#aab18f203f668fd9c12085df2c6d41307">oslab_sbi_system_reset</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_system_reset(uint32_t reset_type, uint32_t reset_reason)</div><div class="ttdoc">请固件关机或重启。关机前要另行排空串口。</div></div>
+<div class="ttc" id="aframework_8h_html_ab5f5ae3d94a86a7e5308ff7a5511931d"><div class="ttname"><a href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a></div><div class="ttdeci">int oslab_printf(const char *format,...)</div><div class="ttdoc">格式化一段文字，逐字节调用 oslab_uart_put()。不追加换行，也不等待排空。</div></div>
+<div class="ttc" id="aframework_8h_html_aee8ee230a681949fc76fe9d18bb2ccdb"><div class="ttname"><a href="framework_8h.html#aee8ee230a681949fc76fe9d18bb2ccdb">oslab_sbi_base_probe_extension</a></div><div class="ttdeci">OslabSbiRet oslab_sbi_base_probe_extension(unsigned long eid)</div><div class="ttdoc">向 BASE 查询一项扩展，区分“查询出错”和“查询成功但没有这项扩展”。</div></div>
+<div class="ttc" id="ajudge_8h_html_aeba17c29f0bff5a8c4d7fdc92c652ea6"><div class="ttname"><a href="judge_8h.html#aeba17c29f0bff5a8c4d7fdc92c652ea6">oslab_judge_lab_2_testcase</a></div><div class="ttdeci">void oslab_judge_lab_2_testcase(void)</div><div class="ttdoc">从外部函数到平台边界，一共 11 项自测。完成回调练习后可换一组数自己验算。</div></div>
+<div class="ttc" id="akernel_8h_html"><div class="ttname"><a href="kernel_8h.html">kernel.h</a></div><div class="ttdoc">串口、关机和出错时共用的处理函数。</div></div>
+<div class="ttc" id="akernel_8h_html_a158fd3ee2c65db4961ad308b5f8c5daa"><div class="ttname"><a href="kernel_8h.html#a158fd3ee2c65db4961ad308b5f8c5daa">irq_off</a></div><div class="ttdeci">static void irq_off(void)</div><div class="ttdoc">关闭当前 hart 的 S 态中断，保留 sstatus 中的其他位。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00016">kernel.h:16</a></div></div>
+<div class="ttc" id="akernel_8h_html_a50fefe63c76b238eed7dd08eb8374fb6"><div class="ttname"><a href="kernel_8h.html#a50fefe63c76b238eed7dd08eb8374fb6">uart_write</a></div><div class="ttdeci">void uart_write(const void *bytes, size_t length)</div><div class="ttdoc">按内存顺序把一段字节送到串口。</div><div class="ttdef"><b>定义</b> <a href="#l00011">main.c:11</a></div></div>
+<div class="ttc" id="akernel_8h_html_a7cb1c3b06fb3bf038d21ed4394abe85a"><div class="ttname"><a href="kernel_8h.html#a7cb1c3b06fb3bf038d21ed4394abe85a">kernel_shutdown</a></div><div class="ttdeci">void kernel_shutdown(void)</div><div class="ttdoc">关中断，等串口排空，再请求固件正常关机。即使固件意外返回也不再执行实验代码。</div><div class="ttdef"><b>定义</b> <a href="#l00047">main.c:47</a></div></div>
+<div class="ttc" id="akernel_8h_html_aa9a07b1bc10b3610250492120ae379bf"><div class="ttname"><a href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a></div><div class="ttdeci">void kernel_fail(const char *message)</div><div class="ttdoc">打印不可恢复的错误并关机。</div><div class="ttdef"><b>定义</b> <a href="#l00059">main.c:59</a></div></div>
+<div class="ttc" id="amain_8c_html_a103cfa7059d051c98688c2fd9fe574fe"><div class="ttname"><a href="main_8c.html#a103cfa7059d051c98688c2fd9fe574fe">try_input</a></div><div class="ttdeci">static void try_input(uint64_t x)</div><div class="ttdoc">让同一输入走直接调用和回调两条路，同时核对返回值与调用次数。</div><div class="ttdef"><b>定义</b> <a href="#l00094">main.c:94</a></div></div>
+<div class="ttc" id="amain_8c_html_a4ab4011b1b0c4481004b4a030367bea8"><div class="ttname"><a href="main_8c.html#a4ab4011b1b0c4481004b4a030367bea8">oslab_uart_try_get</a></div><div class="ttdeci">int32_t oslab_uart_try_get(void)</div><div class="ttdoc">查询一次线路状态，有数据才读接收寄存器。</div><div class="ttdef"><b>定义</b> <a href="#l00032">main.c:32</a></div></div>
+<div class="ttc" id="amain_8c_html_a757894b9b361899bc68bc54c4ce6bd41"><div class="ttname"><a href="main_8c.html#a757894b9b361899bc68bc54c4ce6bd41">oslab_linking_external_add</a></div><div class="ttdeci">uint64_t oslab_linking_external_add(uint64_t value)</div><div class="ttdoc">调用另一个编译单元里的加法。</div></div>
+<div class="ttc" id="amain_8c_html_a7fdd23c592095c2bd32d98a52ecb288f"><div class="ttname"><a href="main_8c.html#a7fdd23c592095c2bd32d98a52ecb288f">calls</a></div><div class="ttdeci">static unsigned calls</div><div class="ttdoc">本次输入实际触发的回调次数。每次调用外部函数前清零。</div><div class="ttdef"><b>定义</b> <a href="#l00079">main.c:79</a></div></div>
+<div class="ttc" id="amain_8c_html_a900591e01e40ec7a4da2723261590aa5"><div class="ttname"><a href="main_8c.html#a900591e01e40ec7a4da2723261590aa5">oslab_uart_flush</a></div><div class="ttdeci">void oslab_uart_flush(void)</div><div class="ttdoc">阻塞到保持寄存器和移位寄存器都空。最后几位抵达线路之前不能请求关机。</div><div class="ttdef"><b>定义</b> <a href="#l00039">main.c:39</a></div></div>
+<div class="ttc" id="amain_8c_html_a9c510c23b6ba7785ba51fedc0f106c46"><div class="ttname"><a href="main_8c.html#a9c510c23b6ba7785ba51fedc0f106c46">oslab_main</a></div><div class="ttdeci">void oslab_main(void)</div><div class="ttdoc">分别试用外部函数、回调、固件时钟和内核堆，再进入本组测试。</div><div class="ttdef"><b>定义</b> <a href="#l00106">main.c:106</a></div></div>
+<div class="ttc" id="amain_8c_html_ad15c52e9ca116a805d20170bc84fb13b"><div class="ttname"><a href="main_8c.html#ad15c52e9ca116a805d20170bc84fb13b">triple</a></div><div class="ttdeci">static uint64_t triple(uint64_t x)</div><div class="ttdoc">记下一次回调并计算乘积。</div><div class="ttdef"><b>定义</b> <a href="#l00085">main.c:85</a></div></div>
+<div class="ttc" id="amain_8c_html_ad6c836b229031d662f6afe4f3af7abb0"><div class="ttname"><a href="main_8c.html#ad6c836b229031d662f6afe4f3af7abb0">oslab_uart_put</a></div><div class="ttdeci">void oslab_uart_put(uint8_t byte)</div><div class="ttdoc">轮询发送保持寄存器，有位置后放入一个字节。</div><div class="ttdef"><b>定义</b> <a href="#l00021">main.c:21</a></div></div>
+<div class="ttc" id="amain_8c_html_adfdacdff6dcc110ed1ec78334c76be00"><div class="ttname"><a href="main_8c.html#adfdacdff6dcc110ed1ec78334c76be00">oslab_linking_external_callback</a></div><div class="ttdeci">uint64_t oslab_linking_external_callback(uint64_t value, uint64_t(*callback)(uint64_t))</div><div class="ttdoc">让库函数反过来调用内核提供的函数。</div></div>
+<div class="ttc" id="aplatform_8h_html_aea06b6ed7c49557375a7cbfaadc77fd1"><div class="ttname"><a href="platform_8h.html#aea06b6ed7c49557375a7cbfaadc77fd1">OSLAB_UART0_BASE</a></div><div class="ttdeci">#define OSLAB_UART0_BASE</div><div class="ttdef"><b>定义</b> <a href="platform_8h_source.html#l00017">platform.h:17</a></div></div>
+<div class="ttc" id="astructOslabSbiRet_html"><div class="ttname"><a href="structOslabSbiRet.html">OslabSbiRet</a></div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00215">framework.h:215</a></div></div>
+<div class="ttc" id="astructOslabSbiRet_html_a3e92ee22968b85c9c73dfc281e2c08c7"><div class="ttname"><a href="structOslabSbiRet.html#a3e92ee22968b85c9c73dfc281e2c08c7">OslabSbiRet::error</a></div><div class="ttdeci">long error</div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00216">framework.h:216</a></div></div>
+<div class="ttc" id="astructOslabSbiRet_html_a6a35e0bde6b4fb791115c62f0733826d"><div class="ttname"><a href="structOslabSbiRet.html#a6a35e0bde6b4fb791115c62f0733826d">OslabSbiRet::value</a></div><div class="ttdeci">unsigned long value</div><div class="ttdef"><b>定义</b> <a href="framework_8h_source.html#l00217">framework.h:217</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_211997050bfdf60f0cde1a4bcd909199.html">lab2</a></li><li class="navelem"><a href="dir_7b0a95906e4daa4725c326d355f695eb.html">src</a></li><li class="navelem"><a href="main_8c.html">main.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

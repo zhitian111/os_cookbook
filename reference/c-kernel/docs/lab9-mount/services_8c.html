@@ -1,0 +1,447 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab9-mount: reference/c-kernel/stages/lab9-mount/src/services.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab9-mount
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('services_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">services.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>write 用一小块内核数组中转。read 可能要等时钟中断看到新字节，再回到原来的栈。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="services_8h_source.html">services.h</a>&quot;</code><br />
+</div>
+<p><a href="services_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:aff7f020a84fb1eca96463e4574d75537" id="r_aff7f020a84fb1eca96463e4574d75537"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="#aff7f020a84fb1eca96463e4574d75537">change_stdin_owner</a> (uint64_t id)</td></tr>
+<tr class="memdesc:aff7f020a84fb1eca96463e4574d75537"><td class="mdescLeft">&#160;</td><td class="mdescRight">改变输入归属并唤醒旧读者，让它有机会结束原来的 read。未换人时保持原状。  <br /></td></tr>
+<tr class="memitem:a32712485146398efebf4e16e168503cf" id="r_a32712485146398efebf4e16e168503cf"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a32712485146398efebf4e16e168503cf">oslab_task_set_stdin_owner</a> (uint64_t id)</td></tr>
+<tr class="memdesc:a32712485146398efebf4e16e168503cf"><td class="mdescLeft">&#160;</td><td class="mdescRight">由内核指定标准输入的读者。成功换人会唤醒等输入的旧读者。  <br /></td></tr>
+<tr class="memitem:a5a4de65ce1185be6b2f9218e59053036" id="r_a5a4de65ce1185be6b2f9218e59053036"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a5a4de65ce1185be6b2f9218e59053036">services_task_exit</a> (uint64_t id, int32_t status, uint32_t reason)</td></tr>
+<tr class="memdesc:a5a4de65ce1185be6b2f9218e59053036"><td class="mdescLeft">&#160;</td><td class="mdescRight">退出时撤销该任务的前台资格，清理它的队列和等待登记。  <br /></td></tr>
+<tr class="memitem:ad6a53f1a464c17e36d0d347e9289da71" id="r_ad6a53f1a464c17e36d0d347e9289da71"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ad6a53f1a464c17e36d0d347e9289da71">services_poll_stdin</a> (void)</td></tr>
+<tr class="memdesc:ad6a53f1a464c17e36d0d347e9289da71"><td class="mdescLeft">&#160;</td><td class="mdescRight">在时钟中断中替等待读取的任务暂存一个字节。真正写入用户页要等读者恢复执行。  <br /></td></tr>
+<tr class="memitem:a49e562c5eb1500bfb103835bcf015f72" id="r_a49e562c5eb1500bfb103835bcf015f72"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a49e562c5eb1500bfb103835bcf015f72">write_output</a> (uint64_t fd, uint64_t address, size_t count)</td></tr>
+<tr class="memdesc:a49e562c5eb1500bfb103835bcf015f72"><td class="mdescLeft">&#160;</td><td class="mdescRight">把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。  <br /></td></tr>
+<tr class="memitem:a901bdfd6f8031ef6d380fe1febb1554e" id="r_a901bdfd6f8031ef6d380fe1febb1554e"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a901bdfd6f8031ef6d380fe1febb1554e">read_input</a> (uint64_t fd, uint64_t address, size_t count)</td></tr>
+<tr class="memdesc:a901bdfd6f8031ef6d380fe1febb1554e"><td class="mdescLeft">&#160;</td><td class="mdescRight">前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:a16c310744f16a5cff9fc22ad6b753784" id="r_a16c310744f16a5cff9fc22ad6b753784"><td class="memItemLeft">static uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a></td></tr>
+<tr class="memdesc:a16c310744f16a5cff9fc22ad6b753784"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前获准读取串口的任务号。开机时为 0，表示暂时没有前台读者。  <br /></td></tr>
+<tr class="memitem:a43e4f310fe2ab73a43a4daa22888d249" id="r_a43e4f310fe2ab73a43a4daa22888d249"><td class="memItemLeft">static uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a43e4f310fe2ab73a43a4daa22888d249">stdin_generation</a></td></tr>
+<tr class="memdesc:a43e4f310fe2ab73a43a4daa22888d249"><td class="mdescLeft">&#160;</td><td class="mdescRight">标准输入归属的代次，每次真正易主才递增一次。阻塞的读者据此判断旧请求是否失效。  <br /></td></tr>
+<tr class="memitem:ac048438b9dfe97c7a56dee381cdfbdf7" id="r_ac048438b9dfe97c7a56dee381cdfbdf7"><td class="memItemLeft">static int32_t&#160;</td><td class="memItemRight"><a class="el" href="#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> = -1</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>write 用一小块内核数组中转。read 可能要等时钟中断看到新字节，再回到原来的栈。 </p>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="aff7f020a84fb1eca96463e4574d75537" name="aff7f020a84fb1eca96463e4574d75537"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aff7f020a84fb1eca96463e4574d75537">&#9670;&#160;</a></span>change_stdin_owner()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void change_stdin_owner </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>改变输入归属并唤醒旧读者，让它有机会结束原来的 read。未换人时保持原状。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>已核实的新前台任务号，传 0 清空归属。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a32712485146398efebf4e16e168503cf" name="a32712485146398efebf4e16e168503cf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a32712485146398efebf4e16e168503cf">&#9670;&#160;</a></span>oslab_task_set_stdin_owner()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_set_stdin_owner </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>由内核指定标准输入的读者。成功换人会唤醒等输入的旧读者。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>存活任务号，传 0 撤销指定。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，任务不存在或已经退出返回 -ENOENT，原归属不变。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00032">32</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a901bdfd6f8031ef6d380fe1febb1554e" name="a901bdfd6f8031ef6d380fe1febb1554e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a901bdfd6f8031ef6d380fe1febb1554e">&#9670;&#160;</a></span>read_input()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t read_input </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>fd</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>address</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">fd</td><td>标准输入的描述符，只接受 0。 </td></tr>
+    <tr><td class="paramname">address</td><td>用户缓冲区的首地址，非空请求需要整个区间可写。 </td></tr>
+    <tr><td class="paramname">count</td><td>缓冲区容量，单位为字节。0 仍检查身份，但不访问地址或串口。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 1 或 0。没有当前任务返回 -EPERM，描述符错误或失去前台返回 -EBADF，地址错误沿用验证结果。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00108">108</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad6a53f1a464c17e36d0d347e9289da71" name="ad6a53f1a464c17e36d0d347e9289da71"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad6a53f1a464c17e36d0d347e9289da71">&#9670;&#160;</a></span>services_poll_stdin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool services_poll_stdin </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在时钟中断中替等待读取的任务暂存一个字节。真正写入用户页要等读者恢复执行。 </p>
+<dl class="section return"><dt>返回</dt><dd>有等待者且已有字节、已请求唤醒时返回 true，没有等待者或没有字节时返回 false。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00059">59</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5a4de65ce1185be6b2f9218e59053036" name="a5a4de65ce1185be6b2f9218e59053036"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a4de65ce1185be6b2f9218e59053036">&#9670;&#160;</a></span>services_task_exit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void services_task_exit </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int32_t</td>          <td class="paramname"><span class="paramname"><em>status</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>reason</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>退出时撤销该任务的前台资格，清理它的队列和等待登记。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>已标记退出的任务号。 </td></tr>
+    <tr><td class="paramname">status</td><td>任务表保留的退出状态，这里的清理工作不依赖它。 </td></tr>
+    <tr><td class="paramname">reason</td><td>终止原因，无论主动退出还是异常终止都执行相同清理。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00046">46</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a49e562c5eb1500bfb103835bcf015f72" name="a49e562c5eb1500bfb103835bcf015f72"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a49e562c5eb1500bfb103835bcf015f72">&#9670;&#160;</a></span>write_output()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t write_output </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>fd</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>address</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">fd</td><td>标准输出为 1，标准错误为 2，两者都使用同一串口。 </td></tr>
+    <tr><td class="paramname">address</td><td>当前任务的源缓冲区首地址。 </td></tr>
+    <tr><td class="paramname">count</td><td>请求写出的字节数，0 表示不访问源地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 count。描述符不合要求返回 -EBADF，地址回绕或不可读返回相应负错误码。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00078">78</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">变量说明</h2>
+<a id="ac048438b9dfe97c7a56dee381cdfbdf7" name="ac048438b9dfe97c7a56dee381cdfbdf7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac048438b9dfe97c7a56dee381cdfbdf7">&#9670;&#160;</a></span>input_byte</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t input_byte = -1</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>时钟轮询和 read 共用的一个暂存字节。-1 表示空，0 到 255 都是有效输入。 </p>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00010">10</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a43e4f310fe2ab73a43a4daa22888d249" name="a43e4f310fe2ab73a43a4daa22888d249"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a43e4f310fe2ab73a43a4daa22888d249">&#9670;&#160;</a></span>stdin_generation</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t stdin_generation</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>标准输入归属的代次，每次真正易主才递增一次。阻塞的读者据此判断旧请求是否失效。 </p>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00009">9</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a16c310744f16a5cff9fc22ad6b753784" name="a16c310744f16a5cff9fc22ad6b753784"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a16c310744f16a5cff9fc22ad6b753784">&#9670;&#160;</a></span>stdin_owner</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t stdin_owner</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>当前获准读取串口的任务号。开机时为 0，表示暂时没有前台读者。 </p>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00007">7</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_a43992cb2fed1f418f8671f34f22e55c.html">lab9-mount</a></li><li class="navelem"><a href="dir_743197cf96aebb50937ffb481e8009af.html">src</a></li><li class="navelem"><a href="services_8c.html">services.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

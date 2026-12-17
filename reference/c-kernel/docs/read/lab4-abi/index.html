@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验四　第二个字符去哪儿了 · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab4-abi</div>
+  <div class="headline"><h1>实验四　第二个字符去哪儿了</h1><a class="primary" href="../../lab4-abi/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab4-abi</code></p>
+  <div class="columns"><article><p>终端送进来的是 <code>PQ</code>。第一次读取成功，第二次却给了一个只读地址。第三次换回可写地址，还能不能读到 Q？</p>
+<h2>从实验七回来看 read</h2>
+<p>在本目录执行 <code>make build</code> 和 <code>make judge</code>，选实验四。这里仍从一池空闲页开始，<a class="file" href="main.c.html">main.c</a> 改用 <code>oslab_judge_lab_4_testcase</code>，把页池、Sv39 和用户程序一起跑完。<a class="" href="#changes">对照实验七</a>会看到，调度器和输入代码都沿用了下来。</p>
+<p>在 <a class="file" href="services.c.html">services.c</a> 找到 <code>read_input</code>。<code>read</code> 要向用户缓冲区写入数据，<code>write</code> 却只要从用户缓冲区读取。分清这两个方向，再看检查发生在从串口取走字符之前还是之后。</p>
+<h2>核对结果</h2>
+<p><code>vm.bad-pointer</code> 这次应有内核检查、C 用户程序和 Rust 用户程序三条记录。全章通过时共 10 个用例，16/16 条记录。选哪种语言实现内核，结果都一样。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab7 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+4</span> <span class="less">−11</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li><li><div><a class="file" href="argv_stack.c.html">argv_stack.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="argv_stack.h.html">argv_stack.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf.c.html">elf.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.c.html">memory.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.h.html">memory.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.c.html">physical_pages.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="services.c.html">services.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="services.h.html">services.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.c.html">task.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.h.html">task.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.c.html">trap.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.c.html">user_copy.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_entry.c.html">user_entry.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab7/index.html">上一步　实验七　谁让 B 先算了一会儿</a><a class="" href="../lab8/index.html">下一步　实验八　为什么收发双方各要一条队列</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

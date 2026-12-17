@@ -1,0 +1,590 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: oslab_vgpu结构体 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('structoslab__vgpu.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">oslab_vgpu结构体 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>一台 GPU 会话持有的寄存器、队列、帧和生命周期状态。  
+ <a href="#details">更多...</a></p>
+
+<p><code>#include &lt;<a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+成员变量</h2></td></tr>
+<tr class="memitem:a397bf972cbc22179091ecaedfcbcac1a" id="r_a397bf972cbc22179091ecaedfcbcac1a"><td class="memItemLeft">volatile uint32_t *&#160;</td><td class="memItemRight"><a class="el" href="#a397bf972cbc22179091ecaedfcbcac1a">registers</a></td></tr>
+<tr class="memdesc:a397bf972cbc22179091ecaedfcbcac1a"><td class="mdescLeft">&#160;</td><td class="mdescRight">本会话已映射的 32 位 MMIO 寄存器窗口。  <br /></td></tr>
+<tr class="memitem:a92b233151f50773a12b2506d68ba44ec" id="r_a92b233151f50773a12b2506d68ba44ec"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a>&#160;</td><td class="memItemRight"><a class="el" href="#a92b233151f50773a12b2506d68ba44ec">dma</a></td></tr>
+<tr class="memdesc:a92b233151f50773a12b2506d68ba44ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前内核 DMA 回调表的副本。  <br /></td></tr>
+<tr class="memitem:a7f2c5ac0f1488fa1725b9fbd03f910ee" id="r_a7f2c5ac0f1488fa1725b9fbd03f910ee"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#a7f2c5ac0f1488fa1725b9fbd03f910ee">dma_context</a></td></tr>
+<tr class="memdesc:a7f2c5ac0f1488fa1725b9fbd03f910ee"><td class="mdescLeft">&#160;</td><td class="mdescRight">与 dma 各回调配对的内核状态指针。  <br /></td></tr>
+<tr class="memitem:a9e8d32d8cbf5897553e545e80375780e" id="r_a9e8d32d8cbf5897553e545e80375780e"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a>&#160;</td><td class="memItemRight"><a class="el" href="#a9e8d32d8cbf5897553e545e80375780e">control_queue_lease</a></td></tr>
+<tr class="memdesc:a9e8d32d8cbf5897553e545e80375780e"><td class="mdescLeft">&#160;</td><td class="mdescRight">控制队列描述符与环的底层分配。  <br /></td></tr>
+<tr class="memitem:af9017ea6099626a767d4feab07417759" id="r_af9017ea6099626a767d4feab07417759"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a>&#160;</td><td class="memItemRight"><a class="el" href="#af9017ea6099626a767d4feab07417759">cursor_queue_lease</a></td></tr>
+<tr class="memdesc:af9017ea6099626a767d4feab07417759"><td class="mdescLeft">&#160;</td><td class="mdescRight">光标队列描述符与环的底层分配。  <br /></td></tr>
+<tr class="memitem:ae86e357f9264d691a48efbdc26fa6955" id="r_ae86e357f9264d691a48efbdc26fa6955"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a>&#160;</td><td class="memItemRight"><a class="el" href="#ae86e357f9264d691a48efbdc26fa6955">command_lease</a></td></tr>
+<tr class="memdesc:ae86e357f9264d691a48efbdc26fa6955"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备收发一次请求、响应所用的共享页。  <br /></td></tr>
+<tr class="memitem:a1909b7f04d6876b8568be02d8be868e4" id="r_a1909b7f04d6876b8568be02d8be868e4"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a>&#160;</td><td class="memItemRight"><a class="el" href="#a1909b7f04d6876b8568be02d8be868e4">frame_lease</a></td></tr>
+<tr class="memdesc:a1909b7f04d6876b8568be02d8be868e4"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前设备资源绑定的像素后备存储。  <br /></td></tr>
+<tr class="memitem:a65fb3f2d8069a212b3da766f278f8ddf" id="r_a65fb3f2d8069a212b3da766f278f8ddf"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a>&#160;</td><td class="memItemRight"><a class="el" href="#a65fb3f2d8069a212b3da766f278f8ddf">pending_lease</a></td></tr>
+<tr class="memdesc:a65fb3f2d8069a212b3da766f278f8ddf"><td class="mdescLeft">&#160;</td><td class="mdescRight">首帧或变更尺寸时暂存新图。切换失败时保留新旧两份租约，等设备复位后回收。  <br /></td></tr>
+<tr class="memitem:a6a53df42496c366c99a87321ae1d0ea7" id="r_a6a53df42496c366c99a87321ae1d0ea7"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a6a53df42496c366c99a87321ae1d0ea7">control_queue</a></td></tr>
+<tr class="memdesc:a6a53df42496c366c99a87321ae1d0ea7"><td class="mdescLeft">&#160;</td><td class="mdescRight">控制队列的 CPU 视图，用于发布、回收命令。  <br /></td></tr>
+<tr class="memitem:adc425ca453aebe21d81606e1ed3dcbe8" id="r_adc425ca453aebe21d81606e1ed3dcbe8"><td class="memItemLeft">struct <a class="el" href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a> *&#160;</td><td class="memItemRight"><a class="el" href="#adc425ca453aebe21d81606e1ed3dcbe8">cursor_queue</a></td></tr>
+<tr class="memdesc:adc425ca453aebe21d81606e1ed3dcbe8"><td class="mdescLeft">&#160;</td><td class="mdescRight">光标队列的 CPU 视图。  <br /></td></tr>
+<tr class="memitem:ac1ae19e2ed44013a2eeda18de16ab129" id="r_ac1ae19e2ed44013a2eeda18de16ab129"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#ac1ae19e2ed44013a2eeda18de16ab129">width</a></td></tr>
+<tr class="memdesc:ac1ae19e2ed44013a2eeda18de16ab129"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前资源的实际显示宽度，按像素计，包含为满足最小宽度而补的列。  <br /></td></tr>
+<tr class="memitem:a4837b1a0b1033a41284857abc350e8b1" id="r_a4837b1a0b1033a41284857abc350e8b1"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a4837b1a0b1033a41284857abc350e8b1">height</a></td></tr>
+<tr class="memdesc:a4837b1a0b1033a41284857abc350e8b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前资源的实际显示高度，按行计，包含为满足最小高度而补的行。  <br /></td></tr>
+<tr class="memitem:a459d1e3e049fa6173d6abd1cf86f5bea" id="r_a459d1e3e049fa6173d6abd1cf86f5bea"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a459d1e3e049fa6173d6abd1cf86f5bea">resource_id</a></td></tr>
+<tr class="memdesc:a459d1e3e049fa6173d6abd1cf86f5bea"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前设备端二维资源编号。首帧前为 0，换图时在 1 和 2 之间轮换。  <br /></td></tr>
+<tr class="memitem:ac361610f55b8c3fd17799bba6154c041" id="r_ac361610f55b8c3fd17799bba6154c041"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#ac361610f55b8c3fd17799bba6154c041">next_fence</a></td></tr>
+<tr class="memdesc:ac361610f55b8c3fd17799bba6154c041"><td class="mdescLeft">&#160;</td><td class="mdescRight">下一条同步控制命令要求设备原样回显的序号。  <br /></td></tr>
+<tr class="memitem:aead8f4595269ee7ce555837840b4c3c0" id="r_aead8f4595269ee7ce555837840b4c3c0"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aead8f4595269ee7ce555837840b4c3c0">control_queue_pinned</a></td></tr>
+<tr class="memdesc:aead8f4595269ee7ce555837840b4c3c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">控制队列是否已经 pin 且尚未 unpin，即使初始化中途失败也要记录。  <br /></td></tr>
+<tr class="memitem:a5b24e68ef9015bb45b9474db53906c9e" id="r_a5b24e68ef9015bb45b9474db53906c9e"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a5b24e68ef9015bb45b9474db53906c9e">cursor_queue_pinned</a></td></tr>
+<tr class="memdesc:a5b24e68ef9015bb45b9474db53906c9e"><td class="mdescLeft">&#160;</td><td class="mdescRight">光标队列是否还需配对一次 unpin，复位前保持队列页有效。  <br /></td></tr>
+<tr class="memitem:ab7fd9bdd84a8539cf65045eb3dc361aa" id="r_ab7fd9bdd84a8539cf65045eb3dc361aa"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ab7fd9bdd84a8539cf65045eb3dc361aa">command_pinned</a></td></tr>
+<tr class="memdesc:ab7fd9bdd84a8539cf65045eb3dc361aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">命令/响应区是否仍处于设备借用中。  <br /></td></tr>
+<tr class="memitem:a68dd870b183da03f586dedeae7597b05" id="r_a68dd870b183da03f586dedeae7597b05"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a68dd870b183da03f586dedeae7597b05">frame_pinned</a></td></tr>
+<tr class="memdesc:a68dd870b183da03f586dedeae7597b05"><td class="mdescLeft">&#160;</td><td class="mdescRight">当前帧租约是否固定在设备可访问的页上。  <br /></td></tr>
+<tr class="memitem:a70d597145c455a1ac60de61f29945c76" id="r_a70d597145c455a1ac60de61f29945c76"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a70d597145c455a1ac60de61f29945c76">pending_pinned</a></td></tr>
+<tr class="memdesc:a70d597145c455a1ac60de61f29945c76"><td class="mdescLeft">&#160;</td><td class="mdescRight">候选帧租约是否仍持有其设备借用。  <br /></td></tr>
+<tr class="memitem:a8aa3a1561677d193d08cfe5ffcbafd45" id="r_a8aa3a1561677d193d08cfe5ffcbafd45"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a8aa3a1561677d193d08cfe5ffcbafd45">initialized</a></td></tr>
+<tr class="memdesc:a8aa3a1561677d193d08cfe5ffcbafd45"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备已完成初始化。提交前还须确认 failed 为假。  <br /></td></tr>
+<tr class="memitem:ac8796dd79aa5e9031ff21ac2e1912b8b" id="r_ac8796dd79aa5e9031ff21ac2e1912b8b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ac8796dd79aa5e9031ff21ac2e1912b8b">queues_ready</a></td></tr>
+<tr class="memdesc:ac8796dd79aa5e9031ff21ac2e1912b8b"><td class="mdescLeft">&#160;</td><td class="mdescRight">控制和光标两个队列均已成功建立时为真。  <br /></td></tr>
+<tr class="memitem:ab242daf09709866cee9a88cdd01bd569" id="r_ab242daf09709866cee9a88cdd01bd569"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ab242daf09709866cee9a88cdd01bd569">failed</a></td></tr>
+<tr class="memdesc:ab242daf09709866cee9a88cdd01bd569"><td class="mdescLeft">&#160;</td><td class="mdescRight">协议或回收失败时置位，阻止继续正常提交。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>一台 GPU 会话持有的寄存器、队列、帧和生命周期状态。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00090">90</a> 行定义.</p>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">结构体成员变量说明</h2>
+<a id="ae86e357f9264d691a48efbdc26fa6955" name="ae86e357f9264d691a48efbdc26fa6955"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae86e357f9264d691a48efbdc26fa6955">&#9670;&#160;</a></span>command_lease</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> oslab_vgpu::command_lease</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>设备收发一次请求、响应所用的共享页。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00102">102</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab7fd9bdd84a8539cf65045eb3dc361aa" name="ab7fd9bdd84a8539cf65045eb3dc361aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab7fd9bdd84a8539cf65045eb3dc361aa">&#9670;&#160;</a></span>command_pinned</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::command_pinned</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>命令/响应区是否仍处于设备借用中。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00124">124</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6a53df42496c366c99a87321ae1d0ea7" name="a6a53df42496c366c99a87321ae1d0ea7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a53df42496c366c99a87321ae1d0ea7">&#9670;&#160;</a></span>control_queue</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a>* oslab_vgpu::control_queue</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>控制队列的 CPU 视图，用于发布、回收命令。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00108">108</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9e8d32d8cbf5897553e545e80375780e" name="a9e8d32d8cbf5897553e545e80375780e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9e8d32d8cbf5897553e545e80375780e">&#9670;&#160;</a></span>control_queue_lease</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> oslab_vgpu::control_queue_lease</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>控制队列描述符与环的底层分配。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00098">98</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aead8f4595269ee7ce555837840b4c3c0" name="aead8f4595269ee7ce555837840b4c3c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aead8f4595269ee7ce555837840b4c3c0">&#9670;&#160;</a></span>control_queue_pinned</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::control_queue_pinned</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>控制队列是否已经 pin 且尚未 unpin，即使初始化中途失败也要记录。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00120">120</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adc425ca453aebe21d81606e1ed3dcbe8" name="adc425ca453aebe21d81606e1ed3dcbe8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adc425ca453aebe21d81606e1ed3dcbe8">&#9670;&#160;</a></span>cursor_queue</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a>* oslab_vgpu::cursor_queue</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>光标队列的 CPU 视图。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00110">110</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af9017ea6099626a767d4feab07417759" name="af9017ea6099626a767d4feab07417759"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af9017ea6099626a767d4feab07417759">&#9670;&#160;</a></span>cursor_queue_lease</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> oslab_vgpu::cursor_queue_lease</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>光标队列描述符与环的底层分配。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00100">100</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5b24e68ef9015bb45b9474db53906c9e" name="a5b24e68ef9015bb45b9474db53906c9e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5b24e68ef9015bb45b9474db53906c9e">&#9670;&#160;</a></span>cursor_queue_pinned</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::cursor_queue_pinned</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>光标队列是否还需配对一次 unpin，复位前保持队列页有效。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00122">122</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a92b233151f50773a12b2506d68ba44ec" name="a92b233151f50773a12b2506d68ba44ec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a92b233151f50773a12b2506d68ba44ec">&#9670;&#160;</a></span>dma</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> oslab_vgpu::dma</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>当前内核 DMA 回调表的副本。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00094">94</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7f2c5ac0f1488fa1725b9fbd03f910ee" name="a7f2c5ac0f1488fa1725b9fbd03f910ee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7f2c5ac0f1488fa1725b9fbd03f910ee">&#9670;&#160;</a></span>dma_context</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void* oslab_vgpu::dma_context</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>与 dma 各回调配对的内核状态指针。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00096">96</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab242daf09709866cee9a88cdd01bd569" name="ab242daf09709866cee9a88cdd01bd569"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab242daf09709866cee9a88cdd01bd569">&#9670;&#160;</a></span>failed</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::failed</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>协议或回收失败时置位，阻止继续正常提交。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00134">134</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1909b7f04d6876b8568be02d8be868e4" name="a1909b7f04d6876b8568be02d8be868e4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1909b7f04d6876b8568be02d8be868e4">&#9670;&#160;</a></span>frame_lease</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> oslab_vgpu::frame_lease</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>当前设备资源绑定的像素后备存储。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00104">104</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a68dd870b183da03f586dedeae7597b05" name="a68dd870b183da03f586dedeae7597b05"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a68dd870b183da03f586dedeae7597b05">&#9670;&#160;</a></span>frame_pinned</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::frame_pinned</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>当前帧租约是否固定在设备可访问的页上。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00126">126</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4837b1a0b1033a41284857abc350e8b1" name="a4837b1a0b1033a41284857abc350e8b1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4837b1a0b1033a41284857abc350e8b1">&#9670;&#160;</a></span>height</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_vgpu::height</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>当前资源的实际显示高度，按行计，包含为满足最小高度而补的行。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00114">114</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8aa3a1561677d193d08cfe5ffcbafd45" name="a8aa3a1561677d193d08cfe5ffcbafd45"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8aa3a1561677d193d08cfe5ffcbafd45">&#9670;&#160;</a></span>initialized</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::initialized</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>设备已完成初始化。提交前还须确认 failed 为假。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00130">130</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac361610f55b8c3fd17799bba6154c041" name="ac361610f55b8c3fd17799bba6154c041"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac361610f55b8c3fd17799bba6154c041">&#9670;&#160;</a></span>next_fence</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t oslab_vgpu::next_fence</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>下一条同步控制命令要求设备原样回显的序号。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00118">118</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a65fb3f2d8069a212b3da766f278f8ddf" name="a65fb3f2d8069a212b3da766f278f8ddf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a65fb3f2d8069a212b3da766f278f8ddf">&#9670;&#160;</a></span>pending_lease</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> oslab_vgpu::pending_lease</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>首帧或变更尺寸时暂存新图。切换失败时保留新旧两份租约，等设备复位后回收。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00106">106</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a70d597145c455a1ac60de61f29945c76" name="a70d597145c455a1ac60de61f29945c76"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a70d597145c455a1ac60de61f29945c76">&#9670;&#160;</a></span>pending_pinned</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::pending_pinned</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>候选帧租约是否仍持有其设备借用。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00128">128</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac8796dd79aa5e9031ff21ac2e1912b8b" name="ac8796dd79aa5e9031ff21ac2e1912b8b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8796dd79aa5e9031ff21ac2e1912b8b">&#9670;&#160;</a></span>queues_ready</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vgpu::queues_ready</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>控制和光标两个队列均已成功建立时为真。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00132">132</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a397bf972cbc22179091ecaedfcbcac1a" name="a397bf972cbc22179091ecaedfcbcac1a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a397bf972cbc22179091ecaedfcbcac1a">&#9670;&#160;</a></span>registers</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint32_t* oslab_vgpu::registers</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>本会话已映射的 32 位 MMIO 寄存器窗口。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00092">92</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a459d1e3e049fa6173d6abd1cf86f5bea" name="a459d1e3e049fa6173d6abd1cf86f5bea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a459d1e3e049fa6173d6abd1cf86f5bea">&#9670;&#160;</a></span>resource_id</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_vgpu::resource_id</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>当前设备端二维资源编号。首帧前为 0，换图时在 1 和 2 之间轮换。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00116">116</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac1ae19e2ed44013a2eeda18de16ab129" name="ac1ae19e2ed44013a2eeda18de16ab129"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac1ae19e2ed44013a2eeda18de16ab129">&#9670;&#160;</a></span>width</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_vgpu::width</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>当前资源的实际显示宽度，按像素计，包含为满足最小宽度而补的列。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a> 第 <a class="el" href="virtio__gpu_8h_source.html#l00112">112</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该结构体的文档由以下文件生成:<ul>
+<li>reference/c-kernel/lib/virtio/gpu/include/oslab/<a class="el" href="virtio__gpu_8h_source.html">virtio_gpu.h</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="structoslab__vgpu.html">oslab_vgpu</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

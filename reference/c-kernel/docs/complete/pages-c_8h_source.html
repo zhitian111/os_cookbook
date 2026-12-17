@@ -1,0 +1,239 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: labs/support/teaching/pages-c.h 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('pages-c_8h_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">pages-c.h</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="pages-c_8h.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/* SPDX-License-Identifier: MIT */</span><span class="comment"></span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * @brief 可选的 S 态页池映射和两页读写练习。页的分配与归还由学生内核完成。</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#ifndef OSLAB_TEACHING_PAGES_H</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#define OSLAB_TEACHING_PAGES_H</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &lt;stdbool.h&gt;</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &lt;<a class="code" href="framework_8h.html">oslab/framework.h</a>&gt;</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#include &lt;<a class="code" href="include_2oslab_2memory_8h.html">oslab/memory.h</a>&gt;</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"></span> </div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment"> * @brief 解码启动页表里的下一级页表地址，只供 teaching_map_pool() 查表使用。</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"> * @param[in] entry 上一级表的原始 64 位表项。低 10 位必须等于 1，右移 10 位取出的物理页号为 `0x83014` 至 `0x83022`，含两端。</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment"> * @return 符合本工程启动布局时返回下级页表的内核地址，否则返回 `NULL`。返回值借自启动页表，不能自行释放。</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00016" data-start="{" data-end="}">
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno"><a class="line" href="pages-c_8h.html#a2ca2ca3c3091618bab26d9c682d488ca">   16</a></span><span class="keyword">static</span> <span class="keyword">inline</span> <span class="keyword">volatile</span> uint64_t *<a class="code hl_function" href="pages-c_8h.html#a2ca2ca3c3091618bab26d9c682d488ca">teaching_boot_table</a>(uint64_t entry) {</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>    uint64_t ppn = entry &gt;&gt; 10;</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    <span class="keywordflow">if</span> ((entry &amp; 1023) != 1 || ppn &lt;= 0x83013 || ppn &gt;= 0x83023) <span class="keywordflow">return</span> NULL;</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    <span class="keywordflow">return</span> (<span class="keyword">volatile</span> uint64_t *)((ppn &lt;&lt; 12) + UINT64_C(0xffffffbf80000000));</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>}</div>
+</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="comment"></span> </div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="comment"> * @brief 在启动页表的高半区补上页池映射。只允许 S 态读写，不授予执行权限。</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="comment"> * 在仍使用启动根、SIE 关闭、还没复制用户根时调用一次。只用本工程的静态表。</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment"> * @return 0 表示已装好。-16 表示调用时机不对，-17 表示已有映射，-22 表示启动表异常。</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00027" data-start="{" data-end="}">
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno"><a class="line" href="pages-c_8h.html#afab65223360c18eb4a9ba50248fa42ec">   27</a></span><span class="keyword">static</span> <span class="keyword">inline</span> int32_t <a class="code hl_function" href="pages-c_8h.html#afab65223360c18eb4a9ba50248fa42ec">teaching_map_pool</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    <span class="keyword">extern</span> uint64_t <a class="code hl_variable" href="devices_8c.html#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a>[];</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <span class="keyword">const</span> uint64_t offset = UINT64_C(0xffffffbf80000000);</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    <span class="keyword">static</span> uint64_t tables[80][512] __attribute__((aligned(4096)));</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    uint64_t satp, status;</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;csrr %0, satp\ncsrr %1, sstatus&quot;</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>                     : <span class="stringliteral">&quot;=r&quot;</span>(satp), <span class="stringliteral">&quot;=r&quot;</span>(status) :: <span class="stringliteral">&quot;memory&quot;</span>);</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keywordflow">if</span> ((status &amp; 2) || satp != UINT64_C(0x8000000000083013)) <span class="keywordflow">return</span> -16;</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span> </div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keyword">volatile</span> uint64_t *l1 = <a class="code hl_function" href="pages-c_8h.html#a2ca2ca3c3091618bab26d9c682d488ca">teaching_boot_table</a>(<a class="code hl_variable" href="devices_8c.html#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a>[256]);</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">if</span> (!l1) <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; 80; ++i) {</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>        uint64_t previous = l1[48 + i];</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>        <span class="keywordflow">if</span> (!previous) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>        <span class="keywordflow">if</span> (i != 0) <span class="keywordflow">return</span> -17;</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>        <span class="keyword">volatile</span> uint64_t *old = <a class="code hl_function" href="pages-c_8h.html#a2ca2ca3c3091618bab26d9c682d488ca">teaching_boot_table</a>(previous);</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>        <span class="keywordflow">if</span> (!old) <span class="keywordflow">return</span> -17;</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>        <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> j = 35; j &lt; 512; ++j)</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>            <span class="keywordflow">if</span> (old[j]) <span class="keywordflow">return</span> -17;</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>        <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> j = 0; j &lt; 35; ++j) tables[0][j] = old[j];</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    }</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span> </div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <span class="keywordflow">for</span> (uint64_t n = 35; n &lt; 80 * 512; ++n)</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>        tables[n / 512][n % 512] = ((UINT64_C(0x86000) + n) &lt;&lt; 10) | 0xc7;</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;fence rw, rw&quot;</span> ::: <span class="stringliteral">&quot;memory&quot;</span>);</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; 80; ++i) {</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>        uint64_t pa = (uintptr_t)tables[i] - offset;</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>        l1[48 + i] = ((pa &gt;&gt; 12) &lt;&lt; 10) | 1;</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    }</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    __asm__ <span class="keyword">volatile</span>(<span class="stringliteral">&quot;sfence.vma zero, zero&quot;</span> ::: <span class="stringliteral">&quot;memory&quot;</span>);</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>}</div>
+</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span><span class="comment"></span> </div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span><span class="comment"> * @brief 试分配两张页并写入 A 和 B。归还第一页后读回第二页，最后归还第二页。</span></div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span><span class="comment"> * @param[in] teaching_page_address 地址换算函数，接收按 4096 字节对齐的页首物理地址，返回对应的内核可写指针。没有映射时返回空指针。</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span><span class="comment"> * @note 结果输出到串口。未能取得两张不同的页或缺少映射时，不向页内写字节。</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="comment"> * @pre 先准备页池映射和分配接口。传入有效的函数，确保返回的非空指针在归还相应页之前一直指向该页且可读写。</span></div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00066" data-start="{" data-end="}">
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno"><a class="line" href="pages-c_8h.html#add329411501f4d9993a2b6f1dc064146">   66</a></span><span class="keyword">static</span> <span class="keyword">inline</span> <span class="keywordtype">void</span> <a class="code hl_function" href="pages-c_8h.html#add329411501f4d9993a2b6f1dc064146">teaching_try_pages</a>(<span class="keywordtype">void</span> *(*teaching_page_address)(uintptr_t)) {</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    uint64_t a, b;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    int32_t rc = <a class="code hl_function" href="physical__pages_8c.html#a02cdcfea8280b1492582e1a479b86050">oslab_page_alloc</a>(&amp;a);</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">if</span> (rc != 0) {</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>        <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;第一页分配失败 rc=%d\n&quot;</span>, rc);</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    }</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    rc = <a class="code hl_function" href="physical__pages_8c.html#a02cdcfea8280b1492582e1a479b86050">oslab_page_alloc</a>(&amp;b);</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keywordflow">if</span> (rc != 0 || a == b) {</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        <span class="keywordflow">if</span> (rc != 0) <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;第二页分配失败 rc=%d\n&quot;</span>, rc);</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        <span class="keywordflow">else</span> <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;两次分配得到了同一张页\n&quot;</span>);</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>        (void)<a class="code hl_function" href="physical__pages_8c.html#a01cc6372410d64499da8d5d43ed066dc">oslab_page_free</a>(a);</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    }</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="keyword">volatile</span> uint8_t *first = teaching_page_address(a), *second = teaching_page_address(b);</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    <span class="keywordtype">bool</span> mapped = first &amp;&amp; second;</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="keywordflow">if</span> (mapped) {</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>        *first = <span class="charliteral">&#39;A&#39;</span>;</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>        *second = <span class="charliteral">&#39;B&#39;</span>;</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>        <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;两页各自读回 %c %c\n&quot;</span>, *first, *second);</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>        <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;有一张页找不到管理映射\n&quot;</span>);</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    }</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    rc = <a class="code hl_function" href="physical__pages_8c.html#a01cc6372410d64499da8d5d43ed066dc">oslab_page_free</a>(a);</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    <span class="comment">// 此后只读仍归我们所有的第二张页。</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="keywordflow">if</span> (rc == 0 &amp;&amp; mapped)</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>        <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;归还第一页后，第二页读回 %c\n&quot;</span>, *second);</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    <span class="keywordflow">if</span> (rc != 0) <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;第一页归还失败 rc=%d\n&quot;</span>, rc);</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    rc = <a class="code hl_function" href="physical__pages_8c.html#a01cc6372410d64499da8d5d43ed066dc">oslab_page_free</a>(b);</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordflow">if</span> (rc != 0) <a class="code hl_function" href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a>(<span class="stringliteral">&quot;第二页归还失败 rc=%d\n&quot;</span>, rc);</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>}</div>
+</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="adevices_8c_html_af9b36924667929870da6b007558964a1"><div class="ttname"><a href="devices_8c.html#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a></div><div class="ttdeci">uint64_t __boot_page_tables_start[]</div><div class="ttdoc">链接脚本标出的启动根页表首项。这里修改的根项会随内核映射一起复制到新的用户页表。</div></div>
+<div class="ttc" id="aframework_8h_html"><div class="ttname"><a href="framework_8h.html">framework.h</a></div><div class="ttdoc">从内核入口到串口、行输入、固定堆和固件调用。</div></div>
+<div class="ttc" id="aframework_8h_html_ab5f5ae3d94a86a7e5308ff7a5511931d"><div class="ttname"><a href="framework_8h.html#ab5f5ae3d94a86a7e5308ff7a5511931d">oslab_printf</a></div><div class="ttdeci">int oslab_printf(const char *format,...)</div><div class="ttdoc">解释简化格式串，逐字节发送到串口。不会自动换行或等待线路排空。</div><div class="ttdef"><b>定义</b> <a href="printf_8c_source.html#l00106">printf.c:106</a></div></div>
+<div class="ttc" id="ainclude_2oslab_2memory_8h_html"><div class="ttname"><a href="include_2oslab_2memory_8h.html">memory.h</a></div><div class="ttdoc">普通页、用户地址空间和用户堆。</div></div>
+<div class="ttc" id="apages-c_8h_html_a2ca2ca3c3091618bab26d9c682d488ca"><div class="ttname"><a href="pages-c_8h.html#a2ca2ca3c3091618bab26d9c682d488ca">teaching_boot_table</a></div><div class="ttdeci">static volatile uint64_t * teaching_boot_table(uint64_t entry)</div><div class="ttdoc">解码启动页表里的下一级页表地址，只供 teaching_map_pool() 查表使用。</div><div class="ttdef"><b>定义</b> <a href="#l00016">pages-c.h:16</a></div></div>
+<div class="ttc" id="apages-c_8h_html_add329411501f4d9993a2b6f1dc064146"><div class="ttname"><a href="pages-c_8h.html#add329411501f4d9993a2b6f1dc064146">teaching_try_pages</a></div><div class="ttdeci">static void teaching_try_pages(void *(*teaching_page_address)(uintptr_t))</div><div class="ttdoc">试分配两张页并写入 A 和 B。归还第一页后读回第二页，最后归还第二页。</div><div class="ttdef"><b>定义</b> <a href="#l00066">pages-c.h:66</a></div></div>
+<div class="ttc" id="apages-c_8h_html_afab65223360c18eb4a9ba50248fa42ec"><div class="ttname"><a href="pages-c_8h.html#afab65223360c18eb4a9ba50248fa42ec">teaching_map_pool</a></div><div class="ttdeci">static int32_t teaching_map_pool(void)</div><div class="ttdoc">在启动页表的高半区补上页池映射。只允许 S 态读写，不授予执行权限。 在仍使用启动根、SIE 关闭、还没复制用户根时调用一次。只用本工程的静态表。</div><div class="ttdef"><b>定义</b> <a href="#l00027">pages-c.h:27</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a01cc6372410d64499da8d5d43ed066dc"><div class="ttname"><a href="physical__pages_8c.html#a01cc6372410d64499da8d5d43ed066dc">oslab_page_free</a></div><div class="ttdeci">int32_t oslab_page_free(uint64_t pa)</div><div class="ttdoc">归还调用者手里的普通页。已映射的页要先撤销映射拿回归属。</div><div class="ttdef"><b>定义</b> <a href="physical__pages_8c_source.html#l00166">physical_pages.c:166</a></div></div>
+<div class="ttc" id="aphysical__pages_8c_html_a02cdcfea8280b1492582e1a479b86050"><div class="ttname"><a href="physical__pages_8c.html#a02cdcfea8280b1492582e1a479b86050">oslab_page_alloc</a></div><div class="ttdeci">int32_t oslab_page_alloc(uint64_t *out)</div><div class="ttdoc">给接口调用者分配一张 4 KiB 的零页。</div><div class="ttdef"><b>定义</b> <a href="physical__pages_8c_source.html#l00156">physical_pages.c:156</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_bebd83aaf8d4023a6199a571c3b06b14.html">labs</a></li><li class="navelem"><a href="dir_2da1f404584c34747ec817d2f58b7745.html">support</a></li><li class="navelem"><a href="dir_671c038dddd5753e8642ab1a1c571552.html">teaching</a></li><li class="navelem"><a href="pages-c_8h.html">pages-c.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

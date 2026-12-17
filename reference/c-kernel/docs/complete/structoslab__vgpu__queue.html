@@ -1,0 +1,328 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: oslab_vgpu_queue结构体 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('structoslab__vgpu__queue.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">oslab_vgpu_queue结构体 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>一个队列的描述符、共享收发环以及驱动本地游标。  
+ <a href="#details">更多...</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+成员变量</h2></td></tr>
+<tr class="memitem:a2b7f1b99177abb9a45087774e5c0d305" id="r_a2b7f1b99177abb9a45087774e5c0d305"><td class="memItemLeft">struct <a class="el" href="structvgpu__desc.html">vgpu_desc</a>&#160;</td><td class="memItemRight"><a class="el" href="#a2b7f1b99177abb9a45087774e5c0d305">descriptors</a> [2u]</td></tr>
+<tr class="memdesc:a2b7f1b99177abb9a45087774e5c0d305"><td class="mdescLeft">&#160;</td><td class="mdescRight">两个描述符重复使用。下标 0 指向请求并串到下标 1，后者指向响应。  <br /></td></tr>
+<tr class="memitem:ad740d0105728b01eb76095e212f98dbc" id="r_ad740d0105728b01eb76095e212f98dbc"><td class="memItemLeft">volatile uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#ad740d0105728b01eb76095e212f98dbc">available_flags</a></td></tr>
+<tr class="memdesc:ad740d0105728b01eb76095e212f98dbc"><td class="mdescLeft">&#160;</td><td class="mdescRight">可用环头部，由驱动填写通知标志，本实现初始化为零。  <br /></td></tr>
+<tr class="memitem:a037cab00581f5cfb92412b920db0d7eb" id="r_a037cab00581f5cfb92412b920db0d7eb"><td class="memItemLeft">volatile uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a037cab00581f5cfb92412b920db0d7eb">available_index</a></td></tr>
+<tr class="memdesc:a037cab00581f5cfb92412b920db0d7eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">驱动发布给设备的累积序号，按 16 位自然回绕，更新它即交出请求。  <br /></td></tr>
+<tr class="memitem:a7b2cf925e3f249f4900f7c7769f7a489" id="r_a7b2cf925e3f249f4900f7c7769f7a489"><td class="memItemLeft">volatile uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a7b2cf925e3f249f4900f7c7769f7a489">available_ring</a> [2u]</td></tr>
+<tr class="memdesc:a7b2cf925e3f249f4900f7c7769f7a489"><td class="mdescLeft">&#160;</td><td class="mdescRight">每一格存放一个描述符链首编号。槽位取序号对队列长度的余数。  <br /></td></tr>
+<tr class="memitem:a5a834438da7bb6be658e1559821ee602" id="r_a5a834438da7bb6be658e1559821ee602"><td class="memItemLeft">volatile uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a5a834438da7bb6be658e1559821ee602">used_flags</a></td></tr>
+<tr class="memdesc:a5a834438da7bb6be658e1559821ee602"><td class="mdescLeft">&#160;</td><td class="mdescRight">已用环头部，由设备填写通知标志。  <br /></td></tr>
+<tr class="memitem:a517239cda5b04068c365d9f5a32ae261" id="r_a517239cda5b04068c365d9f5a32ae261"><td class="memItemLeft">volatile uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a517239cda5b04068c365d9f5a32ae261">used_index</a></td></tr>
+<tr class="memdesc:a517239cda5b04068c365d9f5a32ae261"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备发布的 16 位完成序号，与 last_used 不同时说明有新完成记录。  <br /></td></tr>
+<tr class="memitem:ad4203ad4ed78ddc43470728983961342" id="r_ad4203ad4ed78ddc43470728983961342"><td class="memItemLeft">volatile struct <a class="el" href="structvgpu__used__elem.html">vgpu_used_elem</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad4203ad4ed78ddc43470728983961342">used_ring</a> [2u]</td></tr>
+<tr class="memdesc:ad4203ad4ed78ddc43470728983961342"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备完成后记录链首编号和写入字节数。本路径只等待一条链，用序号判断进度。  <br /></td></tr>
+<tr class="memitem:a98ebaa96298a1c6840c263c892322736" id="r_a98ebaa96298a1c6840c263c892322736"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a98ebaa96298a1c6840c263c892322736">next_available</a></td></tr>
+<tr class="memdesc:a98ebaa96298a1c6840c263c892322736"><td class="mdescLeft">&#160;</td><td class="mdescRight">驱动本地发布计数。先据此选槽，再递增并写回 available_index。  <br /></td></tr>
+<tr class="memitem:a5cb0e38c625b8c5880c64f93c65f6783" id="r_a5cb0e38c625b8c5880c64f93c65f6783"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a5cb0e38c625b8c5880c64f93c65f6783">last_used</a></td></tr>
+<tr class="memdesc:a5cb0e38c625b8c5880c64f93c65f6783"><td class="mdescLeft">&#160;</td><td class="mdescRight">驱动已经处理过的完成序号。取走本次结果后递增一，允许 16 位回绕。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>一个队列的描述符、共享收发环以及驱动本地游标。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00117">117</a> 行定义.</p>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">结构体成员变量说明</h2>
+<a id="ad740d0105728b01eb76095e212f98dbc" name="ad740d0105728b01eb76095e212f98dbc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad740d0105728b01eb76095e212f98dbc">&#9670;&#160;</a></span>available_flags</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint16_t oslab_vgpu_queue::available_flags</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>可用环头部，由驱动填写通知标志，本实现初始化为零。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00121">121</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a037cab00581f5cfb92412b920db0d7eb" name="a037cab00581f5cfb92412b920db0d7eb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a037cab00581f5cfb92412b920db0d7eb">&#9670;&#160;</a></span>available_index</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint16_t oslab_vgpu_queue::available_index</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>驱动发布给设备的累积序号，按 16 位自然回绕，更新它即交出请求。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00123">123</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7b2cf925e3f249f4900f7c7769f7a489" name="a7b2cf925e3f249f4900f7c7769f7a489"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7b2cf925e3f249f4900f7c7769f7a489">&#9670;&#160;</a></span>available_ring</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint16_t oslab_vgpu_queue::available_ring[2u]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>每一格存放一个描述符链首编号。槽位取序号对队列长度的余数。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00125">125</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2b7f1b99177abb9a45087774e5c0d305" name="a2b7f1b99177abb9a45087774e5c0d305"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2b7f1b99177abb9a45087774e5c0d305">&#9670;&#160;</a></span>descriptors</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structvgpu__desc.html">vgpu_desc</a> oslab_vgpu_queue::descriptors[2u]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>两个描述符重复使用。下标 0 指向请求并串到下标 1，后者指向响应。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00119">119</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5cb0e38c625b8c5880c64f93c65f6783" name="a5cb0e38c625b8c5880c64f93c65f6783"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5cb0e38c625b8c5880c64f93c65f6783">&#9670;&#160;</a></span>last_used</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_vgpu_queue::last_used</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>驱动已经处理过的完成序号。取走本次结果后递增一，允许 16 位回绕。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00135">135</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a98ebaa96298a1c6840c263c892322736" name="a98ebaa96298a1c6840c263c892322736"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a98ebaa96298a1c6840c263c892322736">&#9670;&#160;</a></span>next_available</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_vgpu_queue::next_available</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>驱动本地发布计数。先据此选槽，再递增并写回 available_index。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00133">133</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5a834438da7bb6be658e1559821ee602" name="a5a834438da7bb6be658e1559821ee602"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a834438da7bb6be658e1559821ee602">&#9670;&#160;</a></span>used_flags</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint16_t oslab_vgpu_queue::used_flags</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>已用环头部，由设备填写通知标志。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00127">127</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a517239cda5b04068c365d9f5a32ae261" name="a517239cda5b04068c365d9f5a32ae261"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a517239cda5b04068c365d9f5a32ae261">&#9670;&#160;</a></span>used_index</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint16_t oslab_vgpu_queue::used_index</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>设备发布的 16 位完成序号，与 last_used 不同时说明有新完成记录。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00129">129</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad4203ad4ed78ddc43470728983961342" name="ad4203ad4ed78ddc43470728983961342"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad4203ad4ed78ddc43470728983961342">&#9670;&#160;</a></span>used_ring</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile struct <a class="el" href="structvgpu__used__elem.html">vgpu_used_elem</a> oslab_vgpu_queue::used_ring[2u]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>设备完成后记录链首编号和写入字节数。本路径只等待一条链，用序号判断进度。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a> 第 <a class="el" href="virtio__gpu_8c_source.html#l00131">131</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该结构体的文档由以下文件生成:<ul>
+<li>reference/c-kernel/lib/virtio/gpu/src/<a class="el" href="virtio__gpu_8c_source.html">virtio_gpu.c</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="structoslab__vgpu__queue.html">oslab_vgpu_queue</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

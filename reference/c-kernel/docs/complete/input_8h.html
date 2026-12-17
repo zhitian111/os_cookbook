@@ -1,0 +1,380 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/input/include/oslab/input.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('input_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">input.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>把 Virtio 键盘接到已有的 DMA 回调，按完整更新交付事件。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;<a class="el" href="virtio__gpu_8h_source.html">oslab/virtio_gpu.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="virtio__input_8h_source.html">oslab/virtio_input.h</a>&gt;</code><br />
+</div>
+<p><a href="input_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:oslab_5Finput_5Frecord" id="r_oslab_5Finput_5Frecord"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__input__record.html">oslab_input_record</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">RV64 内核按小端布局交给用户的 16 字节记录。一次按键更新通常还会带一条同步记录。  <a href="structoslab__input__record.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:oslab_5Finput_5Fevents" id="r_oslab_5Finput_5Fevents"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__input__events.html">oslab_input_events</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">先全部清零。收到 SYN_REPORT 后才把暂存区中的整组记录交给读取方。  <a href="structoslab__input__events.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:oslab_5Finput" id="r_oslab_5Finput"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__input.html">oslab_input</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">输入设备和两条队列的分配记录。回调保存了对象内部地址，启动后须留在原处直到成功停止。  <a href="structoslab__input.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a5dfdbd02ade97186efdd661fe90741e4" id="r_a5dfdbd02ade97186efdd661fe90741e4"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a> (struct <a class="el" href="structoslab__input.html">oslab_input</a> *input, volatile uint32_t *registers, uint16_t source)</td></tr>
+<tr class="memdesc:a5dfdbd02ade97186efdd661fe90741e4"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。  <br /></td></tr>
+<tr class="memitem:a2418958f00e041793cca14c1fdd78900" id="r_a2418958f00e041793cca14c1fdd78900"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a2418958f00e041793cca14c1fdd78900">oslab_input_stop</a> (struct <a class="el" href="structoslab__input.html">oslab_input</a> *input)</td></tr>
+<tr class="memdesc:a2418958f00e041793cca14c1fdd78900"><td class="mdescLeft">&#160;</td><td class="mdescRight">确认设备和两条队列复位后收回资源，允许在启动失败后重试清理。  <br /></td></tr>
+<tr class="memitem:ac0272f72af06f7bbe910d25008163a23" id="r_ac0272f72af06f7bbe910d25008163a23"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a> (struct <a class="el" href="structoslab__input.html">oslab_input</a> *input, struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *events)</td></tr>
+<tr class="memdesc:ac0272f72af06f7bbe910d25008163a23"><td class="mdescLeft">&#160;</td><td class="mdescRight">非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。  <br /></td></tr>
+<tr class="memitem:a7c34546c78e9fa25d3b3e59fde5743aa" id="r_a7c34546c78e9fa25d3b3e59fde5743aa"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a7c34546c78e9fa25d3b3e59fde5743aa">oslab_input_push</a> (struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *events, struct <a class="el" href="structoslab__vinput__event.html">oslab_vinput_event</a> raw, uint16_t source)</td></tr>
+<tr class="memdesc:a7c34546c78e9fa25d3b3e59fde5743aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">按设备顺序接收一条事件，只在本组结束时发布完整更新或溢出记录。  <br /></td></tr>
+<tr class="memitem:abd4e42c0c32d0332954618ea086286cf" id="r_abd4e42c0c32d0332954618ea086286cf"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#abd4e42c0c32d0332954618ea086286cf">oslab_input_peek</a> (const struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *events, struct <a class="el" href="structoslab__input__record.html">oslab_input_record</a> *out, size_t capacity)</td></tr>
+<tr class="memdesc:abd4e42c0c32d0332954618ea086286cf"><td class="mdescLeft">&#160;</td><td class="mdescRight">按队列顺序预览若干完整更新。这里只复制，成功交给用户后再调用 commit 移除。  <br /></td></tr>
+<tr class="memitem:a60578233b8f2e0daa7db2b8f558a832a" id="r_a60578233b8f2e0daa7db2b8f558a832a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a60578233b8f2e0daa7db2b8f558a832a">oslab_input_commit</a> (struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *events, size_t count)</td></tr>
+<tr class="memdesc:a60578233b8f2e0daa7db2b8f558a832a"><td class="mdescLeft">&#160;</td><td class="mdescRight">从同一队列移除已经成功交付的完整更新，不搬动其余记录。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>把 Virtio 键盘接到已有的 DMA 回调，按完整更新交付事件。 </p>
+
+<p class="definition">在文件 <a class="el" href="input_8h_source.html">input.h</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a60578233b8f2e0daa7db2b8f558a832a" name="a60578233b8f2e0daa7db2b8f558a832a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a60578233b8f2e0daa7db2b8f558a832a">&#9670;&#160;</a></span>oslab_input_commit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_input_commit </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *</td>          <td class="paramname"><span class="paramname"><em>q</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从同一队列移除已经成功交付的完整更新，不搬动其余记录。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">q</td><td>预览以来未改变的原队列。 </td></tr>
+    <tr><td class="paramname">count</td><td>刚才实际交付的条数，允许 0 到 16，0 不移动队首。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 true。空指针、数量超出上限或存量、拆开完整组都返回 false，队列不变。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="events_8c_source.html">events.c</a> 第 <a class="el" href="events_8c_source.html#l00114">114</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abd4e42c0c32d0332954618ea086286cf" name="abd4e42c0c32d0332954618ea086286cf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abd4e42c0c32d0332954618ea086286cf">&#9670;&#160;</a></span>oslab_input_peek()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t oslab_input_peek </td>
+          <td>(</td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *</td>          <td class="paramname"><span class="paramname"><em>q</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input__record.html">oslab_input_record</a> *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>capacity</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按队列顺序预览若干完整更新。这里只复制，成功交给用户后再调用 commit 移除。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">q</td><td>已初始化的事件队列，预览和提交之间不能再接收事件或移动队首。 </td></tr>
+    <tr><td class="paramname">out</td><td>与队列不重叠的内核数组，至少能写入 capacity 条记录。 </td></tr>
+    <tr><td class="paramname">capacity</td><td>按记录计的容量，允许 1 到 16。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>返回实际复制条数。指针为空、容量不合法、队列为空或首组放不下都返回 0。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="events_8c_source.html">events.c</a> 第 <a class="el" href="events_8c_source.html#l00097">97</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac0272f72af06f7bbe910d25008163a23" name="ac0272f72af06f7bbe910d25008163a23"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac0272f72af06f7bbe910d25008163a23">&#9670;&#160;</a></span>oslab_input_poll()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t oslab_input_poll </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input.html">oslab_input</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *</td>          <td class="paramname"><span class="paramname"><em>events</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>成功启动、仍在原地址的输入实例。 </td></tr>
+    <tr><td class="paramname">events</td><td>持续保存完整更新和当前未完成更新的队列。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>返回本次取得的原始事件数，范围为 0 到 32。空指针、无数据或驱动停止读取时可返回 0。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00187">187</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7c34546c78e9fa25d3b3e59fde5743aa" name="a7c34546c78e9fa25d3b3e59fde5743aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7c34546c78e9fa25d3b3e59fde5743aa">&#9670;&#160;</a></span>oslab_input_push()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void oslab_input_push </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input__events.html">oslab_input_events</a> *</td>          <td class="paramname"><span class="paramname"><em>q</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structoslab__vinput__event.html">oslab_vinput_event</a></td>          <td class="paramname"><span class="paramname"><em>raw</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint16_t</td>          <td class="paramname"><span class="paramname"><em>source</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按设备顺序接收一条事件，只在本组结束时发布完整更新或溢出记录。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">q</td><td>已初始化的可写队列。暂存区跨调用保留，首次使用前清零。 </td></tr>
+    <tr><td class="paramname">raw</td><td>原始设备事件，类型和编号均为零表示本组结束。 </td></tr>
+    <tr><td class="paramname">source</td><td>此设备的来源编号，键盘为 1，指针设备为 2。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="events_8c_source.html">events.c</a> 第 <a class="el" href="events_8c_source.html#l00038">38</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5dfdbd02ade97186efdd661fe90741e4" name="a5dfdbd02ade97186efdd661fe90741e4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5dfdbd02ade97186efdd661fe90741e4">&#9670;&#160;</a></span>oslab_input_start()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_input_start </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input.html">oslab_input</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">volatile uint32_t *</td>          <td class="paramname"><span class="paramname"><em>registers</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint16_t</td>          <td class="paramname"><span class="paramname"><em>source</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>首次使用前清零，启动后直到成功停止须始终保留在原地址。 </td></tr>
+    <tr><td class="paramname">registers</td><td>设备独占的 4096 字节寄存器窗口，按 4 字节对齐并保持映射。 </td></tr>
+    <tr><td class="paramname">source</td><td>键盘传 1，指针设备传 2。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 true。参数、能力、回调或初始化检查失败返回 false。若 ops 仍非空，保留实例并重试停止。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00143">143</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2418958f00e041793cca14c1fdd78900" name="a2418958f00e041793cca14c1fdd78900"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2418958f00e041793cca14c1fdd78900">&#9670;&#160;</a></span>oslab_input_stop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_input_stop </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structoslab__input.html">oslab_input</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>确认设备和两条队列复位后收回资源，允许在启动失败后重试清理。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">input</td><td>启动时的原实例，寄存器和回调须保持有效。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功或已停止返回 true，空指针或清理失败返回 false，失败时保留剩余资源。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="input__dma_8c_source.html">input_dma.c</a> 第 <a class="el" href="input__dma_8c_source.html#l00169">169</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_c05e9d5056edb62c79e4873c1da29f64.html">input</a></li><li class="navelem"><a href="dir_e256d6c3ad30ebe8de361924ddafb213.html">include</a></li><li class="navelem"><a href="dir_8546015449f0b2bd53ad9741224988bb.html">oslab</a></li><li class="navelem"><a href="input_8h.html">input.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

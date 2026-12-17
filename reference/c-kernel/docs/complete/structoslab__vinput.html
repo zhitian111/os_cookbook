@@ -1,0 +1,390 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: oslab_vinput结构体 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('structoslab__vinput.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">oslab_vinput结构体 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>一台输入设备的寄存器、两份队列租约和事件消费状态。  
+ <a href="#details">更多...</a></p>
+
+<p><code>#include &lt;<a class="el" href="virtio__input_8h_source.html">virtio_input.h</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+成员变量</h2></td></tr>
+<tr class="memitem:aabe2321941a37de4ff829048cb873d7f" id="r_aabe2321941a37de4ff829048cb873d7f"><td class="memItemLeft">volatile uint32_t *&#160;</td><td class="memItemRight"><a class="el" href="#aabe2321941a37de4ff829048cb873d7f">registers</a></td></tr>
+<tr class="memdesc:aabe2321941a37de4ff829048cb873d7f"><td class="mdescLeft">&#160;</td><td class="mdescRight">指向 32 位 MMIO 窗口的 CPU 指针。  <br /></td></tr>
+<tr class="memitem:a310aed3194fc9c3108e9439ae6659772" id="r_a310aed3194fc9c3108e9439ae6659772"><td class="memItemLeft">struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a>&#160;</td><td class="memItemRight"><a class="el" href="#a310aed3194fc9c3108e9439ae6659772">dma</a></td></tr>
+<tr class="memdesc:a310aed3194fc9c3108e9439ae6659772"><td class="mdescLeft">&#160;</td><td class="mdescRight">启动时复制的 HAL 回调表。  <br /></td></tr>
+<tr class="memitem:abf8110ed6eb4aee53edbfcca3145d4f3" id="r_abf8110ed6eb4aee53edbfcca3145d4f3"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#abf8110ed6eb4aee53edbfcca3145d4f3">dma_context</a></td></tr>
+<tr class="memdesc:abf8110ed6eb4aee53edbfcca3145d4f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">与回调表一起传回平台的分配器上下文。  <br /></td></tr>
+<tr class="memitem:af23cd4b22ec94fd090b49517c2881bf3" id="r_af23cd4b22ec94fd090b49517c2881bf3"><td class="memItemLeft">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a>&#160;</td><td class="memItemRight"><a class="el" href="#af23cd4b22ec94fd090b49517c2881bf3">event_queue_lease</a></td></tr>
+<tr class="memdesc:af23cd4b22ec94fd090b49517c2881bf3"><td class="mdescLeft">&#160;</td><td class="mdescRight">包含事件环和可写事件缓冲的分配。  <br /></td></tr>
+<tr class="memitem:ad2bd0cd709bf24a3c4b13b1bcaa5354b" id="r_ad2bd0cd709bf24a3c4b13b1bcaa5354b"><td class="memItemLeft">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad2bd0cd709bf24a3c4b13b1bcaa5354b">status_queue_lease</a></td></tr>
+<tr class="memdesc:ad2bd0cd709bf24a3c4b13b1bcaa5354b"><td class="mdescLeft">&#160;</td><td class="mdescRight">为状态队列保留的分配，关闭时一并释放。  <br /></td></tr>
+<tr class="memitem:a32b91f2ef24eb5c36699d88f267c9926" id="r_a32b91f2ef24eb5c36699d88f267c9926"><td class="memItemLeft">struct <a class="el" href="structoslab__vinput__queue.html">oslab_vinput_queue</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a32b91f2ef24eb5c36699d88f267c9926">event_queue</a></td></tr>
+<tr class="memdesc:a32b91f2ef24eb5c36699d88f267c9926"><td class="mdescLeft">&#160;</td><td class="mdescRight">指向本设备内部的事件队列元数据。  <br /></td></tr>
+<tr class="memitem:a2cfbdc4c4096900ad392b0a3f6aff3a5" id="r_a2cfbdc4c4096900ad392b0a3f6aff3a5"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a2cfbdc4c4096900ad392b0a3f6aff3a5">event_queue_state</a> [8]</td></tr>
+<tr class="memdesc:a2cfbdc4c4096900ad392b0a3f6aff3a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">为私有队列的指针和游标保留八个 64 位槽，大小由实现静态断言验证。  <br /></td></tr>
+<tr class="memitem:aff0a6d6c14834655ee15e8c95e62cc42" id="r_aff0a6d6c14834655ee15e8c95e62cc42"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#aff0a6d6c14834655ee15e8c95e62cc42">queue_size</a></td></tr>
+<tr class="memdesc:aff0a6d6c14834655ee15e8c95e62cc42"><td class="mdescLeft">&#160;</td><td class="mdescRight">协商后使用的槽数，为不超过设备上限的二次幂。  <br /></td></tr>
+<tr class="memitem:a140a0aea410c3ae3d141fee1aa7e1725" id="r_a140a0aea410c3ae3d141fee1aa7e1725"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a140a0aea410c3ae3d141fee1aa7e1725">event_data_offset</a></td></tr>
+<tr class="memdesc:a140a0aea410c3ae3d141fee1aa7e1725"><td class="mdescLeft">&#160;</td><td class="mdescRight">相对事件页起点的第一个事件缓冲字节偏移。  <br /></td></tr>
+<tr class="memitem:afab5f9a63d936e9b83192baef3ef1085" id="r_afab5f9a63d936e9b83192baef3ef1085"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#afab5f9a63d936e9b83192baef3ef1085">initialized</a></td></tr>
+<tr class="memdesc:afab5f9a63d936e9b83192baef3ef1085"><td class="mdescLeft">&#160;</td><td class="mdescRight">设备队列已成功启用并可读取。  <br /></td></tr>
+<tr class="memitem:a2471e92f0da5f1bc7bf69d50a4291ccf" id="r_a2471e92f0da5f1bc7bf69d50a4291ccf"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a2471e92f0da5f1bc7bf69d50a4291ccf">failed</a></td></tr>
+<tr class="memdesc:a2471e92f0da5f1bc7bf69d50a4291ccf"><td class="mdescLeft">&#160;</td><td class="mdescRight">收到非法完成记录后停止消费时为真。  <br /></td></tr>
+<tr class="memitem:aebf109073f5a8cd63fad018d767226e3" id="r_aebf109073f5a8cd63fad018d767226e3"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aebf109073f5a8cd63fad018d767226e3">pinned</a> [2]</td></tr>
+<tr class="memdesc:aebf109073f5a8cd63fad018d767226e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">下标 0 对应事件队列，1 对应状态队列。每次 pin 成功后置位，unpin 后立即清除，便于重试清理。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>一台输入设备的寄存器、两份队列租约和事件消费状态。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00108">108</a> 行定义.</p>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">结构体成员变量说明</h2>
+<a id="a310aed3194fc9c3108e9439ae6659772" name="a310aed3194fc9c3108e9439ae6659772"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a310aed3194fc9c3108e9439ae6659772">&#9670;&#160;</a></span>dma</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vinput__dma__ops.html">oslab_vinput_dma_ops</a> oslab_vinput::dma</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>启动时复制的 HAL 回调表。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00112">112</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abf8110ed6eb4aee53edbfcca3145d4f3" name="abf8110ed6eb4aee53edbfcca3145d4f3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abf8110ed6eb4aee53edbfcca3145d4f3">&#9670;&#160;</a></span>dma_context</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void* oslab_vinput::dma_context</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>与回调表一起传回平台的分配器上下文。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00114">114</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a140a0aea410c3ae3d141fee1aa7e1725" name="a140a0aea410c3ae3d141fee1aa7e1725"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a140a0aea410c3ae3d141fee1aa7e1725">&#9670;&#160;</a></span>event_data_offset</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_vinput::event_data_offset</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>相对事件页起点的第一个事件缓冲字节偏移。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00126">126</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a32b91f2ef24eb5c36699d88f267c9926" name="a32b91f2ef24eb5c36699d88f267c9926"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a32b91f2ef24eb5c36699d88f267c9926">&#9670;&#160;</a></span>event_queue</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vinput__queue.html">oslab_vinput_queue</a>* oslab_vinput::event_queue</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>指向本设备内部的事件队列元数据。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00120">120</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af23cd4b22ec94fd090b49517c2881bf3" name="af23cd4b22ec94fd090b49517c2881bf3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af23cd4b22ec94fd090b49517c2881bf3">&#9670;&#160;</a></span>event_queue_lease</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> oslab_vinput::event_queue_lease</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>包含事件环和可写事件缓冲的分配。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00116">116</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2cfbdc4c4096900ad392b0a3f6aff3a5" name="a2cfbdc4c4096900ad392b0a3f6aff3a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2cfbdc4c4096900ad392b0a3f6aff3a5">&#9670;&#160;</a></span>event_queue_state</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t oslab_vinput::event_queue_state[8]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>为私有队列的指针和游标保留八个 64 位槽，大小由实现静态断言验证。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00122">122</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2471e92f0da5f1bc7bf69d50a4291ccf" name="a2471e92f0da5f1bc7bf69d50a4291ccf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2471e92f0da5f1bc7bf69d50a4291ccf">&#9670;&#160;</a></span>failed</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput::failed</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>收到非法完成记录后停止消费时为真。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00130">130</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afab5f9a63d936e9b83192baef3ef1085" name="afab5f9a63d936e9b83192baef3ef1085"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afab5f9a63d936e9b83192baef3ef1085">&#9670;&#160;</a></span>initialized</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput::initialized</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>设备队列已成功启用并可读取。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00128">128</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aebf109073f5a8cd63fad018d767226e3" name="aebf109073f5a8cd63fad018d767226e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aebf109073f5a8cd63fad018d767226e3">&#9670;&#160;</a></span>pinned</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool oslab_vinput::pinned[2]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>下标 0 对应事件队列，1 对应状态队列。每次 pin 成功后置位，unpin 后立即清除，便于重试清理。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00132">132</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aff0a6d6c14834655ee15e8c95e62cc42" name="aff0a6d6c14834655ee15e8c95e62cc42"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aff0a6d6c14834655ee15e8c95e62cc42">&#9670;&#160;</a></span>queue_size</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_vinput::queue_size</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>协商后使用的槽数，为不超过设备上限的二次幂。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00124">124</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aabe2321941a37de4ff829048cb873d7f" name="aabe2321941a37de4ff829048cb873d7f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aabe2321941a37de4ff829048cb873d7f">&#9670;&#160;</a></span>registers</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">volatile uint32_t* oslab_vinput::registers</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>指向 32 位 MMIO 窗口的 CPU 指针。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00110">110</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad2bd0cd709bf24a3c4b13b1bcaa5354b" name="ad2bd0cd709bf24a3c4b13b1bcaa5354b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad2bd0cd709bf24a3c4b13b1bcaa5354b">&#9670;&#160;</a></span>status_queue_lease</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__vinput__lease.html">oslab_vinput_lease</a> oslab_vinput::status_queue_lease</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>为状态队列保留的分配，关闭时一并释放。 </p>
+
+<p class="definition">在文件 <a class="el" href="virtio__input_8h_source.html">virtio_input.h</a> 第 <a class="el" href="virtio__input_8h_source.html#l00118">118</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该结构体的文档由以下文件生成:<ul>
+<li>reference/c-kernel/lib/virtio/input/include/oslab/<a class="el" href="virtio__input_8h_source.html">virtio_input.h</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="structoslab__vinput.html">oslab_vinput</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

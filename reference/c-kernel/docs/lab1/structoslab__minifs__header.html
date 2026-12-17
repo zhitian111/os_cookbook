@@ -1,0 +1,381 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab1: oslab_minifs_header结构体 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab1
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('structoslab__minifs__header.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">oslab_minifs_header结构体 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="abi_8h_source.html">abi.h</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+成员变量</h2></td></tr>
+<tr class="memitem:ab42baba4c8fc93bb0c16b0bc287fee6f" id="r_ab42baba4c8fc93bb0c16b0bc287fee6f"><td class="memItemLeft">uint8_t&#160;</td><td class="memItemRight"><a class="el" href="#ab42baba4c8fc93bb0c16b0bc287fee6f">magic</a> [8]</td></tr>
+<tr class="memitem:a9d9e8f4160253c206218a55158182962" id="r_a9d9e8f4160253c206218a55158182962"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a9d9e8f4160253c206218a55158182962">version</a></td></tr>
+<tr class="memitem:aaa0dbc3dec149dfe3d5777c31815d9ca" id="r_aaa0dbc3dec149dfe3d5777c31815d9ca"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#aaa0dbc3dec149dfe3d5777c31815d9ca">header_size</a></td></tr>
+<tr class="memitem:a5c271f81cca50664e464b86107c21bb3" id="r_a5c271f81cca50664e464b86107c21bb3"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#a5c271f81cca50664e464b86107c21bb3">entry_size</a></td></tr>
+<tr class="memitem:ad3b05e477ed0dc2c5fc878646f76acf6" id="r_ad3b05e477ed0dc2c5fc878646f76acf6"><td class="memItemLeft">uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#ad3b05e477ed0dc2c5fc878646f76acf6">name_bytes</a></td></tr>
+<tr class="memitem:a451663bb342adbf093bcefbf1aafba15" id="r_a451663bb342adbf093bcefbf1aafba15"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a451663bb342adbf093bcefbf1aafba15">entry_count</a></td></tr>
+<tr class="memitem:a69a12baf0762e8ace4f17e733fd4e7de" id="r_a69a12baf0762e8ace4f17e733fd4e7de"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a69a12baf0762e8ace4f17e733fd4e7de">slot_size</a></td></tr>
+<tr class="memitem:a1e9c2d5af16c05c7197eaa4364bd9fbd" id="r_a1e9c2d5af16c05c7197eaa4364bd9fbd"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a1e9c2d5af16c05c7197eaa4364bd9fbd">entry_table_offset</a></td></tr>
+<tr class="memitem:a77b687b927ce7f49e860857d3fbb5174" id="r_a77b687b927ce7f49e860857d3fbb5174"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a77b687b927ce7f49e860857d3fbb5174">data_offset</a></td></tr>
+<tr class="memitem:a82e7e46dd01e1748657726fb2164b378" id="r_a82e7e46dd01e1748657726fb2164b378"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a82e7e46dd01e1748657726fb2164b378">image_size</a></td></tr>
+<tr class="memitem:aa5ef714173e0d2c21bce1ebf881221bd" id="r_aa5ef714173e0d2c21bce1ebf881221bd"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#aa5ef714173e0d2c21bce1ebf881221bd">flags</a></td></tr>
+<tr class="memitem:aa446a1bbf0df2b7a1821ebd2a95c5132" id="r_aa446a1bbf0df2b7a1821ebd2a95c5132"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#aa446a1bbf0df2b7a1821ebd2a95c5132">reserved0</a></td></tr>
+<tr class="memitem:a3078fe95d145c395332f0e3aa1a0cb5b" id="r_a3078fe95d145c395332f0e3aa1a0cb5b"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a3078fe95d145c395332f0e3aa1a0cb5b">reserved1</a></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>镜像头。起址可能未对齐，按字节读取各字段。条目数、普通槽大小和数据区位置都从这里读取。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00258">258</a> 行定义.</p>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">结构体成员变量说明</h2>
+<a id="a77b687b927ce7f49e860857d3fbb5174" name="a77b687b927ce7f49e860857d3fbb5174"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a77b687b927ce7f49e860857d3fbb5174">&#9670;&#160;</a></span>data_offset</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t oslab_minifs_header::data_offset</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>项表末端向上按页对齐。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00267">267</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a451663bb342adbf093bcefbf1aafba15" name="a451663bb342adbf093bcefbf1aafba15"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a451663bb342adbf093bcefbf1aafba15">&#9670;&#160;</a></span>entry_count</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_minifs_header::entry_count</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>项数，包含空闲项。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00264">264</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5c271f81cca50664e464b86107c21bb3" name="a5c271f81cca50664e464b86107c21bb3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5c271f81cca50664e464b86107c21bb3">&#9670;&#160;</a></span>entry_size</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_minifs_header::entry_size</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>一个文件项的字节数。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00262">262</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1e9c2d5af16c05c7197eaa4364bd9fbd" name="a1e9c2d5af16c05c7197eaa4364bd9fbd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1e9c2d5af16c05c7197eaa4364bd9fbd">&#9670;&#160;</a></span>entry_table_offset</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t oslab_minifs_header::entry_table_offset</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>项表相对镜像首址的偏移。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00266">266</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa5ef714173e0d2c21bce1ebf881221bd" name="aa5ef714173e0d2c21bce1ebf881221bd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa5ef714173e0d2c21bce1ebf881221bd">&#9670;&#160;</a></span>flags</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_minifs_header::flags</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>本版为 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00269">269</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aaa0dbc3dec149dfe3d5777c31815d9ca" name="aaa0dbc3dec149dfe3d5777c31815d9ca"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aaa0dbc3dec149dfe3d5777c31815d9ca">&#9670;&#160;</a></span>header_size</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_minifs_header::header_size</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>镜像头的字节数。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00261">261</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a82e7e46dd01e1748657726fb2164b378" name="a82e7e46dd01e1748657726fb2164b378"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82e7e46dd01e1748657726fb2164b378">&#9670;&#160;</a></span>image_size</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t oslab_minifs_header::image_size</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>整份镜像的字节数，必须和实际长度一致。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00268">268</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab42baba4c8fc93bb0c16b0bc287fee6f" name="ab42baba4c8fc93bb0c16b0bc287fee6f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab42baba4c8fc93bb0c16b0bc287fee6f">&#9670;&#160;</a></span>magic</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint8_t oslab_minifs_header::magic[8]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>八字节标识。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00259">259</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad3b05e477ed0dc2c5fc878646f76acf6" name="ad3b05e477ed0dc2c5fc878646f76acf6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad3b05e477ed0dc2c5fc878646f76acf6">&#9670;&#160;</a></span>name_bytes</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_minifs_header::name_bytes</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>文件项为名称预留的字节数。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00263">263</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa446a1bbf0df2b7a1821ebd2a95c5132" name="aa446a1bbf0df2b7a1821ebd2a95c5132"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa446a1bbf0df2b7a1821ebd2a95c5132">&#9670;&#160;</a></span>reserved0</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_minifs_header::reserved0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>固定为 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00270">270</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a3078fe95d145c395332f0e3aa1a0cb5b" name="a3078fe95d145c395332f0e3aa1a0cb5b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3078fe95d145c395332f0e3aa1a0cb5b">&#9670;&#160;</a></span>reserved1</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t oslab_minifs_header::reserved1</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>固定为 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00271">271</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a69a12baf0762e8ace4f17e733fd4e7de" name="a69a12baf0762e8ace4f17e733fd4e7de"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a69a12baf0762e8ace4f17e733fd4e7de">&#9670;&#160;</a></span>slot_size</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t oslab_minifs_header::slot_size</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>创建普通文件时应选择的槽容量。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00265">265</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9d9e8f4160253c206218a55158182962" name="a9d9e8f4160253c206218a55158182962"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d9e8f4160253c206218a55158182962">&#9670;&#160;</a></span>version</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t oslab_minifs_header::version</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>格式版本。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00260">260</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该结构体的文档由以下文件生成:<ul>
+<li>reference/c-kernel/include/oslab/<a class="el" href="abi_8h_source.html">abi.h</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="structoslab__minifs__header.html">oslab_minifs_header</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

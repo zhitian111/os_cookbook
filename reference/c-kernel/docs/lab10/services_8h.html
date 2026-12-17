@@ -1,0 +1,520 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab10: reference/c-kernel/stages/lab10/src/services.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab10
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('services_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">services.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>文件和队列处理各自的系统调用。spawn 和任务退出还要一起维护前台归属和完成通知。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="kernel_8h_source.html">kernel.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="stages_2lab10_2src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="task_8h_source.html">task.h</a>&quot;</code><br />
+</div>
+<p><a href="services_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a49e562c5eb1500bfb103835bcf015f72" id="r_a49e562c5eb1500bfb103835bcf015f72"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a49e562c5eb1500bfb103835bcf015f72">write_output</a> (uint64_t fd, uint64_t address, size_t count)</td></tr>
+<tr class="memdesc:a49e562c5eb1500bfb103835bcf015f72"><td class="mdescLeft">&#160;</td><td class="mdescRight">把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。  <br /></td></tr>
+<tr class="memitem:a901bdfd6f8031ef6d380fe1febb1554e" id="r_a901bdfd6f8031ef6d380fe1febb1554e"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a901bdfd6f8031ef6d380fe1febb1554e">read_input</a> (uint64_t fd, uint64_t address, size_t count)</td></tr>
+<tr class="memdesc:a901bdfd6f8031ef6d380fe1febb1554e"><td class="mdescLeft">&#160;</td><td class="mdescRight">前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。  <br /></td></tr>
+<tr class="memitem:a925c4df6b0e5f6e02bf54fef5b7ec7ed" id="r_a925c4df6b0e5f6e02bf54fef5b7ec7ed"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a925c4df6b0e5f6e02bf54fef5b7ec7ed">spawn</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *frame)</td></tr>
+<tr class="memdesc:a925c4df6b0e5f6e02bf54fef5b7ec7ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">从 MiniFS 按名装载前台程序，安排其退出通知并返回新任务号。  <br /></td></tr>
+<tr class="memitem:ace238f30ff3f3d20074354a231ff5c75" id="r_ace238f30ff3f3d20074354a231ff5c75"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#ace238f30ff3f3d20074354a231ff5c75">minifs_syscall</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *frame)</td></tr>
+<tr class="memdesc:ace238f30ff3f3d20074354a231ff5c75"><td class="mdescLeft">&#160;</td><td class="mdescRight">解释文件系统调用参数，所有读写都以完整文件为单位。  <br /></td></tr>
+<tr class="memitem:a04e013ea3b9357ab7da5464c52937819" id="r_a04e013ea3b9357ab7da5464c52937819"><td class="memItemLeft">int64_t&#160;</td><td class="memItemRight"><a class="el" href="#a04e013ea3b9357ab7da5464c52937819">mq_syscall</a> (struct <a class="el" href="structtrap__frame.html">trap_frame</a> *frame)</td></tr>
+<tr class="memdesc:a04e013ea3b9357ab7da5464c52937819"><td class="mdescLeft">&#160;</td><td class="mdescRight">处理用户的创建、删除、发送或接收请求，身份只取当前任务号。  <br /></td></tr>
+<tr class="memitem:a94db995ea06d61100e4fa70f5a37aefb" id="r_a94db995ea06d61100e4fa70f5a37aefb"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a94db995ea06d61100e4fa70f5a37aefb">mq_validate_completion</a> (uint64_t owner, uint64_t <a class="el" href="structqueue.html">queue</a>)</td></tr>
+<tr class="memdesc:a94db995ea06d61100e4fa70f5a37aefb"><td class="mdescLeft">&#160;</td><td class="mdescRight">只检查能否为子任务预留队列。此时尚未占用，装载失败无需撤销。  <br /></td></tr>
+<tr class="memitem:a0f3ddef73c008b4c5b72cb3aaeab7e71" id="r_a0f3ddef73c008b4c5b72cb3aaeab7e71"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a0f3ddef73c008b4c5b72cb3aaeab7e71">mq_reserve_completion</a> (uint64_t owner, uint64_t <a class="el" href="structqueue.html">queue</a>, uint64_t child)</td></tr>
+<tr class="memdesc:a0f3ddef73c008b4c5b72cb3aaeab7e71"><td class="mdescLeft">&#160;</td><td class="mdescRight">让一个孩子的退出结果独占一个队列，直到成功收取或队列被删。  <br /></td></tr>
+<tr class="memitem:a692ce7a9ba52096718904b1058ea73c0" id="r_a692ce7a9ba52096718904b1058ea73c0"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a692ce7a9ba52096718904b1058ea73c0">mq_foreground_parent</a> (uint64_t child)</td></tr>
+<tr class="memdesc:a692ce7a9ba52096718904b1058ea73c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">在前台子任务退出时查找仍保留通知预约的父任务。  <br /></td></tr>
+<tr class="memitem:a4dcd41f6b400faa1d36996d8e46270f3" id="r_a4dcd41f6b400faa1d36996d8e46270f3"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4dcd41f6b400faa1d36996d8e46270f3">mq_complete_task</a> (uint64_t child, int32_t status, uint32_t reason)</td></tr>
+<tr class="memdesc:a4dcd41f6b400faa1d36996d8e46270f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">在任务槽回收前复制退出结果，使父任务在孩子消失后仍可读到通知。  <br /></td></tr>
+<tr class="memitem:a718e7c79d9429aaa0eba53a65a3030ae" id="r_a718e7c79d9429aaa0eba53a65a3030ae"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a718e7c79d9429aaa0eba53a65a3030ae">mq_task_exit</a> (uint64_t id)</td></tr>
+<tr class="memdesc:a718e7c79d9429aaa0eba53a65a3030ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">撤掉退出者在所有队列的等待，销毁它创建的队列并唤醒其他接收者。  <br /></td></tr>
+<tr class="memitem:a10f2caab02d6fc934b4c726a3ee0dc91" id="r_a10f2caab02d6fc934b4c726a3ee0dc91"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a10f2caab02d6fc934b4c726a3ee0dc91">services_mount_course</a> (void)</td></tr>
+<tr class="memdesc:a10f2caab02d6fc934b4c726a3ee0dc91"><td class="mdescLeft">&#160;</td><td class="mdescRight">挂载课程提供的可写镜像。只取实际装入的字节，格式错误时停止内核启动。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>文件和队列处理各自的系统调用。spawn 和任务退出还要一起维护前台归属和完成通知。 </p>
+
+<p class="definition">在文件 <a class="el" href="services_8h_source.html">services.h</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="ace238f30ff3f3d20074354a231ff5c75" name="ace238f30ff3f3d20074354a231ff5c75"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ace238f30ff3f3d20074354a231ff5c75">&#9670;&#160;</a></span>minifs_syscall()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t minifs_syscall </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>f</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>解释文件系统调用参数，所有读写都以完整文件为单位。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">f</td><td>当前任务的陷阱帧。a7 是调用号，a0、a1 通常给名称地址和字节数，a2、a3 随调用解释。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>读返回实际字节数，枚举返回下一槽号或 0，其余成功返回 0。失败返回负错误码。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="minifs_8c_source.html">minifs.c</a> 第 <a class="el" href="minifs_8c_source.html#l00348">348</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4dcd41f6b400faa1d36996d8e46270f3" name="a4dcd41f6b400faa1d36996d8e46270f3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4dcd41f6b400faa1d36996d8e46270f3">&#9670;&#160;</a></span>mq_complete_task()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void mq_complete_task </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>child</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int32_t</td>          <td class="paramname"><span class="paramname"><em>status</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>reason</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在任务槽回收前复制退出结果，使父任务在孩子消失后仍可读到通知。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">child</td><td>正在退出的子任务号，没有预约或通知已投递时不再入队。 </td></tr>
+    <tr><td class="paramname">status</td><td>正常退出取低 8 位，因用户异常终止时为 -1。 </td></tr>
+    <tr><td class="paramname">reason</td><td>完成原因，区分主动退出和用户异常。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00218">218</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a692ce7a9ba52096718904b1058ea73c0" name="a692ce7a9ba52096718904b1058ea73c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a692ce7a9ba52096718904b1058ea73c0">&#9670;&#160;</a></span>mq_foreground_parent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t mq_foreground_parent </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>child</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在前台子任务退出时查找仍保留通知预约的父任务。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">child</td><td>准备交还标准输入的子任务号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>返回关联的父任务号。父任务已退出、撤销通知或从未预约时返回 0。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00182">182</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0f3ddef73c008b4c5b72cb3aaeab7e71" name="a0f3ddef73c008b4c5b72cb3aaeab7e71"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0f3ddef73c008b4c5b72cb3aaeab7e71">&#9670;&#160;</a></span>mq_reserve_completion()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int mq_reserve_completion </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>child</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>让一个孩子的退出结果独占一个队列，直到成功收取或队列被删。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">owner</td><td>接收通知的父任务号。 </td></tr>
+    <tr><td class="paramname">id</td><td>父任务创建的空队列号。 </td></tr>
+    <tr><td class="paramname">child</td><td>已就绪的孩子，或 spawn 装好程序后即将分配给孩子的任务号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，孩子已有预约返回 -EBUSY，其他错误沿用队列检查结果。失败不改变队列。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00158">158</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a04e013ea3b9357ab7da5464c52937819" name="a04e013ea3b9357ab7da5464c52937819"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a04e013ea3b9357ab7da5464c52937819">&#9670;&#160;</a></span>mq_syscall()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t mq_syscall </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>f</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>处理用户的创建、删除、发送或接收请求，身份只取当前任务号。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">f</td><td>保存用户寄存器的陷阱帧。a7 是调用号，a0 是已有队列号，收发时 a1 是用户缓冲区地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>创建成功返回正队列号，其他操作成功返回 0，失败返回负错误码。接收可能阻塞。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00368">368</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a718e7c79d9429aaa0eba53a65a3030ae" name="a718e7c79d9429aaa0eba53a65a3030ae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a718e7c79d9429aaa0eba53a65a3030ae">&#9670;&#160;</a></span>mq_task_exit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void mq_task_exit </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>撤掉退出者在所有队列的等待，销毁它创建的队列并唤醒其他接收者。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">owner</td><td>正在退出的任务号。它可能创建了甲队列，同时在乙队列等待。 </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00111">111</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a94db995ea06d61100e4fa70f5a37aefb" name="a94db995ea06d61100e4fa70f5a37aefb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a94db995ea06d61100e4fa70f5a37aefb">&#9670;&#160;</a></span>mq_validate_completion()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int mq_validate_completion </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>只检查能否为子任务预留队列。此时尚未占用，装载失败无需撤销。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">owner</td><td>要收取退出结果的父任务号。 </td></tr>
+    <tr><td class="paramname">id</td><td>父任务自己的空队列号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>可用返回 0，队列无效沿用 live 的错误码，非创建者返回 -EPERM，非空或已有预约返回 -EBUSY。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00134">134</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a901bdfd6f8031ef6d380fe1febb1554e" name="a901bdfd6f8031ef6d380fe1febb1554e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a901bdfd6f8031ef6d380fe1febb1554e">&#9670;&#160;</a></span>read_input()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t read_input </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>fd</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>address</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">fd</td><td>标准输入的描述符，只接受 0。 </td></tr>
+    <tr><td class="paramname">address</td><td>用户缓冲区的首地址，非空请求需要整个区间可写。 </td></tr>
+    <tr><td class="paramname">count</td><td>缓冲区容量，单位为字节。0 仍检查身份，但不访问地址或串口。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 1 或 0。没有当前任务返回 -EPERM，描述符错误或失去前台返回 -EBADF，地址错误沿用验证结果。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00135">135</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a10f2caab02d6fc934b4c726a3ee0dc91" name="a10f2caab02d6fc934b4c726a3ee0dc91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a10f2caab02d6fc934b4c726a3ee0dc91">&#9670;&#160;</a></span>services_mount_course()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void services_mount_course </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>挂载课程提供的可写镜像。只取实际装入的字节，格式错误时停止内核启动。 </p>
+
+<p class="definition">在文件 <a class="el" href="minifs_8c_source.html">minifs.c</a> 第 <a class="el" href="minifs_8c_source.html#l00431">431</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a925c4df6b0e5f6e02bf54fef5b7ec7ed" name="a925c4df6b0e5f6e02bf54fef5b7ec7ed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a925c4df6b0e5f6e02bf54fef5b7ec7ed">&#9670;&#160;</a></span>spawn()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t spawn </td>
+          <td>(</td>
+          <td class="paramtype">struct <a class="el" href="structtrap__frame.html">trap_frame</a> *</td>          <td class="paramname"><span class="paramname"><em>f</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从 MiniFS 按名装载前台程序，安排其退出通知并返回新任务号。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">f</td><td>父任务的陷阱帧。a0、a1 为程序名地址和字节数，a2 指向额外参数描述符数组， a3 是含程序名的参数总数，a4 是父任务的完成队列号。例如 cat notes 只有 notes 一项描述符，a3 为 2。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回正的子任务号。参数、队列、前台资格、文件或装载检查失败时返回负错误码，孩子不会运行。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00198">198</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a49e562c5eb1500bfb103835bcf015f72" name="a49e562c5eb1500bfb103835bcf015f72"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a49e562c5eb1500bfb103835bcf015f72">&#9670;&#160;</a></span>write_output()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int64_t write_output </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>fd</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>address</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">fd</td><td>标准输出为 1，标准错误为 2，两者都使用同一串口。 </td></tr>
+    <tr><td class="paramname">address</td><td>当前任务的源缓冲区首地址。 </td></tr>
+    <tr><td class="paramname">count</td><td>请求写出的字节数，0 表示不访问源地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 count。描述符不合要求返回 -EBADF，地址回绕或不可读返回相应负错误码。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="services_8c_source.html">services.c</a> 第 <a class="el" href="services_8c_source.html#l00105">105</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_2df0f135829c5ae6e3d3bd7e85ed3cc6.html">lab10</a></li><li class="navelem"><a href="dir_2adac184ca0d67347eb31c6091aab62d.html">src</a></li><li class="navelem"><a href="services_8h.html">services.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

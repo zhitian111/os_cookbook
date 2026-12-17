@@ -1,0 +1,248 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/heap/layout.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('layout_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">layout.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>物理区间 [0x82012000, 0x83012000) 经启动页表映射到 [0xffffffc002012000, 0xffffffc003012000)，大小均为 16 MiB。 分配器返回虚拟地址。初始化时还会用链接符号核对可用区间。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stdint.h&gt;</code><br />
+</div>
+<p><a href="layout_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:ac7c4ef7cafaf35594ab96066d040ec4d" id="r_ac7c4ef7cafaf35594ab96066d040ec4d"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac7c4ef7cafaf35594ab96066d040ec4d">OSLAB_HEAP_LAYOUT_VIRT_START</a>&#160;&#160;&#160;UINT64_C(18446743798865272832)</td></tr>
+<tr class="memdesc:ac7c4ef7cafaf35594ab96066d040ec4d"><td class="mdescLeft">&#160;</td><td class="mdescRight">堆的内核虚拟起点。分配器通过此地址访问第一块内存。  <br /></td></tr>
+<tr class="memitem:a0ed26e1aab7272d2e7ac9e323c1b9afa" id="r_a0ed26e1aab7272d2e7ac9e323c1b9afa"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0ed26e1aab7272d2e7ac9e323c1b9afa">OSLAB_HEAP_LAYOUT_VIRT_RESERVED_END</a>&#160;&#160;&#160;UINT64_C(18446743798882050048)</td></tr>
+<tr class="memdesc:a0ed26e1aab7272d2e7ac9e323c1b9afa"><td class="mdescLeft">&#160;</td><td class="mdescRight">堆的虚拟预留上界，不含此地址。两端相减得到预留字节数。  <br /></td></tr>
+<tr class="memitem:aa2826e2a1385f607fa371662433fad44" id="r_aa2826e2a1385f607fa371662433fad44"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa2826e2a1385f607fa371662433fad44">OSLAB_HEAP_LAYOUT_PHYS_START</a>&#160;&#160;&#160;UINT64_C(2181111808)</td></tr>
+<tr class="memdesc:aa2826e2a1385f607fa371662433fad44"><td class="mdescLeft">&#160;</td><td class="mdescRight">启动页表将堆的第一个虚拟页映射到这一物理页首。  <br /></td></tr>
+<tr class="memitem:a45e8467901963c78538f692fa84de889" id="r_a45e8467901963c78538f692fa84de889"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a45e8467901963c78538f692fa84de889">OSLAB_HEAP_LAYOUT_PHYS_RESERVED_END</a>&#160;&#160;&#160;UINT64_C(2197889024)</td></tr>
+<tr class="memdesc:a45e8467901963c78538f692fa84de889"><td class="mdescLeft">&#160;</td><td class="mdescRight">堆的物理预留上界，不含此地址。整个预留区都不能另作普通页分配。  <br /></td></tr>
+<tr class="memitem:a0247c7d00bf94e2081be831dd38591d6" id="r_a0247c7d00bf94e2081be831dd38591d6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0247c7d00bf94e2081be831dd38591d6">OSLAB_HEAP_LAYOUT_PAGE_SIZE</a>&#160;&#160;&#160;UINT64_C(4096)</td></tr>
+<tr class="memdesc:a0247c7d00bf94e2081be831dd38591d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">堆边界按 4 KiB 页对齐，以字节为单位。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>物理区间 [0x82012000, 0x83012000) 经启动页表映射到 [0xffffffc002012000, 0xffffffc003012000)，大小均为 16 MiB。 分配器返回虚拟地址。初始化时还会用链接符号核对可用区间。 </p>
+
+<p class="definition">在文件 <a class="el" href="layout_8h_source.html">layout.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a0247c7d00bf94e2081be831dd38591d6" name="a0247c7d00bf94e2081be831dd38591d6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0247c7d00bf94e2081be831dd38591d6">&#9670;&#160;</a></span>OSLAB_HEAP_LAYOUT_PAGE_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_HEAP_LAYOUT_PAGE_SIZE&#160;&#160;&#160;UINT64_C(4096)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>堆边界按 4 KiB 页对齐，以字节为单位。 </p>
+
+<p class="definition">在文件 <a class="el" href="layout_8h_source.html">layout.h</a> 第 <a class="el" href="layout_8h_source.html#l00019">19</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a45e8467901963c78538f692fa84de889" name="a45e8467901963c78538f692fa84de889"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a45e8467901963c78538f692fa84de889">&#9670;&#160;</a></span>OSLAB_HEAP_LAYOUT_PHYS_RESERVED_END</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_HEAP_LAYOUT_PHYS_RESERVED_END&#160;&#160;&#160;UINT64_C(2197889024)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>堆的物理预留上界，不含此地址。整个预留区都不能另作普通页分配。 </p>
+
+<p class="definition">在文件 <a class="el" href="layout_8h_source.html">layout.h</a> 第 <a class="el" href="layout_8h_source.html#l00017">17</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa2826e2a1385f607fa371662433fad44" name="aa2826e2a1385f607fa371662433fad44"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa2826e2a1385f607fa371662433fad44">&#9670;&#160;</a></span>OSLAB_HEAP_LAYOUT_PHYS_START</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_HEAP_LAYOUT_PHYS_START&#160;&#160;&#160;UINT64_C(2181111808)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>启动页表将堆的第一个虚拟页映射到这一物理页首。 </p>
+
+<p class="definition">在文件 <a class="el" href="layout_8h_source.html">layout.h</a> 第 <a class="el" href="layout_8h_source.html#l00015">15</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0ed26e1aab7272d2e7ac9e323c1b9afa" name="a0ed26e1aab7272d2e7ac9e323c1b9afa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0ed26e1aab7272d2e7ac9e323c1b9afa">&#9670;&#160;</a></span>OSLAB_HEAP_LAYOUT_VIRT_RESERVED_END</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_HEAP_LAYOUT_VIRT_RESERVED_END&#160;&#160;&#160;UINT64_C(18446743798882050048)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>堆的虚拟预留上界，不含此地址。两端相减得到预留字节数。 </p>
+
+<p class="definition">在文件 <a class="el" href="layout_8h_source.html">layout.h</a> 第 <a class="el" href="layout_8h_source.html#l00013">13</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac7c4ef7cafaf35594ab96066d040ec4d" name="ac7c4ef7cafaf35594ab96066d040ec4d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac7c4ef7cafaf35594ab96066d040ec4d">&#9670;&#160;</a></span>OSLAB_HEAP_LAYOUT_VIRT_START</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_HEAP_LAYOUT_VIRT_START&#160;&#160;&#160;UINT64_C(18446743798865272832)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>堆的内核虚拟起点。分配器通过此地址访问第一块内存。 </p>
+
+<p class="definition">在文件 <a class="el" href="layout_8h_source.html">layout.h</a> 第 <a class="el" href="layout_8h_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_4b82c31c56be002e356af32c88c08a8a.html">heap</a></li><li class="navelem"><a href="layout_8h.html">layout.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

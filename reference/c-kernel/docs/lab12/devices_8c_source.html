@@ -1,0 +1,215 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab12: reference/c-kernel/stages/lab12/src/devices.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab12
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('devices_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">devices.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="devices_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 先映射八个 Virtio 窗口，按寄存器报告的设备编号逐个查找。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;<a class="code" href="devices_8h.html">devices.h</a>&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;<a class="code" href="stages_2lab12_2src_2memory_8h.html">memory.h</a>&quot;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"></span> </div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment">/** @brief 设备区的内核虚拟起点。用这个地址读寄存器，页表负责把读写送到物理窗口。 */</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno"><a class="line" href="devices_8c.html#a4ead245d60a267ae1a09f87866a99f30">    8</a></span><span class="preprocessor">#define DEVICE_VA UINT64_C(0xffffffc080000000)</span><span class="comment"></span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment">/** @brief QEMU 在总线上给出 8 个相邻的 4 KiB 窗口。空窗口也占一页，扫描时靠设备号区分。 */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno"><a class="line" href="devices_8c.html#a268c0726d6884c56c5c4d0b96ac162cd">   10</a></span><span class="preprocessor">#define DEVICE_COUNT 8u</span><span class="comment"></span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment">/** @brief 取 DEVICE_VA 的第 38 至 30 位，得到 Sv39 根下标 258。其余两级的起始下标都是 0。 */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno"><a class="line" href="devices_8c.html#a1d2dcb762cb8f337ca7341422b6ba011">   12</a></span><span class="preprocessor">#define ROOT_SLOT ((DEVICE_VA &gt;&gt; 30) &amp; 0x1ffu)</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"></span> </div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment">/** @brief 链接脚本标出的启动根页表首项。这里修改的根项会随内核映射一起复制到新的用户页表。 */</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="keyword">extern</span> uint64_t <a class="code hl_variable" href="devices_8c.html#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a>[];<span class="comment"></span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment">/** @brief 中间级页表。第 0 项指向 device_l0，其他项保持无效，避免顺便映射无关地址。 */</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno"><a class="line" href="devices_8c.html#a5377aea6910957101af3a49cda544004">   17</a></span><span class="keyword">static</span> uint64_t <a class="code hl_variable" href="devices_8c.html#a5377aea6910957101af3a49cda544004">device_l1</a>[512] __attribute__((aligned(4096)));<span class="comment"></span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment">/** @brief 叶表前八项各映射一个窗口。两张表都静态分配并按页对齐，不占用普通页池。 */</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno"><a class="line" href="devices_8c.html#ac8f3b297b67f121b9f67c4ff177a1d37">   19</a></span><span class="keyword">static</span> uint64_t <a class="code hl_variable" href="devices_8c.html#ac8f3b297b67f121b9f67c4ff177a1d37">device_l0</a>[512] __attribute__((aligned(4096)));<span class="comment"></span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="comment">/** @brief 根项写入且旧地址翻译失效后才置真。扫描前检查此标记，避免访问尚未映射的设备。 */</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno"><a class="line" href="devices_8c.html#a65cf7d7f8e531611b245355ab91fd749">   21</a></span><span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_variable" href="devices_8c.html#a65cf7d7f8e531611b245355ab91fd749">ready</a>;</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="comment"></span> </div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="comment">/** @brief 将页表的内核地址编码为 Sv39 非叶项。</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="comment"> * @param table 按 4096 字节对齐、位于内核高地址映射内的下一级表。</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment"> * @return 物理页号从第 10 位开始，只置有效位 V。读写执行位均为零，硬件会继续向下查表。</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00027" data-start="{" data-end="}">
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno"><a class="line" href="devices_8c.html#aeebaa3d8af326015ab47df931925bb78">   27</a></span><span class="keyword">static</span> uint64_t <a class="code hl_function" href="devices_8c.html#aeebaa3d8af326015ab47df931925bb78">table_pointer</a>(<span class="keyword">const</span> <span class="keywordtype">void</span> *table) {</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    <span class="comment">/* 减去高地址偏移才得到物理地址。右移 12 位去掉页内偏移，再把页号放进表项。 */</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <span class="keywordflow">return</span> ((((uint64_t)table - <a class="code hl_define" href="kernel_8h.html#a55d0c3475cc452ccbd6e0c8dd1c68bd7">KERNEL_OFFSET</a>) &gt;&gt; 12) &lt;&lt; 10) | 1;</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>}</div>
+</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"></span> </div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment">/** @brief 在启动根中接入八个设备窗口。单核启动时调用，随后创建的地址空间共享这两张表。</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment"> * @return 成功或已经建好返回 0。根项被其他映射占用返回 -5，保留原项。</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00035" data-start="{" data-end="}">
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno"><a class="line" href="devices_8c.html#a9f565e36ad8b7dd9da5a5fc6d03d8129">   35</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="devices_8c.html#a9f565e36ad8b7dd9da5a5fc6d03d8129">devices_init</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="devices_8c.html#a65cf7d7f8e531611b245355ab91fd749">ready</a>)</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <span class="comment">/* 即使只用八个窗口，写根项也会替换整个 1 GiB 子树，先确认没有原来的使用者。 */</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="devices_8c.html#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a>[<a class="code hl_define" href="devices_8c.html#a1d2dcb762cb8f337ca7341422b6ba011">ROOT_SLOT</a>] != 0)</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>        <span class="keywordflow">return</span> -5;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; <a class="code hl_define" href="devices_8c.html#a268c0726d6884c56c5c4d0b96ac162cd">DEVICE_COUNT</a>; i++) {</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>        uint64_t pa = UINT64_C(0x10001000) + i * 4096;</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>        <span class="comment">/* 只置 V、R、W、A、D，不允许用户访问和取指。 */</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>        <a class="code hl_variable" href="devices_8c.html#ac8f3b297b67f121b9f67c4ff177a1d37">device_l0</a>[i] = ((pa &gt;&gt; 12) &lt;&lt; 10) | UINT64_C(0xc7);</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>    }</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    <span class="comment">/* 从下往上连接，最后才让处理器能从根走到填好的叶项。 */</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <a class="code hl_variable" href="devices_8c.html#a5377aea6910957101af3a49cda544004">device_l1</a>[0] = <a class="code hl_function" href="devices_8c.html#aeebaa3d8af326015ab47df931925bb78">table_pointer</a>(<a class="code hl_variable" href="devices_8c.html#ac8f3b297b67f121b9f67c4ff177a1d37">device_l0</a>);</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <a class="code hl_variable" href="devices_8c.html#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a>[<a class="code hl_define" href="devices_8c.html#a1d2dcb762cb8f337ca7341422b6ba011">ROOT_SLOT</a>] = <a class="code hl_function" href="devices_8c.html#aeebaa3d8af326015ab47df931925bb78">table_pointer</a>(<a class="code hl_variable" href="devices_8c.html#a5377aea6910957101af3a49cda544004">device_l1</a>);</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    tlb_all();</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <a class="code hl_variable" href="devices_8c.html#a65cf7d7f8e531611b245355ab91fd749">ready</a> = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>}</div>
+</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"></span> </div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment">/** @brief 按窗口地址从低到高找下一个现代 Virtio 设备。</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"> * @param id 设备号。16 是显卡，18 还需检查键位才能区分键盘与指针设备。</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment"> * @param[in,out] cursor 下次扫描的下标。首次指向 0，命中后指向下一个窗口，8 表示扫描完毕。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> * @return 匹配的寄存器组首地址。尚未建立映射、游标为空或没有匹配项时返回 NULL。</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00059" data-start="{" data-end="}">
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno"><a class="line" href="devices_8c.html#a90ef76466a91d698e3094eb5917a65a7">   59</a></span><span class="keyword">volatile</span> uint32_t *<a class="code hl_function" href="devices_8c.html#a90ef76466a91d698e3094eb5917a65a7">device_find</a>(uint32_t <span class="keywordtype">id</span>, <span class="keywordtype">size_t</span> *cursor) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordflow">if</span> (!<a class="code hl_variable" href="devices_8c.html#a65cf7d7f8e531611b245355ab91fd749">ready</a> || cursor == NULL)</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        <span class="keywordflow">return</span> NULL;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keywordflow">while</span> (*cursor &lt; <a class="code hl_define" href="devices_8c.html#a268c0726d6884c56c5c4d0b96ac162cd">DEVICE_COUNT</a>) {</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        <span class="comment">/* 后缀自增先用当前下标算地址，再推进游标。即使命中就返回，也不会重复选到同一设备。 */</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="keyword">volatile</span> uint32_t *r = (<span class="keyword">volatile</span> uint32_t *)(<a class="code hl_define" href="devices_8c.html#a4ead245d60a267ae1a09f87866a99f30">DEVICE_VA</a> + (*cursor)++ * 4096);</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="comment">/* 前三个 32 位寄存器依次是 MagicValue、Version 和 DeviceID。 */</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>        <span class="keywordflow">if</span> (r[0] == UINT32_C(0x74726976) &amp;&amp; r[1] == 2 &amp;&amp; r[2] == <span class="keywordtype">id</span>)</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>            <span class="keywordflow">return</span> r;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    }</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">return</span> NULL;</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>}</div>
+</div>
+<div class="ttc" id="adevices_8c_html_a1d2dcb762cb8f337ca7341422b6ba011"><div class="ttname"><a href="devices_8c.html#a1d2dcb762cb8f337ca7341422b6ba011">ROOT_SLOT</a></div><div class="ttdeci">#define ROOT_SLOT</div><div class="ttdoc">取 DEVICE_VA 的第 38 至 30 位，得到 Sv39 根下标 258。其余两级的起始下标都是 0。</div><div class="ttdef"><b>定义</b> <a href="#l00012">devices.c:12</a></div></div>
+<div class="ttc" id="adevices_8c_html_a268c0726d6884c56c5c4d0b96ac162cd"><div class="ttname"><a href="devices_8c.html#a268c0726d6884c56c5c4d0b96ac162cd">DEVICE_COUNT</a></div><div class="ttdeci">#define DEVICE_COUNT</div><div class="ttdoc">QEMU 在总线上给出 8 个相邻的 4 KiB 窗口。空窗口也占一页，扫描时靠设备号区分。</div><div class="ttdef"><b>定义</b> <a href="#l00010">devices.c:10</a></div></div>
+<div class="ttc" id="adevices_8c_html_a4ead245d60a267ae1a09f87866a99f30"><div class="ttname"><a href="devices_8c.html#a4ead245d60a267ae1a09f87866a99f30">DEVICE_VA</a></div><div class="ttdeci">#define DEVICE_VA</div><div class="ttdoc">设备区的内核虚拟起点。用这个地址读寄存器，页表负责把读写送到物理窗口。</div><div class="ttdef"><b>定义</b> <a href="#l00008">devices.c:8</a></div></div>
+<div class="ttc" id="adevices_8c_html_a5377aea6910957101af3a49cda544004"><div class="ttname"><a href="devices_8c.html#a5377aea6910957101af3a49cda544004">device_l1</a></div><div class="ttdeci">static uint64_t device_l1[512]</div><div class="ttdoc">中间级页表。第 0 项指向 device_l0，其他项保持无效，避免顺便映射无关地址。</div><div class="ttdef"><b>定义</b> <a href="#l00017">devices.c:17</a></div></div>
+<div class="ttc" id="adevices_8c_html_a65cf7d7f8e531611b245355ab91fd749"><div class="ttname"><a href="devices_8c.html#a65cf7d7f8e531611b245355ab91fd749">ready</a></div><div class="ttdeci">static bool ready</div><div class="ttdoc">根项写入且旧地址翻译失效后才置真。扫描前检查此标记，避免访问尚未映射的设备。</div><div class="ttdef"><b>定义</b> <a href="#l00021">devices.c:21</a></div></div>
+<div class="ttc" id="adevices_8c_html_a90ef76466a91d698e3094eb5917a65a7"><div class="ttname"><a href="devices_8c.html#a90ef76466a91d698e3094eb5917a65a7">device_find</a></div><div class="ttdeci">volatile uint32_t * device_find(uint32_t id, size_t *cursor)</div><div class="ttdoc">按窗口地址从低到高找下一个现代 Virtio 设备。</div><div class="ttdef"><b>定义</b> <a href="#l00059">devices.c:59</a></div></div>
+<div class="ttc" id="adevices_8c_html_a9f565e36ad8b7dd9da5a5fc6d03d8129"><div class="ttname"><a href="devices_8c.html#a9f565e36ad8b7dd9da5a5fc6d03d8129">devices_init</a></div><div class="ttdeci">int devices_init(void)</div><div class="ttdoc">在启动根中接入八个设备窗口。单核启动时调用，随后创建的地址空间共享这两张表。</div><div class="ttdef"><b>定义</b> <a href="#l00035">devices.c:35</a></div></div>
+<div class="ttc" id="adevices_8c_html_ac8f3b297b67f121b9f67c4ff177a1d37"><div class="ttname"><a href="devices_8c.html#ac8f3b297b67f121b9f67c4ff177a1d37">device_l0</a></div><div class="ttdeci">static uint64_t device_l0[512]</div><div class="ttdoc">叶表前八项各映射一个窗口。两张表都静态分配并按页对齐，不占用普通页池。</div><div class="ttdef"><b>定义</b> <a href="#l00019">devices.c:19</a></div></div>
+<div class="ttc" id="adevices_8c_html_aeebaa3d8af326015ab47df931925bb78"><div class="ttname"><a href="devices_8c.html#aeebaa3d8af326015ab47df931925bb78">table_pointer</a></div><div class="ttdeci">static uint64_t table_pointer(const void *table)</div><div class="ttdoc">将页表的内核地址编码为 Sv39 非叶项。</div><div class="ttdef"><b>定义</b> <a href="#l00027">devices.c:27</a></div></div>
+<div class="ttc" id="adevices_8c_html_af9b36924667929870da6b007558964a1"><div class="ttname"><a href="devices_8c.html#af9b36924667929870da6b007558964a1">__boot_page_tables_start</a></div><div class="ttdeci">uint64_t __boot_page_tables_start[]</div><div class="ttdoc">链接脚本标出的启动根页表首项。这里修改的根项会随内核映射一起复制到新的用户页表。</div></div>
+<div class="ttc" id="adevices_8h_html"><div class="ttname"><a href="devices_8h.html">devices.h</a></div><div class="ttdoc">按地址逐个检查 Virtio 窗口。</div></div>
+<div class="ttc" id="akernel_8h_html_a55d0c3475cc452ccbd6e0c8dd1c68bd7"><div class="ttname"><a href="kernel_8h.html#a55d0c3475cc452ccbd6e0c8dd1c68bd7">KERNEL_OFFSET</a></div><div class="ttdeci">#define KERNEL_OFFSET</div><div class="ttdoc">物理地址加这个字节偏移得到内核高半区别名。访问前仍须确认该页已映射。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00022">kernel.h:22</a></div></div>
+<div class="ttc" id="astages_2lab12_2src_2memory_8h_html"><div class="ttname"><a href="stages_2lab12_2src_2memory_8h.html">memory.h</a></div><div class="ttdoc">用高半区的管理地址读写物理页，用各空间的页表解释用户地址。</div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_7dacbd5c963b5d8d99d1fe0e06486bcc.html">lab12</a></li><li class="navelem"><a href="dir_723ec27735416b72978bedbc6a0bbd60.html">src</a></li><li class="navelem"><a href="devices_8c.html">devices.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

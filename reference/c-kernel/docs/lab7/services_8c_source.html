@@ -1,0 +1,306 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab7: reference/c-kernel/stages/lab7/src/services.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab7
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('services_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">services.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="services_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief write 用一小块内核数组中转。read 可能要等时钟中断看到新字节，再回到原来的栈。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;<a class="code" href="services_8h.html">services.h</a>&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment"></span> </div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment">/** @brief 当前获准读取串口的任务号。开机时为 0，表示暂时没有前台读者。 */</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno"><a class="line" href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">    7</a></span><span class="keyword">static</span> uint64_t <a class="code hl_variable" href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a>;<span class="comment"></span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment">/** @brief 标准输入归属的代次，每次真正易主才递增一次。阻塞的读者据此判断旧请求是否失效。 */</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno"><a class="line" href="services_8c.html#a43e4f310fe2ab73a43a4daa22888d249">    9</a></span><span class="keyword">static</span> uint64_t <a class="code hl_variable" href="services_8c.html#a43e4f310fe2ab73a43a4daa22888d249">stdin_generation</a>;</div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno"><a class="line" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">   10</a></span><span class="keyword">static</span> int32_t <a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> = -1; <span class="comment">/**&lt; 时钟轮询和 read 共用的一个暂存字节。-1 表示空，0 到 255 都是有效输入。 */</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment"></span> </div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"> * @brief 改变输入归属并唤醒旧读者，让它有机会结束原来的 read。未换人时保持原状。</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment"> * @param id 已核实的新前台任务号，传 0 清空归属。</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00016" data-start="{" data-end="}">
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno"><a class="line" href="services_8c.html#aff7f020a84fb1eca96463e4574d75537">   16</a></span><span class="keyword">static</span> <span class="keywordtype">void</span> <a class="code hl_function" href="services_8c.html#aff7f020a84fb1eca96463e4574d75537">change_stdin_owner</a>(uint64_t <span class="keywordtype">id</span>) {</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>    uint64_t previous = <a class="code hl_variable" href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a>;</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    <span class="keywordflow">if</span> (previous == <span class="keywordtype">id</span>)</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    <a class="code hl_variable" href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a> = id;</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    <span class="comment">/* 归属从 A 转给 B 再转回 A，任务号看起来相同，代次却已不同，A 的旧请求仍会失败。 */</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    <a class="code hl_variable" href="services_8c.html#a43e4f310fe2ab73a43a4daa22888d249">stdin_generation</a>++;</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <span class="keywordflow">if</span> (previous)</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>        <a class="code hl_function" href="task_8c.html#aabac667518b32d9668f4e871e6512035">task_wake_input</a>(previous);</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>}</div>
+</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment"></span> </div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment"> * @brief 由内核指定标准输入的读者。成功换人会唤醒等输入的旧读者。</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment"> * @param id 存活任务号，传 0 撤销指定。</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment"> * @return 成功返回 0，任务不存在或已经退出返回 -ENOENT，原归属不变。</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00032" data-start="{" data-end="}">
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno"><a class="line" href="services_8c.html#a32712485146398efebf4e16e168503cf">   32</a></span>int32_t <a class="code hl_function" href="services_8c.html#a32712485146398efebf4e16e168503cf">oslab_task_set_stdin_owner</a>(uint64_t <span class="keywordtype">id</span>) {</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="comment">/* 只在检查通过后改变归属。0 用来清空记录，不需要查任务表。 */</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keywordflow">if</span> (<span class="keywordtype">id</span> &amp;&amp; !<a class="code hl_function" href="task_8c.html#ae8a706288ff3f1c98f3b306936522719">task_live</a>(<span class="keywordtype">id</span>))</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a48c50d360d1fca1407c1f8188ca1eb7f">OSLAB_ENOENT</a>;</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <a class="code hl_function" href="services_8c.html#aff7f020a84fb1eca96463e4574d75537">change_stdin_owner</a>(<span class="keywordtype">id</span>);</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>}</div>
+</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment"></span> </div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment"> * @brief 前台任务退出时清空标准输入的归属，其他任务的退出不影响当前读者。</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment"> * @param id 已标记退出的任务号。</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"> * @param status 任务表保留的退出状态，这里无需读取。</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"> * @param reason 终止原因，主动退出和异常终止都要放弃前台。</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00046" data-start="{" data-end="}">
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno"><a class="line" href="kernel_8h.html#a5a4de65ce1185be6b2f9218e59053036">   46</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="kernel_8h.html#a5a4de65ce1185be6b2f9218e59053036">services_task_exit</a>(uint64_t <span class="keywordtype">id</span>, int32_t status, uint32_t reason) {</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="comment">/* 这里只关心退出者的身份。状态和原因留给等待任务结束的调用者读取。 */</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    (void)status;</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    (void)reason;</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a> == <span class="keywordtype">id</span>)</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>        <a class="code hl_function" href="services_8c.html#aff7f020a84fb1eca96463e4574d75537">change_stdin_owner</a>(0);</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>}</div>
+</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment"></span> </div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment"> * @brief 在时钟中断中替等待读取的任务暂存一个字节。真正写入用户页要等读者恢复执行。</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment"> * @return 有等待者且已有字节、已请求唤醒时返回 true，没有等待者或没有字节时返回 false。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00058" data-start="{" data-end="}">
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno"><a class="line" href="kernel_8h.html#ad6a53f1a464c17e36d0d347e9289da71">   58</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="kernel_8h.html#ad6a53f1a464c17e36d0d347e9289da71">services_poll_stdin</a>(<span class="keywordtype">void</span>) {</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="comment">/* 无人等待读取时不碰串口。上次暂存的字节还没取走时，也不能用下个字节覆盖它。 */</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordflow">if</span> (!<a class="code hl_function" href="task_8c.html#ae412a3714588e298d4f29b4f1c8ddb00">task_has_input_waiters</a>())</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> &lt; 0)</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        <a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> = <a class="code hl_function" href="main_8c.html#a4ab4011b1b0c4481004b4a030367bea8">oslab_uart_try_get</a>();</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> &lt; 0)</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    <a class="code hl_function" href="task_8c.html#aabac667518b32d9668f4e871e6512035">task_wake_input</a>(<a class="code hl_variable" href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a>);</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>}</div>
+</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span><span class="comment"></span> </div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span><span class="comment"> * @brief 把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment"> * @param fd 标准输出为 1，标准错误为 2，两者都使用同一串口。</span></div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment"> * @param address 当前任务的源缓冲区首地址。</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment"> * @param count 请求写出的字节数，0 表示不访问源地址。</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment"> * @return 成功返回 count。描述符不合要求返回 -EBADF，地址回绕或不可读返回相应负错误码。</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00077" data-start="{" data-end="}">
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno"><a class="line" href="services_8c.html#a49e562c5eb1500bfb103835bcf015f72">   77</a></span>int64_t <a class="code hl_function" href="services_8c.html#a49e562c5eb1500bfb103835bcf015f72">write_output</a>(uint64_t fd, uint64_t address, <span class="keywordtype">size_t</span> count) {</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>    <span class="keywordflow">if</span> (fd != 1 &amp;&amp; fd != 2)</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a647f21ee844600801fae7afade3b6f89">OSLAB_EBADF</a>;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>    <a class="code hl_typedef" href="stages_2lab7_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *<a class="code hl_struct" href="structspace.html">space</a> = <a class="code hl_function" href="task_8c.html#a5dd17ef324470164d0d6625706c35575">task_current_space</a>();</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="keywordtype">int</span> rc = <a class="code hl_function" href="stages_2lab7_2src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a>(<a class="code hl_struct" href="structspace.html">space</a>, address, count, <span class="keyword">false</span>);</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    <span class="keywordflow">if</span> (rc)</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        <span class="keywordflow">return</span> rc;</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    <span class="comment">/* 用定长内核数组分批中转，用户提供的长度再大也只占用 128 字节的中转空间。 */</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    uint8_t bytes[128];</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> done = 0; done &lt; count;) {</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        <span class="comment">/* 最后一批可能不足 128 字节，只复制和发送尚未处理的部分。 */</span></div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>        <span class="keywordtype">size_t</span> n = count - done;</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>        <span class="keywordflow">if</span> (n &gt; <span class="keyword">sizeof</span>(bytes))</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>            n = <span class="keyword">sizeof</span>(bytes);</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>        <span class="comment">/* 验证和复制之间没有切换任务，已经验证过的映射若消失，说明内核状态出错。 */</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>        <span class="keywordflow">if</span> (<a class="code hl_function" href="stages_2lab7_2src_2memory_8h.html#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a>(<a class="code hl_struct" href="structspace.html">space</a>, bytes, address + done, n))</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>            <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;刚检查过的输出地址应当可读&quot;</span>);</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>        <a class="code hl_function" href="kernel_8h.html#a50fefe63c76b238eed7dd08eb8374fb6">uart_write</a>(bytes, n);</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>        done += n;</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    }</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordflow">return</span> (int64_t)count;</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>}</div>
+</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="comment"></span> </div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span><span class="comment"> * @brief 前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span><span class="comment"> * @param fd 标准输入的描述符，只接受 0。</span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="comment"> * @param address 用户缓冲区的首地址，非空请求需要整个区间可写。</span></div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment"> * @param count 缓冲区容量，单位为字节。0 仍检查身份，但不访问地址或串口。</span></div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment"> * @return 成功返回 1 或 0。没有当前任务返回 -EPERM，描述符错误或失去前台返回 -EBADF，地址错误沿用验证结果。</span></div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00107" data-start="{" data-end="}">
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno"><a class="line" href="services_8c.html#a901bdfd6f8031ef6d380fe1febb1554e">  107</a></span>int64_t <a class="code hl_function" href="services_8c.html#a901bdfd6f8031ef6d380fe1febb1554e">read_input</a>(uint64_t fd, uint64_t address, <span class="keywordtype">size_t</span> count) {</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <span class="keywordflow">if</span> (fd != 0)</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a647f21ee844600801fae7afade3b6f89">OSLAB_EBADF</a>;</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>    uint64_t <span class="keywordtype">id</span> = <a class="code hl_function" href="task_8c.html#a50ca53aa7debd21664aa6a2e42d74edb">task_current_id</a>();</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    <span class="keywordflow">if</span> (!<span class="keywordtype">id</span>)</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a0e835d3849fe43648db2ea1f113841b3">OSLAB_EPERM</a>;</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    <span class="keywordflow">if</span> (<a class="code hl_variable" href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a> != <span class="keywordtype">id</span>)</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>        <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a647f21ee844600801fae7afade3b6f89">OSLAB_EBADF</a>;</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="keywordflow">if</span> (!count)</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span> </div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="comment">/* 在第一次可能阻塞前记住代次。每次醒来先判断归属有无变化，再重新检查用户页。 */</span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>    uint64_t generation = <a class="code hl_variable" href="services_8c.html#a43e4f310fe2ab73a43a4daa22888d249">stdin_generation</a>;</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>    <span class="keywordflow">for</span> (;;) {</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>        <span class="comment">/* 先查整个目的区，哪怕只有最后一页不可写也不能取走按键。 */</span></div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>        <span class="keywordtype">int</span> rc = <a class="code hl_function" href="stages_2lab7_2src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a>(<a class="code hl_function" href="task_8c.html#a5dd17ef324470164d0d6625706c35575">task_current_space</a>(), address, count, <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>        <span class="keywordflow">if</span> (rc)</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>            <span class="keywordflow">return</span> rc;</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>        <span class="comment">/* 中断可能已经取到一个字节，优先消费它。没有暂存数据才直接尝试读串口。 */</span></div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>        <span class="keywordflow">if</span> (<a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> &lt; 0)</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>            <a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> = <a class="code hl_function" href="main_8c.html#a4ab4011b1b0c4481004b4a030367bea8">oslab_uart_try_get</a>();</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>        <span class="keywordflow">if</span> (<a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> &gt;= 0) {</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>            uint8_t <span class="keywordtype">byte</span> = (uint8_t)<a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a>;</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>            <span class="keywordflow">if</span> (<a class="code hl_function" href="stages_2lab7_2src_2memory_8h.html#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a>(<a class="code hl_function" href="task_8c.html#a5dd17ef324470164d0d6625706c35575">task_current_space</a>(), address, &amp;<span class="keywordtype">byte</span>, 1))</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>                <a class="code hl_function" href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a>(<span class="stringliteral">&quot;刚检查过的输入地址应当可写&quot;</span>);</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>            <span class="comment">/* 确认已经交给用户以后才腾空暂存位置，字节 0 也能在这里正常返回。 */</span></div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>            <a class="code hl_variable" href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a> = -1;</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>            <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>        }</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>        <span class="comment">/* 中断仍关着。从查看串口到登记等待之间，时钟不会抢先把字节取走。 */</span></div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>        <a class="code hl_function" href="task_8c.html#a15c92ef08075878a4920c38880e3d196">task_block_input</a>();</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>        <span class="keywordflow">if</span> (generation != <a class="code hl_variable" href="services_8c.html#a43e4f310fe2ab73a43a4daa22888d249">stdin_generation</a>)</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>            <span class="keywordflow">return</span> -<a class="code hl_define" href="abi_8h.html#a647f21ee844600801fae7afade3b6f89">OSLAB_EBADF</a>;</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>    }</div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>}</div>
+</div>
+<div class="ttc" id="aabi_8h_html_a0e835d3849fe43648db2ea1f113841b3"><div class="ttname"><a href="abi_8h.html#a0e835d3849fe43648db2ea1f113841b3">OSLAB_EPERM</a></div><div class="ttdeci">#define OSLAB_EPERM</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00064">abi.h:64</a></div></div>
+<div class="ttc" id="aabi_8h_html_a48c50d360d1fca1407c1f8188ca1eb7f"><div class="ttname"><a href="abi_8h.html#a48c50d360d1fca1407c1f8188ca1eb7f">OSLAB_ENOENT</a></div><div class="ttdeci">#define OSLAB_ENOENT</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00066">abi.h:66</a></div></div>
+<div class="ttc" id="aabi_8h_html_a647f21ee844600801fae7afade3b6f89"><div class="ttname"><a href="abi_8h.html#a647f21ee844600801fae7afade3b6f89">OSLAB_EBADF</a></div><div class="ttdeci">#define OSLAB_EBADF</div><div class="ttdef"><b>定义</b> <a href="abi_8h_source.html#l00076">abi.h:76</a></div></div>
+<div class="ttc" id="akernel_8h_html_a50fefe63c76b238eed7dd08eb8374fb6"><div class="ttname"><a href="kernel_8h.html#a50fefe63c76b238eed7dd08eb8374fb6">uart_write</a></div><div class="ttdeci">void uart_write(const void *bytes, size_t length)</div><div class="ttdoc">按内存顺序把一段字节送到串口。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00013">main.c:13</a></div></div>
+<div class="ttc" id="akernel_8h_html_a5a4de65ce1185be6b2f9218e59053036"><div class="ttname"><a href="kernel_8h.html#a5a4de65ce1185be6b2f9218e59053036">services_task_exit</a></div><div class="ttdeci">void services_task_exit(uint64_t id, int32_t status, uint32_t reason)</div><div class="ttdoc">前台任务退出时清空标准输入的归属，其他任务的退出不影响当前读者。</div><div class="ttdef"><b>定义</b> <a href="#l00046">services.c:46</a></div></div>
+<div class="ttc" id="akernel_8h_html_aa9a07b1bc10b3610250492120ae379bf"><div class="ttname"><a href="kernel_8h.html#aa9a07b1bc10b3610250492120ae379bf">kernel_fail</a></div><div class="ttdeci">void kernel_fail(const char *message)</div><div class="ttdoc">打印不可恢复的错误并关机。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00061">main.c:61</a></div></div>
+<div class="ttc" id="akernel_8h_html_ad6a53f1a464c17e36d0d347e9289da71"><div class="ttname"><a href="kernel_8h.html#ad6a53f1a464c17e36d0d347e9289da71">services_poll_stdin</a></div><div class="ttdeci">bool services_poll_stdin(void)</div><div class="ttdoc">在时钟中断中替等待读取的任务暂存一个字节。真正写入用户页要等读者恢复执行。</div><div class="ttdef"><b>定义</b> <a href="#l00058">services.c:58</a></div></div>
+<div class="ttc" id="amain_8c_html_a4ab4011b1b0c4481004b4a030367bea8"><div class="ttname"><a href="main_8c.html#a4ab4011b1b0c4481004b4a030367bea8">oslab_uart_try_get</a></div><div class="ttdeci">int32_t oslab_uart_try_get(void)</div><div class="ttdoc">查询一次线路状态，有数据才读接收寄存器。</div><div class="ttdef"><b>定义</b> <a href="main_8c_source.html#l00034">main.c:34</a></div></div>
+<div class="ttc" id="aservices_8c_html_a16c310744f16a5cff9fc22ad6b753784"><div class="ttname"><a href="services_8c.html#a16c310744f16a5cff9fc22ad6b753784">stdin_owner</a></div><div class="ttdeci">static uint64_t stdin_owner</div><div class="ttdoc">当前获准读取串口的任务号。开机时为 0，表示暂时没有前台读者。</div><div class="ttdef"><b>定义</b> <a href="#l00007">services.c:7</a></div></div>
+<div class="ttc" id="aservices_8c_html_a32712485146398efebf4e16e168503cf"><div class="ttname"><a href="services_8c.html#a32712485146398efebf4e16e168503cf">oslab_task_set_stdin_owner</a></div><div class="ttdeci">int32_t oslab_task_set_stdin_owner(uint64_t id)</div><div class="ttdoc">由内核指定标准输入的读者。成功换人会唤醒等输入的旧读者。</div><div class="ttdef"><b>定义</b> <a href="#l00032">services.c:32</a></div></div>
+<div class="ttc" id="aservices_8c_html_a43e4f310fe2ab73a43a4daa22888d249"><div class="ttname"><a href="services_8c.html#a43e4f310fe2ab73a43a4daa22888d249">stdin_generation</a></div><div class="ttdeci">static uint64_t stdin_generation</div><div class="ttdoc">标准输入归属的代次，每次真正易主才递增一次。阻塞的读者据此判断旧请求是否失效。</div><div class="ttdef"><b>定义</b> <a href="#l00009">services.c:9</a></div></div>
+<div class="ttc" id="aservices_8c_html_a49e562c5eb1500bfb103835bcf015f72"><div class="ttname"><a href="services_8c.html#a49e562c5eb1500bfb103835bcf015f72">write_output</a></div><div class="ttdeci">int64_t write_output(uint64_t fd, uint64_t address, size_t count)</div><div class="ttdoc">把用户缓冲区的全部字节发到串口。先核对整段可读，避免第二页错误时第一页已经发出。</div><div class="ttdef"><b>定义</b> <a href="#l00077">services.c:77</a></div></div>
+<div class="ttc" id="aservices_8c_html_a901bdfd6f8031ef6d380fe1febb1554e"><div class="ttname"><a href="services_8c.html#a901bdfd6f8031ef6d380fe1febb1554e">read_input</a></div><div class="ttdeci">int64_t read_input(uint64_t fd, uint64_t address, size_t count)</div><div class="ttdoc">前台读者取到一个字节就返回，暂时没有输入则阻塞，不必等到缓冲区填满。</div><div class="ttdef"><b>定义</b> <a href="#l00107">services.c:107</a></div></div>
+<div class="ttc" id="aservices_8c_html_ac048438b9dfe97c7a56dee381cdfbdf7"><div class="ttname"><a href="services_8c.html#ac048438b9dfe97c7a56dee381cdfbdf7">input_byte</a></div><div class="ttdeci">static int32_t input_byte</div><div class="ttdef"><b>定义</b> <a href="#l00010">services.c:10</a></div></div>
+<div class="ttc" id="aservices_8c_html_aff7f020a84fb1eca96463e4574d75537"><div class="ttname"><a href="services_8c.html#aff7f020a84fb1eca96463e4574d75537">change_stdin_owner</a></div><div class="ttdeci">static void change_stdin_owner(uint64_t id)</div><div class="ttdoc">改变输入归属并唤醒旧读者，让它有机会结束原来的 read。未换人时保持原状。</div><div class="ttdef"><b>定义</b> <a href="#l00016">services.c:16</a></div></div>
+<div class="ttc" id="aservices_8h_html"><div class="ttname"><a href="services_8h.html">services.h</a></div><div class="ttdoc">陷阱入口用这些函数处理串口调用。</div></div>
+<div class="ttc" id="astages_2lab7_2src_2memory_8h_html_a6c536ae83a9f07e1fa5b03a18a1ea1ba"><div class="ttname"><a href="stages_2lab7_2src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a></div><div class="ttdeci">int user_validate(Space *space, uint64_t va, uint64_t length, bool to_user)</div><div class="ttdoc">逐页确认整段用户地址可访问，只查页表和归属，不读写数据。</div><div class="ttdef"><b>定义</b> <a href="user__copy_8c_source.html#l00014">user_copy.c:14</a></div></div>
+<div class="ttc" id="astages_2lab7_2src_2memory_8h_html_acf1274d704cb1c2d7781fa3eb59c16ea"><div class="ttname"><a href="stages_2lab7_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a></div><div class="ttdeci">struct space Space</div><div class="ttdoc">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。</div></div>
+<div class="ttc" id="astages_2lab7_2src_2memory_8h_html_ad2fb5ace978114f577f3f78220c847f6"><div class="ttname"><a href="stages_2lab7_2src_2memory_8h.html#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a></div><div class="ttdeci">int user_copy_in(Space *space, void *dst, uint64_t va, size_t length)</div><div class="ttdoc">按用户读权限把数据取到内核，允许跨页。</div><div class="ttdef"><b>定义</b> <a href="user__copy_8c_source.html#l00082">user_copy.c:82</a></div></div>
+<div class="ttc" id="astages_2lab7_2src_2memory_8h_html_afb138a38437bd4c6be3955596d1899a4"><div class="ttname"><a href="stages_2lab7_2src_2memory_8h.html#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a></div><div class="ttdeci">int user_copy_out(Space *space, uint64_t va, const void *src, size_t length)</div><div class="ttdoc">按用户写权限把内核数据送到用户空间。</div><div class="ttdef"><b>定义</b> <a href="user__copy_8c_source.html#l00095">user_copy.c:95</a></div></div>
+<div class="ttc" id="astructspace_html"><div class="ttname"><a href="structspace.html">space</a></div><div class="ttdoc">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。</div><div class="ttdef"><b>定义</b> <a href="stages_2lab7_2src_2memory_8h_source.html#l00014">memory.h:14</a></div></div>
+<div class="ttc" id="atask_8c_html_a15c92ef08075878a4920c38880e3d196"><div class="ttname"><a href="task_8c.html#a15c92ef08075878a4920c38880e3d196">task_block_input</a></div><div class="ttdeci">void task_block_input(void)</div><div class="ttdoc">把当前任务标成等待标准输入并切走。返回后还要重新检查输入归属和可读字节。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00508">task.c:508</a></div></div>
+<div class="ttc" id="atask_8c_html_a50ca53aa7debd21664aa6a2e42d74edb"><div class="ttname"><a href="task_8c.html#a50ca53aa7debd21664aa6a2e42d74edb">task_current_id</a></div><div class="ttdeci">uint64_t task_current_id(void)</div><div class="ttdoc">取得正在占用处理器的任务号。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00114">task.c:114</a></div></div>
+<div class="ttc" id="atask_8c_html_a5dd17ef324470164d0d6625706c35575"><div class="ttname"><a href="task_8c.html#a5dd17ef324470164d0d6625706c35575">task_current_space</a></div><div class="ttdeci">Space * task_current_space(void)</div><div class="ttdoc">为当前任务的系统调用借用地址空间。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00123">task.c:123</a></div></div>
+<div class="ttc" id="atask_8c_html_aabac667518b32d9668f4e871e6512035"><div class="ttname"><a href="task_8c.html#aabac667518b32d9668f4e871e6512035">task_wake_input</a></div><div class="ttdeci">void task_wake_input(uint64_t id)</div><div class="ttdoc">按任务号唤醒标准输入读者，使它能取字节或发现前台已经易主。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00528">task.c:528</a></div></div>
+<div class="ttc" id="atask_8c_html_ae412a3714588e298d4f29b4f1c8ddb00"><div class="ttname"><a href="task_8c.html#ae412a3714588e298d4f29b4f1c8ddb00">task_has_input_waiters</a></div><div class="ttdeci">bool task_has_input_waiters(void)</div><div class="ttdoc">判断是否需要定期轮询串口。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00176">task.c:176</a></div></div>
+<div class="ttc" id="atask_8c_html_ae8a706288ff3f1c98f3b306936522719"><div class="ttname"><a href="task_8c.html#ae8a706288ff3f1c98f3b306936522719">task_live</a></div><div class="ttdeci">bool task_live(uint64_t id)</div><div class="ttdoc">判断能否以某个任务的身份继续操作。</div><div class="ttdef"><b>定义</b> <a href="task_8c_source.html#l00133">task.c:133</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_ffa36fc21476331c5b0f7ea2df3a9e28.html">lab7</a></li><li class="navelem"><a href="dir_bb66e188384aaee2349aae63fef3c034.html">src</a></li><li class="navelem"><a href="services_8c.html">services.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

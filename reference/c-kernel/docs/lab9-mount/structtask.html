@@ -1,0 +1,328 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab9-mount: task结构体 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab9-mount
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('structtask.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">task结构体 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>一条任务记录从创建成功保留到最终回收。换栈只改执行现场，用户页和内核栈继续归它。  
+ <a href="#details">更多...</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+成员变量</h2></td></tr>
+<tr class="memitem:aa5eac2d77749b5a59f7091910a58222b" id="r_aa5eac2d77749b5a59f7091910a58222b"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#aa5eac2d77749b5a59f7091910a58222b">id</a></td></tr>
+<tr class="memitem:a6abd4658ba1e48307bcdf344693a5084" id="r_a6abd4658ba1e48307bcdf344693a5084"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a6abd4658ba1e48307bcdf344693a5084">deadline</a></td></tr>
+<tr class="memitem:a52a37a8417e44254f67ab71604ea101b" id="r_a52a37a8417e44254f67ab71604ea101b"><td class="memItemLeft">enum <a class="el" href="task_8c.html#adc6e5733fc3c22f0a7b2914188c49c90">state</a>&#160;</td><td class="memItemRight"><a class="el" href="#a52a37a8417e44254f67ab71604ea101b">state</a></td></tr>
+<tr class="memitem:aa7ae80681e7f9737cebc51e87f2a04d6" id="r_aa7ae80681e7f9737cebc51e87f2a04d6"><td class="memItemLeft">enum <a class="el" href="task_8c.html#aec035d60ec8593d0a233af1c0456e57c">wait</a>&#160;</td><td class="memItemRight"><a class="el" href="#aa7ae80681e7f9737cebc51e87f2a04d6">wait</a></td></tr>
+<tr class="memitem:a4915f9ccaf818a77265d42541f999080" id="r_a4915f9ccaf818a77265d42541f999080"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a4915f9ccaf818a77265d42541f999080">joinable</a></td></tr>
+<tr class="memitem:ad7ad2107fb2fca92a7cde361350ca02e" id="r_ad7ad2107fb2fca92a7cde361350ca02e"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#ad7ad2107fb2fca92a7cde361350ca02e">status</a></td></tr>
+<tr class="memitem:a97e26e54b5daab4bd21b15b34002fa6d" id="r_a97e26e54b5daab4bd21b15b34002fa6d"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a97e26e54b5daab4bd21b15b34002fa6d">reason</a></td></tr>
+<tr class="memitem:afc854c48d6d4da3a287a8852fb693325" id="r_afc854c48d6d4da3a287a8852fb693325"><td class="memItemLeft">struct <a class="el" href="structcontext.html">context</a>&#160;</td><td class="memItemRight"><a class="el" href="#afc854c48d6d4da3a287a8852fb693325">context</a></td></tr>
+<tr class="memitem:a951e11ae80af752ec071a991be3ce27e" id="r_a951e11ae80af752ec071a991be3ce27e"><td class="memItemLeft">struct <a class="el" href="structloaded__program.html">loaded_program</a>&#160;</td><td class="memItemRight"><a class="el" href="#a951e11ae80af752ec071a991be3ce27e">program</a></td></tr>
+<tr class="memitem:a4527533e1c28939b2765862e659dfae4" id="r_a4527533e1c28939b2765862e659dfae4"><td class="memItemLeft">uint8_t&#160;</td><td class="memItemRight"><a class="el" href="#a4527533e1c28939b2765862e659dfae4">stack</a> [(32 *1024)]</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>一条任务记录从创建成功保留到最终回收。换栈只改执行现场，用户页和内核栈继续归它。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00047">47</a> 行定义.</p>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">结构体成员变量说明</h2>
+<a id="afc854c48d6d4da3a287a8852fb693325" name="afc854c48d6d4da3a287a8852fb693325"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afc854c48d6d4da3a287a8852fb693325">&#9670;&#160;</a></span>context</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structcontext.html">context</a> task::context</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>调度到本槽时由汇编恢复的内核现场。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00055">55</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6abd4658ba1e48307bcdf344693a5084" name="a6abd4658ba1e48307bcdf344693a5084"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6abd4658ba1e48307bcdf344693a5084">&#9670;&#160;</a></span>deadline</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t task::deadline</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>等待时钟时有效，记录 time 计数器的绝对拍数。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00049">49</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa5eac2d77749b5a59f7091910a58222b" name="aa5eac2d77749b5a59f7091910a58222b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa5eac2d77749b5a59f7091910a58222b">&#9670;&#160;</a></span>id</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t task::id</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>从 1 起分配的任务号，槽复用时更换。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00048">48</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4915f9ccaf818a77265d42541f999080" name="a4915f9ccaf818a77265d42541f999080"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4915f9ccaf818a77265d42541f999080">&#9670;&#160;</a></span>joinable</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool task::joinable</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>允许 join 取走结果，回收函数要等这个标志清除。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00052">52</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a951e11ae80af752ec071a991be3ce27e" name="a951e11ae80af752ec071a991be3ce27e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a951e11ae80af752ec071a991be3ce27e">&#9670;&#160;</a></span>program</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structloaded__program.html">loaded_program</a> task::program</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>任务私有地址空间和第一次进入 U 态所需的参数。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00056">56</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a97e26e54b5daab4bd21b15b34002fa6d" name="a97e26e54b5daab4bd21b15b34002fa6d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a97e26e54b5daab4bd21b15b34002fa6d">&#9670;&#160;</a></span>reason</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t task::reason</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>退出原因，1 表示 exit，2 表示用户同步异常。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00054">54</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4527533e1c28939b2765862e659dfae4" name="a4527533e1c28939b2765862e659dfae4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4527533e1c28939b2765862e659dfae4">&#9670;&#160;</a></span>stack</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint8_t task::stack[(32 *1024)]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>内核栈向低地址增长，栈顶满足 16 字节对齐。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00057">57</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a52a37a8417e44254f67ab71604ea101b" name="a52a37a8417e44254f67ab71604ea101b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a52a37a8417e44254f67ab71604ea101b">&#9670;&#160;</a></span>state</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="task_8c.html#adc6e5733fc3c22f0a7b2914188c49c90">state</a> task::state</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>决定是否能入队、接受唤醒或被回收。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00050">50</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad7ad2107fb2fca92a7cde361350ca02e" name="ad7ad2107fb2fca92a7cde361350ca02e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad7ad2107fb2fca92a7cde361350ca02e">&#9670;&#160;</a></span>status</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t task::status</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>退出状态，正常时为低八位退出码，异常时为 128 加异常码低八位。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00053">53</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa7ae80681e7f9737cebc51e87f2a04d6" name="aa7ae80681e7f9737cebc51e87f2a04d6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa7ae80681e7f9737cebc51e87f2a04d6">&#9670;&#160;</a></span>wait</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="task_8c.html#aec035d60ec8593d0a233af1c0456e57c">wait</a> task::wait</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>阻塞时要等的事件，唤醒时清为 WAIT_NONE。 </p>
+
+<p class="definition">在文件 <a class="el" href="task_8c_source.html">task.c</a> 第 <a class="el" href="task_8c_source.html#l00051">51</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该结构体的文档由以下文件生成:<ul>
+<li>reference/c-kernel/stages/lab9-mount/src/<a class="el" href="task_8c_source.html">task.c</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="structtask.html">task</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,641 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab1: reference/c-kernel/include/oslab/core-services.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab1
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('core-services_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">core-services.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>创建任务、调度、使用 MiniFS 和消息队列。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stdint.h&gt;</code><br />
+<code>#include &lt;<a class="el" href="abi_8h_source.html">oslab/abi.h</a>&gt;</code><br />
+</div>
+<p><a href="core-services_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:oslab_5Fargument" id="r_oslab_5Fargument"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__argument.html">oslab_argument</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr id="func-members-0" class="groupHeader"><td colspan="2"><div class="groupHeader">创建和回收任务</div></td></tr>
+<tr><td colspan="2" class="ititle"><div class="groupText"><p>两个创建函数都在返回前用完 ELF 和参数。成功返回 0，写出正任务号。 任务槽可以复用，同一次开机内已经用过的任务号不能再分配。 创建失败返回负错误码，归还已分配的资源，有效的任务号输出写成 0。 </p>
+</div></td></tr>
+<tr class="memitem:a35ed0e03b3bbca3213a9f1271ce0f8e8" id="r_a35ed0e03b3bbca3213a9f1271ce0f8e8"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a35ed0e03b3bbca3213a9f1271ce0f8e8">oslab_task_create</a> (const uint8_t *elf, uint64_t elf_bytes, uint64_t *out_task)</td></tr>
+<tr class="memdesc:a35ed0e03b3bbca3213a9f1271ce0f8e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">创建无参数的用户任务，按 <span class="tt">argc = 0</span> 布置初始栈。  <br /></td></tr>
+<tr class="memitem:a30a304588311788c5a7701b9f8be72f9" id="r_a30a304588311788c5a7701b9f8be72f9"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a30a304588311788c5a7701b9f8be72f9">oslab_task_create_args</a> (const uint8_t *elf, uint64_t elf_bytes, uint64_t argc, const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *argv, uint64_t *out_task)</td></tr>
+<tr class="memdesc:a30a304588311788c5a7701b9f8be72f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">创建带参数的用户任务。返回前复制完文件和参数，不再借用原缓冲区。  <br /></td></tr>
+<tr class="memitem:adbe3b857b5565162eaf16b0eb8b166bc" id="r_adbe3b857b5565162eaf16b0eb8b166bc"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#adbe3b857b5565162eaf16b0eb8b166bc">oslab_task_address_space</a> (uint64_t task, void **out_space)</td></tr>
+<tr class="memdesc:adbe3b857b5565162eaf16b0eb8b166bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">在调度回合之间借用任务的地址空间，不能自行销毁。  <br /></td></tr>
+<tr class="memitem:a2e85ccc2b5d5416ac3b7882f50e8e0b7" id="r_a2e85ccc2b5d5416ac3b7882f50e8e0b7"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a2e85ccc2b5d5416ac3b7882f50e8e0b7">oslab_task_run_once</a> (void)</td></tr>
+<tr class="memdesc:a2e85ccc2b5d5416ac3b7882f50e8e0b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">从就绪队列取一个任务执行一轮。任务让出、等待、被抢占或结束时回到调用处。  <br /></td></tr>
+<tr class="memitem:ad7c6ef26f5a923b9270495225f3e096f" id="r_ad7c6ef26f5a923b9270495225f3e096f"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#ad7c6ef26f5a923b9270495225f3e096f">oslab_task_run</a> (void)</td></tr>
+<tr class="memdesc:ad7c6ef26f5a923b9270495225f3e096f"><td class="mdescLeft">&#160;</td><td class="mdescRight">调度到所有任务终止。就绪队列暂时为空时，仍要处理睡眠和输入等待。  <br /></td></tr>
+<tr class="memitem:a05aa3c7847a37b9827d6ab00a154c910" id="r_a05aa3c7847a37b9827d6ab00a154c910"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a05aa3c7847a37b9827d6ab00a154c910">oslab_task_join</a> (uint64_t task_id, int32_t *out_status, uint32_t *out_reason)</td></tr>
+<tr class="memdesc:a05aa3c7847a37b9827d6ab00a154c910"><td class="mdescLeft">&#160;</td><td class="mdescRight">等待指定任务结束并回收它。期间可以运行其他任务，不必等它们全部结束。  <br /></td></tr>
+<tr class="memitem:aa4ed7d7ba1f638a3620bc3342877349a" id="r_aa4ed7d7ba1f638a3620bc3342877349a"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#aa4ed7d7ba1f638a3620bc3342877349a">oslab_task_set_stdin_owner</a> (uint64_t task)</td></tr>
+<tr class="memdesc:aa4ed7d7ba1f638a3620bc3342877349a"><td class="mdescLeft">&#160;</td><td class="mdescRight">指定标准输入的持有者。这一步本身不读写串口。  <br /></td></tr>
+<tr id="func-members-1" class="groupHeader"><td colspan="2"><div class="groupHeader">挂载和查找文件</div></td></tr>
+<tr class="memitem:a5ec807882ea527dfb17a95accdef95df" id="r_a5ec807882ea527dfb17a95accdef95df"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a5ec807882ea527dfb17a95accdef95df">oslab_minifs_mount</a> (void *image, uint64_t image_bytes)</td></tr>
+<tr class="memdesc:a5ec807882ea527dfb17a95accdef95df"><td class="mdescLeft">&#160;</td><td class="mdescRight">校验完整 MiniFS 镜像，所有文件项和数据槽通过检查后再替换当前根。  <br /></td></tr>
+<tr class="memitem:a4bffa1689c5a14b8d44168107e0512d4" id="r_a4bffa1689c5a14b8d44168107e0512d4"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a4bffa1689c5a14b8d44168107e0512d4">oslab_minifs_unmount</a> (void)</td></tr>
+<tr class="memdesc:a4bffa1689c5a14b8d44168107e0512d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">解除对当前镜像的借用，不释放调用者的内存。  <br /></td></tr>
+<tr class="memitem:a60092b9edff8c0cbd5850e8fd7fc9c0f" id="r_a60092b9edff8c0cbd5850e8fd7fc9c0f"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a60092b9edff8c0cbd5850e8fd7fc9c0f">oslab_minifs_lookup</a> (const uint8_t *name, uint64_t name_bytes, const uint8_t **out_file, uint64_t *out_bytes)</td></tr>
+<tr class="memdesc:a60092b9edff8c0cbd5850e8fd7fc9c0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">按名称借用文件内容，不分配副本。  <br /></td></tr>
+<tr id="func-members-2" class="groupHeader"><td colspan="2"><div class="groupHeader">消息队列和子任务的完成通知</div></td></tr>
+<tr><td colspan="2" class="ititle"><div class="groupText"><p>owner 和 source 为 0 时表示内核，非零时必须是存活任务号。 queue 使用完整的 64 位队列号，包括槽号和代次。 </p>
+</div></td></tr>
+<tr class="memitem:ac7385b31f33bdcb22e96d01b5c87eaf1" id="r_ac7385b31f33bdcb22e96d01b5c87eaf1"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#ac7385b31f33bdcb22e96d01b5c87eaf1">oslab_mq_create</a> (uint64_t owner, uint64_t *out_queue)</td></tr>
+<tr class="memdesc:ac7385b31f33bdcb22e96d01b5c87eaf1"><td class="mdescLeft">&#160;</td><td class="mdescRight">为指定所有者创建一个空队列。  <br /></td></tr>
+<tr class="memitem:aab3dfaeab95c610c1b3a6ff2695fa001" id="r_aab3dfaeab95c610c1b3a6ff2695fa001"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#aab3dfaeab95c610c1b3a6ff2695fa001">oslab_mq_destroy</a> (uint64_t owner, uint64_t queue)</td></tr>
+<tr class="memdesc:aab3dfaeab95c610c1b3a6ff2695fa001"><td class="mdescLeft">&#160;</td><td class="mdescRight">删除自己的队列，取消预约的完成通知，唤醒等待者。关联的子任务继续运行。  <br /></td></tr>
+<tr class="memitem:a3303ccc61748ca2a7d97da38d17deb70" id="r_a3303ccc61748ca2a7d97da38d17deb70"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a3303ccc61748ca2a7d97da38d17deb70">oslab_mq_send</a> (uint64_t source, uint64_t queue, const struct <a class="el" href="structoslab__mq__message.html">oslab_mq_message</a> *message)</td></tr>
+<tr class="memdesc:a3303ccc61748ca2a7d97da38d17deb70"><td class="mdescLeft">&#160;</td><td class="mdescRight">把一条普通消息送入队尾，不等待空位。  <br /></td></tr>
+<tr class="memitem:a73ca41ee75f5df33ee3cbb7a5bceadf4" id="r_a73ca41ee75f5df33ee3cbb7a5bceadf4"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a73ca41ee75f5df33ee3cbb7a5bceadf4">oslab_task_bind_completion</a> (uint64_t owner, uint64_t queue, uint64_t child)</td></tr>
+<tr class="memdesc:a73ca41ee75f5df33ee3cbb7a5bceadf4"><td class="mdescLeft">&#160;</td><td class="mdescRight">预约一条子任务完成通知，直到取走记录或取消关联。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>创建任务、调度、使用 MiniFS 和消息队列。 </p>
+<p>这些函数由内核实现。传入的缓冲区和输出指针都在内核里。 例如装入一个没有参数的程序时，先用 <a class="el" href="#a35ed0e03b3bbca3213a9f1271ce0f8e8" title="创建无参数的用户任务，按 argc = 0 布置初始栈。">oslab_task_create()</a> 取得任务号， 再调用 <a class="el" href="#ad7c6ef26f5a923b9270495225f3e096f" title="调度到所有任务终止。就绪队列暂时为空时，仍要处理睡眠和输入等待。">oslab_task_run()</a>，最后用 <a class="el" href="#a05aa3c7847a37b9827d6ab00a154c910" title="等待指定任务结束并回收它。期间可以运行其他任务，不必等它们全部结束。">oslab_task_join()</a> 回收任务并读取结果。 </p>
+
+<p class="definition">在文件 <a class="el" href="core-services_8h_source.html">core-services.h</a> 中定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a60092b9edff8c0cbd5850e8fd7fc9c0f" name="a60092b9edff8c0cbd5850e8fd7fc9c0f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a60092b9edff8c0cbd5850e8fd7fc9c0f">&#9670;&#160;</a></span>oslab_minifs_lookup()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_minifs_lookup </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>name</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>name_bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const uint8_t **</td>          <td class="paramname"><span class="paramname"><em>out_file</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out_bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>按名称借用文件内容，不分配副本。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">name</td><td>从首字节起可读。首字节只能是 ASCII 字母或数字，其余还允许点、下划线和短横线。区分大小写。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">name_bytes</td><td>名称长度，1 到 48 字节，不含 NUL。无需在名称后另放一个 NUL。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_file</td><td>非空可写的指针地址，接收只读内容的起点。文件被修改、换根或卸载后，原指针失效。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_bytes</td><td>非空可写的 64 位整数地址，接收实际文件字节数，允许为 0。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。名称或参数无效返回 <span class="tt">-22</span>，名称合法但尚未挂载或找不到文件返回 <span class="tt">-2</span>。 两个输出地址都有效时，失败分别写入空指针和 0。 </dd></dl>
+
+</div>
+</div>
+<a id="a5ec807882ea527dfb17a95accdef95df" name="a5ec807882ea527dfb17a95accdef95df"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ec807882ea527dfb17a95accdef95df">&#9670;&#160;</a></span>oslab_minifs_mount()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_minifs_mount </td>
+          <td>(</td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>image</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>image_bytes</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>校验完整 MiniFS 镜像，所有文件项和数据槽通过检查后再替换当前根。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">image</td><td>一段非空、连续可读写的内核内存。起始地址不要求按结构体对齐。挂载本身不写镜像，后续文件操作可能改写。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">image_bytes</td><td>镜像实际字节数，须与镜像头的 <span class="tt">image_size</span> 一致。至少要有 64 字节才能读头，不能把剩余数组容量算进去。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。参数或镜像格式非法返回 <span class="tt">-22</span>，仍可使用原来的根。 </dd></dl>
+<dl class="section pre"><dt>前置条件</dt><dd>直到卸载或成功换根前，保证这段内存一直有效，不在文件系统之外改写它。 </dd></dl>
+
+</div>
+</div>
+<a id="a4bffa1689c5a14b8d44168107e0512d4" name="a4bffa1689c5a14b8d44168107e0512d4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4bffa1689c5a14b8d44168107e0512d4">&#9670;&#160;</a></span>oslab_minifs_unmount()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_minifs_unmount </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>解除对当前镜像的借用，不释放调用者的内存。 </p>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。卸载后，先前查到的文件内容指针都不能再使用。 </dd></dl>
+
+</div>
+</div>
+<a id="ac7385b31f33bdcb22e96d01b5c87eaf1" name="ac7385b31f33bdcb22e96d01b5c87eaf1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac7385b31f33bdcb22e96d01b5c87eaf1">&#9670;&#160;</a></span>oslab_mq_create()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_mq_create </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out_queue</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>为指定所有者创建一个空队列。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">owner</td><td>传 0 表示内核，其他值须为存活任务的正编号。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_queue</td><td>内核中非空且按 8 字节对齐的可写地址。接收包含代次和槽号的完整 64 位队列号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。参数非法返回 <span class="tt">-22</span>，16 个槽都不可用时返回 <span class="tt">-28</span>。失败把有效输出清零。 </dd></dl>
+
+</div>
+</div>
+<a id="aab3dfaeab95c610c1b3a6ff2695fa001" name="aab3dfaeab95c610c1b3a6ff2695fa001"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aab3dfaeab95c610c1b3a6ff2695fa001">&#9670;&#160;</a></span>oslab_mq_destroy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_mq_destroy </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>queue</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>删除自己的队列，取消预约的完成通知，唤醒等待者。关联的子任务继续运行。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">owner</td><td>队列创建者。传 0 表示内核，其他值须为存活任务的正编号。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">queue</td><td>创建时得到的完整 64 位队列号，保留高位的代次。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，旧编号立即失效。非所有者返回 <span class="tt">-1</span>，过期编号返回 <span class="tt">-43</span>，编码非法返回 <span class="tt">-22</span>。 </dd></dl>
+
+</div>
+</div>
+<a id="a3303ccc61748ca2a7d97da38d17deb70" name="a3303ccc61748ca2a7d97da38d17deb70"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3303ccc61748ca2a7d97da38d17deb70">&#9670;&#160;</a></span>oslab_mq_send()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_mq_send </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>source</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>queue</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__mq__message.html">oslab_mq_message</a> *</td>          <td class="paramname"><span class="paramname"><em>message</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把一条普通消息送入队尾，不等待空位。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">source</td><td>实际发送者的正任务号，任务须存活。传 0 表示内核发送。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">queue</td><td>目标队列的完整编号，须含代次，不能用已预约完成通知的队列。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">message</td><td>可读的 72 字节请求。<span class="tt">requested_kind</span> 为 0，正文为 0 到 64 字节，未用字节全部填零。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，原缓冲区可以复用。非法消息返回 <span class="tt">-22</span>，队列已预约返回 <span class="tt">-16</span>，队满返回 <span class="tt">-11</span>。 </dd></dl>
+
+</div>
+</div>
+<a id="adbe3b857b5565162eaf16b0eb8b166bc" name="adbe3b857b5565162eaf16b0eb8b166bc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adbe3b857b5565162eaf16b0eb8b166bc">&#9670;&#160;</a></span>oslab_task_address_space()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_address_space </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>task</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void **</td>          <td class="paramname"><span class="paramname"><em>out_space</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>在调度回合之间借用任务的地址空间，不能自行销毁。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">task</td><td>已创建、尚未回收的正任务号。任务运行期间不能改动它的代码、栈或数据。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_space</td><td>非空、按 8 字节对齐的可写地址，接收一个借用的指针。任务回收时失效，调度回来后重新查询。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。任务不存在或已回收返回 <span class="tt">-2</span>，输出为空返回 <span class="tt">-22</span>。失败时保留原值。 </dd></dl>
+
+</div>
+</div>
+<a id="a73ca41ee75f5df33ee3cbb7a5bceadf4" name="a73ca41ee75f5df33ee3cbb7a5bceadf4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a73ca41ee75f5df33ee3cbb7a5bceadf4">&#9670;&#160;</a></span>oslab_task_bind_completion()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_bind_completion </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>queue</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>child</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>预约一条子任务完成通知，直到取走记录或取消关联。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">owner</td><td>存活的所有者任务号，大于 0，不能已有未解除的前台关联。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">queue</td><td>归所有者持有、为空且未预约的完整队列号。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">child</td><td>尚可运行的子任务正编号。同一子任务只能向一个队列报告结果。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。任务参数非法返回 <span class="tt">-22</span>，队列非空或已有预约返回 <span class="tt">-16</span>。 </dd></dl>
+<dl class="section note"><dt>注解</dt><dd>提前删除队列会取消通知，子任务仍可运行。 </dd></dl>
+
+</div>
+</div>
+<a id="a35ed0e03b3bbca3213a9f1271ce0f8e8" name="a35ed0e03b3bbca3213a9f1271ce0f8e8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a35ed0e03b3bbca3213a9f1271ce0f8e8">&#9670;&#160;</a></span>oslab_task_create()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_create </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>elf</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>elf_bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out_task</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>创建无参数的用户任务，按 <span class="tt">argc = 0</span> 布置初始栈。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">elf</td><td>内核中非空、连续可读的静态 RV64 ELF。只在调用期间借用，返回后可释放。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">elf_bytes</td><td>文件实际字节数，不超过有符号 64 位整数的最大值。少于 64 字节连 ELF 文件头也放不下。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_task</td><td>非空、按 8 字节对齐的可写地址，接收本次开机尚未用过的 64 位正任务号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。参数无效返回 <span class="tt">-22</span>，ELF 格式不符或碰到 RTC、UART 保留页返回 <span class="tt">-8</span>。 创建失败返回负错误码，释放本次新分配的资源，有效的任务号输出清零。 </dd></dl>
+
+</div>
+</div>
+<a id="a30a304588311788c5a7701b9f8be72f9" name="a30a304588311788c5a7701b9f8be72f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a30a304588311788c5a7701b9f8be72f9">&#9670;&#160;</a></span>oslab_task_create_args()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_create_args </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>elf</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>elf_bytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>argc</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *</td>          <td class="paramname"><span class="paramname"><em>argv</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out_task</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>创建带参数的用户任务。返回前复制完文件和参数，不再借用原缓冲区。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">elf</td><td>内核中非空、连续可读的静态 RV64 ELF。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">elf_bytes</td><td>文件实际字节数，不超过有符号 64 位整数的最大值。至少 64 字节才能读取文件头。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">argc</td><td>参数项数，1 到 32，包含调用者提供的 <span class="tt">argv[0]</span>。无参数时用 <span class="tt"><a class="el" href="#a35ed0e03b3bbca3213a9f1271ce0f8e8" title="创建无参数的用户任务，按 argc = 0 布置初始栈。">oslab_task_create</a></span>。 </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">argv</td><td>连续可读的 <span class="tt">argc</span> 个参数描述符。每项为 0 到 255 字节的 UTF-8，不含 NUL，空项不读内容指针。 内核为每项补一个 NUL，补齐后所有字符串合计最多 4096 字节。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_task</td><td>非空、按 8 字节对齐的可写地址，接收 64 位正任务号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。参数非法返回 <span class="tt">-22</span>。失败返回负错误码，释放本次新分配的资源，有效的任务号输出清零。 </dd></dl>
+
+</div>
+</div>
+<a id="a05aa3c7847a37b9827d6ab00a154c910" name="a05aa3c7847a37b9827d6ab00a154c910"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a05aa3c7847a37b9827d6ab00a154c910">&#9670;&#160;</a></span>oslab_task_join()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_join </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>task_id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int32_t *</td>          <td class="paramname"><span class="paramname"><em>out_status</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t *</td>          <td class="paramname"><span class="paramname"><em>out_reason</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>等待指定任务结束并回收它。期间可以运行其他任务，不必等它们全部结束。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">task_id</td><td>仍存在的正任务号。同一任务只能成功回收一次。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_status</td><td>非空可写的 32 位整数地址。正常退出时接收退出值低 8 位，范围 0 到 255。 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out_reason</td><td>另一个非空可写的 32 位整数地址。1 表示退出，2 表示用户异常。先看原因，再解释状态。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，任务号和借用的地址空间均失效。任务不存在或已回收返回 <span class="tt">-2</span>，缺少任一输出指针返回 <span class="tt">-22</span>。 失败时两个输出保持原值。 </dd></dl>
+
+</div>
+</div>
+<a id="ad7c6ef26f5a923b9270495225f3e096f" name="ad7c6ef26f5a923b9270495225f3e096f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad7c6ef26f5a923b9270495225f3e096f">&#9670;&#160;</a></span>oslab_task_run()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_run </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>调度到所有任务终止。就绪队列暂时为空时，仍要处理睡眠和输入等待。 </p>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，调度状态冲突返回 <span class="tt">-16</span>。直接由内核创建的任务随后还要分别调用 <span class="tt"><a class="el" href="#a05aa3c7847a37b9827d6ab00a154c910" title="等待指定任务结束并回收它。期间可以运行其他任务，不必等它们全部结束。">oslab_task_join</a></span> 回收。 </dd></dl>
+
+</div>
+</div>
+<a id="a2e85ccc2b5d5416ac3b7882f50e8e0b7" name="a2e85ccc2b5d5416ac3b7882f50e8e0b7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2e85ccc2b5d5416ac3b7882f50e8e0b7">&#9670;&#160;</a></span>oslab_task_run_once()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_run_once </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从就绪队列取一个任务执行一轮。任务让出、等待、被抢占或结束时回到调用处。 </p>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0，调度状态冲突返回 <span class="tt">-16</span>。返回时任务可能仍然存活。 </dd></dl>
+
+</div>
+</div>
+<a id="aa4ed7d7ba1f638a3620bc3342877349a" name="aa4ed7d7ba1f638a3620bc3342877349a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa4ed7d7ba1f638a3620bc3342877349a">&#9670;&#160;</a></span>oslab_task_set_stdin_owner()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_task_set_stdin_owner </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>task</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>指定标准输入的持有者。这一步本身不读写串口。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">task</td><td>已创建且尚未结束的正任务号，或传 0 撤销归属。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。指定的任务不存在或已结束时返回 <span class="tt">-2</span>，原归属不变。 </dd></dl>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_4a3e6bc7542ec6776de1a701a83c693e.html">include</a></li><li class="navelem"><a href="dir_4e1b11c49a232aab47faf82941b988c7.html">oslab</a></li><li class="navelem"><a href="core-services_8h.html">core-services.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

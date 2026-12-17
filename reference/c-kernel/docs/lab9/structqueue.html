@@ -1,0 +1,290 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab9: queue结构体 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab9
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('structqueue.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">queue结构体 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>一个可反复使用的队列槽。删除时丢弃消息和等待关系，代次一直保留到下次创建。  
+ <a href="#details">更多...</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+成员变量</h2></td></tr>
+<tr class="memitem:a7294fa2dae55216f90da0f03cb6e47d3" id="r_a7294fa2dae55216f90da0f03cb6e47d3"><td class="memItemLeft">uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a7294fa2dae55216f90da0f03cb6e47d3">generation</a></td></tr>
+<tr class="memitem:ab607f93e666330440a90a55d2776fd48" id="r_ab607f93e666330440a90a55d2776fd48"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ab607f93e666330440a90a55d2776fd48">active</a></td></tr>
+<tr class="memitem:a0bf44df1dcf3d0016c2c5ff89f42ba6e" id="r_a0bf44df1dcf3d0016c2c5ff89f42ba6e"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a0bf44df1dcf3d0016c2c5ff89f42ba6e">owner</a></td></tr>
+<tr class="memitem:a1f707c8fe9ccf4eddd84272b8f88be29" id="r_a1f707c8fe9ccf4eddd84272b8f88be29"><td class="memItemLeft">struct <a class="el" href="structoslab__mq__record.html">oslab_mq_record</a>&#160;</td><td class="memItemRight"><a class="el" href="#a1f707c8fe9ccf4eddd84272b8f88be29">records</a> [16U]</td></tr>
+<tr class="memitem:a6691541086a78605a66326fb3dafe545" id="r_a6691541086a78605a66326fb3dafe545"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#a6691541086a78605a66326fb3dafe545">head</a></td></tr>
+<tr class="memitem:a5c0cbae9fa3b4853078a408e2ac425f8" id="r_a5c0cbae9fa3b4853078a408e2ac425f8"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#a5c0cbae9fa3b4853078a408e2ac425f8">count</a></td></tr>
+<tr class="memitem:a6fa0634172246fbb0c29de94288a4573" id="r_a6fa0634172246fbb0c29de94288a4573"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#a6fa0634172246fbb0c29de94288a4573">waiting</a></td></tr>
+<tr class="memitem:a536cab4133fb1790f5d991270eefd3c5" id="r_a536cab4133fb1790f5d991270eefd3c5"><td class="memItemLeft">uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#a536cab4133fb1790f5d991270eefd3c5">waiters</a> [4]</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>一个可反复使用的队列槽。删除时丢弃消息和等待关系，代次一直保留到下次创建。 </p>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00015">15</a> 行定义.</p>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">结构体成员变量说明</h2>
+<a id="ab607f93e666330440a90a55d2776fd48" name="ab607f93e666330440a90a55d2776fd48"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab607f93e666330440a90a55d2776fd48">&#9670;&#160;</a></span>active</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool queue::active</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>为真时槽内有队列。删除时清除此位，下一次分配要递增代次。 </p>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00017">17</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5c0cbae9fa3b4853078a408e2ac425f8" name="a5c0cbae9fa3b4853078a408e2ac425f8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5c0cbae9fa3b4853078a408e2ac425f8">&#9670;&#160;</a></span>count</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t queue::count</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00020">20</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7294fa2dae55216f90da0f03cb6e47d3" name="a7294fa2dae55216f90da0f03cb6e47d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7294fa2dae55216f90da0f03cb6e47d3">&#9670;&#160;</a></span>generation</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t queue::generation</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>第几次使用这个槽。初值 0，首次分配变为 1，达到 31 位上限后不再复用。 </p>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6691541086a78605a66326fb3dafe545" name="a6691541086a78605a66326fb3dafe545"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6691541086a78605a66326fb3dafe545">&#9670;&#160;</a></span>head</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t queue::head</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00020">20</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0bf44df1dcf3d0016c2c5ff89f42ba6e" name="a0bf44df1dcf3d0016c2c5ff89f42ba6e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0bf44df1dcf3d0016c2c5ff89f42ba6e">&#9670;&#160;</a></span>owner</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t queue::owner</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>队列创建者的任务号，0 代表内核。仅在 active 时有效。 </p>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00018">18</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1f707c8fe9ccf4eddd84272b8f88be29" name="a1f707c8fe9ccf4eddd84272b8f88be29"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1f707c8fe9ccf4eddd84272b8f88be29">&#9670;&#160;</a></span>records</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct <a class="el" href="structoslab__mq__record.html">oslab_mq_record</a> queue::records[16U]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>存放完整记录副本的环形数组，只有从 head 开始的 count 条有效。 </p>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00019">19</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a536cab4133fb1790f5d991270eefd3c5" name="a536cab4133fb1790f5d991270eefd3c5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a536cab4133fb1790f5d991270eefd3c5">&#9670;&#160;</a></span>waiters</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t queue::waiters[4]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>前 waiting 项按登记顺序保存接收者任务号，每个任务至多登记一次。 </p>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00021">21</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6fa0634172246fbb0c29de94288a4573" name="a6fa0634172246fbb0c29de94288a4573"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6fa0634172246fbb0c29de94288a4573">&#9670;&#160;</a></span>waiting</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t queue::waiting</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>head 是队首下标，count 是未读记录数，waiting 是仍登记在册的等待人数。 </p>
+
+<p class="definition">在文件 <a class="el" href="mq_8c_source.html">mq.c</a> 第 <a class="el" href="mq_8c_source.html#l00020">20</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该结构体的文档由以下文件生成:<ul>
+<li>reference/c-kernel/stages/lab9/src/<a class="el" href="mq_8c_source.html">mq.c</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="structqueue.html">queue</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

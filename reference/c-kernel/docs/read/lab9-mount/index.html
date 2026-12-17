@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验九　先从内存盘里找到 cat · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab9-mount</div>
+  <div class="headline"><h1>实验九　先从内存盘里找到 cat</h1><a class="primary" href="../../lab9-mount/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab9-mount</code></p>
+  <div class="columns"><article><p>实验五里，我们给装载器一段现成的 ELF。现在只给一个名字 <code>cat</code>，该把哪一段交给它？</p>
+<h2>从文件名到四个字节</h2>
+<p>在本目录依次执行 <code>make build</code> 和 <code>make run</code>。用例开始前先看 <a class="file" href="main.c.html">main.c</a> 的四行输出。</p>
+<pre>mount=0
+cat lookup=0 bytes=9912
+7f 45 4c 46
+unmount=0</pre>
+<p>按 <a class="file" href="minifs.c.html">minifs.c</a> 里的算法，从目录项起点加 56，读出一个小端的 32 位数。这个数要加到哪里才能找到 <code>7f</code>？如果得到的长度恰好是槽容量，再查一次你读的是哪四个字节。</p>
+<h2>一次换根和两种失败</h2>
+<p>执行 <code>make judge</code>，展开 <code>all</code>、实验九，在“挂载、换根和卸载”上回车。本组有 26 项。这个阶段只在内核里查文件。</p>
+<ul><li>一张好镜像换成另一张好镜像，<code>seed</code> 的内容从 <code>abc</code> 变为 <code>xyz</code>。在 <a class="file" href="minifs.c.html">oslab_minifs_mount</a> 中找出真正换根的那一行。
+</li><li>新镜像损坏时仍应读到原来的 <code>abc</code>。先清掉旧根再检查新镜像，会丢掉什么？
+</li><li>卸载成功后再找 <code>seed</code> 应当得到 <code>-2</code>，指针和长度都清零。内存盘还在，为什么已经查不到文件了？</li></ul>
+<p><a class="" href="#changes">和实验八对照</a>，这次没有改用户系统调用的分派。下一步才让 <code>files</code> 自己创建和读写文件。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab8 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+41</span> <span class="less">−10</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li><li><div><a class="file" href="minifs.c.html">minifs.c</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+245</span> </div></li><li><div><a class="file" href="argv_stack.c.html">argv_stack.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="argv_stack.h.html">argv_stack.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf.c.html">elf.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.c.html">memory.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.h.html">memory.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="mq.c.html">mq.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="physical_pages.c.html">physical_pages.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="services.c.html">services.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="services.h.html">services.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.c.html">task.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.h.html">task.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.c.html">trap.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.c.html">user_copy.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_entry.c.html">user_entry.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab8/index.html">上一步　实验八　为什么收发双方各要一条队列</a><a class="" href="../lab9/index.html">下一步　实验九　删掉 notes 以后</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

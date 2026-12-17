@@ -1,0 +1,625 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab12: reference/c-kernel/stages/lab12/src/elf.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab12
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('elf_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">elf.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>用同一张段表做两件事。parse 核对文件并填表，load_segment 按表中的范围逐页装入。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="task_8h_source.html">task.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="argv__stack_8h_source.html">argv_stack.h</a>&quot;</code><br />
+</div>
+<p><a href="elf_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:segment" id="r_segment"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structsegment.html">segment</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">一项可装载段的记录。文件区间和内存区间可以不等长。超出文件数据的部分补零。  <a href="structsegment.html#details">更多...</a><br /></td></tr>
+<tr class="memitem:image" id="r_image"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structimage.html">image</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">暂存解析结果，所有段都通过验证后才据此分配用户页。  <a href="structimage.html#details">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:ae19cc26cb625e2dd0ed90c4d130e53ba" id="r_ae19cc26cb625e2dd0ed90c4d130e53ba"><td class="memItemLeft"><a class="el" href="#ae19cc26cb625e2dd0ed90c4d130e53ba">enum </a>&#160;</td><td class="memItemRight">{ <a class="el" href="#ae19cc26cb625e2dd0ed90c4d130e53baa7558612033eafdc666258c6339151ecd">ELF_HEADER</a> = 64
+, <a class="el" href="#ae19cc26cb625e2dd0ed90c4d130e53baaad5bf81dc0f3c039ca3fcefe38e9b609">PROGRAM_HEADER</a> = 56
+, <a class="el" href="#ae19cc26cb625e2dd0ed90c4d130e53baa9256f917ba3d7995a70ee4fb5cdbf88b">MAX_HEADERS</a> = 16
+ }</td></tr>
+<tr class="memdesc:ae19cc26cb625e2dd0ed90c4d130e53ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">课程接受的 ELF64 头部尺寸和程序头表容量。  <a href="#ae19cc26cb625e2dd0ed90c4d130e53ba">更多...</a><br /></td></tr>
+<tr class="memitem:ad63c3cebff1c47a2f5d9beccf7dd6277" id="r_ad63c3cebff1c47a2f5d9beccf7dd6277"><td class="memItemLeft"><a class="el" href="#ad63c3cebff1c47a2f5d9beccf7dd6277">enum </a>&#160;</td><td class="memItemRight">{ <a class="el" href="#ad63c3cebff1c47a2f5d9beccf7dd6277a62bfb1b538f27e5e3c5f80c4630110c6">PT_NULL</a> = 0
+, <a class="el" href="#ad63c3cebff1c47a2f5d9beccf7dd6277afd8c9848b0be143b8aed12433c366e33">PT_LOAD</a> = 1
+, <a class="el" href="#ad63c3cebff1c47a2f5d9beccf7dd6277a34eb875ba646e2f9c25c7637c0d21587">PT_PHDR</a> = 6
+, <a class="el" href="#ad63c3cebff1c47a2f5d9beccf7dd6277a4c9884d60c50de08002a5d27f3a144e5">PT_GNU_STACK</a> = 0x6474e551
+ }</td></tr>
+<tr class="memdesc:ad63c3cebff1c47a2f5d9beccf7dd6277"><td class="mdescLeft">&#160;</td><td class="mdescRight">允许出现的程序头类型。其余类型在解析时一律拒绝。  <a href="#ad63c3cebff1c47a2f5d9beccf7dd6277">更多...</a><br /></td></tr>
+<tr class="memitem:a2788d2f23a3c575fbcf299d32aaa01d0" id="r_a2788d2f23a3c575fbcf299d32aaa01d0"><td class="memItemLeft"><a class="el" href="#a2788d2f23a3c575fbcf299d32aaa01d0">enum </a>&#160;</td><td class="memItemRight">{ <a class="el" href="#a2788d2f23a3c575fbcf299d32aaa01d0aa17e14e74db67ce6d88eff5360d807ad">ELF_R</a> = 4
+, <a class="el" href="#a2788d2f23a3c575fbcf299d32aaa01d0a83ad5588ae48c4ba59cb36c134546991">ELF_RX</a> = 5
+, <a class="el" href="#a2788d2f23a3c575fbcf299d32aaa01d0aa96a2617d2a76edef4dcf042020fc560">ELF_RW</a> = 6
+ }</td></tr>
+<tr class="memdesc:a2788d2f23a3c575fbcf299d32aaa01d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">允许的 PT_LOAD 权限，沿用 ELF 的位号，装入时再转换。  <a href="#a2788d2f23a3c575fbcf299d32aaa01d0">更多...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:af0a60b281ff4d2dff70dc15ed67204b7" id="r_af0a60b281ff4d2dff70dc15ed67204b7"><td class="memItemLeft">static uint16_t&#160;</td><td class="memItemRight"><a class="el" href="#af0a60b281ff4d2dff70dc15ed67204b7">u16</a> (const uint8_t *p)</td></tr>
+<tr class="memdesc:af0a60b281ff4d2dff70dc15ed67204b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">按小端序读一个 16 位字段，无需起点对齐。  <br /></td></tr>
+<tr class="memitem:a58f0ab0c4ba57854496d451e5811a2b8" id="r_a58f0ab0c4ba57854496d451e5811a2b8"><td class="memItemLeft">static uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#a58f0ab0c4ba57854496d451e5811a2b8">u32</a> (const uint8_t *p)</td></tr>
+<tr class="memdesc:a58f0ab0c4ba57854496d451e5811a2b8"><td class="mdescLeft">&#160;</td><td class="mdescRight">组合两个小端半字，避免未对齐的整字读取。  <br /></td></tr>
+<tr class="memitem:ac0e34a2e021a077ef02215b1169a2036" id="r_ac0e34a2e021a077ef02215b1169a2036"><td class="memItemLeft">static uint64_t&#160;</td><td class="memItemRight"><a class="el" href="#ac0e34a2e021a077ef02215b1169a2036">u64</a> (const uint8_t *p)</td></tr>
+<tr class="memdesc:ac0e34a2e021a077ef02215b1169a2036"><td class="mdescLeft">&#160;</td><td class="mdescRight">从两个小端 32 位值拼出地址或长度。  <br /></td></tr>
+<tr class="memitem:af0a6beb350125182c66138a089ee715d" id="r_af0a6beb350125182c66138a089ee715d"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#af0a6beb350125182c66138a089ee715d">add_ok</a> (uint64_t a, uint64_t b, uint64_t *out)</td></tr>
+<tr class="memdesc:af0a6beb350125182c66138a089ee715d"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查用无符号加法计算区间末端时有没有回绕。  <br /></td></tr>
+<tr class="memitem:adfa42ce72af3b1f6fa84487612365285" id="r_adfa42ce72af3b1f6fa84487612365285"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#adfa42ce72af3b1f6fa84487612365285">read_segment</a> (const uint8_t *p, size_t size, struct <a class="el" href="structsegment.html">segment</a> *s)</td></tr>
+<tr class="memdesc:adfa42ce72af3b1f6fa84487612365285"><td class="mdescLeft">&#160;</td><td class="mdescRight">从一项 PT_LOAD 提取数据位置并核对整个映射范围。  <br /></td></tr>
+<tr class="memitem:ab285540526a2c909603543b4f01a4f5f" id="r_ab285540526a2c909603543b4f01a4f5f"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#ab285540526a2c909603543b4f01a4f5f">parse</a> (const uint8_t *file, size_t size, struct image *image)</td></tr>
+<tr class="memdesc:ab285540526a2c909603543b4f01a4f5f"><td class="mdescLeft">&#160;</td><td class="mdescRight">检查课程支持的 ELF64 文件并建立段表，此时尚不分配用户页。  <br /></td></tr>
+<tr class="memitem:a5a3fbc6e69fe24e5b36695af636c35b9" id="r_a5a3fbc6e69fe24e5b36695af636c35b9"><td class="memItemLeft">static int&#160;</td><td class="memItemRight"><a class="el" href="#a5a3fbc6e69fe24e5b36695af636c35b9">load_segment</a> (<a class="el" href="stages_2lab12_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *space, const uint8_t *file, const struct <a class="el" href="structsegment.html">segment</a> *s)</td></tr>
+<tr class="memdesc:a5a3fbc6e69fe24e5b36695af636c35b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">每次给新段增加一页，文件数据用完后靠零页补齐剩余空间。  <br /></td></tr>
+<tr class="memitem:a3c57e703cbcd4bf678392bd62e3e684c" id="r_a3c57e703cbcd4bf678392bd62e3e684c"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a3c57e703cbcd4bf678392bd62e3e684c">elf_load</a> (const uint8_t *file, size_t size, size_t argc, const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *args, struct <a class="el" href="structloaded__program.html">loaded_program</a> *out)</td></tr>
+<tr class="memdesc:a3c57e703cbcd4bf678392bd62e3e684c"><td class="mdescLeft">&#160;</td><td class="mdescRight">把已验证的程序段、参数栈和堆起点组合成一个尚未运行的程序。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>用同一张段表做两件事。parse 核对文件并填表，load_segment 按表中的范围逐页装入。 </p>
+<p>例如文件提供 5000 字节，段在内存中占 6000 字节，从页首开始要映射两张页。 第一页从文件复制 4096 字节，第二页只复制 904 字节，其余字节都为零。 判断入口时只算前 5000 字节，判断与下一段是否重叠则要算满两张页。 </p>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 中定义.</p>
+</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">枚举类型说明</h2>
+<a id="ae19cc26cb625e2dd0ed90c4d130e53ba" name="ae19cc26cb625e2dd0ed90c4d130e53ba"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae19cc26cb625e2dd0ed90c4d130e53ba">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>课程接受的 ELF64 头部尺寸和程序头表容量。 </p>
+<table class="fieldtable">
+<tr><th colspan="2">枚举值</th></tr><tr><td class="fieldname"><a id="ae19cc26cb625e2dd0ed90c4d130e53baa7558612033eafdc666258c6339151ecd" name="ae19cc26cb625e2dd0ed90c4d130e53baa7558612033eafdc666258c6339151ecd"></a>ELF_HEADER&#160;</td><td class="fielddoc"><p>文件头字节数，读其中任意字段前先检查文件长度。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ae19cc26cb625e2dd0ed90c4d130e53baaad5bf81dc0f3c039ca3fcefe38e9b609" name="ae19cc26cb625e2dd0ed90c4d130e53baaad5bf81dc0f3c039ca3fcefe38e9b609"></a>PROGRAM_HEADER&#160;</td><td class="fielddoc"><p>每一项程序头的字节数，也是遍历时的步长。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ae19cc26cb625e2dd0ed90c4d130e53baa9256f917ba3d7995a70ee4fb5cdbf88b" name="ae19cc26cb625e2dd0ed90c4d130e53baa9256f917ba3d7995a70ee4fb5cdbf88b"></a>MAX_HEADERS&#160;</td><td class="fielddoc"><p>程序头总数上限，包含不需要装载的描述项。 </p>
+</td></tr>
+</table>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00012">12</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2788d2f23a3c575fbcf299d32aaa01d0" name="a2788d2f23a3c575fbcf299d32aaa01d0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2788d2f23a3c575fbcf299d32aaa01d0">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>允许的 PT_LOAD 权限，沿用 ELF 的位号，装入时再转换。 </p>
+<table class="fieldtable">
+<tr><th colspan="2">枚举值</th></tr><tr><td class="fieldname"><a id="a2788d2f23a3c575fbcf299d32aaa01d0aa17e14e74db67ce6d88eff5360d807ad" name="a2788d2f23a3c575fbcf299d32aaa01d0aa17e14e74db67ce6d88eff5360d807ad"></a>ELF_R&#160;</td><td class="fielddoc"><p>只读数据。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a2788d2f23a3c575fbcf299d32aaa01d0a83ad5588ae48c4ba59cb36c134546991" name="a2788d2f23a3c575fbcf299d32aaa01d0a83ad5588ae48c4ba59cb36c134546991"></a>ELF_RX&#160;</td><td class="fielddoc"><p>可读、可执行。入口必须指向此类段中由文件提供的字节。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a2788d2f23a3c575fbcf299d32aaa01d0aa96a2617d2a76edef4dcf042020fc560" name="a2788d2f23a3c575fbcf299d32aaa01d0aa96a2617d2a76edef4dcf042020fc560"></a>ELF_RW&#160;</td><td class="fielddoc"><p>可读、可写的数据，不允许取指。 </p>
+</td></tr>
+</table>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00027">27</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad63c3cebff1c47a2f5d9beccf7dd6277" name="ad63c3cebff1c47a2f5d9beccf7dd6277"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad63c3cebff1c47a2f5d9beccf7dd6277">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>允许出现的程序头类型。其余类型在解析时一律拒绝。 </p>
+<table class="fieldtable">
+<tr><th colspan="2">枚举值</th></tr><tr><td class="fieldname"><a id="ad63c3cebff1c47a2f5d9beccf7dd6277a62bfb1b538f27e5e3c5f80c4630110c6" name="ad63c3cebff1c47a2f5d9beccf7dd6277a62bfb1b538f27e5e3c5f80c4630110c6"></a>PT_NULL&#160;</td><td class="fielddoc"><p>空表项，直接略过。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ad63c3cebff1c47a2f5d9beccf7dd6277afd8c9848b0be143b8aed12433c366e33" name="ad63c3cebff1c47a2f5d9beccf7dd6277afd8c9848b0be143b8aed12433c366e33"></a>PT_LOAD&#160;</td><td class="fielddoc"><p>指定要复制的文件字节及其目标内存范围。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ad63c3cebff1c47a2f5d9beccf7dd6277a34eb875ba646e2f9c25c7637c0d21587" name="ad63c3cebff1c47a2f5d9beccf7dd6277a34eb875ba646e2f9c25c7637c0d21587"></a>PT_PHDR&#160;</td><td class="fielddoc"><p>描述程序头表本身，无须专门建立映射。 </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ad63c3cebff1c47a2f5d9beccf7dd6277a4c9884d60c50de08002a5d27f3a144e5" name="ad63c3cebff1c47a2f5d9beccf7dd6277a4c9884d60c50de08002a5d27f3a144e5"></a>PT_GNU_STACK&#160;</td><td class="fielddoc"><p>栈属性提示，本内核按课程约定单独建立读写栈。 </p>
+</td></tr>
+</table>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00019">19</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="af0a6beb350125182c66138a089ee715d" name="af0a6beb350125182c66138a089ee715d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af0a6beb350125182c66138a089ee715d">&#9670;&#160;</a></span>add_ok()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool add_ok </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>b</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>检查用无符号加法计算区间末端时有没有回绕。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">a</td><td>文件偏移或虚拟地址。 </td></tr>
+    <tr><td class="paramname">b</td><td>要加上的字节数。 </td></tr>
+    <tr><td class="paramname">out</td><td>存放运算结果，只有返回 true 时才能当作区间末端用。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>和不小于原起点时返回 true，否则加法已溢出。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00086">86</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a3c57e703cbcd4bf678392bd62e3e684c" name="a3c57e703cbcd4bf678392bd62e3e684c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3c57e703cbcd4bf678392bd62e3e684c">&#9670;&#160;</a></span>elf_load()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int elf_load </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>file</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>argc</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structoslab__argument.html">oslab_argument</a> *</td>          <td class="paramname"><span class="paramname"><em>args</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structloaded__program.html">loaded_program</a> *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把已验证的程序段、参数栈和堆起点组合成一个尚未运行的程序。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">file</td><td>调用期间稳定可读的 ELF 内容。 </td></tr>
+    <tr><td class="paramname">size</td><td>文件字节数。 </td></tr>
+    <tr><td class="paramname">argc</td><td>传给程序的参数个数。 </td></tr>
+    <tr><td class="paramname">args</td><td>包含 argc 项的内核数组，参数字节在装入期间须保持有效。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功后接收空间、入口、初始栈指针和参数个数，接手空间的回收责任。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。文件不合法返回 -OSLAB_ENOEXEC，参数不合法返回 -OSLAB_EINVAL，其余错误来自内存操作。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00217">217</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5a3fbc6e69fe24e5b36695af636c35b9" name="a5a3fbc6e69fe24e5b36695af636c35b9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a3fbc6e69fe24e5b36695af636c35b9">&#9670;&#160;</a></span>load_segment()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int load_segment </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="stages_2lab12_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *</td>          <td class="paramname"><span class="paramname"><em>space</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>file</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const struct <a class="el" href="structsegment.html">segment</a> *</td>          <td class="paramname"><span class="paramname"><em>s</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>每次给新段增加一页，文件数据用完后靠零页补齐剩余空间。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">space</td><td>尚未交给任务的新空间。 </td></tr>
+    <tr><td class="paramname">file</td><td>与 parse 检查时一致的文件内容。 </td></tr>
+    <tr><td class="paramname">s</td><td>从该文件取得的有效段记录。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。分配或映射失败立即返回负值，先前装好的页由上层随空间回收。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00185">185</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab285540526a2c909603543b4f01a4f5f" name="ab285540526a2c909603543b4f01a4f5f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab285540526a2c909603543b4f01a4f5f">&#9670;&#160;</a></span>parse()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool parse </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>file</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structimage.html">image</a> *</td>          <td class="paramname"><span class="paramname"><em>image</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>检查课程支持的 ELF64 文件并建立段表，此时尚不分配用户页。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">file</td><td>调用期间保持可读的 ELF 字节区。 </td></tr>
+    <tr><td class="paramname">size</td><td>文件字节数。 </td></tr>
+    <tr><td class="paramname">image</td><td>存放入口和可装入段，失败时其中的中间结果不可用。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>文件头、所有程序头和入口均通过检查时返回 true。 </dd></dl>
+<p>前四字节标识 ELF，随后三个 1 字节字段依次表示 64 位、小端序、版本 1。</p>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00136">136</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adfa42ce72af3b1f6fa84487612365285" name="adfa42ce72af3b1f6fa84487612365285"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adfa42ce72af3b1f6fa84487612365285">&#9670;&#160;</a></span>read_segment()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool read_segment </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>p</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">struct <a class="el" href="structsegment.html">segment</a> *</td>          <td class="paramname"><span class="paramname"><em>s</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>从一项 PT_LOAD 提取数据位置并核对整个映射范围。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>已确认完整可读的 56 字节程序头。 </td></tr>
+    <tr><td class="paramname">size</td><td>整个 ELF 文件的字节数，用于限制文件内的源区间。 </td></tr>
+    <tr><td class="paramname">s</td><td>可写的段记录，只在成功后使用。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>文件和内存范围、对齐、权限及设备避让条件均满足时返回 true。 </dd></dl>
+<p>&lt; 物理地址 0x101000。</p>
+<p>&lt; 物理地址 0x101000。</p>
+<p>&lt; 首寄存器的物理地址为 0x10000000。</p>
+<p>&lt; 首寄存器的物理地址为 0x10000000。</p>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00099">99</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af0a60b281ff4d2dff70dc15ed67204b7" name="af0a60b281ff4d2dff70dc15ed67204b7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af0a60b281ff4d2dff70dc15ed67204b7">&#9670;&#160;</a></span>u16()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint16_t u16 </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>按小端序读一个 16 位字段，无需起点对齐。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>已确认至少有两个可读字节的指针。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>低地址字节作低八位，后一字节作高八位，合成无符号值。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00054">54</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a58f0ab0c4ba57854496d451e5811a2b8" name="a58f0ab0c4ba57854496d451e5811a2b8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a58f0ab0c4ba57854496d451e5811a2b8">&#9670;&#160;</a></span>u32()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t u32 </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>组合两个小端半字，避免未对齐的整字读取。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>已确认至少有四个可读字节的指针。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>把高半字扩为 32 位后左移，再合入低半字得到的字段值。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00064">64</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac0e34a2e021a077ef02215b1169a2036" name="ac0e34a2e021a077ef02215b1169a2036"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac0e34a2e021a077ef02215b1169a2036">&#9670;&#160;</a></span>u64()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t u64 </td>
+          <td>(</td>
+          <td class="paramtype">const uint8_t *</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>从两个小端 32 位值拼出地址或长度。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>已确认至少有八个可读字节的指针。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>合并后的 64 位无符号值。先扩宽再移位以免丢掉高 32 位。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="elf_8c_source.html">elf.c</a> 第 <a class="el" href="elf_8c_source.html#l00074">74</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_7dacbd5c963b5d8d99d1fe0e06486bcc.html">lab12</a></li><li class="navelem"><a href="dir_723ec27735416b72978bedbc6a0bbd60.html">src</a></li><li class="navelem"><a href="elf_8c.html">elf.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

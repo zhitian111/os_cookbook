@@ -1,0 +1,185 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: 结构体</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('annotated.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">结构体</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock">这里列出了所有结构体，并附带简要说明:</div><div class="directory">
+<table class="directory">
+<tr id="row_0_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="struct_0fstruct_0e_8execution.html" target="_self">[struct].execution</a></td><td class="desc">一次同步执行独占的内核存储。用户程序运行期间，调用者的原栈保持不动。 </td></tr>
+<tr id="row_1_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structcontext.html" target="_self">context</a></td><td class="desc">内核换栈时由 task_switch.S 保存的调用现场。用户态寄存器另存在任务栈上的陷阱帧中。 </td></tr>
+<tr id="row_2_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structdma__lease.html" target="_self">dma_lease</a></td><td class="desc">内核保管的一次连续页分配记录。单核 S 态串行操作，轮询期间不允许重入。 驱动只拿到字段副本。租约有效时，CPU 和设备看到的是两种地址下的同一片物理内存。 </td></tr>
+<tr id="row_3_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structfilesystem.html" target="_self">filesystem</a></td><td class="desc">一次挂载保留的最少信息，后续查表沿用挂载时验证过的布局。 </td></tr>
+<tr id="row_4_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structimage.html" target="_self">image</a></td><td class="desc">暂存解析结果，所有段都通过验证后才据此分配用户页。 </td></tr>
+<tr id="row_5_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structinitial__stack.html" target="_self">initial_stack</a></td><td class="desc">暂存在内核中的用户栈布局。只记录地址和指针表，参数本身仍由调用者保管。 </td></tr>
+<tr id="row_6_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structloaded__program.html" target="_self">loaded_program</a></td><td class="desc">ELF 装载成功后交给任务的资源和初始用户寄存器值。由回收任务的一方释放地址空间。 </td></tr>
+<tr id="row_7_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__allocation__header.html" target="_self">oslab_allocation_header</a></td><td class="desc">已分配块的记录，紧挨着返回地址之前的 24 字节。对齐填充可能在它前面。 </td></tr>
+<tr id="row_8_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__argument.html" target="_self">oslab_argument</a></td><td class="desc"></td></tr>
+<tr id="row_9_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__file__info.html" target="_self">oslab_file_info</a></td><td class="desc"></td></tr>
+<tr id="row_10_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__free__block.html" target="_self">oslab_free_block</a></td><td class="desc">空闲块自己存放链表节点，节点地址就是块起点。链表按地址从低到高排列。 </td></tr>
+<tr id="row_11_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__input.html" target="_self">oslab_input</a></td><td class="desc">输入设备和两条队列的分配记录。回调保存了对象内部地址，启动后须留在原处直到成功停止。 </td></tr>
+<tr id="row_12_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__input__events.html" target="_self">oslab_input_events</a></td><td class="desc">先全部清零。收到 SYN_REPORT 后才把暂存区中的整组记录交给读取方。 </td></tr>
+<tr id="row_13_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__input__record.html" target="_self">oslab_input_record</a></td><td class="desc">RV64 内核按小端布局交给用户的 16 字节记录。一次按键更新通常还会带一条同步记录。 </td></tr>
+<tr id="row_14_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__line__reader.html" target="_self">oslab_line_reader</a></td><td class="desc"></td></tr>
+<tr id="row_15_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__mapping.html" target="_self">oslab_mapping</a></td><td class="desc"></td></tr>
+<tr id="row_16_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__minifs__entry.html" target="_self">oslab_minifs_entry</a></td><td class="desc"></td></tr>
+<tr id="row_17_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__minifs__header.html" target="_self">oslab_minifs_header</a></td><td class="desc"></td></tr>
+<tr id="row_18_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__mq__message.html" target="_self">oslab_mq_message</a></td><td class="desc"></td></tr>
+<tr id="row_19_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__mq__record.html" target="_self">oslab_mq_record</a></td><td class="desc"></td></tr>
+<tr id="row_20_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__sbi__raw__result.html" target="_self">oslab_sbi_raw_result</a></td><td class="desc">固件刚返回时的 a0 和 a1，先看 error 再决定能否读取 value。 </td></tr>
+<tr id="row_21_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__spawn__arg.html" target="_self">oslab_spawn_arg</a></td><td class="desc"></td></tr>
+<tr id="row_22_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__timespec.html" target="_self">oslab_timespec</a></td><td class="desc"></td></tr>
+<tr id="row_23_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__user__result.html" target="_self">oslab_user_result</a></td><td class="desc"></td></tr>
+<tr id="row_24_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vgpu.html" target="_self">oslab_vgpu</a></td><td class="desc">一台 GPU 会话持有的寄存器、队列、帧和生命周期状态。 </td></tr>
+<tr id="row_25_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vgpu__dma__ops.html" target="_self">oslab_vgpu_dma_ops</a></td><td class="desc">由内核提供、在会话使用期间保持有效的 GPU 内存与等待回调。 </td></tr>
+<tr id="row_26_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vgpu__lease.html" target="_self">oslab_vgpu_lease</a></td><td class="desc">同时标识 CPU 视图、设备地址及所有权的 DMA 租约。 </td></tr>
+<tr id="row_27_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vgpu__queue.html" target="_self">oslab_vgpu_queue</a></td><td class="desc">一个队列的描述符、共享收发环以及驱动本地游标。 </td></tr>
+<tr id="row_28_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vinput.html" target="_self">oslab_vinput</a></td><td class="desc">一台输入设备的寄存器、两份队列租约和事件消费状态。 </td></tr>
+<tr id="row_29_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vinput__dma__ops.html" target="_self">oslab_vinput_dma_ops</a></td><td class="desc">内核提供的设备页分配、借用、同步与等待操作。 </td></tr>
+<tr id="row_30_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vinput__event.html" target="_self">oslab_vinput_event</a></td><td class="desc">一条设备输入事件，顺序对应线格式的 2、2、4 字节字段。 </td></tr>
+<tr id="row_31_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vinput__lease.html" target="_self">oslab_vinput_lease</a></td><td class="desc">一块由 CPU 和输入设备共享的内存及其分配凭据。 </td></tr>
+<tr id="row_32_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structoslab__vinput__queue.html" target="_self">oslab_vinput_queue</a></td><td class="desc">在 CPU 中保存一张队列页的各段指针和本地消费进度。 </td></tr>
+<tr id="row_33_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structOslabSbiRet.html" target="_self">OslabSbiRet</a></td><td class="desc"></td></tr>
+<tr id="row_34_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structpath__entry.html" target="_self">path_entry</a></td><td class="desc">一次查表在某一级留下的记录。只有表和映射未被改动时才能据此回写。 </td></tr>
+<tr id="row_35_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structqueue.html" target="_self">queue</a></td><td class="desc">一个可反复使用的队列槽。删除时丢弃消息和等待关系，代次一直保留到下次创建。 </td></tr>
+<tr id="row_36_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structreturn__state.html" target="_self">return_state</a></td><td class="desc">内核调用者的原始现场，raw_user.S 在进入用户态之前保存。与用户陷阱帧分开存放。 </td></tr>
+<tr id="row_37_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structsegment.html" target="_self">segment</a></td><td class="desc">一项可装载段的记录。文件区间和内存区间可以不等长。超出文件数据的部分补零。 </td></tr>
+<tr id="row_38_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structspace.html" target="_self">space</a></td><td class="desc">保存在内核堆上的地址空间描述对象。根页标识这棵树以及归它管理的数据页。 </td></tr>
+<tr id="row_39_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structspawn__commit.html" target="_self">spawn_commit</a></td><td class="desc">Spawn 栈上的预约参数。只在创建任务的同步回调期间借用，回调结束后不再保留指针。 </td></tr>
+<tr id="row_40_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structtask.html" target="_self">task</a></td><td class="desc">一条任务记录从创建成功保留到最终回收。换栈只改执行现场，用户页和内核栈继续归它。 </td></tr>
+<tr id="row_41_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structtrap__frame.html" target="_self">trap_frame</a></td><td class="desc">Trap.S 在内核栈上留出 304 字节。系统调用的 a0、a7 分别在偏移 80、136。 </td></tr>
+<tr id="row_42_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvgpu__desc.html" target="_self">vgpu_desc</a></td><td class="desc">分离环的单个描述符，地址与长度限定设备可访问字节区间。 </td></tr>
+<tr id="row_43_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvgpu__used__elem.html" target="_self">vgpu_used_elem</a></td><td class="desc">设备写出的完成记录，标识已使用的描述符链。 </td></tr>
+<tr id="row_44_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvinput__desc.html" target="_self">vinput_desc</a></td><td class="desc">Split virtqueue 的 16 字节 DMA 缓冲描述符。 </td></tr>
+<tr id="row_45_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvinput__used__elem.html" target="_self">vinput_used_elem</a></td><td class="desc">已用环的 8 字节条目，包含描述符编号和设备写入字节数。 </td></tr>
+<tr id="row_46_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__ctrl__hdr.html" target="_self">virtio_gpu_ctrl_hdr</a></td><td class="desc">每个请求与响应的公共 24 字节头。 </td></tr>
+<tr id="row_47_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__mem__entry.html" target="_self">virtio_gpu_mem_entry</a></td><td class="desc">描述一段设备可访问的后备存储。 </td></tr>
+<tr id="row_48_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__rect.html" target="_self">virtio_gpu_rect</a></td><td class="desc">像素坐标矩形，x 与 y 表示左上角。 </td></tr>
+<tr id="row_49_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__resource__attach__backing.html" target="_self">virtio_gpu_resource_attach_backing</a></td><td class="desc">绑定内存的请求头，后接 nr_entries 条内存描述。 </td></tr>
+<tr id="row_50_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__resource__create__2d.html" target="_self">virtio_gpu_resource_create_2d</a></td><td class="desc">创建指定宽高与格式的二维资源。 </td></tr>
+<tr id="row_51_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__resource__detach__backing.html" target="_self">virtio_gpu_resource_detach_backing</a></td><td class="desc">从指定资源解除其后备内存关联。 </td></tr>
+<tr id="row_52_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__resource__flush.html" target="_self">virtio_gpu_resource_flush</a></td><td class="desc">把给定资源上的矩形区域刷新到设备输出。 </td></tr>
+<tr id="row_53_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__resource__unref.html" target="_self">virtio_gpu_resource_unref</a></td><td class="desc">删除指定资源引用的请求布局。 </td></tr>
+<tr id="row_54_" class="even"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__set__scanout.html" target="_self">virtio_gpu_set_scanout</a></td><td class="desc">把给定资源的矩形区域接到指定输出。 </td></tr>
+<tr id="row_55_" class="odd"><td class="entry"><span class="spacer">&#160;</span><span class="icona"><span class="icon">C</span></span><a class="el" href="structvirtio__gpu__transfer__to__host__2d.html" target="_self">virtio_gpu_transfer_to_host_2d</a></td><td class="desc">把后备内存中指定偏移处的像素上传至二维资源。 </td></tr>
+</table>
+</div><!-- directory -->
+</div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

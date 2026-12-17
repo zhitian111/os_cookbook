@@ -1,0 +1,256 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · 完整参考内核: reference/c-kernel/lib/virtio/input/include/oslab/input.h 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · 完整参考内核
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('input_8h_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">input.h</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="input_8h.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/* SPDX-License-Identifier: MIT */</span><span class="comment"></span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * @brief 把 Virtio 键盘接到已有的 DMA 回调，按完整更新交付事件。</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#ifndef OSLAB_INPUT_H</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#define OSLAB_INPUT_H</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span> </div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &lt;<a class="code" href="virtio__gpu_8h.html">oslab/virtio_gpu.h</a>&gt;</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#include &lt;<a class="code" href="virtio__input_8h.html">oslab/virtio_input.h</a>&gt;</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"></span> </div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment">/** @brief RV64 内核按小端布局交给用户的 16 字节记录。一次按键更新通常还会带一条同步记录。 */</span></div>
+<div class="foldopen" id="foldopen00012" data-start="{" data-end="};">
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno"><a class="line" href="structoslab__input__record.html">   12</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input__record.html">oslab_input_record</a> {</div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno"><a class="line" href="structoslab__input__record.html#a719b98009722253074ba7e5d8f149ebf">   13</a></span>    uint16_t <a class="code hl_variable" href="structoslab__input__record.html#a5e568bd574c70923547d74674c360e77">type</a>, <a class="code hl_variable" href="structoslab__input__record.html#a719b98009722253074ba7e5d8f149ebf">code</a>; <span class="comment">/**&lt; type 指定事件类别，code 指定类内编号。两者均为 0 时本次更新结束。 */</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno"><a class="line" href="structoslab__input__record.html#aea66028a4be3382302f5e59b5dc1e75e">   14</a></span>    int32_t <a class="code hl_variable" href="structoslab__input__record.html#aea66028a4be3382302f5e59b5dc1e75e">value</a>; <span class="comment">/**&lt; 设备上报的有符号事件值。若为溢出记录，此处保存丢弃条数。 */</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno"><a class="line" href="structoslab__input__record.html#aee88833039df02a7012cff2a2039fde2">   15</a></span>    uint16_t <a class="code hl_variable" href="structoslab__input__record.html#adb5a1b156740ac903407cb54882e145f">source</a>, <a class="code hl_variable" href="structoslab__input__record.html#aee88833039df02a7012cff2a2039fde2">flags</a>; <span class="comment">/**&lt; source 为来源编号，键盘 1、指针 2、合成记录 0。只有溢出记录将 flags 的最低位置 1。 */</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno"><a class="line" href="structoslab__input__record.html#a701b43a2d33263423b032e0879512186">   16</a></span>    uint32_t <a class="code hl_variable" href="structoslab__input__record.html#a701b43a2d33263423b032e0879512186">sequence</a>; <span class="comment">/**&lt; 队列按接收顺序分配的序号，在 32 位上回绕。被丢弃的记录同样占用序号。 */</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>};</div>
+</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span> </div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="keyword">_Static_assert</span>(<span class="keyword">sizeof</span>(<span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input__record.html">oslab_input_record</a>) == 16, <span class="stringliteral">&quot;input record size&quot;</span>);</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="comment"></span> </div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="comment">/** @brief 先全部清零。收到 SYN_REPORT 后才把暂存区中的整组记录交给读取方。 */</span></div>
+<div class="foldopen" id="foldopen00022" data-start="{" data-end="};">
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno"><a class="line" href="structoslab__input__events.html">   22</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input__events.html">oslab_input_events</a> {</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno"><a class="line" href="structoslab__input__events.html#a7ee09e1791c3c5f64c2436aff6f787a3">   23</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input__record.html">oslab_input_record</a> <a class="code hl_variable" href="structoslab__input__events.html#a67e281b47f47e5c595f4077ec84af84d">records</a>[64], <a class="code hl_variable" href="structoslab__input__events.html#a7ee09e1791c3c5f64c2436aff6f787a3">pending</a>[16]; <span class="comment">/**&lt; records 环形存放完整更新，pending 暂存当前组，含结束标记最多 16 条。 */</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno"><a class="line" href="structoslab__input__events.html#aa54da33d62ed7e46a5139046e8eb8726">   24</a></span>    <span class="keywordtype">size_t</span> <a class="code hl_variable" href="structoslab__input__events.html#ae02332c07bc0341e5b66e00f32e8fdd7">head</a>, <a class="code hl_variable" href="structoslab__input__events.html#aa54da33d62ed7e46a5139046e8eb8726">count</a>, <a class="code hl_variable" href="structoslab__input__events.html#a6806171cb2f1d5ba17bf5c6f6dfab45d">used</a>; <span class="comment">/**&lt; head 是环中第一条未读记录的下标，count 是可交付条数，used 是暂存条数。 */</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno"><a class="line" href="structoslab__input__events.html#ad570f23e8128ccc95ed8e69d96c4d9a0">   25</a></span>    uint32_t <a class="code hl_variable" href="structoslab__input__events.html#ad570f23e8128ccc95ed8e69d96c4d9a0">sequence</a>; <span class="comment">/**&lt; 下一条原始事件或合成溢出记录使用的序号，初值为 0。 */</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno"><a class="line" href="structoslab__input__events.html#a1408e83aab7e7e9b4ac8795803042d70">   26</a></span>    int32_t <a class="code hl_variable" href="structoslab__input__events.html#a1408e83aab7e7e9b4ac8795803042d70">dropping</a>; <span class="comment">/**&lt; 为 0 表示正常收集，非零表示正丢弃超长组，累计损失条数在 INT32_MAX 处饱和。 */</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>};</div>
+</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment"></span> </div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment">/** @brief 输入设备和两条队列的分配记录。回调保存了对象内部地址，启动后须留在原处直到成功停止。 */</span></div>
+<div class="foldopen" id="foldopen00030" data-start="{" data-end="};">
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno"><a class="line" href="structoslab__input.html">   30</a></span><span class="keyword">struct </span><a class="code hl_struct" href="structoslab__input.html">oslab_input</a> {</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno"><a class="line" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">   31</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vinput.html">oslab_vinput</a> <a class="code hl_variable" href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">device</a>; <span class="comment">/**&lt; 负责 MMIO、事件接收队列和状态队列的底层驱动会话。 */</span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno"><a class="line" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">   32</a></span>    <span class="keyword">const</span> <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a> *<a class="code hl_variable" href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">ops</a>; <span class="comment">/**&lt; 内核提供的 DMA 回调表。非空表示仍在使用或尚有清理工作。 */</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno"><a class="line" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">   33</a></span>    <span class="keywordtype">void</span> *<a class="code hl_variable" href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">context</a>; <span class="comment">/**&lt; 与 ops 配套的内核上下文，调用内核 DMA 服务时原样传回。 */</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno"><a class="line" href="structoslab__input.html#a84225978f508dd12678c3848455dc368">   34</a></span>    <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a> <a class="code hl_variable" href="structoslab__input.html#a84225978f508dd12678c3848455dc368">queues</a>[2]; <span class="comment">/**&lt; 为两条队列各保存一份原始租约。底层输入租约通过 cookie 指回对应位置。 */</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno"><a class="line" href="structoslab__input.html#a4ae5c27057428b7e76827ccc8c512ac1">   35</a></span>    uint16_t <a class="code hl_variable" href="structoslab__input.html#a4ae5c27057428b7e76827ccc8c512ac1">source</a>; <span class="comment">/**&lt; 写入每条原始记录的设备来源编号，键盘用 1，指针设备用 2。 */</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>};</div>
+</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"></span> </div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment"> * @brief 把一个输入设备接入内核。键盘模式先检查 A 键，再从 `oslab_dma_ops` 取得 DMA 服务。</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment"> * @param[in,out] input 首次使用时全部清零。必须提供非空的可写对象，直到成功停止前都留在原地址。</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment"> * @param[in,out] registers 该设备已映射的寄存器窗口，按 4 字节对齐。使用期间独占整个 4096 字节窗口。</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment"> * @param[in] source 1 表示键盘，2 表示指针设备。只接受这两个值。实验中的键盘传 1。</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"> * @return 成功返回 `true`。参数无效、已在使用、能力不符或设备准备失败返回 `false`。</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"> * @note 启动失败后若 `input-&gt;ops` 仍非空，须保留对象和内存，确认设备已停止再回收。</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="keywordtype">bool</span> <a class="code hl_function" href="input_8h.html#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input, <span class="keyword">volatile</span> uint32_t *registers, uint16_t source);</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="comment"></span> </div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="comment"> * @brief 在设备确认复位后，归还两条队列及其占用的内存。</span></div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="comment"> * @param[in,out] input 当初启动的同一实例，不可用结构体副本替代。</span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment"> * @return 成功或实例已停用返回 `true`。空指针或停止失败返回 `false`，失败时保留原实例和未收回的页。</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="keywordtype">bool</span> <a class="code hl_function" href="input_8h.html#a2418958f00e041793cca14c1fdd78900">oslab_input_stop</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input);</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment"></span> </div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment"> * @brief 收取已经到达的原始事件，不等下一次按键。</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment"> * @param[in,out] input 仍在原地址的已启动设备。一次至多处理 32 条原始事件。</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment"> * @param[in,out] events 调用者持有的事件队列，首次使用前清零。保留尚未收完整的更新，供下一次继续。</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span><span class="comment"> * @return 本次收取的原始事件数，0 到 32。没有数据或指针为空时返回 0。可交付条数另用 oslab_input_peek() 确认。</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span><span class="keywordtype">size_t</span> <a class="code hl_function" href="input_8h.html#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input.html">oslab_input</a> *input, <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input__events.html">oslab_input_events</a> *events);</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span><span class="comment"></span> </div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="comment"> * @brief 把一条原始事件放入暂存区，收到 SYN_REPORT 才发布整组更新。</span></div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span><span class="comment"> * @param[in,out] events 非空可写的队列。首次使用前清零，按原顺序连续送入同一组事件。</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="comment"> * @param[in] raw 一条设备记录，类型和代码都为 0 表示本组结束。</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="comment"> * @param[in] source 设备来源。1 表示键盘，2 留给指针设备。0 保留给驱动合成的记录。</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span><span class="comment"> * @note 一组含结束记录最多 16 条。超长时丢弃到本组末尾，用溢出记录报告损失。</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="keywordtype">void</span> <a class="code hl_function" href="input_8h.html#a7c34546c78e9fa25d3b3e59fde5743aa">oslab_input_push</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input__events.html">oslab_input_events</a> *events,</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>                      <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__vinput__event.html">oslab_vinput_event</a> raw, uint16_t source);</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment"></span> </div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment"> * @brief 从队首复制放得下的完整更新，不移除记录，不等待。</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment"> * @param[in] events 已初始化的事件队列，直到调用 oslab_input_commit() 前不能修改或再次轮询。</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="comment"> * @param[out] out 至少能写入 `capacity` 条记录的数组。只读本次返回数量以内的元素。</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="comment"> * @param[in] capacity 按记录计，1 到 16，每条 16 字节。传 16 要留 256 字节。</span></div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span><span class="comment"> * @return 返回复制条数。空队列、第一组装不下、指针为空或容量非法都返回 0。</span></div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="keywordtype">size_t</span> <a class="code hl_function" href="input_8h.html#abd4e42c0c32d0332954618ea086286cf">oslab_input_peek</a>(<span class="keyword">const</span> <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input__events.html">oslab_input_events</a> *events,</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>                        <span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input__record.html">oslab_input_record</a> *out, <span class="keywordtype">size_t</span> capacity);</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span><span class="comment"></span> </div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span><span class="comment"> * @brief 成功写入用户空间后，才从队首移除已经交付的记录。</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span><span class="comment"> * @param[in,out] events 刚调用 oslab_input_peek() 的同一队列。两次调用之间不能再轮询或移动队首。</span></div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span><span class="comment"> * @param[in] count 传刚才成功交付的记录数，0 到 16。0 表示不移除。</span></div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span><span class="comment"> * @return 成功返回 `true`。空指针、超过 16 或已有条数、拆开一组更新时返回 `false`，保留原队列。</span></div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span><span class="keywordtype">bool</span> <a class="code hl_function" href="input_8h.html#a60578233b8f2e0daa7db2b8f558a832a">oslab_input_commit</a>(<span class="keyword">struct</span> <a class="code hl_struct" href="structoslab__input__events.html">oslab_input_events</a> *events, <span class="keywordtype">size_t</span> count);</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span> </div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="ainput_8h_html_a2418958f00e041793cca14c1fdd78900"><div class="ttname"><a href="input_8h.html#a2418958f00e041793cca14c1fdd78900">oslab_input_stop</a></div><div class="ttdeci">bool oslab_input_stop(struct oslab_input *input)</div><div class="ttdoc">确认设备和两条队列复位后收回资源，允许在启动失败后重试清理。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00169">input_dma.c:169</a></div></div>
+<div class="ttc" id="ainput_8h_html_a5dfdbd02ade97186efdd661fe90741e4"><div class="ttname"><a href="input_8h.html#a5dfdbd02ade97186efdd661fe90741e4">oslab_input_start</a></div><div class="ttdeci">bool oslab_input_start(struct oslab_input *input, volatile uint32_t *registers, uint16_t source)</div><div class="ttdoc">检查输入设备并通过共享 DMA 回调启动事件队列与状态队列。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00143">input_dma.c:143</a></div></div>
+<div class="ttc" id="ainput_8h_html_a60578233b8f2e0daa7db2b8f558a832a"><div class="ttname"><a href="input_8h.html#a60578233b8f2e0daa7db2b8f558a832a">oslab_input_commit</a></div><div class="ttdeci">bool oslab_input_commit(struct oslab_input_events *events, size_t count)</div><div class="ttdoc">从同一队列移除已经成功交付的完整更新，不搬动其余记录。</div><div class="ttdef"><b>定义</b> <a href="events_8c_source.html#l00114">events.c:114</a></div></div>
+<div class="ttc" id="ainput_8h_html_a7c34546c78e9fa25d3b3e59fde5743aa"><div class="ttname"><a href="input_8h.html#a7c34546c78e9fa25d3b3e59fde5743aa">oslab_input_push</a></div><div class="ttdeci">void oslab_input_push(struct oslab_input_events *events, struct oslab_vinput_event raw, uint16_t source)</div><div class="ttdoc">按设备顺序接收一条事件，只在本组结束时发布完整更新或溢出记录。</div><div class="ttdef"><b>定义</b> <a href="events_8c_source.html#l00038">events.c:38</a></div></div>
+<div class="ttc" id="ainput_8h_html_abd4e42c0c32d0332954618ea086286cf"><div class="ttname"><a href="input_8h.html#abd4e42c0c32d0332954618ea086286cf">oslab_input_peek</a></div><div class="ttdeci">size_t oslab_input_peek(const struct oslab_input_events *events, struct oslab_input_record *out, size_t capacity)</div><div class="ttdoc">按队列顺序预览若干完整更新。这里只复制，成功交给用户后再调用 commit 移除。</div><div class="ttdef"><b>定义</b> <a href="events_8c_source.html#l00097">events.c:97</a></div></div>
+<div class="ttc" id="ainput_8h_html_ac0272f72af06f7bbe910d25008163a23"><div class="ttname"><a href="input_8h.html#ac0272f72af06f7bbe910d25008163a23">oslab_input_poll</a></div><div class="ttdeci">size_t oslab_input_poll(struct oslab_input *input, struct oslab_input_events *events)</div><div class="ttdoc">非阻塞地收取已经到达的原始事件。每次限制工作量，未结束的组留到后续轮询。</div><div class="ttdef"><b>定义</b> <a href="input__dma_8c_source.html#l00187">input_dma.c:187</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html"><div class="ttname"><a href="structoslab__input__events.html">oslab_input_events</a></div><div class="ttdoc">先全部清零。收到 SYN_REPORT 后才把暂存区中的整组记录交给读取方。</div><div class="ttdef"><b>定义</b> <a href="#l00022">input.h:22</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html_a1408e83aab7e7e9b4ac8795803042d70"><div class="ttname"><a href="structoslab__input__events.html#a1408e83aab7e7e9b4ac8795803042d70">oslab_input_events::dropping</a></div><div class="ttdeci">int32_t dropping</div><div class="ttdef"><b>定义</b> <a href="#l00026">input.h:26</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html_a67e281b47f47e5c595f4077ec84af84d"><div class="ttname"><a href="structoslab__input__events.html#a67e281b47f47e5c595f4077ec84af84d">oslab_input_events::records</a></div><div class="ttdeci">struct oslab_input_record records[64]</div><div class="ttdef"><b>定义</b> <a href="#l00023">input.h:23</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html_a6806171cb2f1d5ba17bf5c6f6dfab45d"><div class="ttname"><a href="structoslab__input__events.html#a6806171cb2f1d5ba17bf5c6f6dfab45d">oslab_input_events::used</a></div><div class="ttdeci">size_t used</div><div class="ttdef"><b>定义</b> <a href="#l00024">input.h:24</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html_a7ee09e1791c3c5f64c2436aff6f787a3"><div class="ttname"><a href="structoslab__input__events.html#a7ee09e1791c3c5f64c2436aff6f787a3">oslab_input_events::pending</a></div><div class="ttdeci">struct oslab_input_record pending[16]</div><div class="ttdef"><b>定义</b> <a href="#l00023">input.h:23</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html_aa54da33d62ed7e46a5139046e8eb8726"><div class="ttname"><a href="structoslab__input__events.html#aa54da33d62ed7e46a5139046e8eb8726">oslab_input_events::count</a></div><div class="ttdeci">size_t count</div><div class="ttdef"><b>定义</b> <a href="#l00024">input.h:24</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html_ad570f23e8128ccc95ed8e69d96c4d9a0"><div class="ttname"><a href="structoslab__input__events.html#ad570f23e8128ccc95ed8e69d96c4d9a0">oslab_input_events::sequence</a></div><div class="ttdeci">uint32_t sequence</div><div class="ttdef"><b>定义</b> <a href="#l00025">input.h:25</a></div></div>
+<div class="ttc" id="astructoslab__input__events_html_ae02332c07bc0341e5b66e00f32e8fdd7"><div class="ttname"><a href="structoslab__input__events.html#ae02332c07bc0341e5b66e00f32e8fdd7">oslab_input_events::head</a></div><div class="ttdeci">size_t head</div><div class="ttdef"><b>定义</b> <a href="#l00024">input.h:24</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html"><div class="ttname"><a href="structoslab__input__record.html">oslab_input_record</a></div><div class="ttdoc">RV64 内核按小端布局交给用户的 16 字节记录。一次按键更新通常还会带一条同步记录。</div><div class="ttdef"><b>定义</b> <a href="#l00012">input.h:12</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html_a5e568bd574c70923547d74674c360e77"><div class="ttname"><a href="structoslab__input__record.html#a5e568bd574c70923547d74674c360e77">oslab_input_record::type</a></div><div class="ttdeci">uint16_t type</div><div class="ttdef"><b>定义</b> <a href="#l00013">input.h:13</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html_a701b43a2d33263423b032e0879512186"><div class="ttname"><a href="structoslab__input__record.html#a701b43a2d33263423b032e0879512186">oslab_input_record::sequence</a></div><div class="ttdeci">uint32_t sequence</div><div class="ttdef"><b>定义</b> <a href="#l00016">input.h:16</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html_a719b98009722253074ba7e5d8f149ebf"><div class="ttname"><a href="structoslab__input__record.html#a719b98009722253074ba7e5d8f149ebf">oslab_input_record::code</a></div><div class="ttdeci">uint16_t code</div><div class="ttdef"><b>定义</b> <a href="#l00013">input.h:13</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html_adb5a1b156740ac903407cb54882e145f"><div class="ttname"><a href="structoslab__input__record.html#adb5a1b156740ac903407cb54882e145f">oslab_input_record::source</a></div><div class="ttdeci">uint16_t source</div><div class="ttdef"><b>定义</b> <a href="#l00015">input.h:15</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html_aea66028a4be3382302f5e59b5dc1e75e"><div class="ttname"><a href="structoslab__input__record.html#aea66028a4be3382302f5e59b5dc1e75e">oslab_input_record::value</a></div><div class="ttdeci">int32_t value</div><div class="ttdef"><b>定义</b> <a href="#l00014">input.h:14</a></div></div>
+<div class="ttc" id="astructoslab__input__record_html_aee88833039df02a7012cff2a2039fde2"><div class="ttname"><a href="structoslab__input__record.html#aee88833039df02a7012cff2a2039fde2">oslab_input_record::flags</a></div><div class="ttdeci">uint16_t flags</div><div class="ttdef"><b>定义</b> <a href="#l00015">input.h:15</a></div></div>
+<div class="ttc" id="astructoslab__input_html"><div class="ttname"><a href="structoslab__input.html">oslab_input</a></div><div class="ttdoc">输入设备和两条队列的分配记录。回调保存了对象内部地址，启动后须留在原处直到成功停止。</div><div class="ttdef"><b>定义</b> <a href="#l00030">input.h:30</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a26874dcda4a9fd6fa3d514cafcb367e5"><div class="ttname"><a href="structoslab__input.html#a26874dcda4a9fd6fa3d514cafcb367e5">oslab_input::device</a></div><div class="ttdeci">struct oslab_vinput device</div><div class="ttdef"><b>定义</b> <a href="#l00031">input.h:31</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a2ae05e25d08efabfc114aabde49499f8"><div class="ttname"><a href="structoslab__input.html#a2ae05e25d08efabfc114aabde49499f8">oslab_input::context</a></div><div class="ttdeci">void * context</div><div class="ttdef"><b>定义</b> <a href="#l00033">input.h:33</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a4ae5c27057428b7e76827ccc8c512ac1"><div class="ttname"><a href="structoslab__input.html#a4ae5c27057428b7e76827ccc8c512ac1">oslab_input::source</a></div><div class="ttdeci">uint16_t source</div><div class="ttdef"><b>定义</b> <a href="#l00035">input.h:35</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a84225978f508dd12678c3848455dc368"><div class="ttname"><a href="structoslab__input.html#a84225978f508dd12678c3848455dc368">oslab_input::queues</a></div><div class="ttdeci">struct oslab_vgpu_lease queues[2]</div><div class="ttdef"><b>定义</b> <a href="#l00034">input.h:34</a></div></div>
+<div class="ttc" id="astructoslab__input_html_a86dfd507c019f4ba8382bf4d68d10180"><div class="ttname"><a href="structoslab__input.html#a86dfd507c019f4ba8382bf4d68d10180">oslab_input::ops</a></div><div class="ttdeci">const struct oslab_vgpu_dma_ops * ops</div><div class="ttdef"><b>定义</b> <a href="#l00032">input.h:32</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__dma__ops_html"><div class="ttname"><a href="structoslab__vgpu__dma__ops.html">oslab_vgpu_dma_ops</a></div><div class="ttdoc">由内核提供、在会话使用期间保持有效的 GPU 内存与等待回调。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00037">virtio_gpu.h:37</a></div></div>
+<div class="ttc" id="astructoslab__vgpu__lease_html"><div class="ttname"><a href="structoslab__vgpu__lease.html">oslab_vgpu_lease</a></div><div class="ttdoc">同时标识 CPU 视图、设备地址及所有权的 DMA 租约。</div><div class="ttdef"><b>定义</b> <a href="virtio__gpu_8h_source.html#l00023">virtio_gpu.h:23</a></div></div>
+<div class="ttc" id="astructoslab__vinput__event_html"><div class="ttname"><a href="structoslab__vinput__event.html">oslab_vinput_event</a></div><div class="ttdoc">一条设备输入事件，顺序对应线格式的 2、2、4 字节字段。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00138">virtio_input.h:138</a></div></div>
+<div class="ttc" id="astructoslab__vinput_html"><div class="ttname"><a href="structoslab__vinput.html">oslab_vinput</a></div><div class="ttdoc">一台输入设备的寄存器、两份队列租约和事件消费状态。</div><div class="ttdef"><b>定义</b> <a href="virtio__input_8h_source.html#l00108">virtio_input.h:108</a></div></div>
+<div class="ttc" id="avirtio__gpu_8h_html"><div class="ttname"><a href="virtio__gpu_8h.html">virtio_gpu.h</a></div><div class="ttdoc">课程二维 GPU 驱动与内核 DMA 适配接口。</div></div>
+<div class="ttc" id="avirtio__input_8h_html"><div class="ttname"><a href="virtio__input_8h.html">virtio_input.h</a></div><div class="ttdoc">Virtio 输入端点的初始化、事件读取和 DMA 接入。</div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_c907fdf2dceb32dafc75e4635b937a78.html">lib</a></li><li class="navelem"><a href="dir_37c51387d9030a86252129098b3826b6.html">virtio</a></li><li class="navelem"><a href="dir_c05e9d5056edb62c79e4873c1da29f64.html">input</a></li><li class="navelem"><a href="dir_e256d6c3ad30ebe8de361924ddafb213.html">include</a></li><li class="navelem"><a href="dir_8546015449f0b2bd53ad9741224988bb.html">oslab</a></li><li class="navelem"><a href="input_8h.html">input.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab3 / main.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验三　下一条指令在哪里</a> / lab3</div>
+  <div class="headline"><h1>main.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab4-map 比较　<span class="more">+4</span> <span class="less">−82</span></span><nav aria-label="相邻版本"><a class="" href="../lab4-map/main.c.html">上一步 lab4-map</a><a class="" href="../lab4/main.c.html">下一步 lab4</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line del comment" id="old2"><a href="#old2" tabindex="-1" data-n="2" aria-label="删除第 2 行"></a><code> * @brief 仍在 S 态。换一次根表，在两个空间里读同一地址，再试一次跨页写。
+</code></span><span class="line ins comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="新增第 2 行"></a><code> * @brief 用实验四的页表进入 U 态。每个短程序结束后都要回到内核调用处。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &quot;kernel.h&quot;
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>#include &lt;pages-c.h&gt;
+</code></span><span class="line far" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>
+</code></span><span class="line far comment" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>/** @brief 按内存顺序把一段字节送到串口。
+</code></span><span class="line far comment" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code> * @param bytes 至少有 length 字节可读的缓冲区，遇到零字节仍继续。
+</code></span><span class="line far comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code> * @param length 要发送的字节数，传 0 时不读取缓冲区。
+</code></span><span class="line far comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="第 11 行"></a><code> */
+</code></span><span class="line far" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="第 12 行"></a><code>void uart_write(const void *bytes, size_t length) {
+</code></span><span class="line far comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code>    /* 用字节指针前进，循环次数由长度决定，内容无需以零结尾。 */
+</code></span><span class="line far" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>    const uint8_t *p = bytes;
+</code></span><span class="line far" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>    for (size_t i = 0; i &lt; length; i++)
+</code></span><span class="line far" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="第 16 行"></a><code>        oslab_uart_put(p[i]);
+</code></span><span class="line far" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="第 17 行"></a><code>}
+</code></span><span class="line far" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="第 18 行"></a><code>
+</code></span><span class="line far comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="第 19 行"></a><code>/** @brief 轮询发送保持寄存器，有位置后放入一个字节。
+</code></span><span class="line far comment" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="第 20 行"></a><code> * @param byte 原样写给设备的 8 位值。返回时线路上可能仍在发送前一个字节。
+</code></span><span class="line far comment" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="第 21 行"></a><code> */
+</code></span><span class="line far" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="第 22 行"></a><code>void oslab_uart_put(uint8_t byte) {
+</code></span><span class="line far" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="第 23 行"></a><code>    volatile uint8_t *uart = (volatile uint8_t *)(uintptr_t)OSLAB_UART0_BASE;
+</code></span><span class="line far comment" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="第 24 行"></a><code>    /* 偏移 5 是线路状态寄存器。第 5 位为 1，允许再写一个字节。 */
+</code></span><span class="line far" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="第 25 行"></a><code>    while ((uart[5] &amp; 0x20) == 0)
+</code></span><span class="line far" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="第 26 行"></a><code>        __asm__ volatile(&quot;nop&quot;);
+</code></span><span class="line far" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="第 27 行"></a><code>    uart[0] = byte;
+</code></span><span class="line far" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>}
+</code></span><span class="line far" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>
+</code></span><span class="line far comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>/** @brief 查询一次线路状态，有数据才读接收寄存器。
+</code></span><span class="line far comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="第 31 行"></a><code> * @return 取出的字节值为 0 至 255。没有新字节时返回 -1，不在这里等待。
+</code></span><span class="line far comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="第 32 行"></a><code> */
+</code></span><span class="line far" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code>int32_t oslab_uart_try_get(void) {
+</code></span><span class="line far" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="第 34 行"></a><code>    volatile uint8_t *uart = (volatile uint8_t *)(uintptr_t)OSLAB_UART0_BASE;
+</code></span><span class="line far comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="第 35 行"></a><code>    /* 第 0 位为 1 才读偏移 0。读一次就取走一个字节。 */
+</code></span><span class="line far" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="第 36 行"></a><code>    return (uart[5] &amp; 1) != 0 ? (int32_t)uart[0] : -1;
+</code></span><span class="line far" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="第 37 行"></a><code>}
+</code></span><span class="line far" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="第 38 行"></a><code>
+</code></span><span class="line far comment" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="第 39 行"></a><code>/** @brief 阻塞到保持寄存器和移位寄存器都空。最后几位抵达线路之前不能请求关机。 */
+</code></span><span class="line far" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="第 40 行"></a><code>void oslab_uart_flush(void) {
+</code></span><span class="line far" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="第 41 行"></a><code>    volatile uint8_t *uart = (volatile uint8_t *)(uintptr_t)OSLAB_UART0_BASE;
+</code></span><span class="line far comment" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="第 42 行"></a><code>    /* 线路状态第 6 位表示最后一个字节已经送完，单看第 5 位会提前返回。 */
+</code></span><span class="line far" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="第 43 行"></a><code>    while ((uart[5] &amp; 0x40) == 0)
+</code></span><span class="line far" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="第 44 行"></a><code>        __asm__ volatile(&quot;nop&quot;);
+</code></span><span class="line far" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="第 45 行"></a><code>}
+</code></span><span class="line far" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="第 46 行"></a><code>
+</code></span><span class="line far comment" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="第 47 行"></a><code>/** @brief 关中断，等串口排空，再请求固件正常关机。即使固件意外返回也不再执行实验代码。 */
+</code></span><span class="line far" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="第 48 行"></a><code>_Noreturn void kernel_shutdown(void) {
+</code></span><span class="line far comment" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>    /* 停止接收新的中断，防止刚刚排空串口又有中断处理函数输出。 */
+</code></span><span class="line far" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>    irq_off();
+</code></span><span class="line far" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>    oslab_uart_flush();
+</code></span><span class="line far" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="第 52 行"></a><code>    (void)oslab_sbi_system_reset(0, 0);
+</code></span><span class="line far" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="第 53 行"></a><code>    for (;;)
+</code></span><span class="line far" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code>        __asm__ volatile(&quot;wfi&quot;);
+</code></span><span class="line far" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>}
+</code></span><span class="line far" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="第 56 行"></a><code>
+</code></span><span class="line far comment" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="第 57 行"></a><code>/** @brief 打印不可恢复的错误并关机。
+</code></span><span class="line far comment" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="第 58 行"></a><code> * @param message 以零结尾的原因说明，打印结束前必须一直可读。
+</code></span><span class="line far comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="第 59 行"></a><code> */
+</code></span><span class="line far" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="第 60 行"></a><code>_Noreturn void kernel_fail(const char *message) {
+</code></span><span class="line far comment" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="第 61 行"></a><code>    /* 把原因放在关机前打印，kernel_shutdown 会等这行文字全部送完。 */
+</code></span><span class="line far" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="第 62 行"></a><code>    oslab_printf(&quot;[C阶段参考] 内核错误：%s\n&quot;, message);
+</code></span><span class="line" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="第 63 行"></a><code>    kernel_shutdown();
+</code></span><span class="line" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="第 64 行"></a><code>}
+</code></span><span class="line" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="第 65 行"></a><code>
+</code></span><span class="line del comment" id="old66"><a href="#old66" tabindex="-1" data-n="66" aria-label="删除第 66 行"></a><code>/** @brief 验证一次地址空间操作的结果。失败时将表达式原文送到串口并关机。
+</code></span><span class="line del comment" id="old67"><a href="#old67" tabindex="-1" data-n="67" aria-label="删除第 67 行"></a><code> * @param expr 只求值一次，非零表示操作满足预期。
+</code></span><span class="line del comment" id="old68"><a href="#old68" tabindex="-1" data-n="68" aria-label="删除第 68 行"></a><code> */
+</code></span><span class="line del" id="old69"><a href="#old69" tabindex="-1" data-n="69" aria-label="删除第 69 行"></a><code>#define REQUIRE(expr) do { if (!(expr)) kernel_fail(#expr); } while (0)
+</code></span><span class="line del" id="old70"><a href="#old70" tabindex="-1" data-n="70" aria-label="删除第 70 行"></a><code>
+</code></span><span class="line del comment" id="old71"><a href="#old71" tabindex="-1" data-n="71" aria-label="删除第 71 行"></a><code>/** @brief 向相同的虚拟地址写入两个字母，验证每个空间只读到自己的值。
+</code></span><span class="line del comment" id="old72"><a href="#old72" tabindex="-1" data-n="72" aria-label="删除第 72 行"></a><code> * @param a 已在 0x20000 映射独立可写页的空间，用来写 A。
+</code></span><span class="line del comment" id="old73"><a href="#old73" tabindex="-1" data-n="73" aria-label="删除第 73 行"></a><code> * @param b 另一份有效空间，同一地址用来写 B。
+</code></span><span class="line del comment" id="old74"><a href="#old74" tabindex="-1" data-n="74" aria-label="删除第 74 行"></a><code> */
+</code></span><span class="line del" id="old75"><a href="#old75" tabindex="-1" data-n="75" aria-label="删除第 75 行"></a><code>static void compare_spaces(void *a, void *b) {
+</code></span><span class="line del" id="old76"><a href="#old76" tabindex="-1" data-n="76" aria-label="删除第 76 行"></a><code>    struct oslab_mapping first, second;
+</code></span><span class="line del" id="old77"><a href="#old77" tabindex="-1" data-n="77" aria-label="删除第 77 行"></a><code>    REQUIRE(oslab_space_lookup(a, 0x20000, &amp;first) == 0);
+</code></span><span class="line del" id="old78"><a href="#old78" tabindex="-1" data-n="78" aria-label="删除第 78 行"></a><code>    REQUIRE(oslab_space_lookup(b, 0x20000, &amp;second) == 0);
+</code></span><span class="line del comment" id="old79"><a href="#old79" tabindex="-1" data-n="79" aria-label="删除第 79 行"></a><code>    /* 两份页表的映射要落在不同的物理页，接着用实际读写检查两者互不干扰。 */
+</code></span><span class="line del" id="old80"><a href="#old80" tabindex="-1" data-n="80" aria-label="删除第 80 行"></a><code>    REQUIRE(first.physical != second.physical);
+</code></span><span class="line del" id="old81"><a href="#old81" tabindex="-1" data-n="81" aria-label="删除第 81 行"></a><code>    uint8_t x = &#x27;A&#x27;, y = &#x27;B&#x27;, p = 0, q = 0;
+</code></span><span class="line del" id="old82"><a href="#old82" tabindex="-1" data-n="82" aria-label="删除第 82 行"></a><code>    REQUIRE(oslab_space_copy_out(a, 0x20000, &amp;x, 1) == 1);
+</code></span><span class="line del" id="old83"><a href="#old83" tabindex="-1" data-n="83" aria-label="删除第 83 行"></a><code>    REQUIRE(oslab_space_copy_out(b, 0x20000, &amp;y, 1) == 1);
+</code></span><span class="line del" id="old84"><a href="#old84" tabindex="-1" data-n="84" aria-label="删除第 84 行"></a><code>    REQUIRE(oslab_space_copy_in(a, &amp;p, 0x20000, 1) == 1);
+</code></span><span class="line del" id="old85"><a href="#old85" tabindex="-1" data-n="85" aria-label="删除第 85 行"></a><code>    REQUIRE(oslab_space_copy_in(b, &amp;q, 0x20000, 1) == 1);
+</code></span><span class="line del" id="old86"><a href="#old86" tabindex="-1" data-n="86" aria-label="删除第 86 行"></a><code>    oslab_printf(&quot;A 读到 %c，B 读到 %c\n&quot;, p, q);
+</code></span><span class="line del" id="old87"><a href="#old87" tabindex="-1" data-n="87" aria-label="删除第 87 行"></a><code>    REQUIRE(p == &#x27;A&#x27; &amp;&amp; q == &#x27;B&#x27;);
+</code></span><span class="line del" id="old88"><a href="#old88" tabindex="-1" data-n="88" aria-label="删除第 88 行"></a><code>}
+</code></span><span class="line del" id="old89"><a href="#old89" tabindex="-1" data-n="89" aria-label="删除第 89 行"></a><code>
+</code></span><span class="line del comment" id="old90"><a href="#old90" tabindex="-1" data-n="90" aria-label="删除第 90 行"></a><code>/** @brief 让四字节写入在第二页失败，回读第一页末尾，确认没有写入半个结果。
+</code></span><span class="line del comment" id="old91"><a href="#old91" tabindex="-1" data-n="91" aria-label="删除第 91 行"></a><code> * @param a 首页面尾已经放入 AB，后一页缺失或只读的地址空间。
+</code></span><span class="line del comment" id="old92"><a href="#old92" tabindex="-1" data-n="92" aria-label="删除第 92 行"></a><code> */
+</code></span><span class="line del" id="old93"><a href="#old93" tabindex="-1" data-n="93" aria-label="删除第 93 行"></a><code>static void try_blocked_write(void *a) {
+</code></span><span class="line del" id="old94"><a href="#old94" tabindex="-1" data-n="94" aria-label="删除第 94 行"></a><code>    uint8_t first[2];
+</code></span><span class="line del comment" id="old95"><a href="#old95" tabindex="-1" data-n="95" aria-label="删除第 95 行"></a><code>    /* 从页尾前两字节开始，W、X 落在第一页，Y、Z 落在不可写的第二页。 */
+</code></span><span class="line del" id="old96"><a href="#old96" tabindex="-1" data-n="96" aria-label="删除第 96 行"></a><code>    int64_t rc = oslab_space_copy_out(a, 0x20ffe, &quot;WXYZ&quot;, 4);
+</code></span><span class="line del" id="old97"><a href="#old97" tabindex="-1" data-n="97" aria-label="删除第 97 行"></a><code>    REQUIRE(rc == -14);
+</code></span><span class="line del" id="old98"><a href="#old98" tabindex="-1" data-n="98" aria-label="删除第 98 行"></a><code>    REQUIRE(oslab_space_copy_in(a, first, 0x20ffe, 2) == 2);
+</code></span><span class="line del" id="old99"><a href="#old99" tabindex="-1" data-n="99" aria-label="删除第 99 行"></a><code>    REQUIRE(first[0] == &#x27;A&#x27; &amp;&amp; first[1] == &#x27;B&#x27;);
+</code></span><span class="line del" id="old100"><a href="#old100" tabindex="-1" data-n="100" aria-label="删除第 100 行"></a><code>    oslab_printf(&quot;跨页失败 %d，前两个字节仍是 %c%c\n&quot;, (int)rc, first[0], first[1]);
+</code></span><span class="line del" id="old101"><a href="#old101" tabindex="-1" data-n="101" aria-label="删除第 101 行"></a><code>}
+</code></span><span class="line del" id="old102"><a href="#old102" tabindex="-1" data-n="102" aria-label="删除第 102 行"></a><code>
+</code></span><span class="line del comment" id="old103"><a href="#old103" tabindex="-1" data-n="103" aria-label="删除第 103 行"></a><code>/** @brief 在同一个跨页位置依次试缺页、只读、可写三种情况。
+</code></span><span class="line del comment" id="old104"><a href="#old104" tabindex="-1" data-n="104" aria-label="删除第 104 行"></a><code> * @param a 0x20000 可写且 0x21000 尚未映射的空间，调用结束后两页都可写。
+</code></span><span class="line del comment" id="old105"><a href="#old105" tabindex="-1" data-n="105" aria-label="删除第 105 行"></a><code> */
+</code></span><span class="line del" id="old106"><a href="#old106" tabindex="-1" data-n="106" aria-label="删除第 106 行"></a><code>static void cross_page(void *a) {
+</code></span><span class="line del" id="old107"><a href="#old107" tabindex="-1" data-n="107" aria-label="删除第 107 行"></a><code>    REQUIRE(oslab_space_copy_out(a, 0x20ffe, &quot;AB&quot;, 2) == 2);
+</code></span><span class="line del" id="old108"><a href="#old108" tabindex="-1" data-n="108" aria-label="删除第 108 行"></a><code>    oslab_printf(&quot;第二页缺失\n&quot;);
+</code></span><span class="line del" id="old109"><a href="#old109" tabindex="-1" data-n="109" aria-label="删除第 109 行"></a><code>    try_blocked_write(a);
+</code></span><span class="line del" id="old110"><a href="#old110" tabindex="-1" data-n="110" aria-label="删除第 110 行"></a><code>    REQUIRE(oslab_space_map_zeroed_range(a, 0x21000, 1, 9) == 0);
+</code></span><span class="line del" id="old111"><a href="#old111" tabindex="-1" data-n="111" aria-label="删除第 111 行"></a><code>    oslab_printf(&quot;第二页只读\n&quot;);
+</code></span><span class="line del" id="old112"><a href="#old112" tabindex="-1" data-n="112" aria-label="删除第 112 行"></a><code>    try_blocked_write(a);
+</code></span><span class="line del" id="old113"><a href="#old113" tabindex="-1" data-n="113" aria-label="删除第 113 行"></a><code>    uint64_t pa;
+</code></span><span class="line del" id="old114"><a href="#old114" tabindex="-1" data-n="114" aria-label="删除第 114 行"></a><code>
+</code></span><span class="line del comment" id="old115"><a href="#old115" tabindex="-1" data-n="115" aria-label="删除第 115 行"></a><code>    /* 撤销后页归调用者。现在用可写权限把原页再交给 A。 */
+</code></span><span class="line del" id="old116"><a href="#old116" tabindex="-1" data-n="116" aria-label="删除第 116 行"></a><code>    REQUIRE(oslab_space_unmap(a, 0x21000, &amp;pa) == 0);
+</code></span><span class="line del" id="old117"><a href="#old117" tabindex="-1" data-n="117" aria-label="删除第 117 行"></a><code>    REQUIRE(oslab_space_map(a, 0x21000, pa, 11) == 0);
+</code></span><span class="line del" id="old118"><a href="#old118" tabindex="-1" data-n="118" aria-label="删除第 118 行"></a><code>    REQUIRE(oslab_space_copy_out(a, 0x20ffe, &quot;WXYZ&quot;, 4) == 4);
+</code></span><span class="line del" id="old119"><a href="#old119" tabindex="-1" data-n="119" aria-label="删除第 119 行"></a><code>    uint8_t bytes[4];
+</code></span><span class="line del" id="old120"><a href="#old120" tabindex="-1" data-n="120" aria-label="删除第 120 行"></a><code>    REQUIRE(oslab_space_copy_in(a, bytes, 0x20ffe, 4) == 4);
+</code></span><span class="line del" id="old121"><a href="#old121" tabindex="-1" data-n="121" aria-label="删除第 121 行"></a><code>    REQUIRE(memcmp(bytes, &quot;WXYZ&quot;, 4) == 0);
+</code></span><span class="line del" id="old122"><a href="#old122" tabindex="-1" data-n="122" aria-label="删除第 122 行"></a><code>    oslab_printf(&quot;补上可写页后读到 %c%c%c%c\n&quot;, bytes[0], bytes[1], bytes[2], bytes[3]);
+</code></span><span class="line del" id="old123"><a href="#old123" tabindex="-1" data-n="123" aria-label="删除第 123 行"></a><code>}
+</code></span><span class="line del" id="old124"><a href="#old124" tabindex="-1" data-n="124" aria-label="删除第 124 行"></a><code>
+</code></span><span class="line del comment" id="old125"><a href="#old125" tabindex="-1" data-n="125" aria-label="删除第 125 行"></a><code>/** @brief 建立两份地址空间，分别检查切换、相同虚拟地址的隔离和跨页复制。 */
+</code></span><span class="line ins comment" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="新增第 66 行"></a><code>/** @brief 在能创建用户页表后验证第一次从用户态陷入、处理并返回内核。 */
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>_Noreturn void oslab_main(void) {
+</code></span><span class="line del comment" id="old127"><a href="#old127" tabindex="-1" data-n="127" aria-label="删除第 127 行"></a><code>    /* 先运行物理页和坏指针的内核侧检查。后面的两个空间用于观察地址翻译与权限。 */
+</code></span><span class="line ins comment" id="L68"><a href="#L68" tabindex="-1" data-n="68" aria-label="新增第 68 行"></a><code>    /* 准备陷阱入口与物理页映射。用户代码发出 exit 后，内核要沿保存的调用链返回。 */
+</code></span><span class="line" id="L69"><a href="#L69" tabindex="-1" data-n="69" aria-label="第 69 行"></a><code>    trap_install();
+</code></span><span class="line" id="L70"><a href="#L70" tabindex="-1" data-n="70" aria-label="第 70 行"></a><code>    if (teaching_map_pool() != 0)
+</code></span><span class="line" id="L71"><a href="#L71" tabindex="-1" data-n="71" aria-label="第 71 行"></a><code>        kernel_fail(&quot;请在启动页表上、开中断之前映射页池&quot;);
+</code></span><span class="line del" id="old131"><a href="#old131" tabindex="-1" data-n="131" aria-label="删除第 131 行"></a><code>    oslab_judge_lab_4_group_physical_pages_testcase();
+</code></span><span class="line del comment" id="old132"><a href="#old132" tabindex="-1" data-n="132" aria-label="删除第 132 行"></a><code>    /* 只检查内核里的复制。还不需要 sret 或用户态 read。 */
+</code></span><span class="line del" id="old133"><a href="#old133" tabindex="-1" data-n="133" aria-label="删除第 133 行"></a><code>    oslab_judge_lab_4_case_vm_bad_pointer_testcase();
+</code></span><span class="line del" id="old134"><a href="#old134" tabindex="-1" data-n="134" aria-label="删除第 134 行"></a><code>
+</code></span><span class="line del" id="old135"><a href="#old135" tabindex="-1" data-n="135" aria-label="删除第 135 行"></a><code>    void *a = NULL, *b = NULL;
+</code></span><span class="line del" id="old136"><a href="#old136" tabindex="-1" data-n="136" aria-label="删除第 136 行"></a><code>    REQUIRE(oslab_space_create(&amp;a) == 0);
+</code></span><span class="line del" id="old137"><a href="#old137" tabindex="-1" data-n="137" aria-label="删除第 137 行"></a><code>    REQUIRE(oslab_space_create(&amp;b) == 0);
+</code></span><span class="line del" id="old138"><a href="#old138" tabindex="-1" data-n="138" aria-label="删除第 138 行"></a><code>
+</code></span><span class="line del comment" id="old139"><a href="#old139" tabindex="-1" data-n="139" aria-label="删除第 139 行"></a><code>    /* 换到 A 之后，内核栈、代码和串口仍应可用。 */
+</code></span><span class="line del" id="old140"><a href="#old140" tabindex="-1" data-n="140" aria-label="删除第 140 行"></a><code>    REQUIRE(oslab_space_activate(a) == 0);
+</code></span><span class="line del" id="old141"><a href="#old141" tabindex="-1" data-n="141" aria-label="删除第 141 行"></a><code>    oslab_printf(&quot;已切到 A&quot;);
+</code></span><span class="line del" id="old142"><a href="#old142" tabindex="-1" data-n="142" aria-label="删除第 142 行"></a><code>    REQUIRE(oslab_space_destroy(a) == -16);
+</code></span><span class="line del" id="old143"><a href="#old143" tabindex="-1" data-n="143" aria-label="删除第 143 行"></a><code>    REQUIRE(oslab_space_activate(NULL) == 0);
+</code></span><span class="line del" id="old144"><a href="#old144" tabindex="-1" data-n="144" aria-label="删除第 144 行"></a><code>    oslab_printf(&quot;，回到内核根\n&quot;);
+</code></span><span class="line del" id="old145"><a href="#old145" tabindex="-1" data-n="145" aria-label="删除第 145 行"></a><code>    REQUIRE(oslab_space_map_zeroed_range(a, 0x20000, 1, 11) == 0);
+</code></span><span class="line del" id="old146"><a href="#old146" tabindex="-1" data-n="146" aria-label="删除第 146 行"></a><code>    REQUIRE(oslab_space_map_zeroed_range(b, 0x20000, 1, 11) == 0);
+</code></span><span class="line del" id="old147"><a href="#old147" tabindex="-1" data-n="147" aria-label="删除第 147 行"></a><code>    compare_spaces(a, b);
+</code></span><span class="line del" id="old148"><a href="#old148" tabindex="-1" data-n="148" aria-label="删除第 148 行"></a><code>    cross_page(a);
+</code></span><span class="line del" id="old149"><a href="#old149" tabindex="-1" data-n="149" aria-label="删除第 149 行"></a><code>    REQUIRE(oslab_space_destroy(b) == 0);
+</code></span><span class="line del" id="old150"><a href="#old150" tabindex="-1" data-n="150" aria-label="删除第 150 行"></a><code>    REQUIRE(oslab_space_destroy(a) == 0);
+</code></span><span class="line ins" id="L72"><a href="#L72" tabindex="-1" data-n="72" aria-label="新增第 72 行"></a><code>    oslab_judge_lab_3_testcase();
+</code></span><span class="line" id="L73"><a href="#L73" tabindex="-1" data-n="73" aria-label="第 73 行"></a><code>    kernel_shutdown();
+</code></span><span class="line" id="L74"><a href="#L74" tabindex="-1" data-n="74" aria-label="第 74 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

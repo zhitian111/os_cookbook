@@ -1,0 +1,546 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab9-mount: reference/c-kernel/stages/lab9-mount/src/physical_pages.c 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab9-mount
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('physical__pages_8c.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">physical_pages.c 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>刚分配的一张页归调用者。映射到用户空间时换一次归属，撤销映射时再换回来。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &quot;<a class="el" href="stages_2lab9-mount_2src_2memory_8h_source.html">memory.h</a>&quot;</code><br />
+</div>
+<p><a href="physical__pages_8c_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr class="memitem:a492c6ccf2bde2bebcd32e73e0933ee92" id="r_a492c6ccf2bde2bebcd32e73e0933ee92"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a492c6ccf2bde2bebcd32e73e0933ee92">FIRST</a>&#160;&#160;&#160;UINT64_C(0x86023000)</td></tr>
+<tr class="memdesc:a492c6ccf2bde2bebcd32e73e0933ee92"><td class="mdescLeft">&#160;</td><td class="mdescRight">普通页池第一张页的物理地址。更低的内存不参与这里的分配。  <br /></td></tr>
+<tr class="memitem:a29fd18bed01c4d836c7ebfe73a125c3f" id="r_a29fd18bed01c4d836c7ebfe73a125c3f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a29fd18bed01c4d836c7ebfe73a125c3f">END</a>&#160;&#160;&#160;UINT64_C(0x90000000)</td></tr>
+<tr class="memdesc:a29fd18bed01c4d836c7ebfe73a125c3f"><td class="mdescLeft">&#160;</td><td class="mdescRight">普通页池的物理地址上界，最后一张页从 END - PAGE_BYTES 开始。  <br /></td></tr>
+<tr class="memitem:a782f22e23dde7fc39ed8d5e1f4c9b141" id="r_a782f22e23dde7fc39ed8d5e1f4c9b141"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a782f22e23dde7fc39ed8d5e1f4c9b141">PAGE_COUNT</a>&#160;&#160;&#160;((<a class="el" href="#a29fd18bed01c4d836c7ebfe73a125c3f">END</a> - <a class="el" href="#a492c6ccf2bde2bebcd32e73e0933ee92">FIRST</a>) / <a class="el" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>)</td></tr>
+<tr class="memdesc:a782f22e23dde7fc39ed8d5e1f4c9b141"><td class="mdescLeft">&#160;</td><td class="mdescRight">物理区间 [FIRST, END) 能容纳的整页数，也是归属表的长度。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a744de7ad8b1d739e1a54f0e1aae14db3" id="r_a744de7ad8b1d739e1a54f0e1aae14db3"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a> (uintptr_t pa)</td></tr>
+<tr class="memdesc:a744de7ad8b1d739e1a54f0e1aae14db3"><td class="mdescLeft">&#160;</td><td class="mdescRight">把物理页首换成内核可直接读写的高半区地址。  <br /></td></tr>
+<tr class="memitem:a83a0087f6329ca5831a00ad1fa999f57" id="r_a83a0087f6329ca5831a00ad1fa999f57"><td class="memItemLeft">static size_t&#160;</td><td class="memItemRight"><a class="el" href="#a83a0087f6329ca5831a00ad1fa999f57">index_of</a> (uint64_t pa)</td></tr>
+<tr class="memdesc:a83a0087f6329ca5831a00ad1fa999f57"><td class="mdescLeft">&#160;</td><td class="mdescRight">把地址换成归属表的下标，池中第一页对应第 0 格。  <br /></td></tr>
+<tr class="memitem:a33ac169d60838e1e2f0307ec499ef3e3" id="r_a33ac169d60838e1e2f0307ec499ef3e3"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a> (uint64_t pa, uint32_t owner)</td></tr>
+<tr class="memdesc:a33ac169d60838e1e2f0307ec499ef3e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">只检查一页的登记状态，不占用也不移交该页。  <br /></td></tr>
+<tr class="memitem:a8c6ad3be99aece7fb42cb41ef0e35f6e" id="r_a8c6ad3be99aece7fb42cb41ef0e35f6e"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a8c6ad3be99aece7fb42cb41ef0e35f6e">physical_alloc</a> (uint32_t owner, uint64_t *out)</td></tr>
+<tr class="memdesc:a8c6ad3be99aece7fb42cb41ef0e35f6e"><td class="mdescLeft">&#160;</td><td class="mdescRight">从游标开始最多查一圈。找到空闲页要记下领走它的是谁。  <br /></td></tr>
+<tr class="memitem:a8568d44a989e52109e5656b85f8233f5" id="r_a8568d44a989e52109e5656b85f8233f5"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a8568d44a989e52109e5656b85f8233f5">physical_free</a> (uint64_t pa, uint32_t owner)</td></tr>
+<tr class="memdesc:a8568d44a989e52109e5656b85f8233f5"><td class="mdescLeft">&#160;</td><td class="mdescRight">归还已停止使用的一页，让下次分配先尝试它。  <br /></td></tr>
+<tr class="memitem:a34724626b875a193dbd0668b9d4e4377" id="r_a34724626b875a193dbd0668b9d4e4377"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a34724626b875a193dbd0668b9d4e4377">physical_transfer</a> (uint64_t pa, uint32_t before, uint32_t after)</td></tr>
+<tr class="memdesc:a34724626b875a193dbd0668b9d4e4377"><td class="mdescLeft">&#160;</td><td class="mdescRight">只改一格归属，保留页中原有的字节。  <br /></td></tr>
+<tr class="memitem:a02cdcfea8280b1492582e1a479b86050" id="r_a02cdcfea8280b1492582e1a479b86050"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a02cdcfea8280b1492582e1a479b86050">oslab_page_alloc</a> (uint64_t *out)</td></tr>
+<tr class="memdesc:a02cdcfea8280b1492582e1a479b86050"><td class="mdescLeft">&#160;</td><td class="mdescRight">给接口调用者分配一张 4 KiB 的零页。  <br /></td></tr>
+<tr class="memitem:a01cc6372410d64499da8d5d43ed066dc" id="r_a01cc6372410d64499da8d5d43ed066dc"><td class="memItemLeft">int32_t&#160;</td><td class="memItemRight"><a class="el" href="#a01cc6372410d64499da8d5d43ed066dc">oslab_page_free</a> (uint64_t pa)</td></tr>
+<tr class="memdesc:a01cc6372410d64499da8d5d43ed066dc"><td class="mdescLeft">&#160;</td><td class="mdescRight">归还调用者手里的普通页。已映射的页要先撤销映射拿回归属。  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:acb9288ee27572f70b41050a8616bbc2a" id="r_acb9288ee27572f70b41050a8616bbc2a"><td class="memItemLeft">static uint32_t&#160;</td><td class="memItemRight"><a class="el" href="#acb9288ee27572f70b41050a8616bbc2a">owners</a> [((UINT64_C(0x90000000) - UINT64_C(0x86023000))/UINT64_C(4096))]</td></tr>
+<tr class="memdesc:acb9288ee27572f70b41050a8616bbc2a"><td class="mdescLeft">&#160;</td><td class="mdescRight">每张页对应一个非零归属编号或 0（空闲）。启动时 BSS 清零，整池可用。  <br /></td></tr>
+<tr class="memitem:aecb4d4b187a80f849ed46f7eed1bb57d" id="r_aecb4d4b187a80f849ed46f7eed1bb57d"><td class="memItemLeft">static size_t&#160;</td><td class="memItemRight"><a class="el" href="#aecb4d4b187a80f849ed46f7eed1bb57d">next</a></td></tr>
+<tr class="memdesc:aecb4d4b187a80f849ed46f7eed1bb57d"><td class="mdescLeft">&#160;</td><td class="mdescRight">下次搜索的起始下标，开机时为 0。它是提示，所指的页仍可能在用。  <br /></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>刚分配的一张页归调用者。映射到用户空间时换一次归属，撤销映射时再换回来。 </p>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="a29fd18bed01c4d836c7ebfe73a125c3f" name="a29fd18bed01c4d836c7ebfe73a125c3f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29fd18bed01c4d836c7ebfe73a125c3f">&#9670;&#160;</a></span>END</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define END&#160;&#160;&#160;UINT64_C(0x90000000)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>普通页池的物理地址上界，最后一张页从 END - PAGE_BYTES 开始。 </p>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00009">9</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a492c6ccf2bde2bebcd32e73e0933ee92" name="a492c6ccf2bde2bebcd32e73e0933ee92"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a492c6ccf2bde2bebcd32e73e0933ee92">&#9670;&#160;</a></span>FIRST</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define FIRST&#160;&#160;&#160;UINT64_C(0x86023000)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>普通页池第一张页的物理地址。更低的内存不参与这里的分配。 </p>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00007">7</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a782f22e23dde7fc39ed8d5e1f4c9b141" name="a782f22e23dde7fc39ed8d5e1f4c9b141"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a782f22e23dde7fc39ed8d5e1f4c9b141">&#9670;&#160;</a></span>PAGE_COUNT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define PAGE_COUNT&#160;&#160;&#160;((<a class="el" href="#a29fd18bed01c4d836c7ebfe73a125c3f">END</a> - <a class="el" href="#a492c6ccf2bde2bebcd32e73e0933ee92">FIRST</a>) / <a class="el" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>物理区间 [FIRST, END) 能容纳的整页数，也是归属表的长度。 </p>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00011">11</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">函数说明</h2>
+<a id="a83a0087f6329ca5831a00ad1fa999f57" name="a83a0087f6329ca5831a00ad1fa999f57"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a83a0087f6329ca5831a00ad1fa999f57">&#9670;&#160;</a></span>index_of()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t index_of </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>把地址换成归属表的下标，池中第一页对应第 0 格。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>已经确认在池内且按页对齐的物理地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>从 FIRST 到 pa 跨过的整页数。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00035">35</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a744de7ad8b1d739e1a54f0e1aae14db3" name="a744de7ad8b1d739e1a54f0e1aae14db3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a744de7ad8b1d739e1a54f0e1aae14db3">&#9670;&#160;</a></span>kernel_ptr()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * kernel_ptr </td>
+          <td>(</td>
+          <td class="paramtype">uintptr_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>把物理页首换成内核可直接读写的高半区地址。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>普通页池中的页首物理地址，单位为字节。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>越界或未按页对齐返回 NULL。非空只说明存在常驻映射，使用前还得核对归属。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00023">23</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a02cdcfea8280b1492582e1a479b86050" name="a02cdcfea8280b1492582e1a479b86050"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a02cdcfea8280b1492582e1a479b86050">&#9670;&#160;</a></span>oslab_page_alloc()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_page_alloc </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>给接口调用者分配一张 4 KiB 的零页。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">out</td><td>对齐、可写的内核变量地址，成功时接收物理页首，失败不改。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。空输出返回 -22，页池耗尽返回 -12。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00113">113</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a01cc6372410d64499da8d5d43ed066dc" name="a01cc6372410d64499da8d5d43ed066dc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a01cc6372410d64499da8d5d43ed066dc">&#9670;&#160;</a></span>oslab_page_free()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int32_t oslab_page_free </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>归还调用者手里的普通页。已映射的页要先撤销映射拿回归属。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>从分配或撤销映射接口获得的页首物理地址，成功归还后停止访问。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。非法地址、重复归还或页不归调用者时返回 -22。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00123">123</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8c6ad3be99aece7fb42cb41ef0e35f6e" name="a8c6ad3be99aece7fb42cb41ef0e35f6e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8c6ad3be99aece7fb42cb41ef0e35f6e">&#9670;&#160;</a></span>physical_alloc()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int physical_alloc </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t *</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>从游标开始最多查一圈。找到空闲页要记下领走它的是谁。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">owner</td><td>新页的非零归属编号，归还或移交时用它核对。 </td></tr>
+    <tr><td class="paramname">out</td><td>成功时接收已清零的页首物理地址。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。编号为零或输出为空返回 -22，无空闲页返回 -12，失败保留原输出。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00057">57</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8568d44a989e52109e5656b85f8233f5" name="a8568d44a989e52109e5656b85f8233f5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8568d44a989e52109e5656b85f8233f5">&#9670;&#160;</a></span>physical_free()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int physical_free </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>归还已停止使用的一页，让下次分配先尝试它。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>页首物理地址。 </td></tr>
+    <tr><td class="paramname">owner</td><td>当前持有者的非零归属编号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。地址或归属不合法返回 -22，不改记录。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00084">84</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a33ac169d60838e1e2f0307ec499ef3e3" name="a33ac169d60838e1e2f0307ec499ef3e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a33ac169d60838e1e2f0307ec499ef3e3">&#9670;&#160;</a></span>physical_owned()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool physical_owned </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>只检查一页的登记状态，不占用也不移交该页。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>待核对的页首物理地址。 </td></tr>
+    <tr><td class="paramname">owner</td><td>预期的非零归属编号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>地址有效、页已分配且编号吻合时返回 true。传 0 不能用来查空闲页。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00046">46</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a34724626b875a193dbd0668b9d4e4377" name="a34724626b875a193dbd0668b9d4e4377"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a34724626b875a193dbd0668b9d4e4377">&#9670;&#160;</a></span>physical_transfer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int physical_transfer </td>
+          <td>(</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>pa</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>before</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>after</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>只改一格归属，保留页中原有的字节。 </p>
+<dl class="params"><dt>参数</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pa</td><td>要移交的页首物理地址。 </td></tr>
+    <tr><td class="paramname">before</td><td>必须与当前记录相符的非零编号。 </td></tr>
+    <tr><td class="paramname">after</td><td>接手这张页的非零编号。 </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>返回</dt><dd>成功返回 0。地址或编号不合法返回 -22，不改记录。 </dd></dl>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00100">100</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">变量说明</h2>
+<a id="aecb4d4b187a80f849ed46f7eed1bb57d" name="aecb4d4b187a80f849ed46f7eed1bb57d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aecb4d4b187a80f849ed46f7eed1bb57d">&#9670;&#160;</a></span>next</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t next</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>下次搜索的起始下标，开机时为 0。它是提示，所指的页仍可能在用。 </p>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00016">16</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acb9288ee27572f70b41050a8616bbc2a" name="acb9288ee27572f70b41050a8616bbc2a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb9288ee27572f70b41050a8616bbc2a">&#9670;&#160;</a></span>owners</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t owners[((UINT64_C(0x90000000) - UINT64_C(0x86023000))/UINT64_C(4096))]</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>每张页对应一个非零归属编号或 0（空闲）。启动时 BSS 清零，整池可用。 </p>
+
+<p class="definition">在文件 <a class="el" href="physical__pages_8c_source.html">physical_pages.c</a> 第 <a class="el" href="physical__pages_8c_source.html#l00014">14</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_a43992cb2fed1f418f8671f34f22e55c.html">lab9-mount</a></li><li class="navelem"><a href="dir_743197cf96aebb50937ffb481e8009af.html">src</a></li><li class="navelem"><a href="physical__pages_8c.html">physical_pages.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

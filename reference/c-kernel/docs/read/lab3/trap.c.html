@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>lab3 / trap.c · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="sourcefile">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="index.html">实验三　下一条指令在哪里</a> / lab3</div>
+  <div class="headline"><h1>trap.c</h1><a class="" href="index.html#changes">全部文件</a></div>
+  <div class="facts"><span>与 lab4-map 比较　<span class="more">+45</span> <span class="less">−24</span></span><nav aria-label="相邻版本"><a class="" href="../lab4-map/trap.c.html">上一步 lab4-map</a><a class="" href="../lab4/trap.c.html">下一步 lab4</a></nav></div>
+  <div class="source">
+  <div class="controls enhanced" hidden><button type="button" id="mode" aria-pressed="false">只看改动</button>
+    <button type="button" id="wrap" aria-pressed="false">自动换行</button>
+    <a href="#main">回到页首</a>
+  </div>
+  <pre id="listing" tabindex="0" aria-label="源代码"><span class="line  comment" id="L1"><a href="#L1" tabindex="-1" data-n="1" aria-label="第 1 行"></a><code>/** @file
+</code></span><span class="line del comment" id="old2"><a href="#old2" tabindex="-1" data-n="2" aria-label="删除第 2 行"></a><code> * @brief 时钟打断 S 态的代码。我们只改计数和下一次中断的时刻，sepc 留给 sret 原样用。
+</code></span><span class="line ins comment" id="L2"><a href="#L2" tabindex="-1" data-n="2" aria-label="新增第 2 行"></a><code> * @brief 从 trap.S 进来时，寄存器已经存在栈上。改写帧里的 a0 和 sepc，用户程序就能拿到结果、接着走。
+</code></span><span class="line  comment" id="L3"><a href="#L3" tabindex="-1" data-n="3" aria-label="第 3 行"></a><code> */
+</code></span><span class="line" id="L4"><a href="#L4" tabindex="-1" data-n="4" aria-label="第 4 行"></a><code>
+</code></span><span class="line" id="L5"><a href="#L5" tabindex="-1" data-n="5" aria-label="第 5 行"></a><code>#include &quot;kernel.h&quot;
+</code></span><span class="gap" aria-hidden="true">···</span><span class="line far" id="L6"><a href="#L6" tabindex="-1" data-n="6" aria-label="第 6 行"></a><code>
+</code></span><span class="line far comment" id="L7"><a href="#L7" tabindex="-1" data-n="7" aria-label="第 7 行"></a><code>/** @brief trap.S 提供的硬件入口。按寄存器编号保存现场，调用分派函数，再按帧中指定的位置 sret。 */
+</code></span><span class="line" id="L8"><a href="#L8" tabindex="-1" data-n="8" aria-label="第 8 行"></a><code>extern void oslab_trap_entry(void);
+</code></span><span class="line" id="L9"><a href="#L9" tabindex="-1" data-n="9" aria-label="第 9 行"></a><code>
+</code></span><span class="line  comment" id="L10"><a href="#L10" tabindex="-1" data-n="10" aria-label="第 10 行"></a><code>/**
+</code></span><span class="line del comment" id="old11"><a href="#old11" tabindex="-1" data-n="11" aria-label="删除第 11 行"></a><code> * @brief 核对来自 S 态的时钟中断并更新计数，来源不符或固件设置失败就停机。
+</code></span><span class="line del comment" id="old12"><a href="#old12" tabindex="-1" data-n="12" aria-label="删除第 12 行"></a><code> * @param frame 汇编保存在内核栈上的现场。这里只读，保留原 sepc。
+</code></span><span class="line ins comment" id="L11"><a href="#L11" tabindex="-1" data-n="11" aria-label="新增第 11 行"></a><code> * @brief 先处理同步执行的用户程序。其余陷阱只接受时钟中断，其他情况报告后停机。
+</code></span><span class="line ins comment" id="L12"><a href="#L12" tabindex="-1" data-n="12" aria-label="新增第 12 行"></a><code> * @param frame 汇编保存在内核栈上的现场。处理后汇编从同一份帧中取得返回位置与寄存器。
+</code></span><span class="line  comment" id="L13"><a href="#L13" tabindex="-1" data-n="13" aria-label="第 13 行"></a><code> */
+</code></span><span class="line" id="L14"><a href="#L14" tabindex="-1" data-n="14" aria-label="第 14 行"></a><code>void oslab_trap_dispatch(struct trap_frame *frame);
+</code></span><span class="line" id="L15"><a href="#L15" tabindex="-1" data-n="15" aria-label="第 15 行"></a><code>
+</code></span><span class="line del comment" id="old16"><a href="#old16" tabindex="-1" data-n="16" aria-label="删除第 16 行"></a><code>/** @brief 每收到一次 S 态时钟中断加一。volatile 让主循环每次都重新读这个共享计数。 */
+</code></span><span class="line del" id="old17"><a href="#old17" tabindex="-1" data-n="17" aria-label="删除第 17 行"></a><code>static volatile unsigned ticks;
+</code></span><span class="line del" id="old18"><a href="#old18" tabindex="-1" data-n="18" aria-label="删除第 18 行"></a><code>
+</code></span><span class="line del comment" id="old19"><a href="#old19" tabindex="-1" data-n="19" aria-label="删除第 19 行"></a><code>/** @brief 把 stvec 指向汇编入口。先安装入口，再允许时钟中断。 */
+</code></span><span class="line del" id="old20"><a href="#old20" tabindex="-1" data-n="20" aria-label="删除第 20 行"></a><code>void trap_install(void) {
+</code></span><span class="line del comment" id="old21"><a href="#old21" tabindex="-1" data-n="21" aria-label="删除第 21 行"></a><code>    /* 入口按 4 字节对齐，stvec 最低两位为零，时钟中断会直接进入这个地址。 */
+</code></span><span class="line del" id="old22"><a href="#old22" tabindex="-1" data-n="22" aria-label="删除第 22 行"></a><code>    __asm__ volatile(&quot;csrw stvec, %0&quot; ::&quot;r&quot;(oslab_trap_entry) : &quot;memory&quot;);
+</code></span><span class="line ins comment" id="L16"><a href="#L16" tabindex="-1" data-n="16" aria-label="新增第 16 行"></a><code>/**
+</code></span><span class="line ins comment" id="L17"><a href="#L17" tabindex="-1" data-n="17" aria-label="新增第 17 行"></a><code> * @brief 按十六进制输出完整的 RV64 寄存器值。oslab_printf 的 %x 只能接收 unsigned int。
+</code></span><span class="line ins comment" id="L18"><a href="#L18" tabindex="-1" data-n="18" aria-label="新增第 18 行"></a><code> * @param value 待打印的 64 位值。固定输出 16 位，保留前导零。
+</code></span><span class="line ins comment" id="L19"><a href="#L19" tabindex="-1" data-n="19" aria-label="新增第 19 行"></a><code> */
+</code></span><span class="line ins" id="L20"><a href="#L20" tabindex="-1" data-n="20" aria-label="新增第 20 行"></a><code>static void print_csr(uint64_t value) {
+</code></span><span class="line ins" id="L21"><a href="#L21" tabindex="-1" data-n="21" aria-label="新增第 21 行"></a><code>    char text[16];
+</code></span><span class="line ins comment" id="L22"><a href="#L22" tabindex="-1" data-n="22" aria-label="新增第 22 行"></a><code>    /* 每次取最低四位填在右侧，最后按长度发送，数组无需为结尾的零留位置。 */
+</code></span><span class="line ins" id="L23"><a href="#L23" tabindex="-1" data-n="23" aria-label="新增第 23 行"></a><code>    for (unsigned i = 0; i &lt; sizeof text; i++) {
+</code></span><span class="line ins" id="L24"><a href="#L24" tabindex="-1" data-n="24" aria-label="新增第 24 行"></a><code>        text[15 - i] = &quot;0123456789abcdef&quot;[value &amp; 15];
+</code></span><span class="line ins" id="L25"><a href="#L25" tabindex="-1" data-n="25" aria-label="新增第 25 行"></a><code>        value &gt;&gt;= 4;
+</code></span><span class="line ins" id="L26"><a href="#L26" tabindex="-1" data-n="26" aria-label="新增第 26 行"></a><code>    }
+</code></span><span class="line ins" id="L27"><a href="#L27" tabindex="-1" data-n="27" aria-label="新增第 27 行"></a><code>    uart_write(text, sizeof text);
+</code></span><span class="line" id="L28"><a href="#L28" tabindex="-1" data-n="28" aria-label="第 28 行"></a><code>}
+</code></span><span class="line" id="L29"><a href="#L29" tabindex="-1" data-n="29" aria-label="第 29 行"></a><code>
+</code></span><span class="line  comment" id="L30"><a href="#L30" tabindex="-1" data-n="30" aria-label="第 30 行"></a><code>/**
+</code></span><span class="line del comment" id="old26"><a href="#old26" tabindex="-1" data-n="26" aria-label="删除第 26 行"></a><code> * @brief 每次都重新读取可能刚被中断更新的计数。
+</code></span><span class="line del comment" id="old27"><a href="#old27" tabindex="-1" data-n="27" aria-label="删除第 27 行"></a><code> * @return 本次启动以来已处理的 S 态时钟中断次数，从 0 起计。
+</code></span><span class="line ins comment" id="L31"><a href="#L31" tabindex="-1" data-n="31" aria-label="新增第 31 行"></a><code> * @brief 按原始陷阱帧输出特权级、原因、指令地址和附加信息，保留现场供后续处理。
+</code></span><span class="line ins comment" id="L32"><a href="#L32" tabindex="-1" data-n="32" aria-label="新增第 32 行"></a><code> * @param frame 尚未改作返回现场的只读陷阱帧。
+</code></span><span class="line  comment" id="L33"><a href="#L33" tabindex="-1" data-n="33" aria-label="第 33 行"></a><code> */
+</code></span><span class="line del" id="old29"><a href="#old29" tabindex="-1" data-n="29" aria-label="删除第 29 行"></a><code>unsigned clock_count(void) {
+</code></span><span class="line del comment" id="old30"><a href="#old30" tabindex="-1" data-n="30" aria-label="删除第 30 行"></a><code>    /* 每次调用都读 volatile 计数。主循环等待期间，只有中断处理函数会增加它。 */
+</code></span><span class="line del" id="old31"><a href="#old31" tabindex="-1" data-n="31" aria-label="删除第 31 行"></a><code>    return ticks;
+</code></span><span class="line ins" id="L34"><a href="#L34" tabindex="-1" data-n="34" aria-label="新增第 34 行"></a><code>void trap_report(const struct trap_frame *frame) {
+</code></span><span class="line ins comment" id="L35"><a href="#L35" tabindex="-1" data-n="35" aria-label="新增第 35 行"></a><code>    /* 当前一定在 S 态处理陷阱。被打断的特权级要从帧中的 SPP 读取。 */
+</code></span><span class="line ins" id="L36"><a href="#L36" tabindex="-1" data-n="36" aria-label="新增第 36 行"></a><code>    oslab_printf(&quot;[%s 态陷阱] scause=0x&quot;, frame-&gt;sstatus &amp; 0x100 ? &quot;S&quot; : &quot;U&quot;);
+</code></span><span class="line ins" id="L37"><a href="#L37" tabindex="-1" data-n="37" aria-label="新增第 37 行"></a><code>    print_csr(frame-&gt;scause);
+</code></span><span class="line ins" id="L38"><a href="#L38" tabindex="-1" data-n="38" aria-label="新增第 38 行"></a><code>    oslab_printf(&quot; sepc=0x&quot;);
+</code></span><span class="line ins" id="L39"><a href="#L39" tabindex="-1" data-n="39" aria-label="新增第 39 行"></a><code>    print_csr(frame-&gt;sepc);
+</code></span><span class="line ins" id="L40"><a href="#L40" tabindex="-1" data-n="40" aria-label="新增第 40 行"></a><code>    oslab_printf(&quot; stval=0x&quot;);
+</code></span><span class="line ins" id="L41"><a href="#L41" tabindex="-1" data-n="41" aria-label="新增第 41 行"></a><code>    print_csr(frame-&gt;stval);
+</code></span><span class="line ins" id="L42"><a href="#L42" tabindex="-1" data-n="42" aria-label="新增第 42 行"></a><code>    oslab_uart_put(&#x27;\n&#x27;);
+</code></span><span class="line ins" id="L43"><a href="#L43" tabindex="-1" data-n="43" aria-label="新增第 43 行"></a><code>}
+</code></span><span class="line ins" id="L44"><a href="#L44" tabindex="-1" data-n="44" aria-label="新增第 44 行"></a><code>
+</code></span><span class="line ins comment" id="L45"><a href="#L45" tabindex="-1" data-n="45" aria-label="新增第 45 行"></a><code>/** @brief 把汇编入口写入 stvec，并清空 sscratch 表示当前使用内核栈。进入 U 态前才写入栈顶。 */
+</code></span><span class="line ins" id="L46"><a href="#L46" tabindex="-1" data-n="46" aria-label="新增第 46 行"></a><code>void trap_install(void) {
+</code></span><span class="line ins comment" id="L47"><a href="#L47" tabindex="-1" data-n="47" aria-label="新增第 47 行"></a><code>    /* 从内核陷入时，入口用零值识别已经可用的内核栈，无须改用用户提供的 sp。 */
+</code></span><span class="line ins" id="L48"><a href="#L48" tabindex="-1" data-n="48" aria-label="新增第 48 行"></a><code>    __asm__ volatile(&quot;csrw stvec,%0\ncsrw sscratch,zero&quot; ::&quot;r&quot;(oslab_trap_entry) : &quot;memory&quot;);
+</code></span><span class="line" id="L49"><a href="#L49" tabindex="-1" data-n="49" aria-label="第 49 行"></a><code>}
+</code></span><span class="line" id="L50"><a href="#L50" tabindex="-1" data-n="50" aria-label="第 50 行"></a><code>
+</code></span><span class="line  comment" id="L51"><a href="#L51" tabindex="-1" data-n="51" aria-label="第 51 行"></a><code>/**
+</code></span><span class="line del comment" id="old35"><a href="#old35" tabindex="-1" data-n="35" aria-label="删除第 35 行"></a><code> * @brief 核对来自 S 态的时钟中断并更新计数，来源不符或固件设置失败就停机。
+</code></span><span class="line del comment" id="old36"><a href="#old36" tabindex="-1" data-n="36" aria-label="删除第 36 行"></a><code> * @param frame 汇编保存在内核栈上的现场。这里只读，保留原 sepc。
+</code></span><span class="line ins comment" id="L52"><a href="#L52" tabindex="-1" data-n="52" aria-label="新增第 52 行"></a><code> * @brief 先处理同步执行的用户程序。其余陷阱只接受时钟中断，其他情况报告后停机。
+</code></span><span class="line ins comment" id="L53"><a href="#L53" tabindex="-1" data-n="53" aria-label="新增第 53 行"></a><code> * @param frame 汇编保存在内核栈上的现场。处理后汇编从同一份帧中取得返回位置与寄存器。
+</code></span><span class="line  comment" id="L54"><a href="#L54" tabindex="-1" data-n="54" aria-label="第 54 行"></a><code> */
+</code></span><span class="line" id="L55"><a href="#L55" tabindex="-1" data-n="55" aria-label="第 55 行"></a><code>void oslab_trap_dispatch(struct trap_frame *frame) {
+</code></span><span class="line del" id="old39"><a href="#old39" tabindex="-1" data-n="39" aria-label="删除第 39 行"></a><code>    if (!(frame-&gt;sstatus &amp; 0x100u) || frame-&gt;scause != ((UINT64_C(1) &lt;&lt; 63) | 5))
+</code></span><span class="line del" id="old40"><a href="#old40" tabindex="-1" data-n="40" aria-label="删除第 40 行"></a><code>        kernel_fail(&quot;预期在 S 态收到时钟中断&quot;);
+</code></span><span class="line del comment" id="old41"><a href="#old41" tabindex="-1" data-n="41" aria-label="删除第 41 行"></a><code>    /* 前两次各在约 1 毫秒后再来一次。第 3 次将期限推到最大值，保留 sepc 原值。 */
+</code></span><span class="line del" id="old42"><a href="#old42" tabindex="-1" data-n="42" aria-label="删除第 42 行"></a><code>    ++ticks;
+</code></span><span class="line del" id="old43"><a href="#old43" tabindex="-1" data-n="43" aria-label="删除第 43 行"></a><code>    uint64_t next = ticks &lt; 3 ? ticks_now() + 10000 : UINT64_MAX;
+</code></span><span class="line del" id="old44"><a href="#old44" tabindex="-1" data-n="44" aria-label="删除第 44 行"></a><code>    if (oslab_sbi_time_set_timer(next).error)
+</code></span><span class="line del" id="old45"><a href="#old45" tabindex="-1" data-n="45" aria-label="删除第 45 行"></a><code>        kernel_fail(&quot;TIME 设置失败&quot;);
+</code></span><span class="line ins comment" id="L56"><a href="#L56" tabindex="-1" data-n="56" aria-label="新增第 56 行"></a><code>    /* 从这里到 user_entry.c，看看退出时为什么能回到原来的调用者。 */
+</code></span><span class="line ins" id="L57"><a href="#L57" tabindex="-1" data-n="57" aria-label="新增第 57 行"></a><code>    if (user_handle_trap(frame))
+</code></span><span class="line ins" id="L58"><a href="#L58" tabindex="-1" data-n="58" aria-label="新增第 58 行"></a><code>        return;
+</code></span><span class="line ins comment" id="L59"><a href="#L59" tabindex="-1" data-n="59" aria-label="新增第 59 行"></a><code>    /* 最高位为 1 表示中断，低位的 5 表示 S 态时钟。这里先取消它，保留原 sepc。 */
+</code></span><span class="line ins" id="L60"><a href="#L60" tabindex="-1" data-n="60" aria-label="新增第 60 行"></a><code>    if (frame-&gt;scause == ((UINT64_C(1) &lt;&lt; 63) | 5)) {
+</code></span><span class="line ins" id="L61"><a href="#L61" tabindex="-1" data-n="61" aria-label="新增第 61 行"></a><code>        if (oslab_sbi_time_set_timer(UINT64_MAX).error)
+</code></span><span class="line ins" id="L62"><a href="#L62" tabindex="-1" data-n="62" aria-label="新增第 62 行"></a><code>            kernel_fail(&quot;清除时钟中断失败&quot;);
+</code></span><span class="line ins" id="L63"><a href="#L63" tabindex="-1" data-n="63" aria-label="新增第 63 行"></a><code>        return;
+</code></span><span class="line ins" id="L64"><a href="#L64" tabindex="-1" data-n="64" aria-label="新增第 64 行"></a><code>    }
+</code></span><span class="line ins" id="L65"><a href="#L65" tabindex="-1" data-n="65" aria-label="新增第 65 行"></a><code>    trap_report(frame);
+</code></span><span class="line ins" id="L66"><a href="#L66" tabindex="-1" data-n="66" aria-label="新增第 66 行"></a><code>    kernel_fail(&quot;无法处理这次陷阱&quot;);
+</code></span><span class="line" id="L67"><a href="#L67" tabindex="-1" data-n="67" aria-label="第 67 行"></a><code>}
+</code></span></pre>
+</div></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

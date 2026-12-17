@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验十二　从一个像素到一帧画面（选做） · OSLab C</title>
+  <link rel="stylesheet" href="../../guide.css">
+  <script defer src="../../guide.js"></script>
+</head>
+<body class="stage">
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="bar">
+  <a class="brand" href="../../index.html"><span>OS</span>Lab <b>C</b></a>
+  <nav aria-label="参考文档"><a class="" href="../../index.html#chapters">实验导读</a>
+    <a class="" href="../../index.html#libraries">库与启动代码</a></nav>
+</div></header>
+<main id="main"><div class="eyebrow"><a class="" href="../../index.html#chapters">实验导读</a> / lab12</div>
+  <div class="headline"><h1>实验十二　从一个像素到一帧画面（选做）</h1><a class="primary" href="../../lab12/index.html">函数索引</a></div>
+  <p class="muted folder">工作目录　<code>~/oslab/reference/c-kernel/stages/lab12</code></p>
+  <div class="columns"><article><p>先交一个紫色像素。显示区最少有 16 列、16 行，余下的位置该用什么颜色填？</p>
+<h2>分开看三件事</h2>
+<p>在本目录执行 <code>make build</code> 和 <code>make judge</code>，选实验十二。18 个用例会自行送键和检查画面，默认只用终端。想看测试中的画面，可以用 <code>make judge display=1</code>，仍由工具按键。</p>
+<ol><li>在 <a class="file" href="devices.c.html">devices.c</a> 看内核怎样找到设备寄存器。再看 <a class="file" href="dma.c.html">dma.c</a> 中的缓冲区。假定从物理地址 <code>0x86024000</code> 起借了 4097 个字节。内核用 <code>0xffffffc006024000</code> 写第一个字节，设备读最后一个字节时用哪个地址？
+</li><li>在 <a class="file" href="graphics.c.html">graphics.c</a> 追踪用户交来的一帧。<code>graphics.frame.minimum</code> 先交一个像素，再交两幅三色条纹图，一幅宽 3 高 20，另一幅宽 20 高 3。右边和下边各要补几列、几行？只测单个像素，能发现把一整列都补成左上角颜色的错误吗？
+</li><li>在 <a class="file" href="graphics.c.html">graphics.c</a> 看按下和松开怎样送到用户程序。自动测试中的小程序检测到 A 键就把画面改成红色，松开又变回蓝色。</li></ol>
+<h2>试一次自己的按键</h2>
+<p><a class="" href="#changes">看过这一阶段的改动</a>后，如果当前还停在 shell，先输入 <code>exit</code> 关机。在 Ubuntu 桌面的终端执行 <code>make run display=1</code>。等测试结束，在 <code>OSLAB_INITIAL_TASK_READY</code> 后的 <code>oslab&gt;</code> 输入 <code>play move</code>。点进图形窗口，按四次向右键，让青色方块走到金色格子。也可以中途按 Esc 回到提示符。</p>
+<p>回到串口终端，执行 <code>mgba pokemon.gba --frames 50</code>，等提示符回来。这里打开的是课程提供的另一份 ROM。再输入 <code>mgba</code> 就可以一直运行。在图形窗口里用方向键操作，按 Esc 退出，回终端输入 <code>exit</code> 关机。</p></article>
+  <section id="changes"><h2>阶段源码</h2><p class="muted">与 lab11 的 src 目录比较。数字是增加和删除的行数，包含注释。</p>
+  <ul class="files"><li><div><a class="file" href="devices.c.html">devices.c</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+70</span> </div></li><li><div><a class="file" href="devices.h.html">devices.h</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+14</span> </div></li><li><div><a class="file" href="dma.c.html">dma.c</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+232</span> </div></li><li><div><a class="file" href="graphics.c.html">graphics.c</a>
+  <span class="state">新增</span></div>
+  <div><span class="more">+119</span> </div></li><li><div><a class="file" href="kernel.h.html">kernel.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+23</span> <a class="enhanced delta" href="kernel.h.html#diff">看改动</a></div></li><li><div><a class="file" href="main.c.html">main.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+16</span> <span class="less">−6</span> <a class="enhanced delta" href="main.c.html#diff">看改动</a></div></li><li><div><a class="file" href="memory.h.html">memory.h</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+21</span> <a class="enhanced delta" href="memory.h.html#diff">看改动</a></div></li><li><div><a class="file" href="physical_pages.c.html">physical_pages.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+65</span> <span class="less">−22</span> <a class="enhanced delta" href="physical_pages.c.html#diff">看改动</a></div></li><li><div><a class="file" href="trap.c.html">trap.c</a>
+  <span class="state">修改</span></div>
+  <div><span class="more">+6</span> <span class="less">−1</span> <a class="enhanced delta" href="trap.c.html#diff">看改动</a></div></li><li><div><a class="file" href="argv_stack.c.html">argv_stack.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="argv_stack.h.html">argv_stack.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="elf.c.html">elf.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="memory.c.html">memory.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="minifs.c.html">minifs.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="mq.c.html">mq.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="raw_user.S.html">raw_user.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="services.c.html">services.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="services.h.html">services.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.c.html">task.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task.h.html">task.h</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="task_switch.S.html">task_switch.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="trap.S.html">trap.S</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_copy.c.html">user_copy.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li><li><div><a class="file" href="user_entry.c.html">user_entry.c</a>
+  <span class="state">沿用</span></div>
+  <div> </div></li></ul></section></div>
+  <nav class="trail" aria-label="相邻阶段"><a class="" href="../lab11/index.html">上一步　实验十一　第二条命令还管用吗</a><a class="" href="../complete/index.html">下一步　完整内核</a></nav></main>
+<footer>山东大学　操作系统课程实验　<span>RV64 · QEMU / OpenSBI</span></footer>
+</body></html>

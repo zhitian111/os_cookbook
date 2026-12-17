@@ -1,0 +1,311 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab3: reference/c-kernel/stages/lab3/src/user_copy.c 源文件</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab3
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('user__copy_8c_source.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">user_copy.c</div></div>
+</div><!--header-->
+<div class="contents">
+<a href="user__copy_8c.html">浏览该文件的文档.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/** @file</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * @brief 把用户虚拟地址翻成物理地址，再用内核的常驻映射复制。无需临时切换 satp。</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;<a class="code" href="stages_2lab3_2src_2memory_8h.html">memory.h</a>&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment"></span> </div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment"> * @brief 逐页确认整段用户地址可访问，只查页表和归属，不读写数据。</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment"> * @param space 解释虚拟地址的空间，可以不是当前根。</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"> * @param va 首字节的用户虚拟地址，可以有页内偏移。</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"> * @param length 字节数。为 0 时无需检查空间和地址。</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment"> * @param to_user 为 true 要求每页有 U、W，反向读取要求 U、R。</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment"> * @return 通过返回 0。末端回绕返回 -75，越界、缺页、权限或归属不符返回 -14。</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00014" data-start="{" data-end="}">
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno"><a class="line" href="stages_2lab3_2src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">   14</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="stages_2lab3_2src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a>(<a class="code hl_typedef" href="stages_2lab3_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *<a class="code hl_struct" href="structspace.html">space</a>, uint64_t va, uint64_t length, <span class="keywordtype">bool</span> to_user) {</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span>    <span class="keywordflow">if</span> (length == 0)</div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>    <span class="comment">/* end 指向最后一个字节之后。先判断加法溢出，避免回绕后误判为短区间。 */</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    uint64_t end;</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    <span class="keywordflow">if</span> (__builtin_add_overflow(va, length, &amp;end))</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>        <span class="keywordflow">return</span> -75;</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    <span class="keywordflow">if</span> (<a class="code hl_struct" href="structspace.html">space</a> == NULL || va &lt; USER_LOW || end &gt; <a class="code hl_define" href="kernel_8h.html#aae7916a357b77576272271be7afe091c">USER_HIGH</a>)</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>        <span class="keywordflow">return</span> -14;</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    uint64_t required = to_user ? <a class="code hl_define" href="include_2oslab_2memory_8h.html#acf5afa9526fb4a9f3a26cac6f8aa0e9d">OSLAB_MEM_WRITE</a> : <a class="code hl_define" href="include_2oslab_2memory_8h.html#aa3bc54abd66842119e7bf50d49103a38">OSLAB_MEM_READ</a>;</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    <span class="comment">/* 首地址向下取整，逐次查到页首物理地址。end 恰好在页首时不多查一页。 */</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    <span class="keywordflow">for</span> (uint64_t address = va &amp; ~UINT64_C(4095); address &lt; end; address += <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>) {</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>        <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__mapping.html">oslab_mapping</a> mapping;</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>        <span class="keywordflow">if</span> (<a class="code hl_function" href="memory_8c.html#af34ad82e4a9e7536f657a5a1bdb6c11c">space_lookup</a>(<a class="code hl_struct" href="structspace.html">space</a>, address, &amp;mapping) != 0 ||</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>            !(mapping.<a class="code hl_variable" href="structoslab__mapping.html#a95513f929b2958c55900c68de5c30941">permissions</a> &amp; <a class="code hl_define" href="include_2oslab_2memory_8h.html#ae8c46acfa9980f11c1d4723c9efab8b5">OSLAB_MEM_USER</a>) || !(mapping.<a class="code hl_variable" href="structoslab__mapping.html#a95513f929b2958c55900c68de5c30941">permissions</a> &amp; required) ||</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>            !<a class="code hl_function" href="stages_2lab3_2src_2memory_8h.html#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a>(mapping.<a class="code hl_variable" href="structoslab__mapping.html#a4d980ed3fa7a4fa55f705ec22195365e">physical</a>, <a class="code hl_function" href="stages_2lab3_2src_2memory_8h.html#a697b780a06707c305b875fa41221cd3f">user_owner</a>(<a class="code hl_struct" href="structspace.html">space</a>)))</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>            <span class="keywordflow">return</span> -14;</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    }</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>}</div>
+</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment"></span> </div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment"> * @brief 先检查整个区间，再按用户页边界拆成若干次内核复制。</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment"> * @param space 用户缓冲区所属的空间，复制期间须保持映射稳定。</span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment"> * @param va 用户缓冲区的起始虚拟地址。</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment"> * @param buffer 内核一侧的连续缓冲区，按方向可读或可写，不能与用户数据重叠。</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment"> * @param length 复制的字节数，传 0 不访问两端。</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment"> * @param to_user 为 true 从 buffer 写向用户，为 false 从用户读到 buffer。</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment"> * @return 成功返回 0。验证失败返回原错误，验证后翻译意外失效返回 -5。</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00044" data-start="{" data-end="}">
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno"><a class="line" href="user__copy_8c.html#a8952057b2d3fa59e219443460699ebca">   44</a></span><span class="keyword">static</span> <span class="keywordtype">int</span> <a class="code hl_function" href="user__copy_8c.html#a8952057b2d3fa59e219443460699ebca">user_copy</a>(<a class="code hl_typedef" href="stages_2lab3_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *<a class="code hl_struct" href="structspace.html">space</a>, uint64_t va, <span class="keywordtype">void</span> *buffer, <span class="keywordtype">size_t</span> length, <span class="keywordtype">bool</span> to_user) {</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>    <span class="comment">/* 单 hart 上本次内核调用不让出处理器，时钟处理函数也不会改变映射。</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment">     * 因此能把整段检查放在复制循环外，避免最后一页出错时已经改动前几页。 */</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="keywordtype">int</span> rc = <a class="code hl_function" href="stages_2lab3_2src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a>(<a class="code hl_struct" href="structspace.html">space</a>, va, length, to_user);</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="keywordflow">if</span> (rc != 0)</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>        <span class="keywordflow">return</span> rc;</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span> </div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keywordtype">size_t</span> done = 0;</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keywordflow">while</span> (done &lt; length) {</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>        <span class="keyword">struct </span><a class="code hl_struct" href="structoslab__mapping.html">oslab_mapping</a> mapping;</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>        <span class="keywordflow">if</span> (<a class="code hl_function" href="memory_8c.html#af34ad82e4a9e7536f657a5a1bdb6c11c">space_lookup</a>(<a class="code hl_struct" href="structspace.html">space</a>, va + done, &amp;mapping) != 0)</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>            <span class="keywordflow">return</span> -5;</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span> </div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>        <span class="comment">/* 从 0x20ffe 开始复制四字节，第一轮只能复制两个。下一个虚拟页要重新查表。 */</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>        <span class="keywordtype">size_t</span> offset = mapping.<a class="code hl_variable" href="structoslab__mapping.html#a4d980ed3fa7a4fa55f705ec22195365e">physical</a> % <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a>;</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>        <span class="keywordtype">size_t</span> n = <a class="code hl_define" href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a> - offset;</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>        <span class="keywordflow">if</span> (n &gt; length - done)</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>            n = length - done;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>        <span class="comment">/* kernel_ptr 只收物理页首。减去偏移取得高半区指针，复制时再加回偏移。 */</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        uint8_t *page = <a class="code hl_function" href="stages_2lab3_2src_2memory_8h.html#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a>(mapping.<a class="code hl_variable" href="structoslab__mapping.html#a4d980ed3fa7a4fa55f705ec22195365e">physical</a> - offset);</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        uint8_t *other = (uint8_t *)buffer + done;</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keywordflow">if</span> (to_user)</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>            <a class="code hl_function" href="framework_8h.html#a982416767426993d36dd949863cce587">memcpy</a>(page + offset, other, n);</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>        <span class="keywordflow">else</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>            <a class="code hl_function" href="framework_8h.html#a982416767426993d36dd949863cce587">memcpy</a>(other, page + offset, n);</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>        done += n;</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    }</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>}</div>
+</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment"></span> </div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment"> * @brief 按用户读权限把数据取到内核，允许跨页。</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="comment"> * @param space 源地址空间。</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="comment"> * @param dst 内核独占的可写区，至少容纳 length 字节，不能与源重叠。</span></div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span><span class="comment"> * @param va 源的用户虚拟地址。</span></div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="comment"> * @param length 字节数，传 0 不访问数据。</span></div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="comment"> * @return 成功返回 0。用户范围验证失败返回负错误码，保留整个目的区。</span></div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00082" data-start="{" data-end="}">
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno"><a class="line" href="stages_2lab3_2src_2memory_8h.html#ad2fb5ace978114f577f3f78220c847f6">   82</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="stages_2lab3_2src_2memory_8h.html#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a>(<a class="code hl_typedef" href="stages_2lab3_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *<a class="code hl_struct" href="structspace.html">space</a>, <span class="keywordtype">void</span> *dst, uint64_t va, <span class="keywordtype">size_t</span> length) {</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="comment">/* false 表示读用户页，目标 dst 位于内核中，权限检查落在源区间。 */</span></div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="user__copy_8c.html#a8952057b2d3fa59e219443460699ebca">user_copy</a>(<a class="code hl_struct" href="structspace.html">space</a>, va, dst, length, <span class="keyword">false</span>);</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>}</div>
+</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span><span class="comment"></span> </div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span><span class="comment"> * @brief 按用户写权限把内核数据送到用户空间。</span></div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span><span class="comment"> * @param space 目的地址空间。</span></div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span><span class="comment"> * @param va 目的用户虚拟地址。</span></div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="comment"> * @param src 内核中可读的 length 个字节，不能与目的区重叠。</span></div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span><span class="comment"> * @param length 字节数，传 0 不访问数据。</span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span><span class="comment"> * @return 成功返回 0。用户范围验证失败返回负错误码，不写入任何用户页。</span></div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00095" data-start="{" data-end="}">
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno"><a class="line" href="stages_2lab3_2src_2memory_8h.html#afb138a38437bd4c6be3955596d1899a4">   95</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="stages_2lab3_2src_2memory_8h.html#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a>(<a class="code hl_typedef" href="stages_2lab3_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a> *<a class="code hl_struct" href="structspace.html">space</a>, uint64_t va, <span class="keyword">const</span> <span class="keywordtype">void</span> *src, <span class="keywordtype">size_t</span> length) {</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="comment">/* 共用的入口用 void * 表示两个方向。传 true 只会读 src。 */</span></div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="user__copy_8c.html#a8952057b2d3fa59e219443460699ebca">user_copy</a>(<a class="code hl_struct" href="structspace.html">space</a>, va, (<span class="keywordtype">void</span> *)src, length, <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>}</div>
+</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="comment"></span> </div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span><span class="comment"> * @brief 检查接口参数，把内部复制结果换成有符号字节数。</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span><span class="comment"> * @param handle 有效空间句柄，长度为零也需提供。</span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="comment"> * @param buffer 内核一侧的缓冲区，仅空复制时允许 NULL。</span></div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment"> * @param va 用户一侧的首字节虚拟地址。</span></div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment"> * @param length 字节数，上限为 INT64_MAX。</span></div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span><span class="comment"> * @param to_user 为 true 时只读 buffer，为 false 时写入 buffer。</span></div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="comment"> * @return 成功返回 length。空指针不合法返回 -22，长度溢出返回 -75，其余错误来自 user_copy。</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00109" data-start="{" data-end="}">
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno"><a class="line" href="user__copy_8c.html#a550fc4f86c55093739a4636401e8234b">  109</a></span><span class="keyword">static</span> int64_t <a class="code hl_function" href="user__copy_8c.html#a550fc4f86c55093739a4636401e8234b">public_copy</a>(<span class="keywordtype">void</span> *handle, <span class="keywordtype">void</span> *buffer, uint64_t va, uint64_t length,</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>                           <span class="keywordtype">bool</span> to_user) {</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    <span class="keywordflow">if</span> (handle == NULL)</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>        <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    <span class="keywordflow">if</span> (length == 0)</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="comment">/* 成功值要能放进 int64_t，避免把很大的正长度当作负错误码返回。 */</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    <span class="keywordflow">if</span> (length &gt; INT64_MAX)</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>        <span class="keywordflow">return</span> -75;</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="keywordflow">if</span> (buffer == NULL)</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>        <span class="keywordflow">return</span> -22;</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>    <span class="keywordtype">int</span> rc = <a class="code hl_function" href="user__copy_8c.html#a8952057b2d3fa59e219443460699ebca">user_copy</a>(handle, va, buffer, (<span class="keywordtype">size_t</span>)length, to_user);</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <span class="keywordflow">return</span> rc == 0 ? (int64_t)length : rc;</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>}</div>
+</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span><span class="comment"></span> </div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span><span class="comment"> * @brief 从用户空间读出数据，整段检查通过后再写内核。</span></div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span><span class="comment"> * @param handle 源空间的非空句柄。</span></div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span><span class="comment"> * @param out 可独占写入 length 字节的内核缓冲区，不与源重叠。</span></div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span><span class="comment"> * @param va 用户起始虚拟地址，覆盖的每一页都要有 U、R。</span></div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span><span class="comment"> * @param length 字节数，为 0 时不访问 va 和 out。</span></div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span><span class="comment"> * @return 成功返回字节数。参数无效返回 -22，溢出返回 -75，用户访问不合法返回 -14。</span></div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00132" data-start="{" data-end="}">
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno"><a class="line" href="user__copy_8c.html#a824496096da675a61bed65b833821a85">  132</a></span>int64_t <a class="code hl_function" href="user__copy_8c.html#a824496096da675a61bed65b833821a85">oslab_space_copy_in</a>(<span class="keywordtype">void</span> *handle, <span class="keywordtype">void</span> *out, uint64_t va, uint64_t length) {</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>    <span class="comment">/* 由内核接收字节，false 让公共路径按用户可读权限逐页检查。 */</span></div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="user__copy_8c.html#a550fc4f86c55093739a4636401e8234b">public_copy</a>(handle, out, va, length, <span class="keyword">false</span>);</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>}</div>
+</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span><span class="comment"></span> </div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span><span class="comment">/**</span></div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span><span class="comment"> * @brief 把内核数据写给用户，末页不可写时连第一页也不动。</span></div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span><span class="comment"> * @param handle 目的空间的非空句柄。</span></div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span><span class="comment"> * @param va 用户起始虚拟地址，覆盖的每一页都要有 U、W。</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span><span class="comment"> * @param source 可读 length 字节的内核缓冲区，不与目的区重叠。</span></div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span><span class="comment"> * @param length 字节数，为 0 时不访问 va 和 source。</span></div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span><span class="comment"> * @return 成功返回字节数。参数无效返回 -22，溢出返回 -75，用户访问不合法返回 -14。</span></div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span><span class="comment"> */</span></div>
+<div class="foldopen" id="foldopen00145" data-start="{" data-end="}">
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno"><a class="line" href="user__copy_8c.html#a7e2599b62bf613572ce29c48172d498b">  145</a></span>int64_t <a class="code hl_function" href="user__copy_8c.html#a7e2599b62bf613572ce29c48172d498b">oslab_space_copy_out</a>(<span class="keywordtype">void</span> *handle, uint64_t va, <span class="keyword">const</span> <span class="keywordtype">void</span> *source, uint64_t length) {</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="comment">/* true 让复制沿内核到用户的方向进行。统一形参去掉了 const，实际不会写 source。 */</span></div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="user__copy_8c.html#a550fc4f86c55093739a4636401e8234b">public_copy</a>(handle, (<span class="keywordtype">void</span> *)source, va, length, <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>}</div>
+</div>
+<div class="ttc" id="aframework_8h_html_a982416767426993d36dd949863cce587"><div class="ttname"><a href="framework_8h.html#a982416767426993d36dd949863cce587">memcpy</a></div><div class="ttdeci">void * memcpy(void *destination, const void *source, size_t bytes)</div><div class="ttdoc">按字节复制两段不重叠的内存。</div></div>
+<div class="ttc" id="ainclude_2oslab_2memory_8h_html_aa3bc54abd66842119e7bf50d49103a38"><div class="ttname"><a href="include_2oslab_2memory_8h.html#aa3bc54abd66842119e7bf50d49103a38">OSLAB_MEM_READ</a></div><div class="ttdeci">#define OSLAB_MEM_READ</div><div class="ttdoc">允许读取。接口用第 0 位，换成 Sv39 叶项时要移到第 1 位。</div><div class="ttdef"><b>定义</b> <a href="include_2oslab_2memory_8h_source.html#l00015">memory.h:15</a></div></div>
+<div class="ttc" id="ainclude_2oslab_2memory_8h_html_acf5afa9526fb4a9f3a26cac6f8aa0e9d"><div class="ttname"><a href="include_2oslab_2memory_8h.html#acf5afa9526fb4a9f3a26cac6f8aa0e9d">OSLAB_MEM_WRITE</a></div><div class="ttdeci">#define OSLAB_MEM_WRITE</div><div class="ttdoc">允许写入。Sv39 的可写页也要可读，单独请求写权限没有合法的叶项编码。</div><div class="ttdef"><b>定义</b> <a href="include_2oslab_2memory_8h_source.html#l00017">memory.h:17</a></div></div>
+<div class="ttc" id="ainclude_2oslab_2memory_8h_html_ae8c46acfa9980f11c1d4723c9efab8b5"><div class="ttname"><a href="include_2oslab_2memory_8h.html#ae8c46acfa9980f11c1d4723c9efab8b5">OSLAB_MEM_USER</a></div><div class="ttdeci">#define OSLAB_MEM_USER</div><div class="ttdoc">允许用户态访问。它不自动授予读、写或取指权限，仍要检查相应的位。</div><div class="ttdef"><b>定义</b> <a href="include_2oslab_2memory_8h_source.html#l00021">memory.h:21</a></div></div>
+<div class="ttc" id="akernel_8h_html_a72bea4f22ef86dd67bedb901e1f39034"><div class="ttname"><a href="kernel_8h.html#a72bea4f22ef86dd67bedb901e1f39034">PAGE_BYTES</a></div><div class="ttdeci">#define PAGE_BYTES</div><div class="ttdoc">Sv39 最小页的字节数。页内偏移占低 12 位。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00017">kernel.h:17</a></div></div>
+<div class="ttc" id="akernel_8h_html_aae7916a357b77576272271be7afe091c"><div class="ttname"><a href="kernel_8h.html#aae7916a357b77576272271be7afe091c">USER_HIGH</a></div><div class="ttdeci">#define USER_HIGH</div><div class="ttdoc">用户地址范围的上界，不含这一地址。空栈的 sp 可以取这个值，取指或访存不能从这里开始。</div><div class="ttdef"><b>定义</b> <a href="kernel_8h_source.html#l00025">kernel.h:25</a></div></div>
+<div class="ttc" id="amemory_8c_html_af34ad82e4a9e7536f657a5a1bdb6c11c"><div class="ttname"><a href="memory_8c.html#af34ad82e4a9e7536f657a5a1bdb6c11c">space_lookup</a></div><div class="ttdeci">int space_lookup(Space *space, uint64_t va, struct oslab_mapping *out)</div><div class="ttdoc">查询一个虚拟字节对应的物理地址和权限，不切换当前根。</div><div class="ttdef"><b>定义</b> <a href="memory_8c_source.html#l00213">memory.c:213</a></div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html">memory.h</a></div><div class="ttdoc">用高半区的管理地址读写物理页，用各空间的页表解释用户地址。</div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html_a33ac169d60838e1e2f0307ec499ef3e3"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html#a33ac169d60838e1e2f0307ec499ef3e3">physical_owned</a></div><div class="ttdeci">bool physical_owned(uint64_t pa, uint32_t owner)</div><div class="ttdoc">只检查一页的登记状态，不占用也不移交该页。</div><div class="ttdef"><b>定义</b> <a href="physical__pages_8c_source.html#l00046">physical_pages.c:46</a></div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html_a697b780a06707c305b875fa41221cd3f"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html#a697b780a06707c305b875fa41221cd3f">user_owner</a></div><div class="ttdeci">static uint32_t user_owner(const Space *space)</div><div class="ttdoc">由私有根页号计算这个空间在归属表中使用的唯一编号。</div><div class="ttdef"><b>定义</b> <a href="stages_2lab3_2src_2memory_8h_source.html#l00023">memory.h:23</a></div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html_a6c536ae83a9f07e1fa5b03a18a1ea1ba"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html#a6c536ae83a9f07e1fa5b03a18a1ea1ba">user_validate</a></div><div class="ttdeci">int user_validate(Space *space, uint64_t va, uint64_t length, bool to_user)</div><div class="ttdoc">逐页确认整段用户地址可访问，只查页表和归属，不读写数据。</div><div class="ttdef"><b>定义</b> <a href="#l00014">user_copy.c:14</a></div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html_a744de7ad8b1d739e1a54f0e1aae14db3"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html#a744de7ad8b1d739e1a54f0e1aae14db3">kernel_ptr</a></div><div class="ttdeci">void * kernel_ptr(uintptr_t pa)</div><div class="ttdoc">把物理页首换成内核可直接读写的高半区地址。</div><div class="ttdef"><b>定义</b> <a href="physical__pages_8c_source.html#l00023">physical_pages.c:23</a></div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html_acf1274d704cb1c2d7781fa3eb59c16ea"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html#acf1274d704cb1c2d7781fa3eb59c16ea">Space</a></div><div class="ttdeci">struct space Space</div><div class="ttdoc">这个阶段只需用私有根页首标识地址空间，根页保留到空间销毁时。</div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html_ad2fb5ace978114f577f3f78220c847f6"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html#ad2fb5ace978114f577f3f78220c847f6">user_copy_in</a></div><div class="ttdeci">int user_copy_in(Space *space, void *dst, uint64_t va, size_t length)</div><div class="ttdoc">按用户读权限把数据取到内核，允许跨页。</div><div class="ttdef"><b>定义</b> <a href="#l00082">user_copy.c:82</a></div></div>
+<div class="ttc" id="astages_2lab3_2src_2memory_8h_html_afb138a38437bd4c6be3955596d1899a4"><div class="ttname"><a href="stages_2lab3_2src_2memory_8h.html#afb138a38437bd4c6be3955596d1899a4">user_copy_out</a></div><div class="ttdeci">int user_copy_out(Space *space, uint64_t va, const void *src, size_t length)</div><div class="ttdoc">按用户写权限把内核数据送到用户空间。</div><div class="ttdef"><b>定义</b> <a href="#l00095">user_copy.c:95</a></div></div>
+<div class="ttc" id="astructoslab__mapping_html"><div class="ttname"><a href="structoslab__mapping.html">oslab_mapping</a></div><div class="ttdef"><b>定义</b> <a href="include_2oslab_2memory_8h_source.html#l00024">memory.h:24</a></div></div>
+<div class="ttc" id="astructoslab__mapping_html_a4d980ed3fa7a4fa55f705ec22195365e"><div class="ttname"><a href="structoslab__mapping.html#a4d980ed3fa7a4fa55f705ec22195365e">oslab_mapping::physical</a></div><div class="ttdeci">uint64_t physical</div><div class="ttdef"><b>定义</b> <a href="include_2oslab_2memory_8h_source.html#l00025">memory.h:25</a></div></div>
+<div class="ttc" id="astructoslab__mapping_html_a95513f929b2958c55900c68de5c30941"><div class="ttname"><a href="structoslab__mapping.html#a95513f929b2958c55900c68de5c30941">oslab_mapping::permissions</a></div><div class="ttdeci">uint64_t permissions</div><div class="ttdef"><b>定义</b> <a href="include_2oslab_2memory_8h_source.html#l00026">memory.h:26</a></div></div>
+<div class="ttc" id="astructspace_html"><div class="ttname"><a href="structspace.html">space</a></div><div class="ttdoc">这个阶段只需用私有根页首标识地址空间，根页保留到空间销毁时。</div><div class="ttdef"><b>定义</b> <a href="stages_2lab3_2src_2memory_8h_source.html#l00014">memory.h:14</a></div></div>
+<div class="ttc" id="auser__copy_8c_html_a550fc4f86c55093739a4636401e8234b"><div class="ttname"><a href="user__copy_8c.html#a550fc4f86c55093739a4636401e8234b">public_copy</a></div><div class="ttdeci">static int64_t public_copy(void *handle, void *buffer, uint64_t va, uint64_t length, bool to_user)</div><div class="ttdoc">检查接口参数，把内部复制结果换成有符号字节数。</div><div class="ttdef"><b>定义</b> <a href="#l00109">user_copy.c:109</a></div></div>
+<div class="ttc" id="auser__copy_8c_html_a7e2599b62bf613572ce29c48172d498b"><div class="ttname"><a href="user__copy_8c.html#a7e2599b62bf613572ce29c48172d498b">oslab_space_copy_out</a></div><div class="ttdeci">int64_t oslab_space_copy_out(void *handle, uint64_t va, const void *source, uint64_t length)</div><div class="ttdoc">把内核数据写给用户，末页不可写时连第一页也不动。</div><div class="ttdef"><b>定义</b> <a href="#l00145">user_copy.c:145</a></div></div>
+<div class="ttc" id="auser__copy_8c_html_a824496096da675a61bed65b833821a85"><div class="ttname"><a href="user__copy_8c.html#a824496096da675a61bed65b833821a85">oslab_space_copy_in</a></div><div class="ttdeci">int64_t oslab_space_copy_in(void *handle, void *out, uint64_t va, uint64_t length)</div><div class="ttdoc">从用户空间读出数据，整段检查通过后再写内核。</div><div class="ttdef"><b>定义</b> <a href="#l00132">user_copy.c:132</a></div></div>
+<div class="ttc" id="auser__copy_8c_html_a8952057b2d3fa59e219443460699ebca"><div class="ttname"><a href="user__copy_8c.html#a8952057b2d3fa59e219443460699ebca">user_copy</a></div><div class="ttdeci">static int user_copy(Space *space, uint64_t va, void *buffer, size_t length, bool to_user)</div><div class="ttdoc">先检查整个区间，再按用户页边界拆成若干次内核复制。</div><div class="ttdef"><b>定义</b> <a href="#l00044">user_copy.c:44</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+</div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_7212487e0da1c797659c1c21e77be0ec.html">stages</a></li><li class="navelem"><a href="dir_b678ad0a9f33a81290e5acdae8c41636.html">lab3</a></li><li class="navelem"><a href="dir_ef51f4990d34d0bcf6ec95a15f4c96ea.html">src</a></li><li class="navelem"><a href="user__copy_8c.html">user_copy.c</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,1698 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSLab C · lab4: reference/c-kernel/include/oslab/abi.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="codefolding.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">OSLab C · lab4
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="搜索" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('abi_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">abi.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>内核与用户程序共用的系统调用和数据布局。  
+<a href="#details">更多...</a></p>
+<div class="textblock"><code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
+</div>
+<p><a href="abi_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+结构体</h2></td></tr>
+<tr class="memitem:oslab_5Ftimespec" id="r_oslab_5Ftimespec"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__timespec.html">oslab_timespec</a></td></tr>
+<tr class="memitem:oslab_5Fmq_5Fmessage" id="r_oslab_5Fmq_5Fmessage"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__mq__message.html">oslab_mq_message</a></td></tr>
+<tr class="memitem:oslab_5Fmq_5Frecord" id="r_oslab_5Fmq_5Frecord"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__mq__record.html">oslab_mq_record</a></td></tr>
+<tr class="memitem:oslab_5Fminifs_5Fheader" id="r_oslab_5Fminifs_5Fheader"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__minifs__header.html">oslab_minifs_header</a></td></tr>
+<tr class="memitem:oslab_5Fminifs_5Fentry" id="r_oslab_5Fminifs_5Fentry"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__minifs__entry.html">oslab_minifs_entry</a></td></tr>
+<tr class="memitem:oslab_5Ffile_5Finfo" id="r_oslab_5Ffile_5Finfo"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__file__info.html">oslab_file_info</a></td></tr>
+<tr class="memitem:oslab_5Fspawn_5Farg" id="r_oslab_5Fspawn_5Farg"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structoslab__spawn__arg.html">oslab_spawn_arg</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+宏定义</h2></td></tr>
+<tr id="define-members-0" class="groupHeader"><td colspan="2"><div class="groupHeader">用户系统调用</div></td></tr>
+<tr class="memitem:a0f115ddb1b3d5d385f77267d74e49692" id="r_a0f115ddb1b3d5d385f77267d74e49692"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0f115ddb1b3d5d385f77267d74e49692">OSLAB_SYS_READ</a>&#160;&#160;&#160;63</td></tr>
+<tr class="memitem:ae8daa33cc4d008d7836d9b4b51f1c6e8" id="r_ae8daa33cc4d008d7836d9b4b51f1c6e8"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ae8daa33cc4d008d7836d9b4b51f1c6e8">OSLAB_SYS_WRITE</a>&#160;&#160;&#160;64</td></tr>
+<tr class="memitem:ad7dbb525d865b7f5345b3c201052b374" id="r_ad7dbb525d865b7f5345b3c201052b374"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ad7dbb525d865b7f5345b3c201052b374">OSLAB_SYS_EXIT</a>&#160;&#160;&#160;93</td></tr>
+<tr class="memitem:a68a2016f75f809c425780cdfb16b8e20" id="r_a68a2016f75f809c425780cdfb16b8e20"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a68a2016f75f809c425780cdfb16b8e20">OSLAB_SYS_SLEEP</a>&#160;&#160;&#160;101</td></tr>
+<tr class="memitem:ab513c0ebc6bd075f0397d12b59b25078" id="r_ab513c0ebc6bd075f0397d12b59b25078"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab513c0ebc6bd075f0397d12b59b25078">OSLAB_SYS_YIELD</a>&#160;&#160;&#160;124</td></tr>
+<tr class="memitem:a2ba16c5a4a84817a7941a92711951dff" id="r_a2ba16c5a4a84817a7941a92711951dff"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a2ba16c5a4a84817a7941a92711951dff">OSLAB_SYS_BRK</a>&#160;&#160;&#160;214</td></tr>
+<tr class="memitem:a5ab3b50d31e801c948454485361716ed" id="r_a5ab3b50d31e801c948454485361716ed"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a5ab3b50d31e801c948454485361716ed">OSLAB_SYS_MQ_CREATE</a>&#160;&#160;&#160;1024</td></tr>
+<tr class="memitem:a9650638b9bd4af9149bd561d2f1384a3" id="r_a9650638b9bd4af9149bd561d2f1384a3"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a9650638b9bd4af9149bd561d2f1384a3">OSLAB_SYS_MQ_SEND</a>&#160;&#160;&#160;1025</td></tr>
+<tr class="memitem:af5a1249f05bf4b2ee1629d24536a6050" id="r_af5a1249f05bf4b2ee1629d24536a6050"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af5a1249f05bf4b2ee1629d24536a6050">OSLAB_SYS_MQ_RECV</a>&#160;&#160;&#160;1026</td></tr>
+<tr class="memitem:a97554ded60114902ca1e8d0156fdbb49" id="r_a97554ded60114902ca1e8d0156fdbb49"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a97554ded60114902ca1e8d0156fdbb49">OSLAB_SYS_MQ_DESTROY</a>&#160;&#160;&#160;1027</td></tr>
+<tr class="memitem:a5520c9516146df67c71ce7e7eaed0380" id="r_a5520c9516146df67c71ce7e7eaed0380"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a5520c9516146df67c71ce7e7eaed0380">OSLAB_SYS_FILE_CREATE</a>&#160;&#160;&#160;1028</td></tr>
+<tr class="memitem:a6dfa7668aad621f30f5478b73141a02b" id="r_a6dfa7668aad621f30f5478b73141a02b"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a6dfa7668aad621f30f5478b73141a02b">OSLAB_SYS_FILE_DELETE</a>&#160;&#160;&#160;1029</td></tr>
+<tr class="memitem:ac2ec288f0d40e2b297692621ee21caa8" id="r_ac2ec288f0d40e2b297692621ee21caa8"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac2ec288f0d40e2b297692621ee21caa8">OSLAB_SYS_FILE_READ</a>&#160;&#160;&#160;1030</td></tr>
+<tr class="memitem:adc0eeeced4889c48bf49c636bd7c5241" id="r_adc0eeeced4889c48bf49c636bd7c5241"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#adc0eeeced4889c48bf49c636bd7c5241">OSLAB_SYS_FILE_WRITE</a>&#160;&#160;&#160;1031</td></tr>
+<tr class="memitem:a7d2bae97da9d7269fbaaa40cd193d515" id="r_a7d2bae97da9d7269fbaaa40cd193d515"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a7d2bae97da9d7269fbaaa40cd193d515">OSLAB_SYS_SPAWN</a>&#160;&#160;&#160;1032</td></tr>
+<tr class="memitem:a92111631a28408af050872b3dae94606" id="r_a92111631a28408af050872b3dae94606"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a92111631a28408af050872b3dae94606">OSLAB_SYS_DISPLAY_SUBMIT</a>&#160;&#160;&#160;1033</td></tr>
+<tr class="memitem:acb512dc6abc75666c86633a58f9246f9" id="r_acb512dc6abc75666c86633a58f9246f9"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#acb512dc6abc75666c86633a58f9246f9">OSLAB_SYS_INPUT_READ</a>&#160;&#160;&#160;1034</td></tr>
+<tr class="memitem:ac397210529c8c659b4a7d25c43f98cda" id="r_ac397210529c8c659b4a7d25c43f98cda"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac397210529c8c659b4a7d25c43f98cda">OSLAB_SYS_FILE_NEXT</a>&#160;&#160;&#160;1035</td></tr>
+<tr class="memitem:aac9c4b1b51654e8d2b8d1323ecf4599c" id="r_aac9c4b1b51654e8d2b8d1323ecf4599c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aac9c4b1b51654e8d2b8d1323ecf4599c">OSLAB_SYS_FILE_STAT</a>&#160;&#160;&#160;1036</td></tr>
+<tr class="memitem:a92985015302919ac554ae51324fcb4e6" id="r_a92985015302919ac554ae51324fcb4e6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a92985015302919ac554ae51324fcb4e6">OSLAB_SYS_FILE_RENAME</a>&#160;&#160;&#160;1037</td></tr>
+<tr id="define-members-1" class="groupHeader"><td colspan="2"><div class="groupHeader">错误号用正数定义。报告系统调用失败时取负，例如 -ENOENT 表示找不到文件。</div></td></tr>
+<tr class="memitem:a0e835d3849fe43648db2ea1f113841b3" id="r_a0e835d3849fe43648db2ea1f113841b3"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0e835d3849fe43648db2ea1f113841b3">OSLAB_EPERM</a>&#160;&#160;&#160;1</td></tr>
+<tr class="memitem:a48c50d360d1fca1407c1f8188ca1eb7f" id="r_a48c50d360d1fca1407c1f8188ca1eb7f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a48c50d360d1fca1407c1f8188ca1eb7f">OSLAB_ENOENT</a>&#160;&#160;&#160;2</td></tr>
+<tr class="memitem:afbdf8fb1c88b9b3fe81b83444381187c" id="r_afbdf8fb1c88b9b3fe81b83444381187c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#afbdf8fb1c88b9b3fe81b83444381187c">OSLAB_EINTR</a>&#160;&#160;&#160;4</td></tr>
+<tr class="memitem:ad12ccdc04fc3ae0f3610b3e7ce8c6798" id="r_ad12ccdc04fc3ae0f3610b3e7ce8c6798"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ad12ccdc04fc3ae0f3610b3e7ce8c6798">OSLAB_EIO</a>&#160;&#160;&#160;5</td></tr>
+<tr class="memitem:ae3c85121294c5f5f4e80712a7f442b2b" id="r_ae3c85121294c5f5f4e80712a7f442b2b"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ae3c85121294c5f5f4e80712a7f442b2b">OSLAB_E2BIG</a>&#160;&#160;&#160;7</td></tr>
+<tr class="memitem:a352de89518f5d5a697b48a6be18f8386" id="r_a352de89518f5d5a697b48a6be18f8386"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a352de89518f5d5a697b48a6be18f8386">OSLAB_ENOEXEC</a>&#160;&#160;&#160;8</td></tr>
+<tr class="memitem:a647f21ee844600801fae7afade3b6f89" id="r_a647f21ee844600801fae7afade3b6f89"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a647f21ee844600801fae7afade3b6f89">OSLAB_EBADF</a>&#160;&#160;&#160;9</td></tr>
+<tr class="memitem:ae3b4c9bfb474bf6cf3f9cc8f9b6aaff7" id="r_ae3b4c9bfb474bf6cf3f9cc8f9b6aaff7"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ae3b4c9bfb474bf6cf3f9cc8f9b6aaff7">OSLAB_EAGAIN</a>&#160;&#160;&#160;11</td></tr>
+<tr class="memitem:a103f3d031e0e8ee71928a9f1e77c4742" id="r_a103f3d031e0e8ee71928a9f1e77c4742"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a103f3d031e0e8ee71928a9f1e77c4742">OSLAB_ENOMEM</a>&#160;&#160;&#160;12</td></tr>
+<tr class="memitem:a6ae468e45a511c9dbfb58c742c6344cd" id="r_a6ae468e45a511c9dbfb58c742c6344cd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a6ae468e45a511c9dbfb58c742c6344cd">OSLAB_EFAULT</a>&#160;&#160;&#160;14</td></tr>
+<tr class="memitem:a8f5ee1e38b623ec479d52e39e50f7a44" id="r_a8f5ee1e38b623ec479d52e39e50f7a44"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a8f5ee1e38b623ec479d52e39e50f7a44">OSLAB_EBUSY</a>&#160;&#160;&#160;16</td></tr>
+<tr class="memitem:acc35d4e843922e4d3723cb21b06aa7fc" id="r_acc35d4e843922e4d3723cb21b06aa7fc"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#acc35d4e843922e4d3723cb21b06aa7fc">OSLAB_EEXIST</a>&#160;&#160;&#160;17</td></tr>
+<tr class="memitem:a5bc49ee7455e0291c9c45e32e26b8ffa" id="r_a5bc49ee7455e0291c9c45e32e26b8ffa"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a5bc49ee7455e0291c9c45e32e26b8ffa">OSLAB_ENODEV</a>&#160;&#160;&#160;19</td></tr>
+<tr class="memitem:a21bcdfc8f380bcc3b3b0eb61832f67ef" id="r_a21bcdfc8f380bcc3b3b0eb61832f67ef"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a21bcdfc8f380bcc3b3b0eb61832f67ef">OSLAB_EINVAL</a>&#160;&#160;&#160;22</td></tr>
+<tr class="memitem:a407defb306d34b9d97a90fa12801f943" id="r_a407defb306d34b9d97a90fa12801f943"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a407defb306d34b9d97a90fa12801f943">OSLAB_EFBIG</a>&#160;&#160;&#160;27</td></tr>
+<tr class="memitem:aa5ed525ffb691a3b203236607f9a0213" id="r_aa5ed525ffb691a3b203236607f9a0213"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa5ed525ffb691a3b203236607f9a0213">OSLAB_ENOSPC</a>&#160;&#160;&#160;28</td></tr>
+<tr class="memitem:abc8f9a8e0d172df1ac96c4c24f87f1c6" id="r_abc8f9a8e0d172df1ac96c4c24f87f1c6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#abc8f9a8e0d172df1ac96c4c24f87f1c6">OSLAB_ENAMETOOLONG</a>&#160;&#160;&#160;36</td></tr>
+<tr class="memitem:a87450d9143ece0f4675fb47a019ea4d2" id="r_a87450d9143ece0f4675fb47a019ea4d2"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a87450d9143ece0f4675fb47a019ea4d2">OSLAB_ENOSYS</a>&#160;&#160;&#160;38</td></tr>
+<tr class="memitem:af9583302dc6f2672a7430f6b69a4ee7a" id="r_af9583302dc6f2672a7430f6b69a4ee7a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af9583302dc6f2672a7430f6b69a4ee7a">OSLAB_EIDRM</a>&#160;&#160;&#160;43</td></tr>
+<tr class="memitem:af12434ea51c40f2e8ad5fadbdfe9929a" id="r_af12434ea51c40f2e8ad5fadbdfe9929a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af12434ea51c40f2e8ad5fadbdfe9929a">OSLAB_EOVERFLOW</a>&#160;&#160;&#160;75</td></tr>
+<tr class="memitem:a729932d844d690156b5918de0cbde11c" id="r_a729932d844d690156b5918de0cbde11c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a729932d844d690156b5918de0cbde11c">OSLAB_EMSGSIZE</a>&#160;&#160;&#160;90</td></tr>
+<tr id="define-members-2" class="groupHeader"><td colspan="2"><div class="groupHeader">用户地址和参数</div></td></tr>
+<tr class="memitem:af9ab73d1b3dbb20c0ef7352976abaa9c" id="r_af9ab73d1b3dbb20c0ef7352976abaa9c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af9ab73d1b3dbb20c0ef7352976abaa9c">OSLAB_BRK_PAGE_SIZE</a>&#160;&#160;&#160;4096U</td></tr>
+<tr class="memitem:aea3439513412ec6090a6443871e3b9c9" id="r_aea3439513412ec6090a6443871e3b9c9"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aea3439513412ec6090a6443871e3b9c9">OSLAB_BRK_MAXIMUM</a>&#160;&#160;&#160;274877771776ULL</td></tr>
+<tr class="memitem:a013504fb518e2c1aa161e8e5d7fb6c8f" id="r_a013504fb518e2c1aa161e8e5d7fb6c8f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a013504fb518e2c1aa161e8e5d7fb6c8f">OSLAB_USER_STACK_TOP</a>&#160;&#160;&#160;274877841408ULL</td></tr>
+<tr class="memitem:a9afd13bb90ea625cc8b3679fe9217abd" id="r_a9afd13bb90ea625cc8b3679fe9217abd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a9afd13bb90ea625cc8b3679fe9217abd">OSLAB_USER_STACK_SIZE</a>&#160;&#160;&#160;65536U</td></tr>
+<tr class="memitem:a69fb73f5f207558e348813cf1ac3faaf" id="r_a69fb73f5f207558e348813cf1ac3faaf"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a69fb73f5f207558e348813cf1ac3faaf">OSLAB_USER_STACK_GUARD_SIZE</a>&#160;&#160;&#160;4096U</td></tr>
+<tr class="memitem:a8bee01f1e87c051adc1c17ca638e777f" id="r_a8bee01f1e87c051adc1c17ca638e777f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a8bee01f1e87c051adc1c17ca638e777f">OSLAB_USER_ARGC_MAX</a>&#160;&#160;&#160;32U</td></tr>
+<tr class="memitem:a30fe4312aee1819d4169edf64512454f" id="r_a30fe4312aee1819d4169edf64512454f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a30fe4312aee1819d4169edf64512454f">OSLAB_USER_ARG_BYTES_MAX</a>&#160;&#160;&#160;255U</td></tr>
+<tr class="memitem:a172d3b0463a6555ed88bc5ca6b7b498c" id="r_a172d3b0463a6555ed88bc5ca6b7b498c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a172d3b0463a6555ed88bc5ca6b7b498c">OSLAB_USER_ARG_TOTAL_BYTES_MAX</a>&#160;&#160;&#160;4096U</td></tr>
+<tr class="memitem:a4280dadd9c3cdda15d6ab98ca09d3d8e" id="r_a4280dadd9c3cdda15d6ab98ca09d3d8e"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a4280dadd9c3cdda15d6ab98ca09d3d8e">OSLAB_SPAWN_MAXIMUM_ARGC_INCLUDING_ARGV0</a>&#160;&#160;&#160;32U</td></tr>
+<tr class="memitem:aab4da158fbef22b947da0e2db9ffce7a" id="r_aab4da158fbef22b947da0e2db9ffce7a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aab4da158fbef22b947da0e2db9ffce7a">OSLAB_SPAWN_MAXIMUM_ARGUMENT_BYTES_EXCLUDING_NUL</a>&#160;&#160;&#160;255U</td></tr>
+<tr class="memitem:a9a96e738a5886e39e90dae5d536014f2" id="r_a9a96e738a5886e39e90dae5d536014f2"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a9a96e738a5886e39e90dae5d536014f2">OSLAB_SPAWN_MAXIMUM_AGGREGATE_ARGUMENT_BYTES_INCLUDING_NULS</a>&#160;&#160;&#160;4096U</td></tr>
+<tr class="memitem:adb591e64ff807c30092c967df36a23a4" id="r_adb591e64ff807c30092c967df36a23a4"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#adb591e64ff807c30092c967df36a23a4">OSLAB_SPAWN_MAXIMUM_INITIAL_FRAME_BYTES</a>&#160;&#160;&#160;8192U</td></tr>
+<tr class="memitem:a0cfa09baecb97cde04d9fb939342510f" id="r_a0cfa09baecb97cde04d9fb939342510f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0cfa09baecb97cde04d9fb939342510f">OSLAB_SPAWN_TASK_ID_MINIMUM</a>&#160;&#160;&#160;1U</td></tr>
+<tr class="memitem:a0fa156a117adb8cc46d68f0806f1c8bd" id="r_a0fa156a117adb8cc46d68f0806f1c8bd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0fa156a117adb8cc46d68f0806f1c8bd">OSLAB_SPAWN_TASK_ID_MAXIMUM</a>&#160;&#160;&#160;9223372036854775807ULL</td></tr>
+<tr id="define-members-3" class="groupHeader"><td colspan="2"><div class="groupHeader">消息队列和完成通知</div></td></tr>
+<tr class="memitem:ab10a9fa4fce7a969f92437cc5d8417b1" id="r_ab10a9fa4fce7a969f92437cc5d8417b1"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab10a9fa4fce7a969f92437cc5d8417b1">OSLAB_MQ_QUEUE_SLOTS</a>&#160;&#160;&#160;16U</td></tr>
+<tr class="memitem:af8ff180e795d303cae77870551d3150b" id="r_af8ff180e795d303cae77870551d3150b"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af8ff180e795d303cae77870551d3150b">OSLAB_MQ_RECORDS_PER_QUEUE</a>&#160;&#160;&#160;16U</td></tr>
+<tr class="memitem:a844113416bcc970d5a1a5decfb7d6912" id="r_a844113416bcc970d5a1a5decfb7d6912"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a844113416bcc970d5a1a5decfb7d6912">OSLAB_MQ_PAYLOAD_BYTES</a>&#160;&#160;&#160;64U</td></tr>
+<tr class="memitem:a3a15693d2f31149350bd243f79794a80" id="r_a3a15693d2f31149350bd243f79794a80"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a3a15693d2f31149350bd243f79794a80">OSLAB_MQ_QUEUE_SLOT_BITS</a>&#160;&#160;&#160;32U</td></tr>
+<tr class="memitem:a77a7363b1d0935dda6ccaf98f6bda14e" id="r_a77a7363b1d0935dda6ccaf98f6bda14e"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a77a7363b1d0935dda6ccaf98f6bda14e">OSLAB_MQ_QUEUE_GENERATION_BITS</a>&#160;&#160;&#160;31U</td></tr>
+<tr class="memitem:ab2f265a3b4d02aaf1701fae9d6979bfc" id="r_ab2f265a3b4d02aaf1701fae9d6979bfc"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ab2f265a3b4d02aaf1701fae9d6979bfc">OSLAB_MQ_QUEUE_GENERATION_MIN</a>&#160;&#160;&#160;1U</td></tr>
+<tr class="memitem:a162b2539dfe15fd5a2ca1f4fc4901073" id="r_a162b2539dfe15fd5a2ca1f4fc4901073"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a162b2539dfe15fd5a2ca1f4fc4901073">OSLAB_MQ_QUEUE_GENERATION_MAX</a>&#160;&#160;&#160;2147483647U</td></tr>
+<tr class="memitem:a7a287e8109253beb164c2359347d64fa" id="r_a7a287e8109253beb164c2359347d64fa"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a7a287e8109253beb164c2359347d64fa">OSLAB_MQ_RECORD_KIND_ORDINARY</a>&#160;&#160;&#160;1U</td></tr>
+<tr class="memitem:ad71b69f11df0bc967c375de89be4f354" id="r_ad71b69f11df0bc967c375de89be4f354"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ad71b69f11df0bc967c375de89be4f354">OSLAB_MQ_RECORD_KIND_TASK_COMPLETION</a>&#160;&#160;&#160;2U</td></tr>
+<tr class="memitem:a54a123a0f0e1fa2b90ad71f59daf240e" id="r_a54a123a0f0e1fa2b90ad71f59daf240e"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a54a123a0f0e1fa2b90ad71f59daf240e">OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT</a>&#160;&#160;&#160;1U</td></tr>
+<tr class="memitem:a677c1bbfe60625095ec9c949186c3ffa" id="r_a677c1bbfe60625095ec9c949186c3ffa"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a677c1bbfe60625095ec9c949186c3ffa">OSLAB_MQ_COMPLETION_REASON_TASK_TRAP</a>&#160;&#160;&#160;2U</td></tr>
+<tr class="memitem:abf81960718e6e44a6cd5610b6846b956" id="r_abf81960718e6e44a6cd5610b6846b956"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#abf81960718e6e44a6cd5610b6846b956">OSLAB_SPAWN_COMPLETION_REASON_NORMAL_EXIT</a>&#160;&#160;&#160;1U</td></tr>
+<tr class="memitem:ac6904885584a4353c1c2a03559bad4f1" id="r_ac6904885584a4353c1c2a03559bad4f1"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac6904885584a4353c1c2a03559bad4f1">OSLAB_SPAWN_COMPLETION_REASON_TASK_TRAP</a>&#160;&#160;&#160;2U</td></tr>
+<tr class="memitem:a8c4945ef415e995f87d5ca5469ad90f9" id="r_a8c4945ef415e995f87d5ca5469ad90f9"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a8c4945ef415e995f87d5ca5469ad90f9">OSLAB_SPAWN_TASK_TRAP_COMPLETION_STATUS</a>&#160;&#160;&#160;-1</td></tr>
+<tr id="define-members-4" class="groupHeader"><td colspan="2"><div class="groupHeader">MiniFS v2 格式</div></td></tr>
+<tr class="memitem:a780ce514ceb703cfc1f4ce4bd6e36a8f" id="r_a780ce514ceb703cfc1f4ce4bd6e36a8f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a780ce514ceb703cfc1f4ce4bd6e36a8f">OSLAB_MINIFS_MAGIC_INITIALIZER</a>&#160;&#160;&#160;{0x4f, 0x53, 0x4c, 0x42, 0x46, 0x53, 0x32, 0x00}</td></tr>
+<tr class="memitem:acd37ed4264b8ef22c7d9eaf62093066c" id="r_acd37ed4264b8ef22c7d9eaf62093066c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#acd37ed4264b8ef22c7d9eaf62093066c">OSLAB_MINIFS_VERSION</a>&#160;&#160;&#160;2U</td></tr>
+<tr class="memitem:aac3858da330d455376ca6afaf8a90822" id="r_aac3858da330d455376ca6afaf8a90822"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aac3858da330d455376ca6afaf8a90822">OSLAB_MINIFS_HEADER_SIZE</a>&#160;&#160;&#160;64U</td></tr>
+<tr class="memitem:ac8e9e6e77ad413d1624d2bc2f7381722" id="r_ac8e9e6e77ad413d1624d2bc2f7381722"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ac8e9e6e77ad413d1624d2bc2f7381722">OSLAB_MINIFS_ENTRY_TABLE_OFFSET</a>&#160;&#160;&#160;64U</td></tr>
+<tr class="memitem:acb4f03278fe7b6400fae4721ad43aed6" id="r_acb4f03278fe7b6400fae4721ad43aed6"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#acb4f03278fe7b6400fae4721ad43aed6">OSLAB_MINIFS_ENTRY_SIZE</a>&#160;&#160;&#160;64U</td></tr>
+<tr class="memitem:ae07d2562e2417c27f866843072f1e07f" id="r_ae07d2562e2417c27f866843072f1e07f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ae07d2562e2417c27f866843072f1e07f">OSLAB_MINIFS_ENTRY_STATE_FREE</a>&#160;&#160;&#160;0U</td></tr>
+<tr class="memitem:a9b9dad11fcf435fd31f9fe6a0f7d002f" id="r_a9b9dad11fcf435fd31f9fe6a0f7d002f"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a9b9dad11fcf435fd31f9fe6a0f7d002f">OSLAB_MINIFS_ENTRY_STATE_USED</a>&#160;&#160;&#160;1U</td></tr>
+<tr class="memitem:a03ea8fa40925550f636430e61ce1b5f5" id="r_a03ea8fa40925550f636430e61ce1b5f5"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a03ea8fa40925550f636430e61ce1b5f5">OSLAB_MINIFS_NAME_BYTES</a>&#160;&#160;&#160;48U</td></tr>
+<tr class="memitem:af319ff6285e0a4b1dc8a3705ec6c27eb" id="r_af319ff6285e0a4b1dc8a3705ec6c27eb"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#af319ff6285e0a4b1dc8a3705ec6c27eb">OSLAB_MINIFS_DATA_ALIGNMENT</a>&#160;&#160;&#160;4096U</td></tr>
+<tr id="define-members-5" class="groupHeader"><td colspan="2"><div class="groupHeader">课程盘的取值。挂载其他镜像时读盘头和每个文件项，不能把下面的数当作格式限制。</div></td></tr>
+<tr class="memitem:a37775ca316589448a904a42d08ea9932" id="r_a37775ca316589448a904a42d08ea9932"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a37775ca316589448a904a42d08ea9932">OSLAB_MINIFS_ENTRY_COUNT</a>&#160;&#160;&#160;27U</td></tr>
+<tr class="memitem:a7ae3947ba67727e5813cdbc0255a767e" id="r_a7ae3947ba67727e5813cdbc0255a767e"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a7ae3947ba67727e5813cdbc0255a767e">OSLAB_MINIFS_DATA_OFFSET</a>&#160;&#160;&#160;4096U</td></tr>
+<tr class="memitem:a0bad9a6e634f037aa86eee0d66829cad" id="r_a0bad9a6e634f037aa86eee0d66829cad"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a0bad9a6e634f037aa86eee0d66829cad">OSLAB_MINIFS_SLOT_SIZE</a>&#160;&#160;&#160;102400U</td></tr>
+<tr class="memitem:a2b070469526681ce808a51bfc08b5815" id="r_a2b070469526681ce808a51bfc08b5815"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a2b070469526681ce808a51bfc08b5815">OSLAB_MINIFS_IMAGE_SIZE</a>&#160;&#160;&#160;37195776U</td></tr>
+<tr id="define-members-6" class="groupHeader"><td colspan="2"><div class="groupHeader">调用约定</div></td></tr>
+<tr class="memitem:aed944c48a8a71acfeacc59a985f70681" id="r_aed944c48a8a71acfeacc59a985f70681"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aed944c48a8a71acfeacc59a985f70681">OSLAB_SYSCALL_NUMBER_REGISTER_INDEX</a>&#160;&#160;&#160;17U</td></tr>
+<tr class="memitem:aa80a4b051874131014aecbe027542d7a" id="r_aa80a4b051874131014aecbe027542d7a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa80a4b051874131014aecbe027542d7a">OSLAB_SYSCALL_ARGUMENT_COUNT_MAX</a>&#160;&#160;&#160;6U</td></tr>
+<tr class="memitem:abb32f1befbeca8668f62a51a64384240" id="r_abb32f1befbeca8668f62a51a64384240"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#abb32f1befbeca8668f62a51a64384240">OSLAB_SYSCALL_RESULT_REGISTER_INDEX</a>&#160;&#160;&#160;10U</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock"><p>内核与用户程序共用的系统调用和数据布局。 </p>
+<p>用户程序把系统调用号写入 a7，参数依次写入 a0 到 a5，再执行 ecall。 以 write(1, buf, 3) 为例，a7 是 64，a0 是 1，a1 是用户地址，a2 是 3。 返回以后再读 a0，才能知道实际写了几个字节。</p>
+<p>跨越用户态和内核的结构按 RV64 小端序存放。两边对字段的位置有相同的约定。 结构中的用户地址要先检查范围和权限，再按页复制。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 中定义.</p>
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">宏定义说明</h2>
+<a id="aea3439513412ec6090a6443871e3b9c9" name="aea3439513412ec6090a6443871e3b9c9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea3439513412ec6090a6443871e3b9c9">&#9670;&#160;</a></span>OSLAB_BRK_MAXIMUM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_BRK_MAXIMUM&#160;&#160;&#160;274877771776ULL</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>堆尾最高可到栈下保护页的起点 0x3ffffdf000。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00112">112</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af9ab73d1b3dbb20c0ef7352976abaa9c" name="af9ab73d1b3dbb20c0ef7352976abaa9c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af9ab73d1b3dbb20c0ef7352976abaa9c">&#9670;&#160;</a></span>OSLAB_BRK_PAGE_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_BRK_PAGE_SIZE&#160;&#160;&#160;4096U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>堆尾按字节移动，按页分配和归还。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00110">110</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae3c85121294c5f5f4e80712a7f442b2b" name="ae3c85121294c5f5f4e80712a7f442b2b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae3c85121294c5f5f4e80712a7f442b2b">&#9670;&#160;</a></span>OSLAB_E2BIG</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_E2BIG&#160;&#160;&#160;7</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>参数过多，或总长度、栈上参数帧超限。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00072">72</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae3b4c9bfb474bf6cf3f9cc8f9b6aaff7" name="ae3b4c9bfb474bf6cf3f9cc8f9b6aaff7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae3b4c9bfb474bf6cf3f9cc8f9b6aaff7">&#9670;&#160;</a></span>OSLAB_EAGAIN</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EAGAIN&#160;&#160;&#160;11</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>队列已满，或创建任务时没有空闲任务槽。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00078">78</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a647f21ee844600801fae7afade3b6f89" name="a647f21ee844600801fae7afade3b6f89"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a647f21ee844600801fae7afade3b6f89">&#9670;&#160;</a></span>OSLAB_EBADF</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EBADF&#160;&#160;&#160;9</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>流描述符非法，或调用者没有前台输入权。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00076">76</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8f5ee1e38b623ec479d52e39e50f7a44" name="a8f5ee1e38b623ec479d52e39e50f7a44"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8f5ee1e38b623ec479d52e39e50f7a44">&#9670;&#160;</a></span>OSLAB_EBUSY</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EBUSY&#160;&#160;&#160;16</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>对象仍在使用，或尚有未领的完成通知。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00084">84</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acc35d4e843922e4d3723cb21b06aa7fc" name="acc35d4e843922e4d3723cb21b06aa7fc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc35d4e843922e4d3723cb21b06aa7fc">&#9670;&#160;</a></span>OSLAB_EEXIST</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EEXIST&#160;&#160;&#160;17</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>同名文件、映射或初始化结果已存在。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00086">86</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6ae468e45a511c9dbfb58c742c6344cd" name="a6ae468e45a511c9dbfb58c742c6344cd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ae468e45a511c9dbfb58c742c6344cd">&#9670;&#160;</a></span>OSLAB_EFAULT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EFAULT&#160;&#160;&#160;14</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>用户地址范围或权限有误。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00082">82</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a407defb306d34b9d97a90fa12801f943" name="a407defb306d34b9d97a90fa12801f943"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a407defb306d34b9d97a90fa12801f943">&#9670;&#160;</a></span>OSLAB_EFBIG</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EFBIG&#160;&#160;&#160;27</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>文件内容超过数据槽容量。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00092">92</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af9583302dc6f2672a7430f6b69a4ee7a" name="af9583302dc6f2672a7430f6b69a4ee7a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af9583302dc6f2672a7430f6b69a4ee7a">&#9670;&#160;</a></span>OSLAB_EIDRM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EIDRM&#160;&#160;&#160;43</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>队列已经删除，或队列号的代次已过期。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00100">100</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afbdf8fb1c88b9b3fe81b83444381187c" name="afbdf8fb1c88b9b3fe81b83444381187c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afbdf8fb1c88b9b3fe81b83444381187c">&#9670;&#160;</a></span>OSLAB_EINTR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EINTR&#160;&#160;&#160;4</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>睡眠被中断。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00068">68</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a21bcdfc8f380bcc3b3b0eb61832f67ef" name="a21bcdfc8f380bcc3b3b0eb61832f67ef"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a21bcdfc8f380bcc3b3b0eb61832f67ef">&#9670;&#160;</a></span>OSLAB_EINVAL</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EINVAL&#160;&#160;&#160;22</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>参数、标志、记录内容或编号编码无效。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00090">90</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad12ccdc04fc3ae0f3610b3e7ce8c6798" name="ad12ccdc04fc3ae0f3610b3e7ce8c6798"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad12ccdc04fc3ae0f3610b3e7ce8c6798">&#9670;&#160;</a></span>OSLAB_EIO</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EIO&#160;&#160;&#160;5</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>设备传输或复位失败。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00070">70</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a729932d844d690156b5918de0cbde11c" name="a729932d844d690156b5918de0cbde11c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a729932d844d690156b5918de0cbde11c">&#9670;&#160;</a></span>OSLAB_EMSGSIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EMSGSIZE&#160;&#160;&#160;90</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>读文件的缓冲区放不下整个文件。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00104">104</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abc8f9a8e0d172df1ac96c4c24f87f1c6" name="abc8f9a8e0d172df1ac96c4c24f87f1c6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abc8f9a8e0d172df1ac96c4c24f87f1c6">&#9670;&#160;</a></span>OSLAB_ENAMETOOLONG</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_ENAMETOOLONG&#160;&#160;&#160;36</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>文件名或单个参数过长。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00096">96</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5bc49ee7455e0291c9c45e32e26b8ffa" name="a5bc49ee7455e0291c9c45e32e26b8ffa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5bc49ee7455e0291c9c45e32e26b8ffa">&#9670;&#160;</a></span>OSLAB_ENODEV</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_ENODEV&#160;&#160;&#160;19</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>图形或输入设备不可用。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00088">88</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a48c50d360d1fca1407c1f8188ca1eb7f" name="a48c50d360d1fca1407c1f8188ca1eb7f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a48c50d360d1fca1407c1f8188ca1eb7f">&#9670;&#160;</a></span>OSLAB_ENOENT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_ENOENT&#160;&#160;&#160;2</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>文件、任务或映射不存在。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00066">66</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a352de89518f5d5a697b48a6be18f8386" name="a352de89518f5d5a697b48a6be18f8386"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a352de89518f5d5a697b48a6be18f8386">&#9670;&#160;</a></span>OSLAB_ENOEXEC</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_ENOEXEC&#160;&#160;&#160;8</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>不能按课程约定的 ELF 格式装入程序。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00074">74</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a103f3d031e0e8ee71928a9f1e77c4742" name="a103f3d031e0e8ee71928a9f1e77c4742"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a103f3d031e0e8ee71928a9f1e77c4742">&#9670;&#160;</a></span>OSLAB_ENOMEM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_ENOMEM&#160;&#160;&#160;12</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>内存不足。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00080">80</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa5ed525ffb691a3b203236607f9a0213" name="aa5ed525ffb691a3b203236607f9a0213"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa5ed525ffb691a3b203236607f9a0213">&#9670;&#160;</a></span>OSLAB_ENOSPC</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_ENOSPC&#160;&#160;&#160;28</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>没有可用的文件项或队列槽。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00094">94</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a87450d9143ece0f4675fb47a019ea4d2" name="a87450d9143ece0f4675fb47a019ea4d2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a87450d9143ece0f4675fb47a019ea4d2">&#9670;&#160;</a></span>OSLAB_ENOSYS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_ENOSYS&#160;&#160;&#160;38</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>未知调用号，或尚未实现这个功能。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00098">98</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af12434ea51c40f2e8ad5fadbdfe9929a" name="af12434ea51c40f2e8ad5fadbdfe9929a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af12434ea51c40f2e8ad5fadbdfe9929a">&#9670;&#160;</a></span>OSLAB_EOVERFLOW</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EOVERFLOW&#160;&#160;&#160;75</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>计算结果超出表示范围。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00102">102</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0e835d3849fe43648db2ea1f113841b3" name="a0e835d3849fe43648db2ea1f113841b3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0e835d3849fe43648db2ea1f113841b3">&#9670;&#160;</a></span>OSLAB_EPERM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_EPERM&#160;&#160;&#160;1</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>没有操作权限。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00064">64</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af319ff6285e0a4b1dc8a3705ec6c27eb" name="af319ff6285e0a4b1dc8a3705ec6c27eb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af319ff6285e0a4b1dc8a3705ec6c27eb">&#9670;&#160;</a></span>OSLAB_MINIFS_DATA_ALIGNMENT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_DATA_ALIGNMENT&#160;&#160;&#160;4096U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>数据区起点和每个槽的容量都按 4096 字节对齐。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00190">190</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7ae3947ba67727e5813cdbc0255a767e" name="a7ae3947ba67727e5813cdbc0255a767e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7ae3947ba67727e5813cdbc0255a767e">&#9670;&#160;</a></span>OSLAB_MINIFS_DATA_OFFSET</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_DATA_OFFSET&#160;&#160;&#160;4096U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>课程盘的头和项表能放进第一页，数据区从下一页开始。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00198">198</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a37775ca316589448a904a42d08ea9932" name="a37775ca316589448a904a42d08ea9932"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a37775ca316589448a904a42d08ea9932">&#9670;&#160;</a></span>OSLAB_MINIFS_ENTRY_COUNT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_ENTRY_COUNT&#160;&#160;&#160;27U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>课程盘有 24 个普通槽和 3 个图形应用相关的专用槽。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00196">196</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acb4f03278fe7b6400fae4721ad43aed6" name="acb4f03278fe7b6400fae4721ad43aed6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb4f03278fe7b6400fae4721ad43aed6">&#9670;&#160;</a></span>OSLAB_MINIFS_ENTRY_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_ENTRY_SIZE&#160;&#160;&#160;64U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>每个文件项的字节数。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00182">182</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae07d2562e2417c27f866843072f1e07f" name="ae07d2562e2417c27f866843072f1e07f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae07d2562e2417c27f866843072f1e07f">&#9670;&#160;</a></span>OSLAB_MINIFS_ENTRY_STATE_FREE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_ENTRY_STATE_FREE&#160;&#160;&#160;0U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>空闲项仍保留数据偏移和容量。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00184">184</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9b9dad11fcf435fd31f9fe6a0f7d002f" name="a9b9dad11fcf435fd31f9fe6a0f7d002f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b9dad11fcf435fd31f9fe6a0f7d002f">&#9670;&#160;</a></span>OSLAB_MINIFS_ENTRY_STATE_USED</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_ENTRY_STATE_USED&#160;&#160;&#160;1U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>文件已经存在，长度可以为 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00186">186</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac8e9e6e77ad413d1624d2bc2f7381722" name="ac8e9e6e77ad413d1624d2bc2f7381722"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8e9e6e77ad413d1624d2bc2f7381722">&#9670;&#160;</a></span>OSLAB_MINIFS_ENTRY_TABLE_OFFSET</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_ENTRY_TABLE_OFFSET&#160;&#160;&#160;64U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>文件项表紧跟在镜像头之后。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00180">180</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aac3858da330d455376ca6afaf8a90822" name="aac3858da330d455376ca6afaf8a90822"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aac3858da330d455376ca6afaf8a90822">&#9670;&#160;</a></span>OSLAB_MINIFS_HEADER_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_HEADER_SIZE&#160;&#160;&#160;64U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>固定头占镜像的前 64 字节。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00178">178</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2b070469526681ce808a51bfc08b5815" name="a2b070469526681ce808a51bfc08b5815"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2b070469526681ce808a51bfc08b5815">&#9670;&#160;</a></span>OSLAB_MINIFS_IMAGE_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_IMAGE_SIZE&#160;&#160;&#160;37195776U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>课程盘的字节数，包含不同大小的专用槽。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00202">202</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a780ce514ceb703cfc1f4ce4bd6e36a8f" name="a780ce514ceb703cfc1f4ce4bd6e36a8f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a780ce514ceb703cfc1f4ce4bd6e36a8f">&#9670;&#160;</a></span>OSLAB_MINIFS_MAGIC_INITIALIZER</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_MAGIC_INITIALIZER&#160;&#160;&#160;{0x4f, 0x53, 0x4c, 0x42, 0x46, 0x53, 0x32, 0x00}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>开头八个字节，最后一个是 NUL。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00174">174</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a03ea8fa40925550f636430e61ce1b5f5" name="a03ea8fa40925550f636430e61ce1b5f5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a03ea8fa40925550f636430e61ce1b5f5">&#9670;&#160;</a></span>OSLAB_MINIFS_NAME_BYTES</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_NAME_BYTES&#160;&#160;&#160;48U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>文件名最多 48 字节，按长度比较。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00188">188</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0bad9a6e634f037aa86eee0d66829cad" name="a0bad9a6e634f037aa86eee0d66829cad"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0bad9a6e634f037aa86eee0d66829cad">&#9670;&#160;</a></span>OSLAB_MINIFS_SLOT_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_SLOT_SIZE&#160;&#160;&#160;102400U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>课程盘创建普通文件时使用 100 KiB 的空槽。已有文件读本项的 capacity。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00200">200</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acd37ed4264b8ef22c7d9eaf62093066c" name="acd37ed4264b8ef22c7d9eaf62093066c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acd37ed4264b8ef22c7d9eaf62093066c">&#9670;&#160;</a></span>OSLAB_MINIFS_VERSION</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MINIFS_VERSION&#160;&#160;&#160;2U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>挂载时检查的版本号。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00176">176</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a54a123a0f0e1fa2b90ad71f59daf240e" name="a54a123a0f0e1fa2b90ad71f59daf240e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a54a123a0f0e1fa2b90ad71f59daf240e">&#9670;&#160;</a></span>OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_COMPLETION_REASON_NORMAL_EXIT&#160;&#160;&#160;1U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>子任务调用了 exit。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00160">160</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a677c1bbfe60625095ec9c949186c3ffa" name="a677c1bbfe60625095ec9c949186c3ffa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a677c1bbfe60625095ec9c949186c3ffa">&#9670;&#160;</a></span>OSLAB_MQ_COMPLETION_REASON_TASK_TRAP</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_COMPLETION_REASON_TASK_TRAP&#160;&#160;&#160;2U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>子任务因用户异常而终止。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00162">162</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a844113416bcc970d5a1a5decfb7d6912" name="a844113416bcc970d5a1a5decfb7d6912"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a844113416bcc970d5a1a5decfb7d6912">&#9670;&#160;</a></span>OSLAB_MQ_PAYLOAD_BYTES</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_PAYLOAD_BYTES&#160;&#160;&#160;64U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>消息正文的最大字节数。实际长度可以为 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00146">146</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a77a7363b1d0935dda6ccaf98f6bda14e" name="a77a7363b1d0935dda6ccaf98f6bda14e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a77a7363b1d0935dda6ccaf98f6bda14e">&#9670;&#160;</a></span>OSLAB_MQ_QUEUE_GENERATION_BITS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_QUEUE_GENERATION_BITS&#160;&#160;&#160;31U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>第 32 到 62 位表示代次。第 63 位为 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00150">150</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a162b2539dfe15fd5a2ca1f4fc4901073" name="a162b2539dfe15fd5a2ca1f4fc4901073"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a162b2539dfe15fd5a2ca1f4fc4901073">&#9670;&#160;</a></span>OSLAB_MQ_QUEUE_GENERATION_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_QUEUE_GENERATION_MAX&#160;&#160;&#160;2147483647U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>删除达到此代次的队列后，不再复用这个槽。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00154">154</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab2f265a3b4d02aaf1701fae9d6979bfc" name="ab2f265a3b4d02aaf1701fae9d6979bfc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab2f265a3b4d02aaf1701fae9d6979bfc">&#9670;&#160;</a></span>OSLAB_MQ_QUEUE_GENERATION_MIN</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_QUEUE_GENERATION_MIN&#160;&#160;&#160;1U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>每个槽的初始代次为 1。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00152">152</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a3a15693d2f31149350bd243f79794a80" name="a3a15693d2f31149350bd243f79794a80"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3a15693d2f31149350bd243f79794a80">&#9670;&#160;</a></span>OSLAB_MQ_QUEUE_SLOT_BITS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_QUEUE_SLOT_BITS&#160;&#160;&#160;32U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>队列号的低 32 位表示槽号。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00148">148</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab10a9fa4fce7a969f92437cc5d8417b1" name="ab10a9fa4fce7a969f92437cc5d8417b1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab10a9fa4fce7a969f92437cc5d8417b1">&#9670;&#160;</a></span>OSLAB_MQ_QUEUE_SLOTS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_QUEUE_SLOTS&#160;&#160;&#160;16U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>一个内核中同时存在的队列总数上限。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00142">142</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7a287e8109253beb164c2359347d64fa" name="a7a287e8109253beb164c2359347d64fa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7a287e8109253beb164c2359347d64fa">&#9670;&#160;</a></span>OSLAB_MQ_RECORD_KIND_ORDINARY</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_RECORD_KIND_ORDINARY&#160;&#160;&#160;1U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>接收记录表示普通消息。发送时 requested_kind 仍填 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00156">156</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad71b69f11df0bc967c375de89be4f354" name="ad71b69f11df0bc967c375de89be4f354"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad71b69f11df0bc967c375de89be4f354">&#9670;&#160;</a></span>OSLAB_MQ_RECORD_KIND_TASK_COMPLETION</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_RECORD_KIND_TASK_COMPLETION&#160;&#160;&#160;2U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>由内核投递的子任务完成通知。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00158">158</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af8ff180e795d303cae77870551d3150b" name="af8ff180e795d303cae77870551d3150b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af8ff180e795d303cae77870551d3150b">&#9670;&#160;</a></span>OSLAB_MQ_RECORDS_PER_QUEUE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_MQ_RECORDS_PER_QUEUE&#160;&#160;&#160;16U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>每条队列最多保留的记录数。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00144">144</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abf81960718e6e44a6cd5610b6846b956" name="abf81960718e6e44a6cd5610b6846b956"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abf81960718e6e44a6cd5610b6846b956">&#9670;&#160;</a></span>OSLAB_SPAWN_COMPLETION_REASON_NORMAL_EXIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_COMPLETION_REASON_NORMAL_EXIT&#160;&#160;&#160;1U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>正常退出时，状态取 exit 参数的低 8 位。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00164">164</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac6904885584a4353c1c2a03559bad4f1" name="ac6904885584a4353c1c2a03559bad4f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6904885584a4353c1c2a03559bad4f1">&#9670;&#160;</a></span>OSLAB_SPAWN_COMPLETION_REASON_TASK_TRAP</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_COMPLETION_REASON_TASK_TRAP&#160;&#160;&#160;2U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>用户异常终止时，状态固定为 -1。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00166">166</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9a96e738a5886e39e90dae5d536014f2" name="a9a96e738a5886e39e90dae5d536014f2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9a96e738a5886e39e90dae5d536014f2">&#9670;&#160;</a></span>OSLAB_SPAWN_MAXIMUM_AGGREGATE_ARGUMENT_BYTES_INCLUDING_NULS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_MAXIMUM_AGGREGATE_ARGUMENT_BYTES_INCLUDING_NULS&#160;&#160;&#160;4096U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>包括程序名和所有终止字节。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00130">130</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4280dadd9c3cdda15d6ab98ca09d3d8e" name="a4280dadd9c3cdda15d6ab98ca09d3d8e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4280dadd9c3cdda15d6ab98ca09d3d8e">&#9670;&#160;</a></span>OSLAB_SPAWN_MAXIMUM_ARGC_INCLUDING_ARGV0</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_MAXIMUM_ARGC_INCLUDING_ARGV0&#160;&#160;&#160;32U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>spawn 的 argc 包含程序名，另传的参数数组只有 argc - 1 项。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00126">126</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aab4da158fbef22b947da0e2db9ffce7a" name="aab4da158fbef22b947da0e2db9ffce7a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aab4da158fbef22b947da0e2db9ffce7a">&#9670;&#160;</a></span>OSLAB_SPAWN_MAXIMUM_ARGUMENT_BYTES_EXCLUDING_NUL</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_MAXIMUM_ARGUMENT_BYTES_EXCLUDING_NUL&#160;&#160;&#160;255U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>每个参数最多 255 字节，按 UTF-8 字节数计。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00128">128</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adb591e64ff807c30092c967df36a23a4" name="adb591e64ff807c30092c967df36a23a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adb591e64ff807c30092c967df36a23a4">&#9670;&#160;</a></span>OSLAB_SPAWN_MAXIMUM_INITIAL_FRAME_BYTES</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_MAXIMUM_INITIAL_FRAME_BYTES&#160;&#160;&#160;8192U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>初始帧还包括指针、计数和对齐填充。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00132">132</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0fa156a117adb8cc46d68f0806f1c8bd" name="a0fa156a117adb8cc46d68f0806f1c8bd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0fa156a117adb8cc46d68f0806f1c8bd">&#9670;&#160;</a></span>OSLAB_SPAWN_TASK_ID_MAXIMUM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_TASK_ID_MAXIMUM&#160;&#160;&#160;9223372036854775807ULL</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>返回值的最高位留给错误。一次开机内任务号不重复。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00136">136</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0cfa09baecb97cde04d9fb939342510f" name="a0cfa09baecb97cde04d9fb939342510f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0cfa09baecb97cde04d9fb939342510f">&#9670;&#160;</a></span>OSLAB_SPAWN_TASK_ID_MINIMUM</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_TASK_ID_MINIMUM&#160;&#160;&#160;1U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>任务号从正数中选取，0 留给内核。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00134">134</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8c4945ef415e995f87d5ca5469ad90f9" name="a8c4945ef415e995f87d5ca5469ad90f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8c4945ef415e995f87d5ca5469ad90f9">&#9670;&#160;</a></span>OSLAB_SPAWN_TASK_TRAP_COMPLETION_STATUS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SPAWN_TASK_TRAP_COMPLETION_STATUS&#160;&#160;&#160;-1</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>异常终止通知中的状态值。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00168">168</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2ba16c5a4a84817a7941a92711951dff" name="a2ba16c5a4a84817a7941a92711951dff"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2ba16c5a4a84817a7941a92711951dff">&#9670;&#160;</a></span>OSLAB_SYS_BRK</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_BRK&#160;&#160;&#160;214</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>查询或移动堆尾，返回实际堆尾地址。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00030">30</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a92111631a28408af050872b3dae94606" name="a92111631a28408af050872b3dae94606"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a92111631a28408af050872b3dae94606">&#9670;&#160;</a></span>OSLAB_SYS_DISPLAY_SUBMIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_DISPLAY_SUBMIT&#160;&#160;&#160;1033</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>选做。提交完整的 BGRA8888 帧。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00050">50</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad7dbb525d865b7f5345b3c201052b374" name="ad7dbb525d865b7f5345b3c201052b374"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad7dbb525d865b7f5345b3c201052b374">&#9670;&#160;</a></span>OSLAB_SYS_EXIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_EXIT&#160;&#160;&#160;93</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>结束当前程序，不再返回。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00024">24</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5520c9516146df67c71ce7e7eaed0380" name="a5520c9516146df67c71ce7e7eaed0380"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5520c9516146df67c71ce7e7eaed0380">&#9670;&#160;</a></span>OSLAB_SYS_FILE_CREATE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_FILE_CREATE&#160;&#160;&#160;1028</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>创建长度为 0 的文件。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00040">40</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6dfa7668aad621f30f5478b73141a02b" name="a6dfa7668aad621f30f5478b73141a02b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6dfa7668aad621f30f5478b73141a02b">&#9670;&#160;</a></span>OSLAB_SYS_FILE_DELETE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_FILE_DELETE&#160;&#160;&#160;1029</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>删除给定名称的文件。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00042">42</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac397210529c8c659b4a7d25c43f98cda" name="ac397210529c8c659b4a7d25c43f98cda"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac397210529c8c659b4a7d25c43f98cda">&#9670;&#160;</a></span>OSLAB_SYS_FILE_NEXT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_FILE_NEXT&#160;&#160;&#160;1035</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>选做。从给定槽号起查找下一项，跳过空槽。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00054">54</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac2ec288f0d40e2b297692621ee21caa8" name="ac2ec288f0d40e2b297692621ee21caa8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2ec288f0d40e2b297692621ee21caa8">&#9670;&#160;</a></span>OSLAB_SYS_FILE_READ</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_FILE_READ&#160;&#160;&#160;1030</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>读整个文件，空间不足时不复制前缀。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00044">44</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a92985015302919ac554ae51324fcb4e6" name="a92985015302919ac554ae51324fcb4e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a92985015302919ac554ae51324fcb4e6">&#9670;&#160;</a></span>OSLAB_SYS_FILE_RENAME</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_FILE_RENAME&#160;&#160;&#160;1037</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>选做。给已有文件改名，保留原槽和内容。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00058">58</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aac9c4b1b51654e8d2b8d1323ecf4599c" name="aac9c4b1b51654e8d2b8d1323ecf4599c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aac9c4b1b51654e8d2b8d1323ecf4599c">&#9670;&#160;</a></span>OSLAB_SYS_FILE_STAT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_FILE_STAT&#160;&#160;&#160;1036</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>选做。按名称读取文件信息，不复制文件内容。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00056">56</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adc0eeeced4889c48bf49c636bd7c5241" name="adc0eeeced4889c48bf49c636bd7c5241"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adc0eeeced4889c48bf49c636bd7c5241">&#9670;&#160;</a></span>OSLAB_SYS_FILE_WRITE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_FILE_WRITE&#160;&#160;&#160;1031</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>用新内容替换整个文件。成功返回 0。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00046">46</a> 行定义.</p>
+
+</div>
+</div>
+<a id="acb512dc6abc75666c86633a58f9246f9" name="acb512dc6abc75666c86633a58f9246f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb512dc6abc75666c86633a58f9246f9">&#9670;&#160;</a></span>OSLAB_SYS_INPUT_READ</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_INPUT_READ&#160;&#160;&#160;1034</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>选做。读输入事件，返回记录数。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00052">52</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5ab3b50d31e801c948454485361716ed" name="a5ab3b50d31e801c948454485361716ed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ab3b50d31e801c948454485361716ed">&#9670;&#160;</a></span>OSLAB_SYS_MQ_CREATE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_MQ_CREATE&#160;&#160;&#160;1024</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>创建队列，返回带代次的队列号。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00032">32</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a97554ded60114902ca1e8d0156fdbb49" name="a97554ded60114902ca1e8d0156fdbb49"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a97554ded60114902ca1e8d0156fdbb49">&#9670;&#160;</a></span>OSLAB_SYS_MQ_DESTROY</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_MQ_DESTROY&#160;&#160;&#160;1027</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>删除自己拥有的队列。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00038">38</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af5a1249f05bf4b2ee1629d24536a6050" name="af5a1249f05bf4b2ee1629d24536a6050"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af5a1249f05bf4b2ee1629d24536a6050">&#9670;&#160;</a></span>OSLAB_SYS_MQ_RECV</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_MQ_RECV&#160;&#160;&#160;1026</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>接收一条记录。没有记录时等待。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00036">36</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9650638b9bd4af9149bd561d2f1384a3" name="a9650638b9bd4af9149bd561d2f1384a3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9650638b9bd4af9149bd561d2f1384a3">&#9670;&#160;</a></span>OSLAB_SYS_MQ_SEND</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_MQ_SEND&#160;&#160;&#160;1025</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>发送一条普通消息。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00034">34</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0f115ddb1b3d5d385f77267d74e49692" name="a0f115ddb1b3d5d385f77267d74e49692"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0f115ddb1b3d5d385f77267d74e49692">&#9670;&#160;</a></span>OSLAB_SYS_READ</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_READ&#160;&#160;&#160;63</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>从前台输入读取字节，返回实际长度。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00020">20</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a68a2016f75f809c425780cdfb16b8e20" name="a68a2016f75f809c425780cdfb16b8e20"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a68a2016f75f809c425780cdfb16b8e20">&#9670;&#160;</a></span>OSLAB_SYS_SLEEP</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_SLEEP&#160;&#160;&#160;101</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>按给定的秒和纳秒睡眠。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00026">26</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7d2bae97da9d7269fbaaa40cd193d515" name="a7d2bae97da9d7269fbaaa40cd193d515"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7d2bae97da9d7269fbaaa40cd193d515">&#9670;&#160;</a></span>OSLAB_SYS_SPAWN</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_SPAWN&#160;&#160;&#160;1032</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>从当前 MiniFS 启动前台任务，返回新任务号。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00048">48</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae8daa33cc4d008d7836d9b4b51f1c6e8" name="ae8daa33cc4d008d7836d9b4b51f1c6e8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae8daa33cc4d008d7836d9b4b51f1c6e8">&#9670;&#160;</a></span>OSLAB_SYS_WRITE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_WRITE&#160;&#160;&#160;64</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>向标准输出或标准错误写字节，返回实际长度。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00022">22</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab513c0ebc6bd075f0397d12b59b25078" name="ab513c0ebc6bd075f0397d12b59b25078"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab513c0ebc6bd075f0397d12b59b25078">&#9670;&#160;</a></span>OSLAB_SYS_YIELD</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYS_YIELD&#160;&#160;&#160;124</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>放弃本次剩余时间，回到就绪队尾。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00028">28</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa80a4b051874131014aecbe027542d7a" name="aa80a4b051874131014aecbe027542d7a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa80a4b051874131014aecbe027542d7a">&#9670;&#160;</a></span>OSLAB_SYSCALL_ARGUMENT_COUNT_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYSCALL_ARGUMENT_COUNT_MAX&#160;&#160;&#160;6U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>从 a0 到 a5。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00210">210</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aed944c48a8a71acfeacc59a985f70681" name="aed944c48a8a71acfeacc59a985f70681"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed944c48a8a71acfeacc59a985f70681">&#9670;&#160;</a></span>OSLAB_SYSCALL_NUMBER_REGISTER_INDEX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYSCALL_NUMBER_REGISTER_INDEX&#160;&#160;&#160;17U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>a7 在通用寄存器数组中的下标。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00208">208</a> 行定义.</p>
+
+</div>
+</div>
+<a id="abb32f1befbeca8668f62a51a64384240" name="abb32f1befbeca8668f62a51a64384240"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abb32f1befbeca8668f62a51a64384240">&#9670;&#160;</a></span>OSLAB_SYSCALL_RESULT_REGISTER_INDEX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_SYSCALL_RESULT_REGISTER_INDEX&#160;&#160;&#160;10U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>a0 在通用寄存器数组中的下标。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00212">212</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a30fe4312aee1819d4169edf64512454f" name="a30fe4312aee1819d4169edf64512454f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a30fe4312aee1819d4169edf64512454f">&#9670;&#160;</a></span>OSLAB_USER_ARG_BYTES_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_USER_ARG_BYTES_MAX&#160;&#160;&#160;255U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>单个参数的长度不含末尾 NUL。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00122">122</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a172d3b0463a6555ed88bc5ca6b7b498c" name="a172d3b0463a6555ed88bc5ca6b7b498c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a172d3b0463a6555ed88bc5ca6b7b498c">&#9670;&#160;</a></span>OSLAB_USER_ARG_TOTAL_BYTES_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_USER_ARG_TOTAL_BYTES_MAX&#160;&#160;&#160;4096U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>所有参数合计时算上每一个 NUL。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00124">124</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a8bee01f1e87c051adc1c17ca638e777f" name="a8bee01f1e87c051adc1c17ca638e777f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8bee01f1e87c051adc1c17ca638e777f">&#9670;&#160;</a></span>OSLAB_USER_ARGC_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_USER_ARGC_MAX&#160;&#160;&#160;32U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>参数个数包括程序名。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00120">120</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a69fb73f5f207558e348813cf1ac3faaf" name="a69fb73f5f207558e348813cf1ac3faaf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a69fb73f5f207558e348813cf1ac3faaf">&#9670;&#160;</a></span>OSLAB_USER_STACK_GUARD_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_USER_STACK_GUARD_SIZE&#160;&#160;&#160;4096U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>栈下的一页保持未映射。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00118">118</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9afd13bb90ea625cc8b3679fe9217abd" name="a9afd13bb90ea625cc8b3679fe9217abd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9afd13bb90ea625cc8b3679fe9217abd">&#9670;&#160;</a></span>OSLAB_USER_STACK_SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_USER_STACK_SIZE&#160;&#160;&#160;65536U</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>用户栈有 16 页。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00116">116</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a013504fb518e2c1aa161e8e5d7fb6c8f" name="a013504fb518e2c1aa161e8e5d7fb6c8f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a013504fb518e2c1aa161e8e5d7fb6c8f">&#9670;&#160;</a></span>OSLAB_USER_STACK_TOP</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define OSLAB_USER_STACK_TOP&#160;&#160;&#160;274877841408ULL</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>初始栈的上界 0x3fffff0000，不包含这个地址。 </p>
+
+<p class="definition">在文件 <a class="el" href="abi_8h_source.html">abi.h</a> 第 <a class="el" href="abi_8h_source.html#l00114">114</a> 行定义.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_6e133a56364528c326e124d8bed524d8.html">reference</a></li><li class="navelem"><a href="dir_80803c787bbb9630d2fce2eafe78fb4f.html">c-kernel</a></li><li class="navelem"><a href="dir_4a3e6bc7542ec6776de1a701a83c693e.html">include</a></li><li class="navelem"><a href="dir_4e1b11c49a232aab47faf82941b988c7.html">oslab</a></li><li class="navelem"><a href="abi_8h.html">abi.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>
