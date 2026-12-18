@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>按函数名查参数 · 操作系统课程实验</title>
+<link rel="stylesheet" href="interfaces.css">
+<script defer src="functions.js"></script>
+<script defer src="interfaces.js"></script>
+</head>
+<body>
+<header><div class="wide bar">
+ <div class="brand"><span aria-hidden="true">ƒ</span> 山东大学<span class="course">操作系统课程实验</span></div>
+ <nav aria-label="返回书页或实拍"><a id="images" href="index.html">实拍速查</a><a id="index" href="../lab-manual.pdf#page=370" target="_blank" rel="noopener" title="指导书第 365 页">书中索引 ↗</a></nav>
+</div></header>
+<main class="wide">
+ <div class="opening"><h1>按函数名查参数</h1><p>按函数名、参数名或用途搜索。输入参数名，可以对照各函数的单位和取值。</p></div>
+ <section class="tools" aria-label="查找函数">
+  <form id="form" role="search">
+   <label class="find"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><path d="M12.4 12.4 18 18"/></svg><input type="search" id="query" aria-label="输入函数名、参数名或用途" placeholder="试试 capacity、reset_type 或 关机" autocomplete="off" spellcheck="false"></label>
+   <select id="lab" aria-label="按实验筛选"><option value="">全部实验</option></select>
+   <select id="lang" aria-label="选择语言"><option value="">C 和 Rust</option><option>C</option><option>Rust</option></select>
+   <select id="role" aria-label="按用途筛选"><option value="">全部类型</option><option value="supplied">工程提供</option><option value="own">自己实现</option><option value="test">测试入口</option></select>
+   <button type="reset" id="reset">重置</button>
+  </form>
+  <div id="quick" aria-label="常用查询"><button data-q="capacity">容量 capacity</button><button data-q="argc">个数 argc</button><button data-q="alignment">对齐 alignment</button><button data-q="关机">正常关机</button><button data-q="回调">传入回调</button><button data-q="页池">物理页池</button><button data-q="teaching_create">创建任务</button><button data-q="file_write">保存文件</button><button data-q="present_frame">提交画面</button><button data-role="test">测试入口</button></div>
+ </section>
+ <div class="under"><p role="status" id="status"></p><span>点击页码，回到指导书中的例子</span></div>
+ <section class="compare" aria-labelledby="arg-title" id="args" hidden>
+  <h2 id="arg-title"></h2>
+  <div id="values"></div>
+ </section>
+ <div id="cards"></div>
+ <section id="none" hidden><h2>没有找到相符的函数</h2><p>可以只输入函数名或参数名的一部分，也可以在整本书中查找。</p><button type="button" id="clear">查看全部</button>　<a href="../lab-manual.pdf" target="_blank" rel="noopener">打开指导书</a></section>
+ <noscript><p>可以直接打开<a href="../lab-manual.pdf#page=370">指导书第 365 页</a>查参数。</p></noscript>
+ <footer>只收录指导书讲到的接口。指针、类型和返回值以本学期工程里的声明为准。<a href="../lab-requirements.pdf" target="_blank" rel="noopener">查看任务书 ↗</a></footer>
+ <button id="top" hidden aria-label="回到搜索框">↑ 查找</button>
+</main>
+</body></html>

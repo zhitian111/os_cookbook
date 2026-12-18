@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>虚拟机实拍速查 · 山东大学操作系统课程实验</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="mast">
+ <div class="inner">
+  <div class="brand"><svg viewBox="0 0 28 28" width="29" height="29" aria-hidden="true"><rect x="1" y="3" width="26" height="22" rx="4" stroke="currentColor" fill="none" stroke-width="1.8"/><path d="M6 9l5 5-5 5m8-1h7" stroke="currentColor" stroke-width="2" fill="none"/></svg><div>山东大学<span>操作系统课程实验</span></div></div>
+  <nav aria-label="查参数与三册电子书"><a href="interfaces.html" id="functions">查参数</a><a target="_blank" rel="noopener" href="../lab-manual.pdf">指导书</a><a target="_blank" rel="noopener" href="../lab-requirements.pdf">任务书</a><a target="_blank" rel="noopener" href="../spec.pdf">功能规范</a></nav>
+ </div>
+</header>
+<main>
+ <div class="heading">
+  <h1>虚拟机实拍速查</h1>
+  <span class="lead">按实验找截图，或搜一条命令、一个报错。</span>
+  <button type="button" id="about">这些图怎么读？</button>
+ </div>
+ <div class="jumps" id="shortcuts" role="group" aria-label="常用实拍"></div>
+ <div class="filters">
+  <div class="search"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="query" type="search" aria-label="搜索命令、现象或用例" placeholder="试试 make build、NOT_RUN、14/16" autocomplete="off" spellcheck="false"></div>
+  <select id="chapter" aria-label="按实验筛选"><option value="">全部章节</option></select>
+  <select id="source" aria-label="按书名筛选"><option value="">三本书</option></select>
+  <select id="kind" aria-label="按内容筛选"><option value="">内容</option><option>操作</option><option>评测</option><option>图形</option><option>调试</option></select>
+  <button id="clear">重置</button>
+ </div>
+ <div class="work">
+  <aside aria-label="图目">
+   <button class="resultbar" aria-expanded="true" aria-controls="results" id="toggle"><span id="status" role="status"></span><span id="guidehint">单击标题查看</span><span id="expand"></span></button>
+   <div id="results"></div>
+  </aside>
+  <article id="display" aria-label="当前截图">
+    <section id="selected" hidden>
+     <div class="topline"><span id="number"></span><div class="paging"><button id="prev" aria-label="上一幅图" title="上一幅图（左方向键）">←</button><span id="count"></span><button id="next" aria-label="下一幅图" title="下一幅图（右方向键）">→</button></div></div>
+     <h2 id="title" tabindex="-1"></h2>
+     <div class="ref"><span id="section"></span><a id="page" target="_blank" rel="noopener"></a></div>
+     <div id="sequence" class="jumps" role="group" aria-label="相关步骤" hidden></div>
+     <figure>
+      <div id="frames"></div>
+      <figcaption><span id="desc"></span><span class="dim">点截图看完整画面</span></figcaption>
+     </figure>
+     <div id="inputs" hidden><h3>相关命令与按键</h3><p id="note" hidden></p><div id="commands"></div></div>
+     <details id="record" hidden>
+       <summary>对照第一次开机的终端原文</summary>
+       <p>从 <code>make run</code> 到“框架启动 10”共 78 行。按 Ctrl+C 后，Ubuntu 又打印了两行。<strong id="record-range"></strong></p>
+       <div id="trace-tabs" class="jumps" aria-label="跳到一段输出" role="group">
+        <button data-row="1">运行命令</button>
+        <button data-row="6">OpenSBI</button>
+        <button data-row="16">平台信息</button>
+        <button data-row="51">交接地址</button>
+        <button data-row="57">硬件信息</button>
+        <button data-row="69">框架启动</button>
+        <button data-row="79">停止</button>
+       </div>
+       <label class="wrap-control"><input type="checkbox" id="wrap" checked> 长行自动折行</label>
+       <pre id="trace" tabindex="0" aria-label="本次终端记录，底色标出当前截图中的行"></pre>
+       <p>底色标出图中可见的部分。运行编号会变，长行换行的位置也可能不同。串口文件 <code>uart.log</code> 从第 5 行的空行开始，到第 78 行结束。</p>
+     </details>
+     <details id="checks" hidden><summary id="checkHeadline"></summary><p id="expected"></p><div id="caseLinks"></div></details>
+     <details id="more"><summary>这一步在哪里做？</summary><p id="where"></p></details>
+    </section>
+    <section id="empty" hidden><h2>这组条件下没有找到截图</h2><p>可以试试缩短关键词，或清掉章节和书名限制。</p><button id="reset">查看全部</button>　<a href="interfaces.html" id="find-function">用这个词查函数参数 →</a></section>
+  </article>
+ </div>
+</main>
+<noscript>请启用浏览器的 JavaScript，或直接阅读页首的三册 PDF。</noscript>
+<dialog id="viewer" aria-labelledby="zoomTitle">
+ <div class="viewerbar"><strong id="zoomTitle"></strong><div class="zoombtns"><button id="scale">原始大小</button><a id="save" download>保存原图</a><button id="close" aria-label="关闭原图">关闭 ×</button></div></div>
+ <div id="stage" tabindex="0"><img id="raw" alt=""></div>
+ <div class="under"><button id="back">← 前一张</button><span id="imagepos"></span><button id="forward">后一张 →</button></div>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+ <button id="dismiss" aria-label="关闭说明">×</button>
+ <h2 id="helpTitle">先认提示符，再对照结果</h2>
+ <p>在 Ubuntu 终端的 <code>$</code> 后编译、启动和评测。在自己写的内核里，等 <code>oslab&gt;</code> 再运行 <code>cat</code>、<code>editor</code> 或 <code>mgba</code>。调试器用 <code>(gdb)</code> 提示输入。</p>
+ <p>筛选“评测”，读最后一次 <code>[JUDGE]</code> 汇总。核对菜单所选的范围、通过项数和实收记录数。搜用例编号或名称可以打开任务书里的用例说明，图中显示的可能是全章汇总。有的图特意展示失败或只完成一部分的情形。</p>
+ <p>便签程序和实验七的时间片对照在本地 RV64 QEMU 中实拍，其余图片来自课程的 amd64 Ubuntu 虚拟机。实验零到二用学生工程，后面主要用分阶段参考工程。图注中的上下左右指书里各图的位置，这里按阅读顺序排列。按键和命令分步使用，先在书里确认目录、前置步骤和需要的输入。</p>
+ <p>选中一幅图后，按 <kbd>←</kbd> <kbd>→</kbd> 翻图。点图看完整屏幕，再按 <kbd>Esc</kbd> 返回。书页链接打开相应的 PDF，若阅读器没有自动定位，可按标出的正文页码查找。</p>
+</dialog>
+<script src="data.js"></script><script src="guide.js"></script>
+</body>
+</html>
